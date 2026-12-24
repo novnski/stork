@@ -2017,6 +2017,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
+            {multiline || !shows("subagents") ? null : subagentsBadge}
+            {multiline || !shows("pullRequest") ? null : prBadge}
             {multiline || !shows("issues") ? null : issueBadge}
             {inFolder && !multiline && shows("agents") ? (
               <span
