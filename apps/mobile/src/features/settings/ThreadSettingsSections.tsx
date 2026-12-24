@@ -38,7 +38,7 @@ export function SettingsLabsRouteScreen() {
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const preferences = useAtomValue(mobilePreferencesAtom);
   const boringSidebarEnabled =
-    AsyncResult.isSuccess(preferences) && preferences.value.boringSidebarEnabled === true;
+    AsyncResult.isSuccess(preferences) && preferences.value.boringSidebarEnabled !== false;
 
   // Preference load errors resolve to empty preferences, so this only waits out the first read.
   if (!AsyncResult.isSuccess(preferences))
@@ -67,10 +67,10 @@ export function SettingsLabsRouteScreen() {
           <SettingsSection title={gt`Sidebar`}>
             <SettingsSwitchRow
               icon="folder"
-              label={gt`Boring sidebar (group by project)`}
-              value={boringSidebarEnabled}
+              label={gt`Card feed sidebar (flat list)`}
+              value={!boringSidebarEnabled}
               onValueChange={(value) => {
-                void savePreferences({ boringSidebarEnabled: value });
+                void savePreferences({ boringSidebarEnabled: !value });
               }}
             />
             <SettingsSwitchRow

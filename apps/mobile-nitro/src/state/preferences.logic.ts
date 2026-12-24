@@ -339,7 +339,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   issueSavedViews: [],
   sidebarThreadGroupTint: false,
   workingShelfEnabled: true,
-  boringSidebarEnabled: false,
+  boringSidebarEnabled: true,
   labsWarningAccepted: false,
   useLastProjectForNewThreads: true,
   lastThreadProject: null,

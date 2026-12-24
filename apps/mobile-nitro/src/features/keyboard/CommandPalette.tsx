@@ -512,13 +512,15 @@ function OpenCommandPaletteContent() {
       key: "toggleBoringSidebar",
       kind: "action",
       title: boringSidebarEnabled
-        ? m(msg("Turn off boring sidebar"))
-        : m(msg("Turn on boring sidebar")),
+        ? m(msg("Switch to card feed sidebar"))
+        : m(msg("Switch to project folder sidebar")),
       searchTerms: [
+        "toggle card feed sidebar",
         "toggle boring sidebar",
+        "flat list",
         "group by project",
         "project folders",
-        m(msg("Boring sidebar (group by project)")),
+        m(msg("Card feed sidebar (flat list)")),
       ],
       run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
     });

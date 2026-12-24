@@ -89,9 +89,9 @@ export function LabsScreen() {
         )}
       >
         <ToggleRow
-          title={m(msg("Boring sidebar (group by project)"))}
-          value={boringSidebarEnabled}
-          onChange={(value) => void savePreferences({ boringSidebarEnabled: value })}
+          title={m(msg("Card feed sidebar (flat list)"))}
+          value={!boringSidebarEnabled}
+          onChange={(value) => void savePreferences({ boringSidebarEnabled: !value })}
         />
         <ToggleRow
           title={m(msg("Group color background"))}

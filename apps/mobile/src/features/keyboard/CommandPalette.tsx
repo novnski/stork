@@ -262,7 +262,7 @@ export function CommandPalette(props: {
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const boringSidebarEnabled = useAtomValue(mobilePreferencesAtom, (prefs) =>
-    AsyncResult.isSuccess(prefs) ? prefs.value.boringSidebarEnabled === true : null,
+    AsyncResult.isSuccess(prefs) ? prefs.value.boringSidebarEnabled !== false : null,
   );
   const environments = useWorkspaceEnvironments();
   const { savedConnectionsById } = useSavedRemoteConnections();
@@ -419,12 +419,16 @@ export function CommandPalette(props: {
       actions.push({
         key: "toggleBoringSidebar",
         kind: "action",
-        title: boringSidebarEnabled ? gt`Turn off boring sidebar` : gt`Turn on boring sidebar`,
+        title: boringSidebarEnabled
+          ? gt`Switch to card feed sidebar`
+          : gt`Switch to project folder sidebar`,
         searchTerms: [
+          "toggle card feed sidebar",
           "toggle boring sidebar",
+          "flat list",
           "group by project",
           "project folders",
-          gt`Boring sidebar (group by project)`,
+          gt`Card feed sidebar (flat list)`,
         ],
         run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
       });

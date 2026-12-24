@@ -2031,12 +2031,16 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push({
     kind: "action",
     value: "action:toggle-boring-sidebar",
-    title: boringSidebarEnabled ? gt`Turn off boring sidebar` : gt`Turn on boring sidebar`,
+    title: boringSidebarEnabled
+      ? gt`Switch to card feed sidebar`
+      : gt`Switch to project folder sidebar`,
     searchTerms: [
+      "toggle card feed sidebar",
       "toggle boring sidebar",
+      "flat list",
       "group by project",
       "project folders",
-      gt`Boring sidebar (group by project)`,
+      gt`Card feed sidebar (flat list)`,
     ],
     icon: <FolderIcon className={ITEM_ICON_CLASS} />,
     run: () => updateClientSettings({ boringSidebarEnabled: !boringSidebarEnabled }),
