@@ -52,7 +52,7 @@ export function SettingsToolsRouteScreen() {
     pushSettingsPage(navigation, "SettingsToolsServer", { serverKey, everywhere });
   const signIn = useAddedServerSignIn(environments, form !== null, open);
   return (
-    <SettingsScreen title={gt`Tools`} menus={[environmentMenu]}>
+    <SettingsScreen title={gt`MCP & tools`} menus={[environmentMenu]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}

@@ -62,9 +62,9 @@ type SettingsPage = "threads" | "source-control" | "worktrees" | "maintenance";
 
 const PAGE_TITLES: Record<SettingsPage, string | Msg> = {
   threads: msg({ context: "settings page title" })`Threads`,
-  "source-control": msg("Source control & issues"),
+  "source-control": msg("Git & pull requests"),
   worktrees: msg("Worktrees"),
-  maintenance: msg("Maintenance"),
+  maintenance: msg("System & storage"),
 };
 
 const PAGE_PROJECT_KEYS: Record<SettingsPage, readonly ProjectScopedServerSettingKey[]> = {
@@ -73,6 +73,7 @@ const PAGE_PROJECT_KEYS: Record<SettingsPage, readonly ProjectScopedServerSettin
     "defaultRuntimeMode",
     "responseStreamingMode",
     "enableAgentBrowserAccess",
+    "continueThreadsAfterServerUpdate",
     "sidebarAutoSettleOnMerge",
     "sidebarAutoSettleAfterDays",
   ],
@@ -84,7 +85,7 @@ const PAGE_PROJECT_KEYS: Record<SettingsPage, readonly ProjectScopedServerSettin
     "branchNamePrefix",
     "branchNameInstructions",
   ],
-  maintenance: ["continueThreadsAfterServerUpdate"],
+  maintenance: [],
 };
 
 const SUBMODULE_CHOICES: ReadonlyArray<{
@@ -343,7 +344,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
             {props.page === "threads" ? (
               <>
                 <SettingsSection
-                  title={gt`Default workspace`}
+                  title={gt`Default thread workspace`}
                   footer={managed("defaultThreadEnvMode")}
                   trailing={
                     pendingWrites === 0 && isMixed("defaultThreadEnvMode") ? (
@@ -419,7 +420,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                       label={gt`Suggest next prompt`}
                       subtitle={managedSubtitle(
                         "promptSuggestionsEnabled",
-                        gt`Show a predicted next message in the empty composer after a turn, for providers that support it. Tab uses it on web and desktop, Space on mobile. Each is an extra cached request on your plan. Open threads may need a restart to pick up a change.`,
+                        gt`Show a predicted next message in the empty composer after a turn (Space to accept). Uses an extra cached request on your plan.`,
                       )}
                       value={uniform("promptSuggestionsEnabled")}
                       disabled={disabledFor("promptSuggestionsEnabled")}
@@ -427,17 +428,30 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     />
                   </SettingsSection>
                 )}
-                <SettingsSection title={gt`Preview browser`}>
+                <SettingsSection title={gt`In-app browser`}>
                   <SettingsSwitchRow
                     icon="globe"
-                    label={gt`Agent browser access`}
+                    label={gt`Let agents use the browser`}
                     subtitle={managedSubtitle(
                       "enableAgentBrowserAccess",
-                      gt`Allow agents to use the in-app preview browser.`,
+                      gt`Allow agents to open and drive the shared in-app browser.`,
                     )}
                     value={uniform("enableAgentBrowserAccess")}
                     disabled={disabledFor("enableAgentBrowserAccess")}
                     onValueChange={(value) => write({ enableAgentBrowserAccess: value })}
+                  />
+                </SettingsSection>
+                <SettingsSection title={gt`Continuity`}>
+                  <SettingsSwitchRow
+                    icon="arrow.uturn.forward"
+                    label={gt`Resume threads after restarts`}
+                    subtitle={managedSubtitle(
+                      "continueThreadsAfterServerUpdate",
+                      gt`Automatically resume interrupted agent runs after an app update, crash, or reboot.`,
+                    )}
+                    value={uniform("continueThreadsAfterServerUpdate")}
+                    disabled={disabledFor("continueThreadsAfterServerUpdate")}
+                    onValueChange={(value) => write({ continueThreadsAfterServerUpdate: value })}
                   />
                 </SettingsSection>
                 <AutoSettleSettingsRows write={write} pending={pendingWrites > 0} />
@@ -545,41 +559,41 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                   />
                 )}
                 {projectSelected ? null : <IssueTrackerSection environments={selectedTargets} />}
-                <SettingsSection title={gt`Pull requests`}>
+                <SettingsSection title={gt`Pull requests & Git`}>
                   <SettingsSwitchRow
                     icon={PullRequestGlyph.merged}
                     label={gt`Remove agent credits when merging`}
                     subtitle={managedSubtitle(
                       "removeAgentCreditsOnMerge",
-                      gt`Remove recognized agent credits from merge and squash messages on hosts that support it, keeping human co-authors. Includes auto-merge. Excludes merge queues, stack merges, and existing commits.`,
+                      gt`Strip recognized agent credit lines from merge and squash messages while keeping human co-authors.`,
                     )}
                     value={uniform("removeAgentCreditsOnMerge")}
                     disabled={disabledFor("removeAgentCreditsOnMerge")}
                     onValueChange={(value) => write({ removeAgentCreditsOnMerge: value })}
                   />
-                </SettingsSection>
-                <SettingsSection title={gt`Default branch`}>
-                  <SettingsSwitchRow
-                    icon="arrow.down.circle"
-                    label={gt`Automatically pull`}
-                    subtitle={managedSubtitle(
-                      "defaultAutoPull",
-                      gt`Keep the default branch current when there are no local changes.`,
-                    )}
-                    value={uniform("defaultAutoPull")}
-                    disabled={disabledFor("defaultAutoPull")}
-                    onValueChange={(value) => write({ defaultAutoPull: value })}
-                  />
-                </SettingsSection>
-                <SettingsSection title={gt`Clones`}>
-                  <SettingsSwitchRow
-                    icon="folder"
-                    label={gt`Clone into host folders`}
-                    subtitle={gt`Clones go to ${{ path: "github.com/owner/repo" }} under the Add project folder, like ${{ tool: "ghq" }}.`}
-                    value={uniform("ghqCloneLayout")}
-                    disabled={disabledFor("ghqCloneLayout")}
-                    onValueChange={(value) => write({ ghqCloneLayout: value })}
-                  />
+                  <View className="border-t border-border-subtle">
+                    <SettingsSwitchRow
+                      icon="arrow.down.circle"
+                      label={gt`Automatically pull`}
+                      subtitle={managedSubtitle(
+                        "defaultAutoPull",
+                        gt`Keep the default branch up to date when there are no local changes.`,
+                      )}
+                      value={uniform("defaultAutoPull")}
+                      disabled={disabledFor("defaultAutoPull")}
+                      onValueChange={(value) => write({ defaultAutoPull: value })}
+                    />
+                  </View>
+                  <View className="border-t border-border-subtle">
+                    <SettingsSwitchRow
+                      icon="folder"
+                      label={gt`Clone into host folders`}
+                      subtitle={gt`Clone repositories into ${{ path: "host/owner/repo" }} subfolders, like ${{ tool: "ghq" }}.`}
+                      value={uniform("ghqCloneLayout")}
+                      disabled={disabledFor("ghqCloneLayout")}
+                      onValueChange={(value) => write({ ghqCloneLayout: value })}
+                    />
+                  </View>
                 </SettingsSection>
               </>
             ) : null}
@@ -592,7 +606,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     label={gt`Start from remote`}
                     subtitle={managedSubtitle(
                       "newWorktreesStartFromOrigin",
-                      gt`Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.`,
+                      gt`Base new worktrees on the latest fetched commit of the tracked remote branch (falling back to local if missing).`,
                     )}
                     value={uniform("newWorktreesStartFromOrigin")}
                     disabled={disabledFor("newWorktreesStartFromOrigin")}
@@ -667,15 +681,15 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     ))}
                   </SettingsSection>
                 ) : null}
-                <SettingsSection title={gt`Updates`}>
+                <SettingsSection title={gt`Power & updates`}>
                   <SettingsSwitchRow
                     icon="arrow.clockwise"
-                    label={gt`Check provider updates`}
+                    label={gt`Check for provider updates`}
                     subtitle={managedSubtitle(
                       "enableProviderUpdateChecks",
                       projectSelected
                         ? gt`Environment-wide setting. Select All projects to change it.`
-                        : gt`Check installed provider CLIs for newer versions and fetch model catalog updates. When off, new models may not appear.`,
+                        : gt`Check installed provider CLIs for newer versions and fetch model catalog updates.`,
                     )}
                     value={uniform("enableProviderUpdateChecks")}
                     disabled={disabledFor("enableProviderUpdateChecks")}
@@ -683,26 +697,13 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                   />
                   <View className="border-t border-border-subtle">
                     <SettingsSwitchRow
-                      icon="arrow.uturn.forward"
-                      label={gt`Continue after restart`}
-                      subtitle={managedSubtitle(
-                        "continueThreadsAfterServerUpdate",
-                        gt`Resume interrupted threads after an update or restart.`,
-                      )}
-                      value={uniform("continueThreadsAfterServerUpdate")}
-                      disabled={disabledFor("continueThreadsAfterServerUpdate")}
-                      onValueChange={(value) => write({ continueThreadsAfterServerUpdate: value })}
-                    />
-                  </View>
-                  <View className="border-t border-border-subtle">
-                    <SettingsSwitchRow
                       icon="bolt.circle"
-                      label={gt`Keep awake while agents work`}
+                      label={gt`Prevent sleep while agents work`}
                       subtitle={managedSubtitle(
                         "keepAwakeWhileAgentsWork",
                         projectSelected
                           ? gt`Environment-wide setting. Select All projects to change it.`
-                          : gt`Stop the computer from sleeping while agents work. Closing a laptop lid still sleeps it.`,
+                          : gt`Keep the computer awake while agents are running. Closing a laptop lid still sleeps it.`,
                       )}
                       value={uniform("keepAwakeWhileAgentsWork")}
                       disabled={disabledFor("keepAwakeWhileAgentsWork")}

@@ -120,7 +120,7 @@ export function GeneralScreen() {
         />
       </GroupedSection>
       <GroupedSection
-        title={m(msg("Project grouping"))}
+        title={m(msg("Group matching projects"))}
         footer={m(msg("Used by Settings → Projects."))}
       >
         {GROUPING_OPTIONS.map((option) => (
@@ -137,12 +137,12 @@ export function GeneralScreen() {
         title={m(msg("Sidebar"))}
         footer={m(
           msg(
-            "Fold working and monitoring threads into a Working section. They return to the top of the list when they need you. While this is on, active threads are ordered by time and cannot be moved.",
+            "Fold active threads into a Working section until they need input. While this is on, active threads are ordered by time and cannot be moved.",
           ),
         )}
       >
         <ToggleRow
-          title={m(msg("Working section"))}
+          title={m(msg("Separate working threads"))}
           value={preferences.workingShelfEnabled}
           onChange={(workingShelfEnabled) => void savePreferences({ workingShelfEnabled })}
         />
@@ -208,7 +208,7 @@ export function ChatScreen() {
   const preferencesLoaded = useAtomValue(preferencesLoadedAtom);
   return (
     <SettingsPage>
-      <GroupedSection title={m(msg("While the agent is running"))}>
+      <GroupedSection title={m(msg("Sending while agent runs"))}>
         {FOLLOW_UP_OPTIONS.map((option) => (
           <ChoiceRow
             key={option.behavior}
@@ -227,7 +227,7 @@ export function ChatScreen() {
           title={m(msg("Open threads at your last message"))}
           description={m(
             msg(
-              "Show your last message at the top with the reply below it, instead of jumping to the end.",
+              "Scroll to your latest message when opening a thread instead of jumping to the very bottom.",
             ),
           )}
           value={preferences.openThreadsAtLastUserMessage}
@@ -239,10 +239,10 @@ export function ChatScreen() {
       </GroupedSection>
       <GroupedSection title={m(msg("Attachments"))}>
         <ToggleRow
-          title={m(msg("Resize image attachments"))}
+          title={m(msg("Downscale attached images"))}
           description={m(
             msg(
-              "Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads.",
+              "Resize attached images to at most 2000px to avoid provider limits. Turn off to send originals up to 10 MB.",
             ),
           )}
           value={preferences.resizeImageAttachments}

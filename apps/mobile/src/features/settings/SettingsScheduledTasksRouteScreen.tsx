@@ -417,7 +417,7 @@ export function SettingsScheduledTasksRouteScreen() {
 
   return (
     <SettingsScreen
-      title={gt`Scheduled tasks`}
+      title={gt`Automations`}
       actions={[
         {
           accessibilityLabel: gt`New task`,

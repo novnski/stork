@@ -31,7 +31,7 @@ import { useSettingsEnvironmentMenu } from "./EnvironmentPicker.tsx";
 import { startMcpServerEditor } from "./mcpServerEditor.ts";
 import { useTools, useToolsEnvironment } from "./tools.ts";
 
-export const TOOLS_TITLE = msg("Tools");
+export const TOOLS_TITLE = msg("MCP & tools");
 
 /**
  * apps/mobile's Settings → Tools: every MCP server once, with its state on each environment. A

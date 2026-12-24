@@ -748,11 +748,9 @@ export function AppearanceScreen() {
 
           <GroupedSection key="usage-limits">
             <ToggleRow
-              title={m(msg("Show usage consumed"))}
+              title={m(msg("Usage bar direction"))}
               description={m(
-                msg(
-                  "Fill usage limit bars from 0% to 100% used instead of draining the remaining allowance.",
-                ),
+                msg("Fill usage bars from 0% to 100% used instead of draining remaining quota."),
               )}
               value={preferencesLoaded ? preferences.usageLimitsShowUsed : null}
               onChange={(usageLimitsShowUsed) => void savePreferences({ usageLimitsShowUsed })}

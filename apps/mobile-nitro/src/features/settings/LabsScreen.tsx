@@ -81,10 +81,10 @@ export function LabsScreen() {
       {preferencesLoaded && !noticeDismissed ? <LabsNotice key="labs-notice" /> : null}
       <GroupedSection
         key="sidebar"
-        title={m(msg("Sidebar"))}
+        title={m(msg("Interface & sidebar"))}
         footer={m(
           msg(
-            "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
+            "Show sidebar threads in a flat chronological card feed instead of grouping them into project folders.",
           ),
         )}
       >

@@ -66,9 +66,9 @@ import { SourceControlSections } from "./SourceControlScreens.tsx";
 
 export const SERVER_SETTINGS_TITLES: Record<ServerSettingsPage, string | Msg> = {
   threads: msg({ context: "settings page title" })`Threads`,
-  "source-control": msg("Source control & issues"),
+  "source-control": msg("Git & pull requests"),
   worktrees: msg("Worktrees"),
-  maintenance: msg("Maintenance"),
+  maintenance: msg("System & storage"),
 };
 
 const PAGE_PROJECT_KEYS: Record<ServerSettingsPage, readonly ProjectScopedServerSettingKey[]> = {
@@ -77,6 +77,7 @@ const PAGE_PROJECT_KEYS: Record<ServerSettingsPage, readonly ProjectScopedServer
     "defaultRuntimeMode",
     "responseStreamingMode",
     "enableAgentBrowserAccess",
+    "continueThreadsAfterServerUpdate",
     "sidebarAutoSettleOnMerge",
     "sidebarAutoSettleAfterDays",
   ],
@@ -88,7 +89,7 @@ const PAGE_PROJECT_KEYS: Record<ServerSettingsPage, readonly ProjectScopedServer
     "branchNamePrefix",
     "branchNameInstructions",
   ],
-  maintenance: ["continueThreadsAfterServerUpdate"],
+  maintenance: [],
 };
 
 interface Choice<T> {
@@ -723,7 +724,12 @@ export function ServerSettingsScreen() {
 
         {page === "threads" ? (
           <>
-            {choices("defaultThreadEnvMode", m(msg("Default workspace")), WORKSPACE_CHOICES, true)}
+            {choices(
+              "defaultThreadEnvMode",
+              m(msg("Default thread workspace")),
+              WORKSPACE_CHOICES,
+              true,
+            )}
             {choices("defaultRuntimeMode", m(msg("Default permissions")), RUNTIME_MODE_CHOICES)}
             {choices("responseStreamingMode", m(msg("Response streaming")), STREAMING_CHOICES)}
             {projectSelected ? null : (
@@ -733,17 +739,28 @@ export function ServerSettingsScreen() {
                   m(msg("Suggest next prompt")),
                   m(
                     msg(
-                      "Show a predicted next message in the empty composer after a turn, for providers that support it. Tab uses it on web and desktop, Space on mobile. Each is an extra cached request on your plan. Open threads may need a restart to pick up a change.",
+                      "Show a predicted next message in the empty composer after a turn (Space to accept). Uses an extra cached request on your plan.",
                     ),
                   ),
                 )}
               </GroupedSection>
             )}
-            <GroupedSection title={m(msg("Preview browser"))}>
+            <GroupedSection title={m(msg("In-app browser"))}>
               {toggle(
                 "enableAgentBrowserAccess",
-                m(msg("Agent browser access")),
-                m(msg("Allow agents to use the in-app preview browser.")),
+                m(msg("Let agents use the browser")),
+                m(msg("Allow agents to open and drive the shared in-app browser.")),
+              )}
+            </GroupedSection>
+            <GroupedSection title={m(msg("Continuity"))}>
+              {toggle(
+                "continueThreadsAfterServerUpdate",
+                m(msg("Resume threads after restarts")),
+                m(
+                  msg(
+                    "Automatically resume interrupted agent runs after an app update, crash, or reboot.",
+                  ),
+                ),
               )}
             </GroupedSection>
             {!projectSelected && autoSettleRef !== null ? (
@@ -753,7 +770,7 @@ export function ServerSettingsScreen() {
                   m(msg("Resume after usage limits")),
                   m(
                     msg(
-                      "Automatically resume threads when their usage limits reset. You can cancel auto-resume in each thread.",
+                      "Automatically continue paused threads once your provider usage limit resets.",
                     ),
                   ),
                 )}
@@ -762,7 +779,7 @@ export function ServerSettingsScreen() {
                   m(msg("Snooze until limits reset")),
                   m(
                     msg(
-                      "Snooze threads until their usage limits reset. Enable auto-resume to continue the agent after the reset.",
+                      "Hide rate-limited threads from the inbox until their usage window resets.",
                     ),
                   ),
                 )}
@@ -891,30 +908,26 @@ export function ServerSettingsScreen() {
             {!projectSelected && firstTarget !== null ? (
               <SourceControlSections target={firstTarget} canWrite={canWrite} />
             ) : null}
-            <GroupedSection title={m(msg("Pull requests"))}>
+            <GroupedSection title={m(msg("Pull requests & Git"))}>
               {toggle(
                 "removeAgentCreditsOnMerge",
                 m(msg("Remove agent credits when merging")),
                 m(
                   msg(
-                    "Remove recognized agent credits from merge and squash messages on hosts that support it, keeping human co-authors. Includes auto-merge. Excludes merge queues, stack merges, and existing commits.",
+                    "Strip recognized agent credit lines from merge and squash messages while keeping human co-authors.",
                   ),
                 ),
               )}
-            </GroupedSection>
-            <GroupedSection title={m(msg("Default branch"))}>
               {toggle(
                 "defaultAutoPull",
                 m(msg("Automatically pull")),
-                m(msg("Keep the default branch current when there are no local changes.")),
+                m(msg("Keep the default branch up to date when there are no local changes.")),
               )}
-            </GroupedSection>
-            <GroupedSection title={m(msg("Clones"))}>
               {toggle(
                 "ghqCloneLayout",
                 m(msg("Clone into host folders")),
                 m(
-                  msg`Clones go to ${{ path: "github.com/owner/repo" }} under the Add project folder, like ${{ tool: "ghq" }}.`,
+                  msg`Clone repositories into ${{ path: "host/owner/repo" }} subfolders, like ${{ tool: "ghq" }}.`,
                 ),
               )}
             </GroupedSection>
@@ -929,7 +942,7 @@ export function ServerSettingsScreen() {
                 m(msg("Start from remote")),
                 m(
                   msg(
-                    "Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.",
+                    "Base new worktrees on the latest fetched commit of the tracked remote branch (falling back to local if missing).",
                   ),
                 ),
               )}
@@ -974,10 +987,7 @@ function MaintenanceSections(props: {
   readonly projectSelected: boolean;
   readonly targets: ReadonlyArray<SettingsTarget>;
   readonly toggle: (
-    key:
-      | "enableProviderUpdateChecks"
-      | "continueThreadsAfterServerUpdate"
-      | "keepAwakeWhileAgentsWork",
+    key: "enableProviderUpdateChecks" | "keepAwakeWhileAgentsWork",
     title: string,
     description: string,
   ) => ReactNode;
@@ -1012,27 +1022,22 @@ function MaintenanceSections(props: {
           ))}
         </GroupedSection>
       )}
-      <GroupedSection title={m(msg("Updates"))}>
+      <GroupedSection title={m(msg("Power & updates"))}>
         {props.toggle(
           "enableProviderUpdateChecks",
-          m(msg("Check provider updates")),
+          m(msg("Check for provider updates")),
           m(
             msg(
-              "Check installed provider CLIs for newer versions and fetch model catalog updates. When off, new models may not appear.",
+              "Check installed provider CLIs for newer versions and fetch model catalog updates.",
             ),
           ),
         )}
         {props.toggle(
-          "continueThreadsAfterServerUpdate",
-          m(msg("Continue after restart")),
-          m(msg("Resume interrupted threads after an update or restart.")),
-        )}
-        {props.toggle(
           "keepAwakeWhileAgentsWork",
-          m(msg("Keep awake while agents work")),
+          m(msg("Prevent sleep while agents work")),
           m(
             msg(
-              "Stop the computer from sleeping while agents work. Closing a laptop lid still sleeps it.",
+              "Keep the computer awake while agents are running. Closing a laptop lid still sleeps it.",
             ),
           ),
         )}

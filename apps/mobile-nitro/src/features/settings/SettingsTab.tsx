@@ -322,7 +322,7 @@ export function SettingsTab() {
         name="ScheduledTasks"
         component={StandardScheduledTasksScreen}
         getId={() => "ScheduledTasks"}
-        options={{ title: m(msg("Scheduled tasks")) }}
+        options={{ title: m(msg("Automations")) }}
       />
       <SettingsStack.Screen
         name="Tools"

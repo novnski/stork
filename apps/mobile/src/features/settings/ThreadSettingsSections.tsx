@@ -64,7 +64,7 @@ export function SettingsLabsRouteScreen() {
           />
         )}
         <View className="gap-3">
-          <SettingsSection title={gt`Sidebar`}>
+          <SettingsSection title={gt`Interface & sidebar`}>
             <SettingsSwitchRow
               icon="folder"
               label={gt`Card feed sidebar (flat list)`}
@@ -81,7 +81,7 @@ export function SettingsLabsRouteScreen() {
             />
           </SettingsSection>
           <Text className="px-2 text-sm text-foreground-muted">
-            {gt`Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.`}
+            {gt`Show sidebar threads in a flat chronological card feed instead of grouping them into project folders.`}
           </Text>
         </View>
         <MachineBetaSection
@@ -190,7 +190,7 @@ export function AutoSettleSettingsRows(props: {
           <SettingsSwitchRow
             icon="clock"
             label={gt`Resume after usage limits`}
-            subtitle={gt`Automatically resume threads when their usage limits reset. You can cancel auto-resume in each thread.`}
+            subtitle={gt`Automatically continue paused threads once your provider usage limit resets.`}
             value={uniformMobileSetting(displayTargets, "autoResumeLimitedThreads")}
             disabled={disabledFor("autoResumeLimitedThreads")}
             onValueChange={(value) => writeToAll({ autoResumeLimitedThreads: value })}
@@ -198,7 +198,7 @@ export function AutoSettleSettingsRows(props: {
           <SettingsSwitchRow
             icon="clock"
             label={gt`Snooze until limits reset`}
-            subtitle={gt`Snooze threads until their usage limits reset. Enable auto-resume to continue the agent after the reset.`}
+            subtitle={gt`Hide rate-limited threads from the inbox until their usage window resets.`}
             value={uniformMobileSetting(displayTargets, "snoozeLimitedThreads")}
             disabled={disabledFor("snoozeLimitedThreads")}
             onValueChange={(value) => writeToAll({ snoozeLimitedThreads: value })}
@@ -270,7 +270,7 @@ export function WorkingSectionSettings() {
       <SettingsSection title={gt`Sidebar`}>
         <SettingsSwitchRow
           icon="bolt.circle"
-          label={gt`Working section`}
+          label={gt`Separate working threads`}
           value={workingShelfEnabled}
           onValueChange={(value) => {
             void savePreferences({ workingShelfEnabled: value });
@@ -279,9 +279,8 @@ export function WorkingSectionSettings() {
       </SettingsSection>
       <Text className="px-2 text-sm text-foreground-muted">
         <T>
-          Fold working and monitoring threads into a Working section. They return to the top of the
-          list when they need you. While this is on, active threads are ordered by time and cannot
-          be moved.
+          Fold active threads into a Working section until they need input. While this is on, active
+          threads are ordered by time and cannot be moved.
         </T>
       </Text>
     </View>

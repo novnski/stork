@@ -243,9 +243,10 @@ function useSettingsIndexSections(): SettingsListSection[] {
       title: gt`Agents`,
       rows: [
         serverPage("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
+        serverPage("SettingsTools", "wrench.and.screwdriver", gt`MCP & tools`),
         serverPage("SettingsThreads", "text.bubble", gt`Threads`),
-        page("SettingsScheduledTasks", "clock", gt`Scheduled tasks`),
-        serverPage("SettingsTools", "wrench.and.screwdriver", gt`Tools`),
+        page("SettingsScheduledTasks", "clock", gt`Automations`),
+        page("SettingsArchive", "archivebox", gt`Archived`),
       ],
     },
     {
@@ -260,15 +261,16 @@ function useSettingsIndexSections(): SettingsListSection[] {
         serverPage(
           "SettingsEnvironmentSourceControl",
           "arrow.triangle.branch",
-          gt`Source control & issues`,
+          gt`Git & pull requests`,
         ),
         serverPage("SettingsWorktrees", "square.on.square", gt`Worktrees`),
       ],
     },
     {
+      title: gt`System`,
       rows: [
         {
-          ...serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`Maintenance`),
+          ...serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`System & storage`),
           terms:
             selectedProjectKey === null &&
             selectedTargets.some(
@@ -279,7 +281,6 @@ function useSettingsIndexSections(): SettingsListSection[] {
         },
         page("SettingsLabs", "flask", gt`Labs`),
         page("SettingsAbout", "info.circle", gt`About`),
-        page("SettingsArchive", "archivebox", gt`Archive`),
       ],
     },
   ];

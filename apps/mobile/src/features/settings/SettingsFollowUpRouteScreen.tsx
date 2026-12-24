@@ -64,7 +64,7 @@ export function SettingsFollowUpRouteScreen() {
       contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
     >
       <View className="gap-3">
-        <SettingsSection title={gt`While the agent is running`}>
+        <SettingsSection title={gt`Sending while agent runs`}>
           {FOLLOW_UP_OPTIONS.map((option, index) => (
             <SettingsChoiceRow
               key={option.behavior}
@@ -90,7 +90,7 @@ export function SettingsFollowUpRouteScreen() {
       <SettingsSection title={gt`Opening threads`}>
         <SettingsSwitchRow
           label={gt`Open threads at your last message`}
-          subtitle={gt`Show your last message at the top with the reply below it, instead of jumping to the end.`}
+          subtitle={gt`Scroll to your latest message when opening a thread instead of jumping to the very bottom.`}
           value={openThreadsAtLastUserMessage}
           disabled={!preferencesReady}
           onValueChange={(value) => {
@@ -100,8 +100,8 @@ export function SettingsFollowUpRouteScreen() {
       </SettingsSection>
       <SettingsSection title={gt`Attachments`}>
         <SettingsSwitchRow
-          label={gt`Resize image attachments`}
-          subtitle={gt`Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads.`}
+          label={gt`Downscale attached images`}
+          subtitle={gt`Resize attached images to at most 2000px to avoid provider limits. Turn off to send originals up to 10 MB.`}
           value={resizeImageAttachments}
           disabled={!preferencesReady}
           onValueChange={(value) => {
