@@ -1953,7 +1953,10 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         args: [],
         env: { STORK_THREAD_ID: `thread-${scenario}`, STORK_MCP_SERVER: "1" },
       });
-      assert.deepEqual(config["mcp_servers.switched"], {
+      assert.equal(config["mcp_servers.switched.enabled"], false);
+      assert.isUndefined(config["mcp_servers.switched"]);
+      assert.notProperty(config, "mcp_servers.switched.env.STORK_THREAD_ID");
+      assert.deepEqual(config["mcp_servers.switched-stork"], {
         url: "https://example.com/mcp",
         http_headers: {},
       });
@@ -1986,6 +1989,135 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         omit_tools_from: ["code_mode", "deferred"],
       });
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect(
+    "keeps Codex-configured stdio MCP servers as stdio when relaying commands and avoids transport collisions",
+    () =>
+      Effect.gen(function* () {
+        const scenario = "codex-mcp-transport-collision";
+        const relayedNames: Array<string> = [];
+        yield* (yield* McpProviderSessions.McpProviderSessions).set({
+          environmentId: EnvironmentId.make("environment-codex-mcp-collision"),
+          threadId: ThreadId.make(`thread-${scenario}`),
+          providerSessionId: `provider-session-${scenario}`,
+          providerInstanceId: ProviderInstanceId.make("codex"),
+          endpoint: "http://127.0.0.1:43123/mcp",
+          authorizationHeader: "Bearer secret-codex-token",
+          browserToolsAvailable: true,
+          relayCommands: (session) =>
+            Effect.sync(() => {
+              const servers = (session.tools?.servers ?? []).map((server) => {
+                if (server.transport.type !== "stdio" || server.eager) return server;
+                relayedNames.push(server.name);
+                return {
+                  name: server.name,
+                  transport: {
+                    type: "http" as const,
+                    url: `${session.endpoint}/up/~${server.name}`,
+                    headers: [
+                      {
+                        name: "Authorization",
+                        value: session.authorizationHeader,
+                        sensitive: true,
+                      },
+                    ],
+                  },
+                };
+              });
+              return session.tools ? { ...session, tools: { ...session.tools, servers } } : session;
+            }),
+          tools: {
+            servers: [
+              {
+                name: "link",
+                transport: {
+                  type: "stdio",
+                  command: "/usr/local/bin/mlink",
+                  args: ["mcp"],
+                  env: [],
+                },
+              },
+              {
+                name: "disabled-link",
+                transport: {
+                  type: "stdio",
+                  command: "/usr/local/bin/mlink",
+                  args: ["mcp"],
+                  env: [],
+                },
+              },
+              {
+                name: "fresh",
+                transport: { type: "stdio", command: "node", args: ["fresh.js"], env: [] },
+              },
+              {
+                name: "remote-to-stdio",
+                eager: true,
+                transport: { type: "stdio", command: "node", args: ["local.js"], env: [] },
+              },
+            ],
+            disabledSkills: [],
+            fingerprint: "collision",
+          },
+        });
+        const { controller } = yield* openCodexHarness({
+          scenario,
+          client: {
+            onRequest: (method, _params, _ctrl, fallback) => {
+              if (method === "configRequirements/read") {
+                return Effect.succeed({ requirements: null });
+              }
+              if (method === "config/read") {
+                return Effect.succeed({
+                  config: {
+                    mcp_servers: {
+                      link: { command: "/usr/local/bin/mlink", args: ["--remote", "local", "mcp"] },
+                      "disabled-link": {
+                        command: "/usr/local/bin/mlink",
+                        args: ["mcp"],
+                        enabled: false,
+                      },
+                      "remote-to-stdio": { url: "https://example.com/mcp" },
+                    },
+                  },
+                  origins: {},
+                });
+              }
+              return fallback();
+            },
+          },
+        });
+        const startParams = controller
+          .requests()
+          .find((request) => request.method === "thread/start")?.params as {
+          readonly config?: Record<string, unknown>;
+        };
+        const config = startParams?.config ?? {};
+        assert.deepEqual(relayedNames, ["fresh"]);
+        assert.deepEqual(config["mcp_servers.link"], {
+          command: "/usr/local/bin/mlink",
+          args: ["mcp"],
+          env: { STORK_THREAD_ID: `thread-${scenario}`, STORK_MCP_SERVER: "1" },
+        });
+        assert.deepEqual(config["mcp_servers.disabled-link"], {
+          command: "/usr/local/bin/mlink",
+          args: ["mcp"],
+          env: { STORK_THREAD_ID: `thread-${scenario}`, STORK_MCP_SERVER: "1" },
+          enabled: true,
+        });
+        assert.deepEqual(config["mcp_servers.fresh"], {
+          url: "http://127.0.0.1:43123/mcp/up/~fresh",
+          http_headers: { Authorization: "Bearer secret-codex-token" },
+        });
+        assert.equal(config["mcp_servers.remote-to-stdio.enabled"], false);
+        assert.isUndefined(config["mcp_servers.remote-to-stdio"]);
+        assert.deepEqual(config["mcp_servers.remote-to-stdio-stork"], {
+          command: "node",
+          args: ["local.js"],
+          env: { STORK_THREAD_ID: `thread-${scenario}`, STORK_MCP_SERVER: "1" },
+        });
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   it.effect("waits for native start before interrupting an acknowledged queued turn", () =>
