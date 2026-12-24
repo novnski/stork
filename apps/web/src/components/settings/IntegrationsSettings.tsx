@@ -849,7 +849,8 @@ export function PullRequestLinksOpenInAppSetting() {
   return (
     <SettingsRow
       {...searchableSetting("pull-request-links-open-in-app")}
-      description={gt`Clicking a pull request link opens it in Acvila. Turn off to open pull request links like any other link, on your git host.`}
+      devicePreference
+      description={gt`Open clicked pull request links inside Acvila instead of your external browser.`}
       resetAction={
         openInApp ? null : (
           <SettingResetButton
@@ -882,7 +883,7 @@ function DeviceIntegrationSettings() {
 
   return (
     <>
-      <SettingsSection id="devices" title={gt`Devices`}>
+      <SettingsSection id="devices" title={gt`Mobile simulators`}>
         <DeviceIntegrationControls
           key={`${environmentId}:${JSON.stringify(search)}`}
           environmentId={environmentId}
@@ -1025,7 +1026,7 @@ function DeviceIntegrationControls({
         settingKeys={["enableDeviceSupport"]}
         description={
           <T>
-            Open simulators and emulators in the Device panel. Hub:{" "}
+            Run iOS Simulators and Android Emulators in the Device panel. Hub:{" "}
             <DeviceToolVersions
               action={versionActions("hub")}
               kind="hub"
@@ -1064,7 +1065,7 @@ function DeviceIntegrationControls({
         settingKeys={["enableAgentDeviceAccess"]}
         description={
           <T>
-            New agent sessions can open and drive these devices. agent-device:{" "}
+            Allow new agent sessions to launch and interact with mobile simulators. agent-device:{" "}
             <DeviceToolVersions
               action={versionActions("agent")}
               kind="agent"
@@ -1698,10 +1699,8 @@ export function BrowserSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="browser-agent-access" title={gt`Agent access`}>
+      <SettingsSection id="browser" title={gt`In-app browser`}>
         <AgentBrowserAccessSetting />
-      </SettingsSection>
-      <SettingsSection id="browser" title={gt`Browsing`}>
         <SettingsUnavailableGroup message={desktopOnlyMessage}>
           <BrowserProfilesSetting disabled={desktopOnly} />
           <BrowserLinkTargetSetting disabled={desktopOnly} />
@@ -1723,19 +1722,12 @@ export function BrowserSettingsPanel() {
           </SettingsUnavailableGroup>
         </AdvancedSettings>
       </SettingsSection>
-      <SettingsSection id="browser-recordings" title={gt`Recordings`}>
+      <SettingsSection id="browser-recordings" title={gt`Browser recordings`}>
         <SettingsUnavailableGroup message={desktopOnlyMessage}>
           <BrowserRecordingFrameRateSetting disabled={desktopOnly} />
           <BrowserRecordingInputSettings disabled={desktopOnly} />
         </SettingsUnavailableGroup>
       </SettingsSection>
-    </SettingsPageContainer>
-  );
-}
-
-export function DevicesSettingsPanel() {
-  return (
-    <SettingsPageContainer>
       <DeviceIntegrationSettings />
     </SettingsPageContainer>
   );

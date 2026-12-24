@@ -38,21 +38,43 @@ import { threadPopoutsSupported } from "~/threadPopoutStore";
 
 export function LabsSettingsPanel() {
   const gt = useGT();
+  const { scope, connectedEnvironments } = useSettingsScope();
+  const canShowEnvironmentPerformanceFlags =
+    scope.kind !== "project" && scope.kind !== "checkout" && connectedEnvironments.length > 0;
+  const showFastWorktreeCheckout =
+    canShowEnvironmentPerformanceFlags &&
+    connectedEnvironments.every(
+      (environment) =>
+        environment.serverConfig?.environment.capabilities.fastWorktreeCheckout === true,
+    );
+  const showDeleteOldToolCalls =
+    canShowEnvironmentPerformanceFlags &&
+    connectedEnvironments.every(
+      (environment) =>
+        environment.serverConfig?.environment.capabilities.deleteOldToolCalls === true,
+    );
+
   return (
     <SettingsPageContainer banner={<LabsNotice />}>
-      <SettingsSection id="beta" title={gt`Beta`}>
+      <SettingsSection id="beta" title={gt`Interface & sidebar`}>
         <BoringSidebarRow />
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
         <BroadcastModeRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
+      </SettingsSection>
+      <SettingsSection id="beta-agents" title={gt`Agents & sharing`}>
         <GuestLinksRow />
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
-        <FastWorktreeCheckoutRow />
-        <DeleteOldToolCallsRow />
       </SettingsSection>
+      {showFastWorktreeCheckout || showDeleteOldToolCalls ? (
+        <SettingsSection id="beta-performance" title={gt`Storage & performance`}>
+          {showFastWorktreeCheckout ? <FastWorktreeCheckoutRow /> : null}
+          {showDeleteOldToolCalls ? <DeleteOldToolCallsRow /> : null}
+        </SettingsSection>
+      ) : null}
     </SettingsPageContainer>
   );
 }

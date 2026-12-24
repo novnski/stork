@@ -46,12 +46,7 @@ import {
   snapShotSetupComplete,
   type SnapShotSoundSelection,
 } from "./SnapShotSettings.logic";
-import {
-  SettingsUnavailableGroup,
-  SettingsPageContainer,
-  SettingsRow,
-  SettingsSection,
-} from "./settingsLayout";
+import { SettingsUnavailableGroup, SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../ui/menu";
@@ -83,7 +78,7 @@ type ShortcutCheck =
       readonly availability: DesktopSnapShotShortcutAvailability;
     };
 
-export function SnapShotSettings() {
+export function SnapShotSettingsSection() {
   const messages = useMessages();
   const setting = useSearchableSetting();
   const gt = useGT();
@@ -368,8 +363,8 @@ export function SnapShotSettings() {
   };
 
   return (
-    <SettingsPageContainer>
-      <SettingsSection id="snap-shot" title={gt`SnapShots`}>
+    <>
+      <SettingsSection id="snap-shot" title={gt`Window capture`}>
         <SettingsUnavailableGroup message={unavailableMessage}>
           <SettingsRow
             {...setting("snap-shot-enabled")}
@@ -608,6 +603,6 @@ export function SnapShotSettings() {
           onLeaveStep={stopRecording}
         />
       ) : null}
-    </SettingsPageContainer>
+    </>
   );
 }

@@ -25,7 +25,7 @@ export function ThreadDetailsItemsRow() {
   return (
     <SettingsRow
       {...searchableSetting("thread-details-items")}
-      description={gt`Choose what the thread details card shows. On the card, right-click for this list or drag an item to move it.`}
+      description={gt`Choose which items appear in the thread details card. Right-click or drag items there to reorder.`}
       resetAction={
         isDefaultThreadDetailsVisibility(visibility) &&
         isDefaultThreadDetailsOrder(order) ? null : (

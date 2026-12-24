@@ -15,7 +15,11 @@ import {
   type ProviderInstanceId,
 } from "@novnski/contracts/providerInstance";
 import { type ServerProvider, resolveEnvironmentMachineKind } from "@novnski/contracts/server";
-import { resolveProviderInstanceEnabled, type UnifiedSettings } from "@novnski/contracts/settings";
+import {
+  DEFAULT_UNIFIED_SETTINGS,
+  resolveProviderInstanceEnabled,
+  type UnifiedSettings,
+} from "@novnski/contracts/settings";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@novnski/client-runtime/connection";
@@ -124,7 +128,6 @@ import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { providerClients } from "./providerDriverMeta";
 import { useSearchableSetting } from "./settingsSearch";
-import { CompactIdleThreadsRow } from "./SettingsPanels";
 import {
   backgroundActivityOverrideSettings,
   durationToSeconds,
@@ -216,7 +219,7 @@ function providerEnvironmentDetail(
 }
 
 const providerCardHeightClassName =
-  "@min-[48rem]/providers:h-[min(44rem,calc(100dvh-11rem))] @min-[48rem]/providers:min-h-[32rem]";
+  "@min-[42rem]/providers:h-[min(34rem,calc(80dvh-11rem))] @min-[42rem]/providers:min-h-[24rem]";
 
 function ProviderSettingsPlaceholder({
   deviceTabs,
@@ -353,7 +356,8 @@ function ProviderSettingsPanelContent(target: ProviderSettingsTarget) {
   {
     if (
       !target.scoped &&
-      (searchTargetId === searchableSetting("provider-health-check-interval").id ||
+      (searchTargetId === searchableSetting("provider-update-checks").id ||
+        searchTargetId === searchableSetting("provider-health-check-interval").id ||
         searchTargetId === searchableSetting("provider-auto-update").id ||
         searchTargetId === searchableSetting("usage-providers").id) &&
       !selectedEnvironmentCanRenderSettings &&
@@ -936,14 +940,14 @@ export function EnvironmentProviderSettings({
           divided={false}
           className={cn(
             providerCardHeightClassName,
-            "overflow-hidden @min-[48rem]/providers:grid @min-[48rem]/providers:grid-cols-[17rem_minmax(0,1fr)]",
+            "overflow-hidden @min-[42rem]/providers:grid @min-[42rem]/providers:grid-cols-[15.5rem_minmax(0,1fr)]",
           )}
         >
-          <div className="border-b border-border/60 bg-muted/10 @min-[48rem]/providers:flex @min-[48rem]/providers:min-h-0 @min-[48rem]/providers:flex-col @min-[48rem]/providers:border-r @min-[48rem]/providers:border-b-0">
+          <div className="border-b border-border/60 bg-muted/10 @min-[42rem]/providers:flex @min-[42rem]/providers:min-h-0 @min-[42rem]/providers:flex-col @min-[42rem]/providers:border-r @min-[42rem]/providers:border-b-0">
             <ScrollArea
               scrollFade
               chainVerticalScroll
-              className="@min-[48rem]/providers:min-h-0 @min-[48rem]/providers:flex-1"
+              className="@min-[42rem]/providers:min-h-0 @min-[42rem]/providers:flex-1"
             >
               <div className="divide-y divide-border/50">
                 {rows.map((row) => renderProviderInstance(row, "list"))}
@@ -961,9 +965,9 @@ export function EnvironmentProviderSettings({
             </ScrollArea>
           </div>
 
-          <div data-provider-detail className="min-w-0 @min-[48rem]/providers:min-h-0">
+          <div data-provider-detail className="min-w-0 @min-[42rem]/providers:min-h-0">
             {selectedRow ? (
-              <ScrollArea scrollFade chainVerticalScroll className="@min-[48rem]/providers:h-full">
+              <ScrollArea scrollFade chainVerticalScroll className="@min-[42rem]/providers:h-full">
                 {/* Flat sections run dividers edge to edge and inset text like the list beside them. */}
                 <div className="space-y-6 py-4">
                   {renderProviderInstance(selectedRow, "editor")}
@@ -999,11 +1003,39 @@ export function EnvironmentProviderSettings({
         />
       ) : null}
 
-      <SettingsSection title={gt`Advanced`}>
+      <SettingsSection title={gt`Updates & health`}>
+        <SettingsRow
+          {...searchableSetting("provider-update-checks")}
+          settingKeys={["enableProviderUpdateChecks"]}
+          description={gt`Check installed provider CLIs for newer versions and fetch model catalog updates.`}
+          resetAction={
+            settings.enableProviderUpdateChecks !==
+            DEFAULT_UNIFIED_SETTINGS.enableProviderUpdateChecks ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset provider update checks to default`}
+                onClick={() =>
+                  updateSettings({
+                    enableProviderUpdateChecks: DEFAULT_UNIFIED_SETTINGS.enableProviderUpdateChecks,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.enableProviderUpdateChecks}
+              disabled={readOnly || !canWriteSettings}
+              onCheckedChange={(checked) =>
+                updateSettings({ enableProviderUpdateChecks: Boolean(checked) })
+              }
+              aria-label={gt`Check for provider updates`}
+            />
+          }
+        />
         <SettingsRow
           {...searchableSetting("provider-auto-update")}
           settingKeys={["autoUpdateProviders"]}
-          description={gt`Install newer provider CLIs when no agent is working. Needs provider update checks; pinned or manually installed CLIs are left alone.`}
+          description={gt`Install provider CLI updates automatically while idle. Requires update checks; pinned CLIs are skipped.`}
           control={
             <Switch
               checked={settings.autoUpdateProviders}
@@ -1021,11 +1053,11 @@ export function EnvironmentProviderSettings({
             <span className="inline-flex items-center gap-1.5">
               {searchableSetting("provider-health-check-interval").title}
               <PolicyTooltip>
-                {gt`This interval is configured here, then the shared Background activity policy decides whether provider probes may run when the timer fires. Custom intervals appear as Advanced in Maintenance settings.`}
+                {gt`This interval is configured here, then the shared Background polling policy decides whether provider probes may run when the timer fires. Custom intervals appear as Advanced in System & storage.`}
               </PolicyTooltip>
             </span>
           }
-          description={gt`Refresh provider status, versions, and models in the background. Set to 0 to disable.`}
+          description={gt`How often to refresh provider availability, versions, and models in the background. Set to 0 to disable.`}
           resetAction={
             providerHealthRefreshIntervalSeconds !== defaultProviderHealthRefreshIntervalSeconds ? (
               <span
@@ -1085,7 +1117,6 @@ export function EnvironmentProviderSettings({
             </div>
           }
         />
-        <CompactIdleThreadsRow />
       </SettingsSection>
 
       {isAddInstanceDialogOpen && !readOnly ? (

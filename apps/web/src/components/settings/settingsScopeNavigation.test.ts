@@ -80,11 +80,19 @@ function createSettingsRouter(initialEntry = "/settings/general") {
 
 describe("settings scope navigation", () => {
   it.each([
-    ["/settings", "/settings/general"],
-    ["/settings/", "/settings/general"],
-    ["/settings/integrations/", "/settings/browser"],
-  ])("redirects %s to %s", (pathname, to) => {
-    const location = { pathname, hash: "" } as ParsedLocation;
+    ["/settings", "", "/settings/general"],
+    ["/settings/", "", "/settings/general"],
+    ["/settings/integrations/", "", "/settings/browser"],
+    ["/settings/devices", "", "/settings/browser"],
+    ["/settings/diffs", "", "/settings/source-control"],
+    ["/settings/diffs", "proactive-panels", "/settings/chat"],
+    ["/settings/snap-shot", "", "/settings/general"],
+    ["/settings/threads", "add-project-starts-in", "/settings/projects"],
+    ["/settings/maintenance", "provider-update-checks", "/settings/providers"],
+    ["/settings/maintenance", "continue-threads-after-server-update", "/settings/threads"],
+    ["/settings/general", "project-order", "/settings/appearance"],
+  ])("redirects %s#%s to %s", (pathname, hash, to) => {
+    const location = { pathname, hash } as ParsedLocation;
     expect(() => redirectSettingsEntry({ location })).toThrow(
       expect.objectContaining({ options: expect.objectContaining({ to }) }),
     );

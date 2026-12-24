@@ -13,6 +13,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { scopeProjectSettingsGroup } from "./ProjectSettingsPanel.logic";
+import { NewProjectsSettingsSection } from "./SettingsPanels";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsScopeNotice } from "./SettingsScopeNotice";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
@@ -85,6 +86,7 @@ export function ProjectsSettings() {
                 <ProjectList />
               </SettingsSection>
             ) : null}
+            <NewProjectsSettingsSection />
             <ProjectActionsSettings />
           </div>
         </SettingsPageContainer>

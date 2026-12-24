@@ -28,6 +28,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { toastManager } from "../ui/toast";
 import { Switch } from "../ui/switch";
 import { resolveDefaultModelSettingsPresentation } from "./ProjectDefaultsSettings.logic";
+import { PullRequestLinksOpenInAppSetting } from "./IntegrationsSettings";
 import type { ProjectSettingsCategory } from "./ProjectSettingsPanel";
 import { ProjectSourceControlAccountRow } from "./SourceControlAccountSettings";
 import { useSearchableSetting } from "./settingsSearch";
@@ -361,7 +362,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
   return (
     <SettingsSection
       id={category === "source-control" ? "source-control-defaults" : "project-defaults"}
-      title={category === "source-control" ? gt`Repositories` : gt`New threads`}
+      title={category === "source-control" ? gt`Pull requests & Git` : gt`New threads`}
     >
       {category === "project" ? (
         <>
@@ -449,6 +450,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
         </>
       ) : (
         <>
+          <PullRequestLinksOpenInAppSetting />
           {isProjectScope
             ? accountTargets.map((candidate) => (
                 <ProjectSourceControlAccountRow
