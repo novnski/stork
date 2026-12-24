@@ -31,10 +31,10 @@ nonisolated enum T3IntentError: Error, CustomLocalizedStringResourceConvertible 
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
-    case .appUnavailable: "Open Stork and try again."
-    case .timedOut: "Stork didn't answer in time. Check that your environment is connected."
+    case .appUnavailable: "Open Acvila and try again."
+    case .timedOut: "Acvila didn't answer in time. Check that your environment is connected."
     case .failed(let message?): "\(message)"
-    case .failed(nil): "Stork couldn't do that."
+    case .failed(nil): "Acvila couldn't do that."
     }
   }
 }

@@ -13,7 +13,7 @@ struct AgentActivityTimelineProvider: TimelineProvider {
     AgentActivityEntry(
       date: Date(),
       payload: AgentActivityPayload(
-        title: "Stork",
+        title: "Acvila",
         subtitle: "No active agents",
         activeCount: 0,
         updatedAt: nil,
@@ -139,7 +139,7 @@ private struct AgentActivityWidgetView: View {
 
     let emptyMessage = loaded
       ? (props?.subtitle ?? text?.noActiveAgents ?? "No active agents")
-      : "Open Stork to load agent activity"
+      : "Open Acvila to load agent activity"
 
     let deepLinkURL = WidgetAppGroup.deepLinkURL(from: rows.first?.deepLink)
     let background: Color = accessory
@@ -151,7 +151,7 @@ private struct AgentActivityWidgetView: View {
         if !accessory {
           T3MarkLogo(height: 13, color: .primary)
         }
-        Text(summary.isEmpty && accessory ? "Stork" : summary)
+        Text(summary.isEmpty && accessory ? "Acvila" : summary)
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(accessory ? .primary : summaryTint)
           .lineLimit(1)

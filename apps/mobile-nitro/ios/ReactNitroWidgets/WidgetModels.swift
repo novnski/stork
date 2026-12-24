@@ -2,7 +2,7 @@ import ActivityKit
 import Foundation
 import SwiftUI
 
-/// Matches the relay APNs `content-state: { name, props }` schema used by Stork Connect.
+/// Matches the relay APNs `content-state: { name, props }` schema used by Acvila Connect.
 public struct LiveActivityAttributes: ActivityAttributes {
   public var url: String?
 
@@ -27,7 +27,7 @@ enum WidgetAppGroup {
   static var urlScheme: String {
     (Bundle.main.object(forInfoDictionaryKey: "APP_URL_SCHEME") as? String)?
       .trimmingCharacters(in: .whitespacesAndNewlines)
-      .nilIfEmpty ?? "t3nitro"
+      .nilIfEmpty ?? "storknitro"
   }
 
   static func readJSON<T: Decodable>(_ type: T.Type, forKind kind: String) -> T? {
