@@ -151,19 +151,23 @@ export function ThreadDetailsCard({
     environmentId,
     threadId,
   ]);
+  const isDocked = mode === "inline";
   const card = (
     <div
       className={cn(
-        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
-        mode === "popover" &&
-          "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
+        "isolate contain-paint grid grid-rows-[minmax(0,1fr)] overflow-hidden",
+        isDocked
+          ? "h-full bg-background"
+          : "dropdown-glass max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))] rounded-2xl",
       )}
-      style={placement ? { maxHeight: height } : undefined}
+      style={isDocked && placement ? { height } : undefined}
       onContextMenu={onContextMenu}
       data-thread-details-card
     >
       <ScrollArea scrollFade className="min-h-0">
-        <div ref={setContentElement}>{children(density)}</div>
+        <div ref={setContentElement} className={cn(isDocked && "py-1")}>
+          {children(density)}
+        </div>
       </ScrollArea>
     </div>
   );
@@ -200,16 +204,16 @@ export function ThreadDetailsCard({
         <aside
           {...detailsArea}
           data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
-          // Skip the return transition to avoid overlapping the rising preview.
+          // Docked full-height right-hand section in wide layouts.
           className={cn(
-            "absolute z-20",
+            "absolute right-0 bottom-0 z-20 flex flex-col border-l border-border/80 bg-background",
             topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
           )}
           style={{
             right: placement.right,
             top: placement.y,
             width: placement.width,
-            maxHeight: height,
+            height,
           }}
           data-density={density}
           data-thread-details-panel="inline"
