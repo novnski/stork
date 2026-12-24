@@ -17,6 +17,7 @@ import {
   ThreadGroup,
 } from "@novnski/contracts/orchestrationV2";
 import {
+  OrchestratorMcpClientRequestId,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
   OrchestratorMcpModelSelection,
@@ -32,6 +33,7 @@ import {
   OrchestrationSearchThreadsInput,
   OrchestrationThreadSearchMatch,
 } from "@novnski/contracts/threadSearch";
+import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Schema from "effect/Schema";
 import * as McpSchema from "effect/ai/McpSchema";
@@ -198,12 +200,27 @@ const ThreadConfigureTool = Tool.make("stork_thread_configure", {
   dependencies: [...commandTool.dependencies, ProviderRegistry.ProviderRegistry],
 }).annotate(Tool.Destructive, true);
 
-const ThreadTransferTool = Tool.make("stork_thread_transfer", {
+const ThreadDeleteTool = Tool.make("stork_thread_delete", {
   ...commandTool,
   description:
-    "Move context between threads. Omit `threadId` for this thread. fork: copy it from `sourcePoint` (default latest stable run) into a new thread with the same setup; no turn runs yet. merge_back: merge it from `sourcePoint` into a related `targetThreadId` in the same project. status: its context transfers.",
+    "Delete a thread, its side chats and nested subagents. Full access required. Only for explicit deletion requests. To hide a thread reversibly use stork_thread_organize with archive.",
   parameters: Schema.Struct({
-    action: Schema.Literals(["fork", "merge_back", "status"]),
+    threadId: ThreadId,
+    confirm: Schema.Literal("delete"),
+  }),
+})
+  .annotate(Tool.Title, "Delete a Stork thread")
+  .annotate(Tool.Destructive, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromThreads);
+
+const ThreadTransferTool = Tool.make("stork_thread_transfer", {
+  ...commandTool,
+  dependencies: [...commandTool.dependencies, Digest.Digest],
+  description:
+    "Move context between threads. Omit threadId for this thread. fork or side_chat copies context from sourcePoint (default latest stable run) to an idle thread. Send to targetThreadId to start it. Reuse clientRequestId to retry either creation. merge_back merges into a related targetThreadId in the same project. status lists transfers.",
+  parameters: Schema.Struct({
+    action: Schema.Literals(["fork", "side_chat", "merge_back", "status"]),
+    clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
     environmentId: OrchestratorMcpEnvironmentTarget,
     threadId: Schema.optional(ThreadId),
     sourcePoint: Schema.optional(OrchestrationV2ThreadForkSourcePoint),
@@ -293,6 +310,7 @@ export const ThreadToolkit = Toolkit.make(
   ScheduledTaskRunTool,
   ThreadSearchTool,
   ThreadConfigureTool,
+  ThreadDeleteTool,
   ThreadTransferTool,
   ThreadOrganizeTool,
   ThreadGroupTool,

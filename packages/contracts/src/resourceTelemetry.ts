@@ -525,7 +525,16 @@ export const DesktopRendererGoneReport = Schema.Struct({
 });
 export type DesktopRendererGoneReport = typeof DesktopRendererGoneReport.Type;
 
+export const DesktopMcpAccessDecision = Schema.Struct({
+  version: Schema.Literal(1),
+  type: Schema.Literal("mcpAccessDecision"),
+  requestId: TrimmedNonEmptyString,
+  approved: Schema.Boolean,
+});
+export type DesktopMcpAccessDecision = typeof DesktopMcpAccessDecision.Type;
+
 export const DesktopHostTelemetryMessage = Schema.Union([
+  DesktopMcpAccessDecision,
   DesktopHostTelemetryHello,
   DesktopShellEnvironmentSnapshot,
   DesktopHostTelemetrySnapshot,
@@ -589,7 +598,17 @@ export const DesktopTelemetryRevealItemInFolder = Schema.Struct({
   path: Schema.NonEmptyString,
 });
 
+export const DesktopConfirmMcpAccess = Schema.Struct({
+  version: Schema.Literal(1),
+  type: Schema.Literal("confirmMcpAccess"),
+  requestId: TrimmedNonEmptyString,
+  clientName: Schema.String,
+  redirectHost: TrimmedNonEmptyString,
+});
+export type DesktopConfirmMcpAccess = typeof DesktopConfirmMcpAccess.Type;
+
 export const DesktopTelemetryControlMessage = Schema.Union([
+  DesktopConfirmMcpAccess,
   DesktopTelemetryServerReady,
   DesktopTelemetryRevealItemInFolder,
   DesktopTelemetrySetDiagnosticsDemand,

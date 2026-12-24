@@ -6,6 +6,7 @@ import * as Context from "effect/Context";
 import * as Option from "effect/Option";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -18,6 +19,7 @@ import * as NodeEvents from "node:events";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as DesktopLowPowerMode from "./DesktopLowPowerMode.ts";
@@ -70,6 +72,7 @@ describe("DesktopTelemetryPublisher", () => {
         Layer.provide(
           Layer.mergeAll(
             layerElectronApp([]),
+            Layer.mock(ElectronDialog.ElectronDialog, {}),
             layerHistory,
             Layer.succeed(DesktopLowPowerMode.DesktopLowPowerMode, {
               read: Effect.suspend(() => read),
@@ -149,6 +152,13 @@ describe("DesktopTelemetryPublisher", () => {
           Layer.provide(
             Layer.mergeAll(
               layerElectronApp([]),
+              Layer.mock(ElectronDialog.ElectronDialog, {
+                showMessageBox: (options) => {
+                  assert.equal(options.cancelId, 1);
+                  assert.include(options.detail, "127.0.0.1:5544");
+                  return Effect.succeed({ response: 1, checkboxChecked: false });
+                },
+              }),
               layerPower,
               layerHistory,
               Layer.mock(DesktopLowPowerMode.DesktopLowPowerMode, {
@@ -175,6 +185,20 @@ describe("DesktopTelemetryPublisher", () => {
 
         const context = yield* Layer.buildWithScope(layer, scope);
         const publisher = Context.get(context, DesktopTelemetryPublisher.DesktopTelemetryPublisher);
+        const decision = yield* publisher.encoded.pipe(
+          Stream.map((bytes) => new TextDecoder().decode(bytes)),
+          Stream.filter((text) => text.includes("mcpAccessDecision")),
+          Stream.runHead,
+          Effect.forkChild({ startImmediately: true }),
+        );
+        yield* publisher.handleControlForSource("local", {
+          type: "confirmMcpAccess",
+          version: 1,
+          requestId: "login",
+          clientName: "Codex",
+          redirectHost: "127.0.0.1:5544",
+        });
+        assert.include(Option.getOrThrow(yield* Fiber.join(decision)), '"approved":false');
         const update = yield* publisher.encoded.pipe(
           Stream.filter((bytes) => new TextDecoder().decode(bytes).includes("shellEnvironment")),
           Stream.runHead,

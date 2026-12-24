@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "acvila": {
+      "url": "http://127.0.0.1:3773/mcp",
+      "enabled_tools": [
+        "orchestrator_capabilities",
+        "stork_environment_links",
+        "stork_project_list",
+        "stork_project_read",
+        "stork_thread_list",
+        "stork_thread_search",
+        "stork_thread_read",
+        "stork_thread_launch",
+        "stork_thread_delegate",
+        "stork_thread_send",
+        "stork_thread_wait",
+        "stork_thread_configure",
+        "stork_thread_update",
+        "stork_thread_transfer",
+        "stork_thread_interrupt",
+        "stork_thread_force_stop",
+        "stork_thread_organize",
+        "stork_thread_delete",
+        "stork_queue",
+        "stork_pending_request"
+      ]
+    }
+  }
+}

@@ -190,5 +190,8 @@
   "4188ef53a7b02ef1": "Bilder",
   "c38ec1ad5100c82e": "Manuell uppdatering krävs",
   "50423d47fe8e463f": "Den här kopian kan inte installera uppdateringar. Kör AppImage-filen direkt eller installera .deb-paketet på Ubuntu eller Debian.",
-  "9836bb67559ddebc": "Öppna nedladdningssidan"
+  "9836bb67559ddebc": "Öppna nedladdningssidan",
+  "2b56bd9c0ab059aa": ["Anslut ", ["app"], " med fullständig åtkomst?"],
+  "068f8d769a3ea56c": ["Appen på ", ["address"], " på den här datorn kan läsa alla projekt, köra kommandon, redigera filer och ta bort trådar. Anslut bara om du själv påbörjade inloggningen."],
+  "54696ff0d5fe1b8e": "Anslut"
 }

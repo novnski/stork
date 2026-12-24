@@ -176,9 +176,11 @@ export const layerWithLinkState = <E = never>(
           Effect.gen(function* () {
             const resolved = yield* forwardedAuthorization(oauth, payload);
             if ("redirectTo" in resolved) return resolved;
+            yield* noStore;
+            const redirectTo = yield* oauth.confirmOnDesktop(request, resolved);
+            if (redirectTo !== undefined) return { redirectTo };
             const urls = yield* requestUrls;
             const session = yield* oauth.approvingSession(request, resolved);
-            yield* noStore;
             return {
               clientName: resolved.client.name,
               redirectHost: new URL(resolved.redirectUri).host,

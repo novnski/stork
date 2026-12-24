@@ -17,6 +17,8 @@ import {
   OrchestratorMcpCreateThreadsResult,
   OrchestratorMcpDelegateTaskInput,
   OrchestratorMcpDelegateTaskResult,
+  OrchestratorMcpThreadDelegateInput,
+  OrchestratorMcpThreadDelegateResult,
   OrchestratorMcpDeleteScheduledTaskInput,
   OrchestratorMcpDeleteScheduledTaskResult,
   OrchestratorMcpEnvironmentTarget,
@@ -110,6 +112,20 @@ const DelegateTaskTool = Tool.make("delegate_task", {
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const ThreadDelegateTool = Tool.make("stork_thread_delegate", {
+  description:
+    "Start one managed subagent on the parent's machine. Use its activeRunId from stork_thread_read as parentRunId. Give each child a distinct clientRequestId and a self-contained task. Read, message or stop it by childThreadId.",
+  parameters: OrchestratorMcpThreadDelegateInput,
+  success: OrchestratorMcpThreadDelegateResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies,
+})
+  .annotate(Tool.Title, "Start a Stork subagent")
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromThreads);
 
 const TaskStatusTool = Tool.make("task_status", {
   description:
@@ -250,7 +266,7 @@ const CreateThreadsTool = Tool.make("create_threads", {
 
 const ThreadListTool = Tool.make("stork_thread_list", {
   description:
-    "Newest first by project or `allProjects`. `clientRequestId` finds your active launch (a miss may be in flight).",
+    "Newest first by project or `allProjects`. `parentThreadId` lists direct children including side chats. Otherwise opt in with `includeSideChats`. `clientRequestId` finds your active launch (a miss may be in flight).",
   parameters: OrchestratorMcpThreadListInput,
   success: OrchestratorMcpThreadListResult,
   failure: OrchestratorMcpFailure,
@@ -323,7 +339,7 @@ const ThreadWaitTool = Tool.make("stork_thread_wait", {
 
 const ThreadInterruptTool = Tool.make("stork_thread_interrupt", {
   description:
-    "Interrupt a top-level thread's running turn. No `runId`: newest running turn. No effect when idle. For a delegate, use `task_cancel`.",
+    "Interrupt one turn (default latest). To stop a thread or managed child like the Stop button, use `stop:true`. This ignores runId, holds queued messages and stops delegates and PR watches. Provider-native children are read-only.",
   parameters: OrchestratorMcpThreadInterruptInput,
   success: OrchestratorMcpThreadInterruptResult,
   failure: OrchestratorMcpFailure,
@@ -405,6 +421,7 @@ const EnvironmentUnlinkTool = Tool.make("stork_environment_unlink", {
 export const OrchestratorToolkit = Toolkit.make(
   OrchestratorCapabilitiesTool,
   DelegateTaskTool,
+  ThreadDelegateTool,
   TaskStatusTool,
   TaskCancelTool,
   WorkflowStopTool,

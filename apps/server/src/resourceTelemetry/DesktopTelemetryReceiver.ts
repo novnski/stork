@@ -8,6 +8,8 @@ import type { DesktopUpdateChannel } from "@novnski/contracts/ipc";
 import {
   DesktopHostTelemetryMessage,
   DesktopTelemetryControlMessage,
+  type DesktopConfirmMcpAccess,
+  type DesktopMcpAccessDecision,
   type DesktopHostTelemetryMessage as DesktopHostTelemetryMessageValue,
   type DesktopHostTelemetrySnapshot,
   type DesktopShellEnvironmentSnapshot,
@@ -192,6 +194,7 @@ export class DesktopTelemetryReceiver extends Context.Service<
     ) => Effect.Effect<void, DesktopTelemetryControlError>;
     /** Tells the desktop parent that the server accepts requests, so it can skip readiness polling. */
     readonly announceServerReady: Effect.Effect<void, DesktopTelemetryControlError>;
+    readonly confirmMcpAccess?: (request: DesktopConfirmMcpAccess) => Effect.Effect<boolean>;
     readonly requestDesktopUpdate: (
       requestId: string,
       target?: DesktopUpdateTarget,
@@ -453,6 +456,8 @@ export const make = Effect.fn("resourceTelemetry.desktopTelemetryReceiver.make")
   const updateReportChanges = yield* PubSub.sliding<DesktopUpdateStatusReport>(16);
   const rendererGoneChanges = yield* PubSub.sliding<DesktopRendererGoneReport["reason"]>(16);
   const controlMutex = yield* Semaphore.make(1);
+  const approvalMutex = yield* Semaphore.make(1);
+  const decisions = yield* PubSub.sliding<DesktopMcpAccessDecision>(1);
   const snapshotMutex = yield* Semaphore.make(1);
   const health = yield* Ref.make<DesktopTelemetryReceiverHealth>({
     status: config.desktopTelemetryFd === undefined ? "unavailable" : "starting",
@@ -632,6 +637,10 @@ export const make = Effect.fn("resourceTelemetry.desktopTelemetryReceiver.make")
           return recordContact.pipe(Effect.andThen(shellEnvironment.apply(message)));
         }
 
+        if (message.type === "mcpAccessDecision") {
+          return PubSub.publish(decisions, message).pipe(Effect.asVoid);
+        }
+
         if (message.type === "desktopRendererGone") {
           return recordContact.pipe(
             Effect.andThen(PubSub.publish(rendererGoneChanges, message.reason)),
@@ -741,6 +750,28 @@ export const make = Effect.fn("resourceTelemetry.desktopTelemetryReceiver.make")
   }
 
   return DesktopTelemetryReceiver.of({
+    ...(config.mode === "desktop" &&
+    config.desktopTelemetryControlFd !== undefined &&
+    config.desktopTelemetryFd !== undefined
+      ? {
+          confirmMcpAccess: Effect.fn("DesktopTelemetryReceiver.confirmMcpAccess")(
+            function* (request: DesktopConfirmMcpAccess) {
+              const subscription = yield* PubSub.subscribe(decisions);
+              yield* sendControlMessage(request);
+              const reply = yield* Stream.fromSubscription(subscription).pipe(
+                Stream.filter((decision) => decision.requestId === request.requestId),
+                Stream.runHead,
+              );
+              return Option.isSome(reply) && reply.value.approved;
+            },
+            Effect.scoped,
+            Effect.timeout("90 seconds"),
+            approvalMutex.withPermitsIfAvailable(1),
+            Effect.map((result) => Option.isSome(result) && result.value),
+            Effect.orElseSucceed(() => false),
+          ),
+        }
+      : {}),
     latest: Ref.get(latest),
     changes: Stream.fromPubSub(changes),
     pathChanges: shellEnvironment.pathChanges,

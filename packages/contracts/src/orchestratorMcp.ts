@@ -422,6 +422,32 @@ export const OrchestratorMcpEnvironmentTarget = Schema.optional(
   }),
 );
 
+export const OrchestratorMcpThreadDelegateInput = Schema.Struct({
+  environmentId: OrchestratorMcpEnvironmentTarget,
+  parentThreadId: ThreadId,
+  parentRunId: RunId,
+  clientRequestId: OrchestratorMcpClientRequestId,
+  task: OrchestratorMcpPrompt,
+  title: OrchestratorMcpDelegateTaskInput.fields.title,
+  role: OrchestratorMcpDelegateTaskInput.fields.role,
+  isolation: OrchestratorMcpDelegateTaskInput.fields.isolation,
+  target: Schema.optional(
+    Schema.Struct({
+      providerInstanceId: OrchestratorMcpTarget.fields.providerInstanceId,
+      model: OrchestratorMcpTarget.fields.model,
+      options: OrchestratorMcpTarget.fields.options,
+    }),
+  ),
+});
+export type OrchestratorMcpThreadDelegateInput = typeof OrchestratorMcpThreadDelegateInput.Type;
+
+export const OrchestratorMcpThreadDelegateResult = Schema.Struct({
+  taskId: NodeId,
+  childThreadId: ThreadId,
+  childRunId: RunId,
+});
+export type OrchestratorMcpThreadDelegateResult = typeof OrchestratorMcpThreadDelegateResult.Type;
+
 // Codex hides `minimum` and `maximum` from the model, so a value above the maximum clamps on
 // decode instead of failing the call; pagination returns the rest. Values below 1 still fail:
 // 0 asks for nothing, and answering it with one item would be a different request.
@@ -448,6 +474,8 @@ export const OrchestratorMcpThreadListInput = Schema.Struct({
   settled: Schema.optional(Schema.Boolean),
   snoozed: Schema.optional(Schema.Boolean),
   includeSubagents: Schema.optional(Schema.Boolean),
+  parentThreadId: Schema.optional(ThreadId),
+  includeSideChats: Schema.optional(Schema.Boolean),
   archived: Schema.optional(Schema.Boolean),
   cursor: Schema.optional(NonNegativeInt),
   limit: Schema.optional(clampedPositiveInt(100)),
@@ -511,6 +539,7 @@ export const OrchestratorMcpThreadListItem = Schema.Struct({
   waitingForInput: Schema.optional(Schema.Boolean),
   parentThreadId: Schema.NullOr(ThreadId),
   relationshipToParent: Schema.NullOr(Schema.Literals(["fork", "subagent"])),
+  sideChat: Schema.optional(Schema.Literal(true)),
   readOnly: OrchestratorMcpThreadReadOnly,
   movedTo: OrchestratorMcpThreadMovedTo,
   /** The linked environment's thread that delegated this one; absent otherwise. */
@@ -576,6 +605,7 @@ export const OrchestratorMcpThreadDetail = Schema.Struct({
   worktreePath: Schema.NullOr(Schema.String),
   parentThreadId: Schema.NullOr(ThreadId),
   relationshipToParent: Schema.NullOr(Schema.Literals(["fork", "subagent"])),
+  sideChat: Schema.optional(Schema.Literal(true)),
   readOnly: OrchestratorMcpThreadReadOnly,
   movedTo: OrchestratorMcpThreadMovedTo,
   /** The linked environment's thread that delegated this one; absent otherwise. */

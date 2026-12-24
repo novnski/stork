@@ -117,10 +117,20 @@ async function runApproval<A>(
   ).catch((): McpApprovalAnswer<A> => ({ kind: "error", message: m(UNREACHABLE) }));
 }
 
-/** This environment's own page, approving with a code or this browser's session. */
+// React can remount the page while its native confirmation is open. A second
+// request would compete with the first one for the desktop's single dialog.
+const pendingApprovals = new Map<string, ReturnType<McpApprovalTransport["load"]>>();
 const primaryTransport: McpApprovalTransport = {
-  load: (authorization) =>
-    runApproval((client) => client.mcpOAuth.approval({ headers: {}, payload: authorization })),
+  load: (authorization) => {
+    const key = window.location.search;
+    const pending = pendingApprovals.get(key);
+    if (pending) return pending;
+    const load = runApproval<AuthMcpApprovalDetails>((client) =>
+      client.mcpOAuth.approval({ headers: {}, payload: authorization }),
+    ).finally(() => pendingApprovals.delete(key));
+    pendingApprovals.set(key, load);
+    return load;
+  },
   decide: (authorization, decision) =>
     runApproval((client) =>
       client.mcpOAuth.decision({ headers: {}, payload: { authorization, decision } }),

@@ -190,5 +190,8 @@
   "4188ef53a7b02ef1": "Obrazy",
   "c38ec1ad5100c82e": "Wymagana ręczna aktualizacja",
   "50423d47fe8e463f": "Ta kopia nie może instalować aktualizacji. Uruchom plik AppImage bezpośrednio lub zainstaluj pakiet .deb w Ubuntu lub Debianie.",
-  "9836bb67559ddebc": "Otwórz stronę pobierania"
+  "9836bb67559ddebc": "Otwórz stronę pobierania",
+  "2b56bd9c0ab059aa": ["Połączyć ", ["app"], " z pełnym dostępem?"],
+  "068f8d769a3ea56c": ["Aplikacja pod adresem ", ["address"], " na tym komputerze może czytać wszystkie projekty, wykonywać polecenia, edytować pliki i usuwać wątki. Połącz ją tylko wtedy, gdy logowanie zostało rozpoczęte przez Ciebie."],
+  "54696ff0d5fe1b8e": "Połącz"
 }

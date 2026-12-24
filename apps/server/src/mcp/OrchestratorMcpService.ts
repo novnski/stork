@@ -13,6 +13,7 @@ import type { ProviderOptionDescriptor, ProviderOptionSelection } from "@novnski
 import type { ModelSelection } from "@novnski/contracts/modelSelection";
 import {
   sideChatContextThreadId,
+  isProviderNativeSubagentThread,
   idleCompactionOf,
   isOrchestrationV2WorkActive,
   latestProviderTurnForAttempt,
@@ -36,6 +37,8 @@ import {
   type OrchestratorMcpCreateThreadsInput,
   type OrchestratorMcpCreateThreadsResult,
   type OrchestratorMcpCreatedThread,
+  type OrchestratorMcpThreadDelegateInput,
+  type OrchestratorMcpThreadDelegateResult,
   type OrchestratorMcpDelegateTaskInput,
   type OrchestratorMcpDelegateTaskResult,
   type OrchestratorMcpDeleteScheduledTaskInput,
@@ -233,6 +236,10 @@ export interface OrchestratorMcpServiceShape {
     scope: McpInvocationScope,
     input?: OrchestratorMcpCapabilitiesInput,
   ) => Effect.Effect<OrchestratorMcpCapabilitiesResult, OrchestratorMcpFailure>;
+  readonly delegateFromThread: (
+    scope: McpInvocationScope,
+    input: OrchestratorMcpThreadDelegateInput,
+  ) => Effect.Effect<OrchestratorMcpThreadDelegateResult, OrchestratorMcpFailure>;
   readonly delegateTask: (
     scope: McpInvocationScope,
     input: OrchestratorMcpDelegateTaskInput,
@@ -1155,6 +1162,7 @@ function listItemFromShell(
     waitingForInput: shell.pendingRuntimeRequest !== null,
     parentThreadId: shell.lineage.parentThreadId,
     relationshipToParent: shell.lineage.relationshipToParent,
+    ...(shell.lineage.sideChat === true ? { sideChat: true as const } : {}),
     ...orchestratorMcpThreadReadOnly(shell),
     ...orchestratorMcpThreadMovedTo(shell),
     ...(shell.delegatedFrom == null ? {} : { delegatedFrom: shell.delegatedFrom }),
@@ -1242,6 +1250,7 @@ function threadDetail(
     worktreePath: projection.thread.worktreePath,
     parentThreadId: projection.thread.lineage.parentThreadId,
     relationshipToParent: projection.thread.lineage.relationshipToParent,
+    ...(projection.thread.lineage.sideChat === true ? { sideChat: true as const } : {}),
     ...orchestratorMcpThreadReadOnly(projection.thread),
     ...orchestratorMcpThreadMovedTo(projection.thread),
     ...(projection.thread.delegatedFrom == null
@@ -2799,6 +2808,185 @@ const make = Effect.gen(function* () {
     return task;
   });
 
+  const prepareLocalTask = Effect.fn("OrchestratorMcpService.prepareLocalTask")(function* (
+    scope: McpInvocationScope,
+    parent: Pick<OrchestrationV2ThreadProjection, "thread">,
+    parentRunId: RunId,
+    parentNodeId: NodeId,
+    input: OrchestratorMcpDelegateTaskInput,
+  ) {
+    const title = firstLineTitle(input.title);
+    const providers = yield* loadProviders;
+    const key = yield* requestKey(input.clientRequestId);
+    const commandId =
+      scope.thread === undefined
+        ? yield* launchCommandId(
+            `delegate:${stablePart(scope.requestNamespace)}:${parentRunId}`,
+            key,
+          ).pipe(Effect.provideService(Digest.Digest, digest))
+        : stableCommandId({ scope, requestKey: key, operation: "delegate-task" });
+    const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
+    const target = yield* resolveTargetRechecking({
+      parent,
+      target: input.target,
+      providers,
+      cwd: yield* parentWorkspaceCwd(parent),
+      skipProjectEnablementFilter: isRetryOfAcceptedDelegation,
+      skipAgentModeRefusal: isRetryOfAcceptedDelegation,
+    });
+    const runtimeMode = yield* resolveRuntimeMode(
+      parent.thread.runtimeMode,
+      input.runtimeMode,
+      target,
+    );
+    const interactionMode = yield* resolveInteractionMode(
+      parent.thread.interactionMode,
+      input.interactionMode,
+    );
+    let workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy | undefined;
+    const childRepositories = Effect.fn("OrchestratorMcpService.childRepositories")(function* () {
+      const repositories = yield* threadLaunch
+        .childWorktreeRepositories({
+          projectId: parent.thread.projectId,
+          parentWorktreePath: parent.thread.worktreePath,
+        })
+        .pipe(
+          Effect.mapError((error) =>
+            failure(
+              "invalid_request",
+              `${error.detail} Use isolation "shared" to work in the parent's folder.`,
+            ),
+          ),
+        );
+      if (repositories === undefined) return {};
+      // At the project root these are every repository, picked because the agent cannot name
+      // them; a parent's task folder holds ones someone chose.
+      return parent.thread.worktreePath === null
+        ? { repositories, discoveredOptional: true }
+        : { repositories };
+    });
+    if (
+      input.isolation === "worktree" &&
+      !isRetryOfAcceptedDelegation &&
+      (yield* threadLaunch.isNonGitProject(parent.thread.projectId))
+    ) {
+      const repositories = yield* childRepositories();
+      // A plain project folder has no commit of its own: each repository starts from the
+      // parent's branch where it has it, and `HEAD` leaves it on its default branch.
+      workspaceStrategy = {
+        type: "worktree",
+        baseRef: parent.thread.branch ?? "HEAD",
+        ...repositories,
+      };
+    } else if (input.isolation === "worktree" && !isRetryOfAcceptedDelegation) {
+      const project = yield* requireProject(parent.thread.projectId);
+      const base = yield* gitDriver
+        .resolveCommit({
+          cwd: parent.thread.worktreePath ?? project.workspaceRoot,
+          revision: "HEAD",
+        })
+        .pipe(
+          Effect.mapError(() =>
+            failure("invalid_request", "Unable to resolve the parent checkout commit."),
+          ),
+        );
+      // Launch preparation creates the worktree from the project root, so a
+      // parent checkout in another repository (such as a Git folder inside
+      // Scratch) would hand it a commit it cannot find.
+      if (parent.thread.worktreePath !== null) {
+        yield* gitDriver
+          .resolveCommit({ cwd: project.workspaceRoot, revision: base.commitSha })
+          .pipe(
+            Effect.mapError(() =>
+              failure(
+                "invalid_request",
+                `Isolation "worktree" creates the child checkout in project "${project.title}" (${project.workspaceRoot}), which does not contain the parent checkout's commit. Use isolation "shared" to work in the parent's checkout.`,
+              ),
+            ),
+          );
+      }
+      // Other repositories in the project can only match a branch name, so name the
+      // parent's branch when it still points at the parent's commit.
+      const branch = parent.thread.branch;
+      const branchAtBase =
+        branch !== null &&
+        (yield* gitDriver
+          .resolveCommit({ cwd: project.workspaceRoot, revision: `refs/heads/${branch}` })
+          .pipe(
+            Effect.map((resolved) => resolved.commitSha === base.commitSha),
+            Effect.orElseSucceed(() => false),
+          ));
+      workspaceStrategy = {
+        type: "worktree",
+        baseRef: branchAtBase ? branch : base.commitSha,
+        startFromOrigin: false,
+        // Past its cap the launch's default selection takes no nested repository. A parent in a
+        // worktree keeps the launch default: its saved selection may name untracked folders.
+        ...(parent.thread.worktreePath === null ? yield* childRepositories() : {}),
+      };
+    }
+    // Once dispatched, only this call can prepare the child's worktree. Both callers
+    // run this part uninterruptibly so disconnecting cannot strand a preparing run.
+    const start = Effect.gen(function* () {
+      const result = yield* threadManagement
+        .dispatch({
+          type: "delegated_task.request",
+          createdBy: "agent",
+          creationSource: "mcp",
+          commandId,
+          parentThreadId: parent.thread.id,
+          parentRunId,
+          parentNodeId,
+          task: taskPrompt(input),
+          ...(title === undefined ? {} : { title }),
+          modelSelection: target.modelSelection,
+          runtimeMode,
+          interactionMode,
+          ...(workspaceStrategy === undefined ? {} : { workspaceStrategy }),
+          // Async delegations wake the parent on every child terminal; wait
+          // delegations deliver through the blocking tool call until `awaitTask`
+          // gives up the wait (timeout, cancelled call) and upgrades the wake.
+          completionWake: input.mode === "wait" ? "settled_only" : "always",
+        })
+        .pipe(
+          Effect.mapError((error) =>
+            error._tag === "ThreadManagementProviderInstanceDisabledError"
+              ? threadManagementFailure(error)
+              : failure(
+                  "orchestration_error",
+                  `Unable to create delegated task: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
+                ),
+          ),
+        );
+      const taskEvent = result.storedEvents.find(
+        (stored) =>
+          stored.event.type === "subagent.updated" && stored.event.payload.origin === "app_owned",
+      );
+      if (taskEvent?.event.type !== "subagent.updated") {
+        return yield* failure(
+          "orchestration_error",
+          "Delegated task command did not produce a task projection.",
+        );
+      }
+      const taskId = taskEvent.event.payload.id;
+      const childThreadId = taskEvent.event.payload.childThreadId;
+      const childRunEvent = result.storedEvents.find(
+        (stored) => stored.event.type === "run.created" && stored.event.threadId === childThreadId,
+      );
+      const childRun =
+        childRunEvent?.event.type === "run.created" ? childRunEvent.event.payload : undefined;
+      if (childThreadId !== null && childRun?.workspacePreparation !== undefined) {
+        yield* threadLaunch.prepareRun({
+          commandId,
+          threadId: childThreadId,
+          runId: childRun.id,
+        });
+      }
+      return { taskId, childThreadId, childRunId: childRun?.id };
+    });
+    return { start, key };
+  });
+
   return OrchestratorMcpService.of({
     scheduleTask: Effect.fn("OrchestratorMcpService.scheduleTask")(function* (scope, input) {
       const { parent, limits } = yield* loadCaller(scope, ["runs"]);
@@ -3366,12 +3554,12 @@ const make = Effect.gen(function* () {
       };
     }),
     delegateTask: Effect.fn("OrchestratorMcpService.delegateTask")(function* (callerScope, input) {
-      const title = firstLineTitle(input.title);
       const environmentId =
         input.target === undefined
           ? undefined
           : PeerForwarding.remoteTarget(callerScope, input.target.environmentId);
       if (input.target !== undefined && environmentId !== undefined) {
+        const title = firstLineTitle(input.title);
         yield* requireCapability(callerScope);
         const scope = yield* requireThreadScope(callerScope, "delegate_task");
         // The task's child runs as an ordinary thread there; this thread keeps the task.
@@ -3407,185 +3595,66 @@ const make = Effect.gen(function* () {
           "Delegated tasks require an active run owned by this MCP provider session.",
         );
       }
-      const providers = yield* loadProviders;
-      const key = yield* requestKey(input.clientRequestId);
-      const commandId = stableCommandId({
+      const { start, key } = yield* prepareLocalTask(
         scope,
-        requestKey: key,
-        operation: "delegate-task",
-      });
-      const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
-      const target = yield* resolveTargetRechecking({
         parent,
-        target: input.target,
-        providers,
-        cwd: yield* parentWorkspaceCwd(parent),
-        skipProjectEnablementFilter: isRetryOfAcceptedDelegation,
-        skipAgentModeRefusal: isRetryOfAcceptedDelegation,
-      });
-      const runtimeMode = yield* resolveRuntimeMode(
-        parent.thread.runtimeMode,
-        input.runtimeMode,
-        target,
+        parentRun.id,
+        parentRun.rootNodeId,
+        input,
       );
-      const interactionMode = yield* resolveInteractionMode(
-        parent.thread.interactionMode,
-        input.interactionMode,
-      );
-      let workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy | undefined;
-      const childRepositories = Effect.fn("OrchestratorMcpService.childRepositories")(function* () {
-        const repositories = yield* threadLaunch
-          .childWorktreeRepositories({
-            projectId: parent.thread.projectId,
-            parentWorktreePath: parent.thread.worktreePath,
-          })
-          .pipe(
-            Effect.mapError((error) =>
-              failure(
-                "invalid_request",
-                `${error.detail} Use isolation "shared" to work in the parent's folder.`,
-              ),
-            ),
-          );
-        if (repositories === undefined) return {};
-        // At the project root these are every repository, picked because the agent cannot name
-        // them; a parent's task folder holds ones someone chose.
-        return parent.thread.worktreePath === null
-          ? { repositories, discoveredOptional: true }
-          : { repositories };
-      });
-      if (
-        input.isolation === "worktree" &&
-        !isRetryOfAcceptedDelegation &&
-        (yield* threadLaunch.isNonGitProject(parent.thread.projectId))
-      ) {
-        const repositories = yield* childRepositories();
-        // A plain project folder has no commit of its own: each repository starts from the
-        // parent's branch where it has it, and `HEAD` leaves it on its default branch.
-        workspaceStrategy = {
-          type: "worktree",
-          baseRef: parent.thread.branch ?? "HEAD",
-          ...repositories,
-        };
-      } else if (input.isolation === "worktree" && !isRetryOfAcceptedDelegation) {
-        const project = yield* requireProject(parent.thread.projectId);
-        const base = yield* gitDriver
-          .resolveCommit({
-            cwd: parent.thread.worktreePath ?? project.workspaceRoot,
-            revision: "HEAD",
-          })
-          .pipe(
-            Effect.mapError(() =>
-              failure("invalid_request", "Unable to resolve the parent checkout commit."),
-            ),
-          );
-        // Launch preparation creates the worktree from the project root, so a
-        // parent checkout in another repository (such as a Git folder inside
-        // Scratch) would hand it a commit it cannot find.
-        if (parent.thread.worktreePath !== null) {
-          yield* gitDriver
-            .resolveCommit({ cwd: project.workspaceRoot, revision: base.commitSha })
-            .pipe(
-              Effect.mapError(() =>
-                failure(
-                  "invalid_request",
-                  `Isolation "worktree" creates the child checkout in project "${project.title}" (${project.workspaceRoot}), which does not contain the parent checkout's commit. Use isolation "shared" to work in the parent's checkout.`,
-                ),
-              ),
-            );
-        }
-        // Other repositories in the project can only match a branch name, so name the
-        // parent's branch when it still points at the parent's commit.
-        const branch = parent.thread.branch;
-        const branchAtBase =
-          branch !== null &&
-          (yield* gitDriver
-            .resolveCommit({ cwd: project.workspaceRoot, revision: `refs/heads/${branch}` })
-            .pipe(
-              Effect.map((resolved) => resolved.commitSha === base.commitSha),
-              Effect.orElseSucceed(() => false),
-            ));
-        workspaceStrategy = {
-          type: "worktree",
-          baseRef: branchAtBase ? branch : base.commitSha,
-          startFromOrigin: false,
-          // Past its cap the launch's default selection takes no nested repository. A parent in a
-          // worktree keeps the launch default: its saved selection may name untracked folders.
-          ...(parent.thread.worktreePath === null ? yield* childRepositories() : {}),
-        };
-      }
-      const parentNodeId = parentRun.rootNodeId;
-      // The command commits the child's preparing run, which only this call
-      // prepares, so a caller that goes away must not stop it in between.
       return yield* Effect.uninterruptibleMask((restore) =>
         Effect.gen(function* () {
-          // ThreadManagementService.dispatch is the chokepoint for this command
-          // type's own enablement check, using the same command id and its
-          // receipt-replay exemption, so no separate assert runs here.
-          const result = yield* threadManagement
-            .dispatch({
-              type: "delegated_task.request",
-              createdBy: "agent",
-              creationSource: "mcp",
-              commandId,
-              parentThreadId: scope.thread.threadId,
-              parentRunId: parentRun.id,
-              parentNodeId,
-              task: taskPrompt(input),
-              ...(title === undefined ? {} : { title }),
-              modelSelection: target.modelSelection,
-              runtimeMode,
-              interactionMode,
-              ...(workspaceStrategy === undefined ? {} : { workspaceStrategy }),
-              // Async delegations wake the parent on every child terminal; wait
-              // delegations deliver through the blocking tool call until `awaitTask`
-              // gives up the wait (timeout, cancelled call) and upgrades the wake.
-              completionWake: input.mode === "wait" ? "settled_only" : "always",
-            })
-            .pipe(
-              Effect.mapError((error) =>
-                error._tag === "ThreadManagementProviderInstanceDisabledError"
-                  ? threadManagementFailure(error)
-                  : failure(
-                      "orchestration_error",
-                      `Unable to create delegated task: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
-                    ),
-              ),
-            );
-          const taskEvent = result.storedEvents.find(
-            (stored) =>
-              stored.event.type === "subagent.updated" &&
-              stored.event.payload.origin === "app_owned",
-          );
-          if (taskEvent?.event.type !== "subagent.updated") {
-            return yield* failure(
-              "orchestration_error",
-              "Delegated task command did not produce a task projection.",
-            );
-          }
-          const taskId = taskEvent.event.payload.id;
-          const childThreadId = taskEvent.event.payload.childThreadId;
-          const childRunEvent = result.storedEvents.find(
-            (stored) =>
-              stored.event.type === "run.created" && stored.event.threadId === childThreadId,
-          );
-          if (
-            childThreadId !== null &&
-            childRunEvent?.event.type === "run.created" &&
-            childRunEvent.event.payload.workspacePreparation !== undefined
-          ) {
-            yield* threadLaunch.prepareRun({
-              commandId,
-              threadId: childThreadId,
-              runId: childRunEvent.event.payload.id,
-            });
-          }
+          const { taskId } = yield* start;
           return yield* input.mode === "wait"
             ? awaitTask(scope, taskId, key, input.timeoutMs, restore)
             : restore(readTask(scope, taskId, false, true));
         }),
       );
     }),
+    delegateFromThread: Effect.fn("OrchestratorMcpService.delegateFromThread")(
+      function* (scope, input) {
+        if (
+          scope.thread !== undefined ||
+          scope.client === undefined ||
+          scope.client.access === "read-only"
+        ) {
+          return yield* failure(
+            "capability_denied",
+            "Only a writable outside client can delegate from a thread.",
+          );
+        }
+        yield* requireCapability(scope);
+        const parent = yield* loadCallerRecords(input.parentThreadId, ["runs"]);
+        yield* assertTargetWithinLimits(
+          clientModeCeiling(scope.client),
+          parent.thread,
+          scope.client,
+        );
+        const run = ThreadManagementService.latestActiveRun(parent);
+        if (
+          parent.thread.deletedAt !== null ||
+          parent.thread.archivedAt !== null ||
+          isProviderNativeSubagentThread(parent.thread) ||
+          run === undefined ||
+          run.id !== input.parentRunId ||
+          run.rootNodeId === null
+        ) {
+          return yield* failure(
+            "parent_not_active",
+            "Read the parent again. Delegation needs the current active run of a writable thread.",
+          );
+        }
+        const { start } = yield* prepareLocalTask(scope, parent, run.id, run.rootNodeId, input);
+        const { taskId, childThreadId, childRunId } = yield* Effect.uninterruptible(start);
+        if (childThreadId === null || childRunId === undefined) {
+          return yield* failure(
+            "orchestration_error",
+            "Local delegation did not produce a child run.",
+          );
+        }
+        return { taskId, childThreadId, childRunId };
+      },
+    ),
     taskStatus: Effect.fn("OrchestratorMcpService.taskStatus")(function* (callerScope, taskId) {
       const scope = yield* requireThreadScope(callerScope, "task_status");
       return yield* readTask(scope, taskId, false, true);
@@ -4084,6 +4153,8 @@ const make = Effect.gen(function* () {
         !archived &&
         threadId === undefined &&
         input.includeSubagents !== false &&
+        input.parentThreadId === undefined &&
+        input.includeSideChats !== true &&
         input.titleContains === undefined &&
         input.settled === undefined &&
         statuses === null &&
@@ -4097,6 +4168,8 @@ const make = Effect.gen(function* () {
               threadId,
               projectId: projectId ?? undefined,
               includeSubagents: input.includeSubagents !== false,
+              parentThreadId: input.parentThreadId,
+              includeSideChats: input.includeSideChats ?? input.parentThreadId !== undefined,
               archived,
               // The index can rule out inactive threads. Shells still determine the exact status.
               liveCandidatesOnly:

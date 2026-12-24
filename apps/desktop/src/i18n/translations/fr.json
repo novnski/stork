@@ -190,5 +190,8 @@
   "4188ef53a7b02ef1": "Images",
   "c38ec1ad5100c82e": "Mise à jour manuelle requise",
   "50423d47fe8e463f": "Cette copie ne peut pas installer les mises à jour. Lancez directement l’AppImage ou installez le paquet .deb sous Ubuntu ou Debian.",
-  "9836bb67559ddebc": "Voir les téléchargements"
+  "9836bb67559ddebc": "Voir les téléchargements",
+  "2b56bd9c0ab059aa": ["Connecter ", ["app"], " avec un accès complet ?"],
+  "068f8d769a3ea56c": ["L’application à l’adresse ", ["address"], " sur cet ordinateur pourra lire tous les projets, exécuter des commandes, modifier des fichiers et supprimer des fils de discussion. Ne la connectez que si vous avez lancé cette connexion."],
+  "54696ff0d5fe1b8e": "Connecter"
 }

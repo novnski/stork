@@ -1,17 +1,35 @@
 # Outside agents
 
-Connect external agents (Claude Code or Codex in your terminal, ChatGPT, or any OAuth-capable MCP client) to your Stork environment over MCP to read projects/threads, launch and message threads, and monitor events.
+Connect Codex, Claude Code or another OAuth-capable MCP client to Acvila. You can read projects and conversations, run work with configured providers and follow its progress.
 
-## Quick setup
+## Acvila plugin for Codex
 
-Open the command palette (`Cmd/Ctrl+K`) and run **Use Stork in another app (MCP)** (or open **Settings → Sharing & access**), pick your app, and follow the prompts.
+Start Acvila on the same machine as Codex. The [plugin](../../plugins/acvila/) connects to `http://127.0.0.1:3773/mcp`. Check that this is your Acvila server before signing in. If you use another port or a remote HTTPS server, change the URL in [the plugin configuration](../../plugins/acvila/.mcp.json) in a local copy before installing.
 
-- Cloud assistants (like ChatGPT or Claude) require **Stork Connect** enabled on the environment.
-- To also reach other machines through the same connection, [link them](./remote-access.md#link-another-environment).
-- On a headless host, run `stork mcp url` to print the running server's MCP endpoint. Use `stork mcp url --json` to also see whether the URL uses Stork Connect.
-- To copy the raw MCP endpoint (`https://<environment-address>/mcp`) of the machine you are on, use **MCP URL** in **Settings → Sharing & access**: it is the Stork Connect address when the tunnel is on, otherwise a `localhost` or `https://` address. For a saved remote environment, open its menu in **Settings → Environments → Copy MCP URL**. OAuth requires `https://` or `localhost` (plain `http://` LAN/Tailscale addresses cannot complete OAuth).
+From the repository root, run
 
-### CLI clients and ChatGPT
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add acvila@acvila-tools
+codex mcp login acvila
+```
+
+For the local desktop app, click **Connect** in Acvila to give Codex Full access. The browser finishes sign-in automatically. Only confirm a request you started. This allows Codex to read all projects, run commands, change files and delete threads.
+
+Remote hosts, headless servers and machines with a lower managed permission limit use the browser approval page. If it asks for a code, open **Settings → Sharing & access → Authorized clients → Create link** in Acvila and paste the one-time pairing code into the approval page. Never send the code in a chat.
+
+Open a new Codex chat and try one of these requests.
+
+- “Use Acvila to show my projects and available Antigravity models.”
+- “Start an Antigravity thread in my website project to review the checkout flow. Ask it to split the review among five managed subagents using the same model. Show me their links.”
+- “Open a side chat on that thread and ask which changes are safe to release.”
+- “Read the five reviews, stop just the third reviewer and summarize the others.”
+
+To check the installation, run `codex plugin list --marketplace acvila-tools`. To disconnect, revoke the client in **Sharing & access** and run `codex plugin remove acvila@acvila-tools`.
+
+## Other MCP clients
+
+The endpoint is the server's origin followed by `/mcp`. Use loopback on this computer or HTTPS on a reachable host. A cloud client cannot reach the loopback address on your computer. [Linked environments](./remote-access.md#link-another-environment) let one connection reach other machines.
 
 - **Claude Code**:
   ```sh
@@ -27,7 +45,7 @@ Open the command palette (`Cmd/Ctrl+K`) and run **Use Stork in another app (MCP)
 
 ## Approve access and permissions
 
-The first time an outside agent connects, approve its sign-in page (via your Stork Connect account, an already-authorized browser, or a one-time pairing code from **Settings → Sharing & access** / `stork auth pairing create`).
+When the browser asks you to choose permissions, approve with an authorized browser session or a one-time pairing code from **Settings → Sharing & access** or `stork auth pairing create`.
 
 - **Read only**: Inspect projects, threads, providers, and models.
 - **Supervised → Full access**: Also launch, message, and stop threads up to the granted permission mode. Managing [workflow runs](./workflows.md) or using approval-skipping agent modes requires **Full access** (or your policy's maximum mode).
@@ -38,6 +56,10 @@ The first time an outside agent connects, approve its sign-in page (via your Sto
 Tools that act as a running Stork thread (`delegate_task`, `create_threads`, `request_secret`, `html_render`, `preview_*`, `device_*`, `stork_worktree_handoff`) only work for agents running **inside** Stork.
 
 - Use `stork_thread_launch` + `stork_thread_wait` / `stork_thread_read` to run and follow work.
+- To start a managed subagent directly, read the parent's active run and pass it to `stork_thread_delegate` as `parentRunId` with `parentThreadId`, a distinct `clientRequestId`, the task and optional provider and model. It runs on the parent's machine. For an idle thread, send it a message asking it to delegate.
+- Find children with `stork_thread_list` using `allProjects: true` and `parentThreadId`. This includes side chats. To create one, use `stork_thread_transfer` with `action: "side_chat"` and send the question to the returned `targetThreadId`.
+- Read and message managed children by thread ID. [Provider-native children](./subagents.md) are read-only. Send instructions to their parent.
+- Use `stork_thread_interrupt` with `stop: true` to stop a thread and its delegated work. Use `stork_thread_organize` to archive or unarchive. Deletion with `stork_thread_delete` requires a direct Full access connection and removes the thread, its side chats and nested subagents.
 - If a launch reply is lost, call `stork_thread_list` from the same session with the original `clientRequestId`, project and environment. Use `allProjects: true` for Scratch. An empty list can mean the launch is still in flight. Retrying `stork_thread_launch` can start work if the first request never arrived.
 - Pass `projectId` or `threadId` explicitly (or `allProjects: true` on `stork_thread_list`).
 - **MCP Events (`io.modelcontextprotocol/events`)**: Bots can poll, stream, or subscribe via HTTPS webhooks (up to 1-hour leases; latest 1,000 milestones buffered in memory) for turn, approval, guest, PR watch, and workflow events. For local webhook testing, set `STORK_MCP_WEBHOOK_ALLOWED_HOSTS=localhost,127.0.0.1` on the server.

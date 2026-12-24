@@ -541,11 +541,13 @@ export interface ThreadManagementServiceShape {
   readonly findAppOwnedTaskThreadId: Orchestrator.OrchestratorV2["Service"]["findAppOwnedTaskThreadId"];
   readonly getThreadLinkMetadata: Orchestrator.OrchestratorV2["Service"]["getThreadLinkMetadata"];
   readonly getThreadTitles: Orchestrator.OrchestratorV2["Service"]["getThreadTitles"];
-  /** Omit `projectId` to list every project's threads. Side chats and workflow steps are never listed. */
+  /** Omit `projectId` to list every project's threads. Workflow steps are never listed. */
   readonly listProjectThreads: (input: {
     readonly threadId?: ThreadId | undefined;
     readonly projectId?: ProjectId | undefined;
     readonly includeSubagents: boolean;
+    readonly includeSideChats?: boolean;
+    readonly parentThreadId?: ThreadId | undefined;
     readonly liveCandidatesOnly?: boolean;
     /** Lists archived threads instead of active ones. */
     readonly archived?: boolean;
@@ -997,11 +999,20 @@ const make = Effect.gen(function* () {
         ),
         Effect.map((threads) =>
           threads
-            .filter((thread) =>
-              input.includeSubagents
-                ? thread.lineage.sideChat !== true && thread.lineage.workflowStep !== true
-                : isListedThreadLineage(thread.lineage) && !isDelegatedAppThread(thread),
-            )
+            .filter((thread) => {
+              const { lineage } = thread;
+              if (
+                input.parentThreadId !== undefined &&
+                lineage.parentThreadId !== input.parentThreadId
+              )
+                return false;
+              if (lineage.workflowStep === true) return false;
+              if (lineage.sideChat === true) return input.includeSideChats === true;
+              return (
+                input.includeSubagents ||
+                (isListedThreadLineage(lineage) && !isDelegatedAppThread(thread))
+              );
+            })
             .toSorted(
               (left, right) =>
                 DateTime.toEpochMillis(right.updatedAt) - DateTime.toEpochMillis(left.updatedAt) ||

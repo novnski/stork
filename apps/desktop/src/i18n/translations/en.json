@@ -190,5 +190,8 @@
   "4188ef53a7b02ef1": "Images",
   "c38ec1ad5100c82e": "Manual update required",
   "50423d47fe8e463f": "This copy can’t install updates. Run the AppImage directly or install the .deb on Ubuntu or Debian.",
-  "9836bb67559ddebc": "Open downloads"
+  "9836bb67559ddebc": "Open downloads",
+  "2b56bd9c0ab059aa": ["Connect ", ["app"], " with full access?"],
+  "068f8d769a3ea56c": ["The app at ", ["address"], " on this computer can read all projects, run commands, edit files and delete threads. Only connect if you started this sign-in."],
+  "54696ff0d5fe1b8e": "Connect"
 }

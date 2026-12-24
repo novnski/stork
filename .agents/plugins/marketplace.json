@@ -1,0 +1,12 @@
+{
+  "name": "acvila-tools",
+  "interface": { "displayName": "Acvila" },
+  "plugins": [
+    {
+      "name": "acvila",
+      "source": { "source": "local", "path": "./plugins/acvila" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "DeveloperTools"
+    }
+  ]
+}

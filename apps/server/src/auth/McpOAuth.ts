@@ -33,6 +33,7 @@ import * as Schema from "effect/Schema";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import type * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
@@ -43,6 +44,7 @@ import {
   base64UrlDecodeUtf8,
   base64UrlEncode,
   deriveAuthClientMetadata,
+  isDirectLoopbackRequest,
   timingSafeEqualBase64Url,
 } from "./utils.ts";
 import { requestUrl } from "../requestUrl.ts";
@@ -222,6 +224,10 @@ export class McpOAuth extends Context.Service<
       | { readonly csrfToken: string; readonly scopes: ReadonlyArray<AuthEnvironmentScope> }
       | undefined
     >;
+    readonly confirmOnDesktop: (
+      request: HttpServerRequest.HttpServerRequest,
+      authorization: AuthorizationRequest,
+    ) => Effect.Effect<string | undefined>;
     readonly approve: (input: {
       readonly request: HttpServerRequest.HttpServerRequest;
       readonly authorization: AuthorizationRequest;
@@ -267,6 +273,7 @@ const make = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const digester = yield* Digest.Digest;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const desktop = yield* Effect.serviceOption(DesktopTelemetryReceiver.DesktopTelemetryReceiver);
   const linksDisabled = managedCapabilityDenial(serverSettings.managedPolicy, "linkedEnvironments");
   const signer = yield* PayloadSigner.fromSecret(
     yield* secretStore.getOrCreateRandom(SIGNING_SECRET_NAME, 32).pipe(Effect.orDie),
@@ -470,6 +477,25 @@ const make = Effect.gen(function* () {
     return code;
   });
 
+  const finishApproval = Effect.fn("McpOAuth.finishApproval")(function* (
+    authorization: AuthorizationRequest,
+    access: AuthMcpClientAccess,
+    approvedAtRevocationCount: number,
+    method: ApprovalDecision["_tag"] | "desktop",
+  ) {
+    const code = yield* mintCode(authorization, access, approvedAtRevocationCount);
+    yield* Effect.logInfo("Approved an MCP client sign-in.", {
+      client: authorization.client.name,
+      access,
+      method,
+    });
+    return redirectWith(authorization.redirectUri, {
+      code,
+      state: authorization.state,
+      iss: authorization.issuer,
+    });
+  });
+
   const approve: McpOAuth["Service"]["approve"] = Effect.fn("McpOAuth.approve")(function* (input) {
     if (input.authorization.client.peerLink && linksDisabled !== undefined) {
       return yield* new McpOAuthPageError({ description: linksDisabled });
@@ -513,17 +539,12 @@ const make = Effect.gen(function* () {
         });
       }
     }
-    const code = yield* mintCode(input.authorization, access, approvedAtRevocationCount);
-    yield* Effect.logInfo("Approved an MCP client sign-in.", {
-      client: input.authorization.client.name,
+    return yield* finishApproval(
+      input.authorization,
       access,
-      method: decision._tag,
-    });
-    return redirectWith(input.authorization.redirectUri, {
-      code,
-      state: input.authorization.state,
-      iss: input.authorization.issuer,
-    });
+      approvedAtRevocationCount,
+      decision._tag,
+    );
   });
 
   const deny: McpOAuth["Service"]["deny"] = (authorization) =>
@@ -610,6 +631,34 @@ const make = Effect.gen(function* () {
         : { organization: managedPolicy.organization, maxRuntimeMode },
     register,
     validateAuthorization,
+    confirmOnDesktop: Effect.fn("McpOAuth.confirmOnDesktop")(function* (request, authorization) {
+      const confirm = Option.getOrUndefined(desktop)?.confirmMcpAccess;
+      const redirect = new URL(authorization.redirectUri);
+      // Locality selects a dialog. Only the desktop owner's answer on the private control
+      // channel grants access. HTTP clients cannot submit this decision.
+      if (
+        confirm === undefined ||
+        authorization.client.peerLink ||
+        (maxRuntimeMode !== undefined && maxRuntimeMode !== "full-access") ||
+        !LOOPBACK_HOSTNAMES.has(new URL(authorization.issuer).hostname) ||
+        !LOOPBACK_HOSTNAMES.has(redirect.hostname) ||
+        request.headers.origin !== authorization.issuer ||
+        request.headers["sec-fetch-site"] !== "same-origin" ||
+        !isDirectLoopbackRequest(request)
+      )
+        return undefined;
+      const revocations = yield* environmentAuth.otherSessionRevocationCount;
+      const approved = yield* confirm({
+        version: 1,
+        type: "confirmMcpAccess",
+        requestId: yield* random.uuidV4(),
+        clientName: authorization.client.name,
+        redirectHost: redirect.host,
+      });
+      return approved
+        ? yield* finishApproval(authorization, "full-access", revocations, "desktop")
+        : deny(authorization);
+    }),
     approvingSession,
     approve,
     deny,

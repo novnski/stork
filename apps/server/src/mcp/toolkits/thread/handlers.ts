@@ -23,6 +23,7 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import {
   dispatchFailure,
+  launchCommandId,
   newCommandId,
   readCaller,
   readThread,
@@ -238,6 +239,18 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       };
     }),
   ),
+  stork_thread_delete: McpToolAccess.writesEnvironment((input) =>
+    Effect.gen(function* () {
+      const scope = yield* McpInvocationContext.McpInvocationContext;
+      if (scope.thread !== undefined || scope.client === undefined) {
+        return yield* new OrchestratorMcpFailure({
+          code: "capability_denied",
+          message: "Only an outside client can delete a thread.",
+        });
+      }
+      return yield* dispatch(input.threadId, (common) => ({ ...common, type: "thread.delete" }));
+    }),
+  ),
   stork_thread_transfer: McpToolAccess.either(
     (input) => input.action === "status",
     McpToolAccess.reads((input) =>
@@ -260,9 +273,9 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       (input) =>
         Effect.gen(function* () {
           const sourcePoint = input.sourcePoint ?? { type: "latest_stable" as const };
-          const { threads, projection } = yield* readThread(input.threadId);
-          const commandId = yield* newCommandId();
+          const { threads, projection, scope } = yield* readThread(input.threadId);
           if (input.action === "merge_back") {
+            const commandId = yield* newCommandId();
             const targetThreadId = yield* required(input.targetThreadId, "targetThreadId");
             yield* readThread(targetThreadId);
             const result = yield* threads
@@ -278,11 +291,19 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
               .pipe(Effect.mapError(dispatchFailure));
             return { sequence: result.sequence, targetThreadId };
           }
+          const commandId =
+            input.clientRequestId === undefined
+              ? yield* newCommandId()
+              : yield* launchCommandId(
+                  `${input.action}:${encodeURIComponent(scope.requestNamespace)}:${projection.thread.id}`,
+                  input.clientRequestId,
+                );
           const targetThreadId = ThreadId.make(`${commandId}:fork`);
           const title = firstLineTitle(input.title);
           const result = yield* threads
             .dispatch({
               type: "thread.fork",
+              ...(input.action === "side_chat" ? { sideChat: true } : {}),
               commandId,
               sourceThreadId: projection.thread.id,
               targetThreadId,

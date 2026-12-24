@@ -1,6 +1,7 @@
 import type { HostPowerSnapshot } from "@novnski/contracts/background";
 import {
   DesktopHostTelemetryMessage,
+  type DesktopMcpAccessDecision,
   type DesktopHostTelemetrySnapshot,
   type DesktopTelemetryControlMessage,
   type DesktopTelemetryCancelDesktopUpdate,
@@ -19,9 +20,13 @@ import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
+import { msg } from "gt-i18n";
 
 import * as ElectronApp from "../electron/ElectronApp.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
+import { m } from "../i18n/messages.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as DesktopLowPowerMode from "./DesktopLowPowerMode.ts";
@@ -152,6 +157,10 @@ function sampleInterval(
 /** @public */
 export const make = Effect.fn("desktop.telemetryPublisher.make")(function* () {
   const electronApp = yield* ElectronApp.ElectronApp;
+  const dialog = yield* ElectronDialog.ElectronDialog;
+  const approvalScope = yield* Effect.scope;
+  const approvalMutex = yield* Semaphore.make(1);
+  const decisions = yield* PubSub.sliding<DesktopMcpAccessDecision>(1);
   const powerMonitor = yield* ElectronPowerMonitor.ElectronPowerMonitor;
   const lowPowerMode = yield* DesktopLowPowerMode.DesktopLowPowerMode;
   const shell = yield* ElectronShell.ElectronShell;
@@ -376,6 +385,38 @@ export const make = Effect.fn("desktop.telemetryPublisher.make")(function* () {
           active: Duration.millis(message.activeIntervalMs),
           idle: Duration.millis(message.idleIntervalMs),
         }).pipe(Effect.andThen(Queue.offer(sampleTriggers, undefined)), Effect.asVoid);
+      case "confirmMcpAccess": {
+        const app = message.clientName.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ");
+        const address = message.redirectHost;
+        return dialog
+          .showMessageBox({
+            type: "question",
+            title: "Acvila",
+            message: m(msg`Connect ${{ app }} with full access?`),
+            detail: m(
+              msg`The app at ${{ address }} on this computer can read all projects, run commands, edit files and delete threads. Only connect if you started this sign-in.`,
+            ),
+            buttons: [m(msg("Connect")), m(msg("Cancel"))],
+            defaultId: 0,
+            cancelId: 1,
+            noLink: true,
+          })
+          .pipe(
+            approvalMutex.withPermitsIfAvailable(1),
+            Effect.map((reply) => Option.isSome(reply) && reply.value.response === 0),
+            Effect.orElseSucceed(() => false),
+            Effect.flatMap((approved) =>
+              PubSub.publish(decisions, {
+                version: 1,
+                type: "mcpAccessDecision",
+                requestId: message.requestId,
+                approved,
+              } satisfies DesktopMcpAccessDecision),
+            ),
+            Effect.forkIn(approvalScope),
+            Effect.asVoid,
+          );
+      }
       case "requestDesktopUpdate":
         return Queue.offer(updateRequestQueue, message).pipe(Effect.asVoid);
       case "commitDesktopUpdate":
@@ -437,7 +478,10 @@ export const make = Effect.fn("desktop.telemetryPublisher.make")(function* () {
       electronPid: process.pid,
     } as const),
     Stream.merge(
-      Stream.merge(Stream.merge(snapshots, updateReports), shellEnvironment.updates),
+      Stream.merge(
+        Stream.merge(snapshots, updateReports),
+        Stream.merge(shellEnvironment.updates, Stream.fromPubSub(decisions)),
+      ),
       rendererHistory.mainRendererGone.pipe(
         Stream.map((reason) => ({ version: 1, type: "desktopRendererGone", reason }) as const),
       ),

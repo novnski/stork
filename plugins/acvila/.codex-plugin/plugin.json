@@ -1,0 +1,23 @@
+{
+  "name": "acvila",
+  "version": "0.1.0",
+  "description": "Control Acvila threads, delegated agents and side chats from Codex.",
+  "author": { "name": "Acvila" },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Acvila",
+    "shortDescription": "Run and manage coding agents in Acvila.",
+    "longDescription": "Pick a configured provider and model, launch a thread, delegate tasks, read results and steer ongoing work. Connect to your own Acvila server with OAuth.",
+    "developerName": "Acvila",
+    "category": "DeveloperTools",
+    "capabilities": ["Read", "Write"],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "defaultPrompt": [
+      "Show my Acvila projects and available providers.",
+      "List my active Acvila threads and their subagents.",
+      "Read my latest Acvila thread and summarize what still needs input."
+    ]
+  }
+}

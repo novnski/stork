@@ -190,5 +190,8 @@
   "4188ef53a7b02ef1": "Bilder",
   "c38ec1ad5100c82e": "Manuelles Update erforderlich",
   "50423d47fe8e463f": "Diese Kopie kann keine Updates installieren. Starte das AppImage direkt oder installiere unter Ubuntu oder Debian das .deb-Paket.",
-  "9836bb67559ddebc": "Downloads öffnen"
+  "9836bb67559ddebc": "Downloads öffnen",
+  "2b56bd9c0ab059aa": [["app"], " mit Vollzugriff verbinden?"],
+  "068f8d769a3ea56c": ["Die App unter ", ["address"], " auf diesem Computer kann alle Projekte lesen, Befehle ausführen, Dateien bearbeiten und Threads löschen. Verbinde sie nur, wenn du die Anmeldung selbst gestartet hast."],
+  "54696ff0d5fe1b8e": "Verbinden"
 }

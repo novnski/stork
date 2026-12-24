@@ -116,7 +116,7 @@ function tool(
 }
 
 // Codex registers "stork-direct" for Stork tools kept out of Code Mode.
-const T3_MCP_SERVER_ALIASES = new Set(["stork", "stork", "stork", "stork-direct", "stork_direct"]);
+const T3_MCP_SERVER_ALIASES = new Set(["stork", "acvila", "stork-direct", "stork_direct"]);
 
 // `server: null` removes the server, so that call reads as a removal.
 const MCP_SERVER_REMOVE = tool(
@@ -225,6 +225,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "capabilities",
   ),
   delegate_task: tool(["Delegate", "Delegating", "Delegated", "a child task"], "delegate"),
+  stork_thread_delegate: tool(["Delegate", "Delegating", "Delegated", "a child task"], "delegate"),
   task_status: tool(["Get", "Getting", "Got", "delegated task status"], "task-status"),
   task_cancel: tool(
     ["Cancel", "Canceling", "Requested cancellation of", "a delegated task"],
@@ -420,11 +421,13 @@ const T3_MCP_TOOL_DEFINITIONS = {
   ),
   stork_thread_transfer: tool(["Use", "Using", "Used", "thread transfers"], "thread-fork"),
   stork_thread_fork: tool(["Fork", "Forking", "Requested a fork of", "this thread"], "thread-fork"),
+  stork_thread_side_chat: tool(["Start", "Starting", "Started", "a side chat"], "thread-fork"),
   stork_thread_merge_back: tool(
     ["Merge", "Merging", "Requested a merge of", "thread context"],
     "thread-merge",
   ),
   stork_thread_search: tool(["Search", "Searching", "Searched", "thread content"], "thread-search"),
+  stork_thread_delete: tool(["Delete", "Deleting", "Deleted", "a thread"], "thread-organize"),
   stork_thread_transfers: tool(["Read", "Reading", "Read", "thread transfers"], "thread-transfers"),
   stork_thread_organize: tool(
     ["Organize", "Organizing", "Organized", "a thread"],
@@ -546,23 +549,27 @@ function resolveT3McpToolName(value: string): string | null {
 // ACP tool prefixes vary; match loosely but require a known display-name entry.
 function parseT3McpToolName(value: string): string | null {
   const label = normalizeT3McpToolLabel(value);
+  if (Object.hasOwn(T3_MCP_TOOLS, label)) return label;
   const mcpMatch = /^mcp__(?<server>.+?)__(?<tool>.+)$/i.exec(label);
   if (mcpMatch?.groups) {
     const { server, tool } = mcpMatch.groups;
     return server !== undefined &&
       tool !== undefined &&
       T3_MCP_SERVER_ALIASES.has(server.toLowerCase())
-      ? tool
+      ? tool.replace(/^t3_/, "stork_")
       : null;
   }
 
   const namespaceMatch =
-    /^(?<server>t3[-_]code[-_]direct|stork|stork|stork)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(label);
+    /^(?<server>t3[-_]code[-_]direct|stork(?:[-_]direct)?|acvila)(?:\s*·\s*|[.:/ ])(?<tool>.+)$/i.exec(
+      label,
+    );
   if (namespaceMatch?.groups) {
     return namespaceMatch.groups.tool ?? null;
   }
 
-  const prefixed = /^(?:mcp[-_]{1,2})?t3[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
+  const prefixed =
+    /^(?:mcp[-_]{1,2})?(?:t3[-_ ]?code|stork|acvila)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
   const candidate = prefixed?.groups?.tool ?? label;
   if (Object.hasOwn(T3_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
@@ -596,6 +603,7 @@ const ACTION_TOOLS: Readonly<Record<string, (action: string) => string | undefin
   stork_thread_transfer: (action) =>
     ({
       fork: "stork_thread_fork",
+      side_chat: "stork_thread_side_chat",
       merge_back: "stork_thread_merge_back",
       status: "stork_thread_transfers",
     })[action],

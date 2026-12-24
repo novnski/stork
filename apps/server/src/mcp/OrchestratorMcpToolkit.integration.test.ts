@@ -13,6 +13,7 @@ import type { ModelSelection } from "@novnski/contracts/modelSelection";
 import { isProviderNativeSubagentThread } from "@novnski/contracts/orchestrationV2";
 import {
   OrchestratorMcpDelegateTaskResult,
+  OrchestratorMcpThreadDelegateResult,
   OrchestratorMcpThreadInterruptResult,
   OrchestratorMcpThreadSendResult,
   OrchestratorMcpThreadReadResult,
@@ -76,6 +77,8 @@ const cancellationPrompt = "Remain active until the parent cancels this delegate
 const queuedFollowupPrompt = "Complete the queued follow-up and return the final result.";
 const queuedFollowupResult = "Queued delegated follow-up completed.";
 const decodeThreadRead = Schema.decodeUnknownEffect(OrchestratorMcpThreadReadResult);
+const decodeThreadDelegate = Schema.decodeUnknownEffect(OrchestratorMcpThreadDelegateResult);
+const decodeFork = Schema.decodeUnknownEffect(Schema.Struct({ targetThreadId: ThreadId }));
 const longFollowupResult = "Long delegated follow-up line. ".repeat(1_500);
 
 const decodeDelegateTaskResult = Schema.decodeUnknownEffect(OrchestratorMcpDelegateTaskResult);
@@ -147,7 +150,7 @@ const client = McpSchema.McpServerClient.of({
 });
 
 describe("orchestrator MCP toolkit", () => {
-  it.live("reports long child results", () =>
+  it.live.each(["thread", "outside"])("reports long child results for %s delegation", (source) =>
     Effect.gen(function* () {
       const result = longFollowupResult;
       const cwd = yield* checkpointWorkspace("delegated-task-status");
@@ -309,19 +312,47 @@ describe("orchestrator MCP toolkit", () => {
               Effect.provideService(McpSchema.McpServerClient, client),
             );
 
+        const outside = {
+          ...invocation,
+          thread: undefined,
+          requestNamespace: "outside-replay",
+          client: { sessionId: "outside", label: "Codex", access: "full-access" },
+        } satisfies McpInvocationContext.McpInvocationScope;
+        const reader = {
+          ...outside,
+          client: { ...outside.client, access: "read-only" },
+        } satisfies McpInvocationContext.McpInvocationScope;
         const delegationStartSequence = yield* orchestrator.getThreadEventSequence(parentThreadId);
-        const delegatedCall = yield* invoke("delegate_task", {
+        const request = {
           task: delegatedPrompt,
           target: {
             providerInstanceId: codexInstanceId,
             model: codexModel,
           },
-          mode: "async",
           clientRequestId: "delegate-codex-replay-1",
+        };
+        const launch = Effect.gen(function* () {
+          if (source === "thread") {
+            const call = yield* invoke("delegate_task", { ...request, mode: "async" });
+            return yield* decodeDelegateTaskResult(call.structuredContent);
+          }
+          const parent = yield* invoke("stork_thread_read", { threadId: parentThreadId }, reader);
+          const parentRunId = (yield* decodeThreadRead(parent.structuredContent)).thread
+            .activeRunId;
+          const args = { ...request, parentThreadId, parentRunId };
+          const tool = "stork_thread_delegate";
+          expect((yield* invoke(tool, args, reader)).isError).toBe(true);
+          expect((yield* invoke(tool, { ...args, parentRunId: "old" }, outside)).isError).toBe(
+            true,
+          );
+          const call = yield* invoke(tool, args, outside);
+          expect(call.isError).not.toBe(true);
+          expect((yield* invoke(tool, args, outside)).structuredContent).toEqual(
+            call.structuredContent,
+          );
+          return yield* decodeThreadDelegate(call.structuredContent);
         });
-        const delegatedStart = yield* decodeDelegateTaskResult(
-          delegatedCall.structuredContent,
-        ).pipe(Effect.orDie);
+        const delegatedStart = yield* launch.pipe(Effect.orDie);
         expect(delegatedStart.childRunId).not.toBeNull();
         yield* orchestrator
           .streamStoredEventsFrom({
@@ -762,6 +793,51 @@ describe("orchestrator MCP toolkit", () => {
             .filter(({ fields }) => fields.includes("runs") || fields.includes("contextTransfers"))
             .map(({ threadId }) => threadId),
         ).toEqual([delegated.childThreadId]);
+
+        if (source === "outside") {
+          const createSideChat = () =>
+            invoke(
+              "stork_thread_transfer",
+              {
+                threadId: parentThreadId,
+                action: "side_chat",
+                title: "Question",
+                clientRequestId: "side-replay",
+              },
+              outside,
+            );
+          const fork = yield* createSideChat();
+          const { targetThreadId: threadId } = yield* decodeFork(fork.structuredContent);
+          expect((yield* createSideChat()).structuredContent).toEqual(fork.structuredContent);
+          const children = yield* invoke(
+            "stork_thread_list",
+            { allProjects: true, parentThreadId },
+            reader,
+          );
+          expect(children.structuredContent).toMatchObject({
+            total: 2,
+            threads: expect.arrayContaining([
+              expect.objectContaining({ threadId, sideChat: true, parentThreadId }),
+              expect.objectContaining({
+                threadId: delegated.childThreadId,
+                relationshipToParent: "subagent",
+              }),
+            ]),
+          });
+          const read = () => invoke("stork_thread_read", { threadId }, reader);
+          expect((yield* read()).structuredContent).toMatchObject({ thread: { sideChat: true } });
+          for (const action of ["archive", "unarchive"]) {
+            const changed = yield* invoke("stork_thread_organize", { threadId, action }, outside);
+            expect(changed.isError).not.toBe(true);
+            expect((yield* read()).structuredContent).toMatchObject({
+              thread: { archived: action === "archive" },
+            });
+          }
+          const remove = { threadId, confirm: "delete" };
+          expect((yield* invoke("stork_thread_delete", remove, reader)).isError).toBe(true);
+          expect((yield* invoke("stork_thread_delete", remove, outside)).isError).not.toBe(true);
+          expect((yield* read()).isError).toBe(true);
+        }
 
         // Archiving detaches the provider session, so it must not land under the caller's own turn.
         const beforeSelfArchive = yield* orchestrator.getThreadProjection(parentThreadId);

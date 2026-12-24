@@ -731,7 +731,10 @@ const advertisedArgumentsOnly = (tool: Tool.Any) => {
   const accepted = new Set(Predicate.isObject(properties) ? Object.keys(properties) : []);
   const acceptedText = [...accepted].join(", ") || "none";
   const targetSchema =
-    tool.name === "delegate_task" && Predicate.isObject(properties) ? properties.target : undefined;
+    (tool.name === "delegate_task" || tool.name === "stork_thread_delegate") &&
+    Predicate.isObject(properties)
+      ? properties.target
+      : undefined;
   const acceptedTarget =
     Predicate.isObject(targetSchema) && Predicate.isObject(targetSchema.properties)
       ? new Set(Object.keys(targetSchema.properties).map((key) => `target.${key}`))
@@ -1151,6 +1154,7 @@ const registerHtmlPreview = Effect.fn("McpHttpServer.registerHtmlPreview")(funct
  */
 const HANDOFF_TOOLS: ReadonlySet<string> = new Set([
   "delegate_task",
+  "stork_thread_delegate",
   "create_threads",
   "stork_thread_launch",
   "stork_thread_send",
@@ -1167,7 +1171,7 @@ const INPUT_TARGET_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
 
 /** Tool actions that hand work over and name the receiving thread in their result. */
 const RESULT_TARGET_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
-  stork_thread_transfer: new Set(["fork", "merge_back"]),
+  stork_thread_transfer: new Set(["fork", "side_chat", "merge_back"]),
 };
 
 const hasAction = (
