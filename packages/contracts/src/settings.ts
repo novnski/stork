@@ -606,7 +606,7 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   proactivePanelsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   showSkillsInSlashMenu: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  boringSidebarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  cardFeedSidebarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   boringSidebarMultilineRows: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -709,7 +709,7 @@ export type ClientSettings = typeof ClientSettingsSchema.Type;
 
 /** Labs toggles saved on the client. Full telemetry reports the names of those that are on. */
 export const CLIENT_LABS_SETTING_KEYS = [
-  "boringSidebarEnabled",
+  "cardFeedSidebarEnabled",
   "boringSidebarMultilineRows",
   "sidebarThreadGroupTint",
   "threadPopoutWindowsEnabled",

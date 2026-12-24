@@ -97,13 +97,15 @@ function BoringSidebarRow() {
       description={gt`Show sidebar threads in a flat chronological card feed instead of grouping them into project folders.`}
       control={
         <Switch
-          checked={!settings.boringSidebarEnabled}
-          onCheckedChange={(checked) => updateSettings({ boringSidebarEnabled: !checked })}
+          checked={settings.cardFeedSidebarEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ cardFeedSidebarEnabled: Boolean(checked) })
+          }
           aria-label={gt`Card feed sidebar (flat list)`}
         />
       }
     >
-      {settings.boringSidebarEnabled ? (
+      {!settings.cardFeedSidebarEnabled ? (
         <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
           <BoringSidebarMultilineRow />
         </div>

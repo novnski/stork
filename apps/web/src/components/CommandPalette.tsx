@@ -549,7 +549,7 @@ function OpenCommandPaletteDialog(props: {
     if (value === "action:open-thread-pull-requests") preloadThreadPullRequestsPanel();
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
-  const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const cardFeedSidebarEnabled = useClientSettings((settings) => settings.cardFeedSidebarEnabled);
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
     reportFailure: false,
   });
@@ -2031,9 +2031,9 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push({
     kind: "action",
     value: "action:toggle-boring-sidebar",
-    title: boringSidebarEnabled
-      ? gt`Switch to card feed sidebar`
-      : gt`Switch to project folder sidebar`,
+    title: cardFeedSidebarEnabled
+      ? gt`Switch to project folder sidebar`
+      : gt`Switch to card feed sidebar`,
     searchTerms: [
       "toggle card feed sidebar",
       "toggle boring sidebar",
@@ -2043,7 +2043,7 @@ function OpenCommandPaletteDialog(props: {
       gt`Card feed sidebar (flat list)`,
     ],
     icon: <FolderIcon className={ITEM_ICON_CLASS} />,
-    run: () => updateClientSettings({ boringSidebarEnabled: !boringSidebarEnabled }),
+    run: () => updateClientSettings({ cardFeedSidebarEnabled: !cardFeedSidebarEnabled }),
   });
 
   if (environments.some((environment) => environment.serverConfig !== null)) {
