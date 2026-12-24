@@ -99,7 +99,9 @@ const layerCapabilities = Layer.effectContext(
           if (token === null) {
             return yield* new ConnectionBlockedError({
               reason: "authentication",
-              ...translatableDetail(msg`The ${{ product: "Stork Connect" }} session is unavailable.`),
+              ...translatableDetail(
+                msg`The ${{ product: "Stork Connect" }} session is unavailable.`,
+              ),
             });
           }
           return token;
@@ -112,9 +114,7 @@ const layerCapabilities = Layer.effectContext(
           bearerToken: Effect.succeedNone,
         }),
       ),
-      Context.add(ClientCapabilities.AnalyticsDevice, {
-        id: storage.loadOrCreateAnalyticsDeviceId.pipe(Effect.option),
-      }),
+      Context.add(ClientCapabilities.AnalyticsDevice, { id: Effect.succeedNone }),
       Context.add(
         ClientCapabilities.RelayDeviceIdentity,
         ClientCapabilities.RelayDeviceIdentity.of({

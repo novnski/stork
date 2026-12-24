@@ -11,7 +11,10 @@ import { isManagedSettingPath } from "@novnski/contracts/managedPolicy";
 import type { McpGatewayServer } from "@novnski/contracts/provider";
 import { codexMcpToolApprovalKey, type ServerSettings } from "@novnski/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
-import { STORK_TOOLS_TITLE, alwaysAllowedCount } from "@novnski/client-runtime/state/shared-settings";
+import {
+  STORK_TOOLS_TITLE,
+  alwaysAllowedCount,
+} from "@novnski/client-runtime/state/shared-settings";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { scopeThreadRef } from "@novnski/client-runtime/environment";
 import { writeAgentMcpServerOff } from "@novnski/client-runtime/state/server";

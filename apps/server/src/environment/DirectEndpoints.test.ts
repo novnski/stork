@@ -20,7 +20,6 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import * as ManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
 import * as DirectEndpoints from "./DirectEndpoints.ts";
 import * as PrivateNetworkListener from "./PrivateNetworkListener.ts";
@@ -223,24 +222,10 @@ const serveProbeResponse = (request: HttpClientRequest.HttpClientRequest, status
   );
 
 const layerConnect = (
-  tunnelWanted: Stream.Stream<boolean> = Stream.empty,
+  _tunnelWanted: Stream.Stream<boolean> = Stream.empty,
   listen: PrivateNetworkListener.PrivateNetworkListener["Service"]["listen"] = () =>
     Effect.die("unused"),
-) =>
-  Layer.merge(
-    Layer.succeed(PrivateNetworkListener.PrivateNetworkListener, { listen }),
-    Layer.succeed(ManagedEndpointRuntime.CloudManagedEndpointRuntime, {
-      applyConfig: () => Effect.die("unused"),
-      inspectConnector: Effect.succeed(null),
-      readinessChanged: Stream.empty,
-      recoveryRequests: Stream.empty,
-      requestRecovery: () => Effect.void,
-      restartConnector: () => Effect.succeed(false),
-      tunnelConnected: Stream.empty,
-      tunnelWanted,
-      withLinkStateLock: (effect) => effect,
-    }),
-  );
+) => Layer.succeed(PrivateNetworkListener.PrivateNetworkListener, { listen });
 
 const layerServeConfig = (host: string) =>
   Layer.effect(
@@ -469,35 +454,37 @@ describe("DirectEndpoints over Stork Connect", () => {
     return { service, tunnelWanted, listened };
   });
 
-  effectIt.effect("opens a loopback server to private networks only while Stork Connect is on", () =>
-    Effect.gen(function* () {
-      // Skip the real 169.254.169.254 probe so cloud VMs match non-cloud hosts.
-      yield* Effect.acquireRelease(
-        Effect.sync(() =>
-          vi.spyOn(NodeNet.Socket.prototype, "connect").mockImplementation(function (
-            this: NodeNet.Socket,
-          ) {
-            return this.destroy();
-          }),
-        ),
-        (spy) => Effect.sync(() => spy.mockRestore()),
-      );
-      const { service, tunnelWanted, listened } = yield* makeLinked("darwin");
-      expect(yield* service.resolve()).toEqual([]);
-      expect(yield* Queue.take(listened)).toEqual([]);
+  effectIt.effect(
+    "opens a loopback server to private networks only while Stork Connect is on",
+    () =>
+      Effect.gen(function* () {
+        // Skip the real 169.254.169.254 probe so cloud VMs match non-cloud hosts.
+        yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            vi.spyOn(NodeNet.Socket.prototype, "connect").mockImplementation(function (
+              this: NodeNet.Socket,
+            ) {
+              return this.destroy();
+            }),
+          ),
+          (spy) => Effect.sync(() => spy.mockRestore()),
+        );
+        const { service, tunnelWanted, listened } = yield* makeLinked("darwin");
+        expect(yield* service.resolve()).toEqual([]);
+        expect(yield* Queue.take(listened)).toEqual([]);
 
-      // The listeners open with the link, before any device asks for an address.
-      yield* Queue.offer(tunnelWanted, true);
-      expect(yield* Queue.take(listened)).toEqual(["192.168.1.10", "100.101.102.103"]);
-      expect(yield* service.resolve()).toEqual([
-        { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
-      ]);
-      yield* Queue.take(listened);
+        // The listeners open with the link, before any device asks for an address.
+        yield* Queue.offer(tunnelWanted, true);
+        expect(yield* Queue.take(listened)).toEqual(["192.168.1.10", "100.101.102.103"]);
+        expect(yield* service.resolve()).toEqual([
+          { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
+        ]);
+        yield* Queue.take(listened);
 
-      yield* Queue.offer(tunnelWanted, false);
-      expect(yield* Queue.take(listened)).toEqual([]);
-      expect(yield* service.resolve()).toEqual([]);
-    }),
+        yield* Queue.offer(tunnelWanted, false);
+        expect(yield* Queue.take(listened)).toEqual([]);
+        expect(yield* service.resolve()).toEqual([]);
+      }),
   );
 
   effectIt.effect.each([

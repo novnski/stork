@@ -468,9 +468,7 @@ function ProviderDetails(
     hasSignedInAccount(view.picked, draft.driver) ? (
       <GroupedSection key="accounts">
         <TextBlock
-          lines={[
-            m(msg`We do not recommend managing multiple ${{ provider }} accounts in Stork.`),
-          ]}
+          lines={[m(msg`We do not recommend managing multiple ${{ provider }} accounts in Stork.`)]}
         />
         <ActionRow
           icon="globe"

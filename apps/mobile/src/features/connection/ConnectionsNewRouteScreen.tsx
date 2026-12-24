@@ -1,10 +1,8 @@
 import { errorDisplayMessage } from "@novnski/client-runtime/errors";
 import { useMessages, T, useGT } from "gt-react-native";
-import { Button } from "../../components/ui/Button";
 import { ListRow } from "../../components/ui/ListRow";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
-import { useAuth } from "@clerk/expo";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import {
@@ -28,18 +26,14 @@ import { FrostedCutout } from "../../components/ui/FrostedCutout";
 import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from "./pairing";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { SymbolView } from "../../components/ui/AppSymbol";
-import { hasCloudPublicConfig } from "../cloud/publicConfig";
-import { CloudEnvironmentRows } from "./CloudEnvironmentRows";
 import {
   autoConnectReport,
   devAutoConnectAttemptAtom,
   pairingLinksAllowed,
 } from "./devAutoConnect";
 import { linkedEnvironmentPrefillAtom } from "./linkedEnvironmentPrefill";
-import { splitEnvironmentSections } from "./environmentSections";
 import { leaveSettingsPage } from "../settings/settings-navigation";
 import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
-import { openAccount } from "../layout/account-presentation";
 
 type ConnectionsNewRouteParams = {
   readonly mode?: string;
@@ -58,10 +52,9 @@ export function ConnectionsNewRouteScreen({
   const routePairingUrl = pairingLinksAllowed() ? (params.pairingUrl?.trim() ?? "") : "";
   const known = useAtomValue(linkedEnvironmentPrefillAtom);
   const linked = known !== null && known.environmentId === params.linked ? known : null;
-  const Form = hasCloudPublicConfig() && params.mode !== "direct" ? CloudPairingForm : PairingForm;
   // A new prefill link replaces whatever the form held.
   return (
-    <Form
+    <PairingForm
       key={`${routePairingUrl}:${linked?.environmentId ?? ""}`}
       routePairingUrl={routePairingUrl}
       routeFor={params.routeFor ?? linked?.environmentId}
@@ -75,16 +68,6 @@ type PairingFormProps = {
   readonly routeFor: EnvironmentId | undefined;
   readonly linked: { readonly label: string; readonly host: string | null } | null;
 };
-
-function CloudPairingForm(props: PairingFormProps) {
-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  return (
-    <PairingForm
-      {...props}
-      account={isSignedIn ? "signed-in" : isLoaded ? "signed-out" : "loading"}
-    />
-  );
-}
 
 function PairingForm({
   routePairingUrl,
@@ -227,20 +210,7 @@ function PairingForm({
     }
   };
 
-  const signIn = showSignIn ? (
-    <View className="gap-2">
-      <Button
-        fullWidth
-        tone="primary"
-        label={gt`Sign in to ${{ product: "Stork Connect" }}`}
-        disabled={account === "loading"}
-        onPress={openAccount}
-      />
-      <Text className="px-2 text-center text-sm leading-normal text-foreground-muted">
-        {gt`Connect to all your computers automatically.`}
-      </Text>
-    </View>
-  ) : null;
+  const signIn = null;
 
   return (
     <SettingsScreen
@@ -326,7 +296,7 @@ function PairingForm({
             </Text>
           </View>
 
-          {account === "signed-in" ? <StorkConnectSection /> : null}
+          {null}
           {!signInFirst ? signIn : null}
         </View>
       </ScrollView>
@@ -438,29 +408,6 @@ function PairingScanCard(props: {
         </Text>
       </View>
     </Pressable>
-  );
-}
-
-function StorkConnectSection() {
-  const { connectedEnvironments, onSetEnvironmentEnabled, onRemoveEnvironmentPress } =
-    useRemoteConnections();
-  const { connectedCloudEnvironments } = splitEnvironmentSections({
-    connectedEnvironments,
-    cloudEnvironments: null,
-  });
-
-  return (
-    <View collapsable={false} className="gap-2">
-      <Text className="px-4 text-sm font-t3-medium text-foreground-muted">
-        <T>Or use the managed relay</T>
-      </Text>
-      <CloudEnvironmentRows
-        connectedCloudEnvironments={connectedCloudEnvironments}
-        onSetEnvironmentEnabled={onSetEnvironmentEnabled}
-        onRemoveEnvironment={onRemoveEnvironmentPress}
-        showHeader={false}
-      />
-    </View>
   );
 }
 

@@ -1899,7 +1899,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             ? {
                 mcpServers: {
                   // Muse's required default fails runs if Stork tools are unreachable; make them optional.
-                  "stork": {
+                  stork: {
                     transport: "streamableHttp",
                     mode: "optional",
                     url: mcpSession.endpoint,
@@ -2164,8 +2164,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                         model: session.model ?? undefined,
                         reasoningEffort: effort,
                         runtimePolicy: turnInput.runtimePolicy,
-                      }) +
-                      (hasBrowserTools ? `\n${STORK_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
+                      }) + (hasBrowserTools ? `\n${STORK_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
                   },
                   ...parts,
                 ],

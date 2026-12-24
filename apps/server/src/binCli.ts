@@ -9,7 +9,6 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as References from "effect/References";
 import * as Runtime from "effect/Runtime";
-import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as CliError from "effect/cli/CliError";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -20,7 +19,6 @@ import type { appCommand } from "./cli/app.ts";
 import type { authCommand } from "./cli/auth.ts";
 import type { browserCommand } from "./cli/browser.ts";
 import type { claudeHistoryCommand } from "./cli/claudeHistory.ts";
-import type { mcpCommand } from "./cli/connect.ts";
 import type { doctorCommand } from "./cli/doctor.ts";
 import type { environmentCommand } from "./cli/environment.ts";
 import type { feedbackCommand } from "./cli/feedback.ts";
@@ -39,12 +37,11 @@ import type { threadCommand } from "./cli/thread.ts";
 import type { traceCommand } from "./cli/trace.ts";
 import type { triageCommand } from "./cli/triage.ts";
 import type { uninstallCommand } from "./cli/uninstall.ts";
-import type { connectCommand, statusCommand, upCommand } from "./cli/up.ts";
+import type { statusCommand, upCommand } from "./cli/up.ts";
 import type { updateCommand } from "./cli/update.ts";
 import type { usageCommand } from "./cli/usage.ts";
 import type { workflowCommand } from "./cli/workflow.ts";
 import { isServerRunning } from "./cli/serverStop.ts";
-import { hasCloudPublicConfig } from "./cloud/hasCloudPublicConfig.ts";
 import {
   extendConnectionAttemptTimeout,
   keepOutboundFetchOnHttp1,
@@ -56,30 +53,6 @@ const layerCliRuntime = Layer.mergeAll(
   NodeCrypto.layer,
   NetService.layer,
   FetchHttpClient.layer,
-);
-
-const connectPublicConfigMissingMessage =
-  "Stork Connect commands are unavailable: this build is missing Stork Connect public configuration.";
-
-class ConnectPublicConfigMissingError extends CliError.UserError {
-  override get message() {
-    return connectPublicConfigMissingMessage;
-  }
-}
-
-const connectUnavailableCommand = Command.make("connect", {
-  command: Argument.String("command").pipe(Argument.variadic),
-}).pipe(
-  Command.withDescription("Stork Connect is unavailable in builds without public configuration."),
-  Command.unlisted,
-  Command.withHandler(() =>
-    Effect.fail(
-      new CliError.ShowHelp({
-        commandPath: ["t3", "connect"],
-        errors: [new ConnectPublicConfigMissingError({ cause: connectPublicConfigMissingMessage })],
-      }),
-    ),
-  ),
 );
 
 const helpCommand = Command.make("help").pipe(
@@ -128,7 +101,6 @@ type LoadedCliSubcommand =
   | typeof pairCommand
   | typeof authCommand
   | typeof environmentCommand
-  | typeof mcpCommand
   | typeof browserCommand
   | typeof projectCommand
   | typeof threadCommand
@@ -150,9 +122,7 @@ type LoadedCliSubcommand =
   | typeof traceCommand
   | typeof doctorCommand
   | typeof policyCommand
-  | typeof triageCommand
-  | typeof connectCommand
-  | typeof connectUnavailableCommand;
+  | typeof triageCommand;
 
 type CliSubcommand = LoadedCliSubcommand | ReturnType<typeof makeSubcommandStub>;
 
@@ -165,7 +135,7 @@ interface LazySubcommandDescriptor {
 }
 
 function makeSubcommandEntries(
-  cloudEnabled: boolean,
+  _cloudEnabled: boolean,
 ): ReadonlyArray<CliSubcommand | LazySubcommandDescriptor> {
   return [
     helpCommand,
@@ -214,11 +184,6 @@ function makeSubcommandEntries(
       description:
         "Name this environment, or link other Stork environments so agents here can work there.",
       load: () => import("./cli/environment.ts").then((m) => m.environmentCommand),
-    },
-    {
-      name: "mcp",
-      description: "Connect outside agents to this environment over MCP.",
-      load: () => import("./cli/connect.ts").then((m) => m.mcpCommand),
     },
     {
       name: "browser",
@@ -333,14 +298,6 @@ function makeSubcommandEntries(
         "Investigate a Stork problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
       load: () => import("./cli/triage.ts").then((m) => m.triageCommand),
     },
-    cloudEnabled
-      ? {
-          name: "connect",
-          description:
-            "Set up Stork Connect for this machine. Same as `t3 up --connect`. With --for, ask a signed-in device to add it instead of signing in here.",
-          load: () => import("./cli/up.ts").then((m) => m.connectCommand),
-        }
-      : connectUnavailableCommand,
   ];
 }
 
@@ -359,7 +316,7 @@ function subcommandsToLoad(args: ReadonlyArray<string>): "all" | ReadonlySet<str
 }
 
 async function buildCli({
-  cloudEnabled = hasCloudPublicConfig,
+  cloudEnabled = false,
   args,
 }: {
   readonly cloudEnabled?: boolean;

@@ -8,7 +8,6 @@ import {
 const packagedPolicy: MainWindowRequestHeaderPolicy = {
   desktopOrigin: "stork://app",
   mainWebContentsId: 42,
-  clerkFrontendApiHostname: "clerk.stork.codes",
   isDevelopment: false,
 };
 
@@ -53,21 +52,6 @@ describe("RemoteRequestHeaders", () => {
     assert.deepEqual(headers, {
       Upgrade: "websocket",
     });
-  });
-
-  it("preserves headers for Clerk frontend API requests", () => {
-    for (const url of ["https://clerk.stork.codes/v1/client", "https://CLERK.stork.codes./v1/client"]) {
-      const headers = stripDesktopOriginHeaders(packagedPolicy, {
-        url,
-        webContentsId: 42,
-        frame: { parent: null },
-        requestHeaders: {
-          Origin: "stork://app",
-          "Sec-Fetch-Site": "cross-site",
-        },
-      });
-      assert.isUndefined(headers);
-    }
   });
 
   it("never touches sandboxed iframes (Origin: null), subframes, or other webContents", () => {

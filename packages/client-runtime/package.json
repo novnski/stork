@@ -111,7 +111,7 @@
     "./providerUpdateRequiredModels": "./src/providerUpdateRequiredModels.ts",
     "./providerSubProviders": "./src/providerSubProviders.ts",
     "./voice-input": "./src/voice-input/index.ts",
-    "./novnskiummary": "./src/novnskiummary.ts",
+    "./t3ToolSummary": "./src/t3ToolSummary.ts",
     "./relay": "./src/relay/index.ts",
     "./state/revisionedQuery": "./src/state/revisionedQuery.ts",
     "./state/auth": "./src/state/auth.ts",
@@ -284,7 +284,6 @@
     "./composer-editor/markdown-math": "./src/composerEditor/markdownMath.ts"
   },
   "dependencies": {
-    "@pierre/diffs": "catalog:",
     "@novnski/contracts": "workspace:*",
     "@novnski/issue-tracker-linear": "workspace:*",
     "@novnski/provider-acp-registry": "workspace:*",
@@ -299,6 +298,7 @@
     "@novnski/shared": "workspace:*",
     "@novnski/source-control-core": "workspace:*",
     "@novnski/source-control-definitions": "workspace:*",
+    "@pierre/diffs": "catalog:",
     "@tiptap/core": "^3.31.3",
     "@tiptap/extension-blockquote": "^3.31.3",
     "@tiptap/extension-bold": "^3.31.3",

@@ -24,7 +24,7 @@ import {
   workEntryViewedImageDimensions,
   workEntryViewedImagePath,
 } from "@novnski/client-runtime/work-log/presentation";
-import { t3ToolResultIndicatesFailure } from "@novnski/client-runtime/novnskiummary";
+import { t3ToolResultIndicatesFailure } from "@novnski/client-runtime/t3ToolSummary";
 import {
   threadActionReference,
   threadReadTarget,

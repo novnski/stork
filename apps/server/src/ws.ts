@@ -96,10 +96,7 @@ import { ProviderDriverKind } from "@novnski/contracts/providerInstance";
 import { ProviderSetupError } from "@novnski/contracts/providerSetup";
 import type { UsageLimitSourceSnapshot } from "@novnski/contracts/providerUsageLimits";
 import type { PullRequestRef } from "@novnski/contracts/pullRequest";
-import {
-  RelayClientInstallFailedError,
-  type RelayClientInstallProgressEvent,
-} from "@novnski/contracts/relayClient";
+import { RelayClientInstallFailedError } from "@novnski/contracts/relayClient";
 import { type RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@novnski/contracts/rpc";
 import type { ScheduledTaskListResult } from "@novnski/contracts/scheduledTask";
 import {
@@ -265,7 +262,6 @@ import * as ProviderAuthService from "./provider/ProviderAuthService.ts";
 import * as ProviderInstallation from "./provider/providerInstallation.ts";
 import * as ServerSelfUpdate from "./cloud/selfUpdate.ts";
 import * as NpmRelease from "./cloud/npmRelease.ts";
-import * as RelayTracing from "./cloud/relayTracing.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as McpProviderSessions from "@novnski/provider-core/server/McpProviderSessions";
@@ -361,7 +357,6 @@ import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http
 import { isDirectRouteRequest, isTailscalePeerRequest } from "./auth/utils.ts";
 import * as SourceControlRateLimit from "@novnski/source-control-core/server/SourceControlRateLimit";
 import { isNetworkPath } from "@novnski/shared/path";
-import * as RelayClient from "@novnski/shared/relayClient";
 import {
   parseSocketAckWindow,
   SOCKET_ACK_WINDOW_QUERY_PARAM,
@@ -2329,16 +2324,10 @@ export const layerServerConfigWsRpc = (options: {
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       const config = yield* ServerConfig.ServerConfig;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
-      const hostEnvironment = yield* HostProcess.Environment;
       const analytics = yield* AnalyticsService.AnalyticsService;
-      // Relay tracing has additional OTel switches that the client cannot read.
       const telemetryObservability = (telemetry: ServerTelemetryStatus) => ({
         telemetry,
-        relayTracingAllowed: RelayTracing.allowedFor(
-          hostEnvironment,
-          serverSettings.managedPolicy,
-          telemetry.configuredTier,
-        ),
+        relayTracingAllowed: false,
       });
       const secretResolver = yield* SecretResolver.SecretResolver;
       const projectService = yield* ProjectService.ProjectService;
@@ -3584,7 +3573,6 @@ const layerWsRpc = (
         const triage = yield* TriageService.TriageService;
         const hostResources = yield* HostResources.HostResources;
         const processResourceMonitor = yield* ProcessResourceMonitor.ProcessResourceMonitor;
-        const relayClient = yield* RelayClient.RelayClient;
         // Webhook URLs start agents; expose them only to operate-scoped sessions while keeping tasks readable.
         const withVisibleWebhookUrls = (result: ScheduledTaskListResult): ScheduledTaskListResult =>
           currentSession.scopes.includes(AuthOrchestrationOperateScope)
@@ -4489,32 +4477,14 @@ const layerWsRpc = (
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
-          [WS_METHODS.cloudGetRelayClientStatus]: (_input) => relayClient.resolve,
+          [WS_METHODS.cloudGetRelayClientStatus]: (_input) =>
+            Effect.succeed({ status: "missing" as const, version: "" }),
           [WS_METHODS.cloudInstallRelayClient]: (_input) =>
-            Stream.callback<RelayClientInstallProgressEvent, RelayClientInstallFailedError>(
-              (queue) =>
-                relayClient
-                  .installWithProgress((event) => Queue.offer(queue, event).pipe(Effect.asVoid))
-                  .pipe(
-                    Effect.flatMap((status) =>
-                      Queue.offer(queue, {
-                        type: "complete",
-                        status,
-                      }),
-                    ),
-                    Effect.catchTags({
-                      RelayClientInstallError: (error) =>
-                        Queue.fail(
-                          queue,
-                          new RelayClientInstallFailedError({
-                            reason: error.reason,
-                            message: error.message,
-                          }),
-                        ),
-                    }),
-                    Effect.andThen(Queue.end(queue)),
-                    Effect.forkScoped,
-                  ),
+            Stream.fail(
+              new RelayClientInstallFailedError({
+                reason: "unsupported_platform",
+                message: "Stork Connect is not available in this build.",
+              }),
             ),
           [WS_METHODS.pullRequestsList]: (input) => pullRequests.list(input),
           [WS_METHODS.pullRequestsListStats]: (input) => pullRequests.listStats(input),

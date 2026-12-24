@@ -22,7 +22,6 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
-import * as CloudManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -147,21 +146,6 @@ const layerHostPowerMonitor = Layer.succeed(
   }),
 );
 
-const layerCloudManagedEndpointRuntime = Layer.succeed(
-  CloudManagedEndpointRuntime.CloudManagedEndpointRuntime,
-  CloudManagedEndpointRuntime.CloudManagedEndpointRuntime.of({
-    applyConfig: () => Effect.succeed({ status: "disabled" }),
-    inspectConnector: Effect.succeed(null),
-    readinessChanged: Stream.empty,
-    recoveryRequests: Stream.empty,
-    requestRecovery: () => Effect.void,
-    restartConnector: () => Effect.succeed(false),
-    tunnelConnected: Stream.empty,
-    tunnelWanted: Stream.empty,
-    withLinkStateLock: (effect) => effect,
-  }),
-);
-
 const layerRoot = Layer.mergeAll(
   NodeServices.layer,
   NodeCrypto.layer,
@@ -180,7 +164,6 @@ const layerRoot = Layer.mergeAll(
   McpProviderSessions.layer,
   McpSessionRegistryTestkit.layer,
   NativeTelemetryClient.layerTest(),
-  layerCloudManagedEndpointRuntime,
   Layer.succeed(WorkflowForge.WorkflowForge, WorkflowForge.unavailable),
 );
 
@@ -324,7 +307,7 @@ const claudeSystemAppend = () => {
     nativeThreadId: "context-budget",
     resume: false,
     cwd: null,
-    mcpServers: { "stork": { type: "http", url: "http://127.0.0.1/mcp" } },
+    mcpServers: { stork: { type: "http", url: "http://127.0.0.1/mcp" } },
   });
   return typeof systemPrompt === "object" && "append" in systemPrompt ? systemPrompt.append : "";
 };

@@ -1,9 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
-import {
-  accessFailureMessage,
-  waitingConnectDevices,
-  waitingDevicesNote,
-} from "@novnski/client-runtime/access-matrix";
+import { accessFailureMessage } from "@novnski/client-runtime/access-matrix";
 import { toServerClock } from "@novnski/client-runtime/clock";
 import {
   type AccessClientSession,
@@ -28,7 +24,7 @@ import {
 } from "@novnski/client-runtime/state/runtime";
 import { AuthAccessWriteScope } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
-import { type Msg, T, useGT, useMessages } from "gt-react-native";
+import { T, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -39,11 +35,8 @@ import { ListRow } from "../../../components/ui/ListRow";
 import { authEnvironment } from "../../../state/auth";
 import { readEnvironmentScope } from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
-import { useNowMinuteMs } from "../../../lib/clock";
 import { useVisibleSecondClock } from "../../threads/use-visible-second-clock";
 import { SettingsSection } from "../components/SettingsSection";
-import { reviewWaitingConnectDevice } from "../../connection/ConnectDeviceApprovalCoordinator";
-import { MatrixListRow } from "../components/EnvironmentMatrix";
 import { AccessRow } from "./AccessRow";
 import { CLIENT_ICONS } from "./accessClients";
 import { SessionPermissions } from "./SessionPermissions";
@@ -169,24 +162,6 @@ export function EnvironmentAccess({
               {notice}
             </Text>
           ) : null}
-          {lists === null ? null : (
-            <WaitingDevices
-              environmentId={environmentId}
-              requests={lists.connectDeviceRequests}
-              note={waitingDevicesNote(access)}
-              onReview={(pairingLinkId) =>
-                reviewWaitingConnectDevice(
-                  {
-                    environmentId,
-                    environmentLabel: label,
-                    pairingLinks: access.snapshot?.pairingLinks ?? [],
-                    pairingLinkId,
-                  },
-                  messages,
-                )
-              }
-            />
-          )}
           <SettingsSection
             title={gt`Pairing links`}
             footer={
@@ -284,42 +259,6 @@ export function EnvironmentAccess({
 }
 
 /** Stork Connect devices that asked for access, with the code to compare. */
-function WaitingDevices(props: {
-  readonly environmentId: EnvironmentId;
-  readonly requests: ReadonlyArray<AccessPairingLink>;
-  /** Why the requests can't be answered here; null when they can. */
-  readonly note: string | Msg | null;
-  readonly onReview: (pairingLinkId: string) => void;
-}) {
-  const gt = useGT();
-  const messages = useMessages();
-  const nowMs = toServerClock(props.environmentId, useNowMinuteMs(props.requests.length > 0));
-  const waiting = waitingConnectDevices(props.requests, nowMs, messages);
-  if (waiting.length === 0) return null;
-  return (
-    <SettingsSection
-      separated
-      title={gt`Waiting for approval`}
-      {...(props.note === null ? {} : { footer: messages(props.note) })}
-    >
-      {waiting.map(({ id, name, code }) => (
-        <MatrixListRow
-          key={id}
-          title={name}
-          note={{ tone: "warning", text: gt`Code ${{ code }}` }}
-          {...(props.note === null
-            ? {
-                action: gt({
-                  context: "button, look at a device before deciding about it",
-                })`Review`,
-                onPress: () => props.onReview(id),
-              }
-            : {})}
-        />
-      ))}
-    </SettingsSection>
-  );
-}
 
 /** Ticks on its own, so counting down does not redraw the clients. */
 function PairingLinkRows(props: {

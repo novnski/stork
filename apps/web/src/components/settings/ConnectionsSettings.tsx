@@ -115,8 +115,6 @@ import {
   resolveServerSelfUpdateCapability,
   supportsDesktopAppUpdate,
 } from "~/versionSkew";
-import { hasCloudPublicConfig } from "~/cloud/publicConfig";
-import { RemoveStorkConnectEnvironmentDialog } from "../clerk/RemoveStorkConnectEnvironmentDialog";
 import { authEnvironment } from "~/state/auth";
 import { environmentCatalog } from "~/connection/catalog";
 import {
@@ -163,7 +161,6 @@ import { AccessClientsSettings, ALL_CLIENTS_SECTION_ID } from "./AccessClientsSe
 import { ITEM_ROW_CLASSNAME } from "./itemRows";
 import {
   CloudLinkRow,
-  CloudRemoteEnvironmentRows,
   LocalEnvironmentMcpUrlRow,
   SavedBackendListRow,
 } from "./SavedEnvironmentRows";
@@ -757,15 +754,7 @@ function ConnectionsSettingsContent({
     }
   };
 
-  // Removing a Stork Connect route preserves account registration; use a separate dialog pointing to
-  // deregistration.
-  const [pendingStorkConnectRemoval, setPendingStorkConnectRemoval] =
-    useState<EnvironmentPresentation | null>(null);
   const handleRemoveSavedBackend = async (environment: EnvironmentPresentation) => {
-    if (environment.relayManaged && hasCloudPublicConfig()) {
-      setPendingStorkConnectRemoval(environment);
-      return;
-    }
     const confirmed = await requestConfirmDialog(
       gt`Remove ${{ environment: environment.label }} from this device?
 This forgets its pairing, credentials, and cached threads here. Switch it off instead to keep it saved.`,
@@ -1899,13 +1888,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 />
               ) : null
             }
-            renderConnectMachine={(environmentId) => (
-              <CloudRemoteEnvironmentRows
-                only={environmentId}
-                primaryEnvironmentId={primaryEnvironmentId}
-                savedEnvironments={savedEnvironments}
-              />
-            )}
+            renderConnectMachine={() => null}
           />
         ) : (
           <>
@@ -1937,25 +1920,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 </Fragment>
               );
             })}
-            <CloudRemoteEnvironmentRows
-              primaryEnvironmentId={primaryEnvironmentId}
-              savedEnvironments={savedEnvironments}
-            />
           </>
         )}
       </SettingsSection>
-      {hasCloudPublicConfig() ? (
-        <RemoveStorkConnectEnvironmentDialog
-          environmentLabel={pendingStorkConnectRemoval?.label ?? null}
-          environmentId={pendingStorkConnectRemoval?.environmentId ?? null}
-          onCancel={() => setPendingStorkConnectRemoval(null)}
-          onConfirm={() => {
-            if (!pendingStorkConnectRemoval) return;
-            setPendingStorkConnectRemoval(null);
-            void removeSavedBackend(pendingStorkConnectRemoval);
-          }}
-        />
-      ) : null}
       {environmentsView === "list"
         ? peerLinkHosts.map((environment, index) => (
             <LinkedEnvironmentsSettings

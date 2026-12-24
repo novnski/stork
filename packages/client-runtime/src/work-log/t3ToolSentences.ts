@@ -4,7 +4,7 @@ import { msg, select, part, type Msg } from "gt-i18n";
  * Whole sentences for each T3 MCP tool row, keyed by the tool's labels from
  * `@novnski/shared/t3McpToolPresentation`.
  */
-export interface novnskientence {
+export interface t3ToolSentence {
   readonly detail: (values: { status: string }) => string | Msg;
   readonly changeRequest?: (values: {
     status: string;
@@ -13,11 +13,11 @@ export interface novnskientence {
   }) => string | Msg;
 }
 
-export function novnskientence(labels: ReadonlyArray<string>): novnskientence | undefined {
+export function t3ToolSentence(labels: ReadonlyArray<string>): t3ToolSentence | undefined {
   return T3_TOOL_SENTENCES.get(labels.join("\n"));
 }
 
-const T3_TOOL_SENTENCES: ReadonlyMap<string, novnskientence> = new Map<string, novnskientence>([
+const T3_TOOL_SENTENCES: ReadonlyMap<string, t3ToolSentence> = new Map<string, t3ToolSentence>([
   [
     "Link\nLinking\nLinked\na pull request",
     {

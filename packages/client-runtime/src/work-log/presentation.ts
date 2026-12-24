@@ -37,10 +37,10 @@ import {
   summarizeT3ToolCalls,
   t3ToolOutcomeLabel,
   t3ToolResultIndicatesFailure,
-  type novnskiummaryCall,
-} from "@novnski/client-runtime/novnskiummary";
+  type T3ToolSummaryCall,
+} from "@novnski/client-runtime/t3ToolSummary";
 import { mSource, msg, plural, part } from "gt-i18n";
-import { novnskientence } from "./novnskientences.ts";
+import { t3ToolSentence } from "./t3ToolSentences.ts";
 import type { M } from "gt-i18n";
 
 export type WorkLogToolLifecycleStatus = RuntimeItemStatus | "stopped" | "idle";
@@ -256,7 +256,7 @@ function workEntryToolOutput(
     : (data?.output ?? data?.result ?? data?.rawOutput ?? data?.content);
 }
 
-function novnskitatusKey(status: string | undefined) {
+function t3ToolStatusKey(status: string | undefined) {
   return status === "inProgress" ||
     status === "completed" ||
     status === "failed" ||
@@ -299,9 +299,9 @@ function resolveT3McpToolPresentation(
     number > 0
       ? number
       : null;
-  const sentence = novnskientence(definition.labels);
-  const statusKey = novnskitatusKey(status);
-  // A tool added to the shared table after `novnskientences.ts` was generated.
+  const sentence = t3ToolSentence(definition.labels);
+  const statusKey = t3ToolStatusKey(status);
+  // A tool added to the shared table after `t3ToolSentences.ts` was generated.
   const [action, running, completed] = definition.labels;
   const fallbackVerb =
     status === "inProgress"
@@ -940,7 +940,7 @@ function joinClauses(items: ReadonlyArray<string>, resolve: M, locale = "en"): s
   return formatConjunctionList(items, locale, resolve);
 }
 
-function novnskiummaryCall(entry: WorkLogPresentationEntry): novnskiummaryCall {
+function T3ToolSummaryCall(entry: WorkLogPresentationEntry): T3ToolSummaryCall {
   return {
     input: workEntryToolInput(entry),
     output: workEntryToolOutput(entry),
@@ -1045,7 +1045,7 @@ export function summarizeToolGroup(
   for (const entry of entries) {
     const t3Action = resolveT3McpSummaryAction(
       workEntryToolName(entry),
-      novnskiummaryCall(entry).input,
+      T3ToolSummaryCall(entry).input,
     );
     if (entry.toolSource && t3Action === null) {
       sources.set(entry.toolSource.key, entry.toolSource);
@@ -1062,7 +1062,7 @@ export function summarizeToolGroup(
     count: group.entries.length,
     priority: summaryActionPriority(action),
     ...(group.t3Action
-      ? summarizeT3ToolCalls(group.t3Action, group.entries.map(novnskiummaryCall), resolve)
+      ? summarizeT3ToolCalls(group.t3Action, group.entries.map(T3ToolSummaryCall), resolve)
       : {
           label: toolGroupActionLabel(
             group.action,

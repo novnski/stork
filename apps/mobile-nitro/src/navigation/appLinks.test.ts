@@ -94,14 +94,14 @@ describe("parseAppLink", () => {
       threadId: "thread-1",
       path: "src/app main.ts",
     });
-    expect(parseAppLink("https://app.stork.codes/threads/env-1/thread-1/browser?tabId=tab-2")).toEqual(
-      {
-        kind: "thread-browser",
-        environmentId: "env-1",
-        threadId: "thread-1",
-        tabId: "tab-2",
-      },
-    );
+    expect(
+      parseAppLink("https://app.stork.codes/threads/env-1/thread-1/browser?tabId=tab-2"),
+    ).toEqual({
+      kind: "thread-browser",
+      environmentId: "env-1",
+      threadId: "thread-1",
+      tabId: "tab-2",
+    });
     expect(parseAppLink("t3nitro://threads/env-1/thread-1/git")).toEqual({
       kind: "thread-git",
       environmentId: "env-1",

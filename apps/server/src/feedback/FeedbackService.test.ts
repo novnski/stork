@@ -664,10 +664,7 @@ it.effect("scrubs the caller's private values and sends only the event contract"
       ]);
       yield* feedback.submit({ ...input, subject: "mcp__stork__t3_thread_read" }, fromThread);
       // Codex's second server, for Stork tools kept out of Code Mode, in both of its forms.
-      for (const subject of [
-        "stork-direct.t3_thread_read",
-        "mcp__stork-direct__t3_thread_read",
-      ])
+      for (const subject of ["stork-direct.t3_thread_read", "mcp__stork-direct__t3_thread_read"])
         yield* feedback.submit({ ...input, subject }, { source: "cli" });
       expect(
         (yield* listFeedbackReports).map(({ subject, userRequested, sent, threadId }) => ({

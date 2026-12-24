@@ -35,8 +35,7 @@ export const de: Messages = {
     heroSource: "Klau unseren Code",
     appOfTheYear: "App des Jahres",
     sourceLink: "Klau unseren Code (legal)",
-    screenshotAlt:
-      "Stork führt Subagenten von Claude, Codex, Muse und Gemini in einem Thread aus",
+    screenshotAlt: "Stork führt Subagenten von Claude, Codex, Muse und Gemini in einem Thread aus",
     endorsementsTitle: "Toleriert von über {users} Devs",
     harnessTitle: ["Eigenes Abo", "mitbringen."],
     googleSignIn: "Google-Anmeldung",

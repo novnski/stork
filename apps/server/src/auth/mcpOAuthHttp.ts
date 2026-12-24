@@ -11,7 +11,6 @@ import {
   EnvironmentHttpApi,
 } from "@novnski/contracts/environmentHttp";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
@@ -23,8 +22,6 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import { DEFAULT_HOSTED_APP_URL } from "@novnski/shared/connectAuth";
 
-import * as CloudLink from "../cloud/CloudLink.ts";
-import { agentApprovalAppUrlConfig } from "../cloud/publicConfig.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as McpOAuth from "./McpOAuth.ts";
@@ -92,9 +89,7 @@ export const layerWithLinkState = <E = never>(
       const oauth = yield* McpOAuth.McpOAuth;
       const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
       const serverEnvironment = yield* ServerEnvironment.ServerEnvironmentIdentity;
-      const hostedAppUrl = yield* agentApprovalAppUrlConfig.pipe(
-        Effect.orElseSucceed(() => DEFAULT_HOSTED_APP_URL),
-      );
+      const hostedAppUrl = DEFAULT_HOSTED_APP_URL;
       // Stork Connect serves this host, so the owner can approve on the hosted app by signing in there.
       const hostedApprovalUrl = (issuer: string, search: string) =>
         readLinkState().pipe(
@@ -234,6 +229,6 @@ export const layerWithLinkState = <E = never>(
     }),
   );
 
-export const layer = Layer.unwrap(
-  Effect.map(CloudLink.CloudLink, (cloudLink) => layerWithLinkState(cloudLink.linkState)),
+export const layer = layerWithLinkState(() =>
+  Effect.succeed({ linked: false, linkRevoked: false, tunnelHostname: undefined }),
 );

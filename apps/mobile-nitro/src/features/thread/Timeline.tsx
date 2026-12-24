@@ -229,7 +229,7 @@ const SUMMARY_TOOL_SYMBOL = {
   browser: "safari",
   device: "iphone",
   "pull-request": "arrow.triangle.pull",
-  "stork": "sparkles",
+  stork: "sparkles",
 } as const;
 
 // apps/mobile's toolGroupSummarySymbolName.

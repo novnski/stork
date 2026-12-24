@@ -79,13 +79,13 @@ offered and a swipe hides the pill for an hour.
 
 Run `t3 service status` on the host to see the log path and health checks:
 
-| Status                                 | Fix                                                                                                                                             |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status                                 | Fix                                                                                                                                           |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `linger-disabled`                      | Run `sudo loginctl enable-linger "$(id -un)"` (or `ssh -t your-server '...'`), then retry setup as your normal user. Never run Stork as root. |
-| `linger-unavailable`                   | Check `loginctl show-user "$(id -un)" --property=Linger` and verify `systemd-logind`.                                                           |
-| `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                                |
-| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status stork.service`, then run `t3 service install`.                                                      |
-| `restart-pending`                      | Run `t3 service restart` to switch to the newly installed version.                                                                              |
+| `linger-unavailable`                   | Check `loginctl show-user "$(id -un)" --property=Linger` and verify `systemd-logind`.                                                         |
+| `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                              |
+| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status stork.service`, then run `t3 service install`.                                                     |
+| `restart-pending`                      | Run `t3 service restart` to switch to the newly installed version.                                                                            |
 
 For Stork Connect issues, see [Stork Connect troubleshooting](./stork-connect-troubleshooting.md).
 

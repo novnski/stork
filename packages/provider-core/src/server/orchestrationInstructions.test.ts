@@ -33,9 +33,7 @@ describe("T3 device instructions", () => {
           browserInstructionsDelivered: tool === "browser" && input.delivered,
         });
       const block =
-        tool === "device"
-          ? STORK_DEVICE_TOOL_INSTRUCTIONS
-          : STORK_BROWSER_TOOL_INSTRUCTIONS.trim();
+        tool === "device" ? STORK_DEVICE_TOOL_INSTRUCTIONS : STORK_BROWSER_TOOL_INSTRUCTIONS.trim();
       assert.include(
         t3OrchestrationSystemPrompt(true, tool === "device", tool === "browser"),
         block,

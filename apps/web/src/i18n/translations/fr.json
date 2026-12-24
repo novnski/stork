@@ -9158,7 +9158,12 @@
   "4ce090096269a1dc": "Ce qui se trouve ici peut cesser de fonctionner, changer ou disparaître à tout moment",
   "c883c4e2a030429c": "Les machines sélectionnées utilisent des modes de retour des agents différents.",
   "81db114dcfa23e26": "Retours des agents",
-  "ec7623deed751c05": ["Partagez un fil avec un invité qui le suit en direct dans un navigateur et envoie des messages que vous approuvez. Nécessite Stork Connect : connectez-vous et associez cette machine dans", " ", { "t": "Link", "i": 1, "c": "Partage et accès" }, ". La désactivation arrête tous les liens invités."],
+  "ec7623deed751c05": [
+    "Partagez un fil avec un invité qui le suit en direct dans un navigateur et envoie des messages que vous approuvez. Nécessite Stork Connect : connectez-vous et associez cette machine dans",
+    " ",
+    { "t": "Link", "i": 1, "c": "Partage et accès" },
+    ". La désactivation arrête tous les liens invités."
+  ],
   "3836976622328d61": "Ce que les agents d’ici peuvent faire là-bas",
   "b20c269e7ad96f42": "Un agent n’a jamais plus d’accès là-bas que son propre mode ici. Sans accès complet, il ne peut modifier que les fils lancés par cette association, pas les fils, projets ou paramètres propres à cette machine.",
   "3aea27773d2ebc38": "Autre adresse…",

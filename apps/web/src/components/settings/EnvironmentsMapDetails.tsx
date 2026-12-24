@@ -19,7 +19,6 @@ import { peerLinkEnvironment } from "~/state/peerLinks";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useClientSettings } from "../../hooks/useSettings";
 import { accessConfig } from "../auth/ConnectAgentSurface";
-import { retryClerkLoad } from "../clerk/clerkLoadFailure";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { formatAccessTimestamp } from "./ConnectionsSettings.logic";
@@ -626,7 +625,7 @@ function Reconnect({ environment }: { readonly environment: EnvironmentPresentat
         size="xs"
         variant="outline"
         disabled={phase === "connecting"}
-        onClick={signInMissing ? retryClerkLoad : () => void retryNow(environment.environmentId)}
+        onClick={() => void retryNow(environment.environmentId)}
       >
         {signInMissing ? gt`Reload` : gt`Reconnect`}
       </Button>

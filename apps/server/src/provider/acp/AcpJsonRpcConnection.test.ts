@@ -474,9 +474,7 @@ describe("AcpSessionRuntime", () => {
           (created?.payload as { mcpServers?: ReadonlyArray<{ name: string }> } | undefined)
             ?.mcpServers ?? []
         ).map((server) => server.name);
-        expect(names).toEqual(
-          acceptsUnadvertisedHttpMcp ? ["stork", "better-auth"] : ["stork"],
-        );
+        expect(names).toEqual(acceptsUnadvertisedHttpMcp ? ["stork", "better-auth"] : ["stork"]);
       }).pipe(
         Effect.provide(
           AcpSessionRuntime.layer({

@@ -21,9 +21,9 @@ vi.mock("expo-constants", () => ({
 const layerTracingTo = (fetchFn: typeof fetch) =>
   Tracing.layerFromConfig(
     {
-      tracesUrl: "https://api.axiom.test/v1/traces",
+      tracesUrl: "https://example.invalid/v1/traces",
       tracesDataset: "mobile-traces",
-      tracesToken: "public-ingest-token",
+      tracesToken: "disabled",
     },
     {
       appVariant: "test",
@@ -32,8 +32,8 @@ const layerTracingTo = (fetchFn: typeof fetch) =>
     },
   ).pipe(Layer.provide(layerRemoteHttpClient(fetchFn)));
 
-it.effect.each([false, true])("gates relay sends and preserves typed failures (%s)", (enabled) => {
-  setConnectionTracesEnabled(enabled);
+it.effect("disables outbound tracing and preserves typed failures", () => {
+  setConnectionTracesEnabled(true);
   const fetchFn = vi.fn<typeof fetch>(async () => new Response(null, { status: 202 }));
   const layerTracing = layerTracingTo(fetchFn);
   const failure = { durationNanos: 1n };
@@ -53,15 +53,12 @@ it.effect.each([false, true])("gates relay sends and preserves typed failures (%
     ),
   ).pipe(Layer.provide(layerTracing));
 
+  expect(Tracing.resolveTracingConfig()).toBeNull();
   return Layer.build(layerTracedApplication).pipe(
     Effect.scoped,
     Effect.andThen(
       Effect.sync(() => {
-        expect(fetchFn).toHaveBeenCalledTimes(Number(enabled));
-        if (!enabled) return;
-        expect(new TextDecoder().decode(fetchFn.mock.calls[0]?.[1]?.body as Uint8Array)).toContain(
-          "mobile.test.failed-span",
-        );
+        expect(fetchFn).not.toHaveBeenCalled();
       }),
     ),
   );

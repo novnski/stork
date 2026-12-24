@@ -25,7 +25,9 @@ import {
   ScheduledTaskError,
 } from "@novnski/contracts/scheduledTask";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
-import { CLOUD_MINT_PUBLIC_KEY, RELAY_ISSUER_SECRET, RELAY_URL_SECRET } from "../cloud/config.ts";
+const CLOUD_MINT_PUBLIC_KEY = "cloud_mint_public_key";
+const RELAY_ISSUER_SECRET = "relay_issuer";
+const RELAY_URL_SECRET = "relay_url";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";

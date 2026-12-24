@@ -15,7 +15,6 @@ import {
 import { WifiOffIcon } from "lucide-react";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { environmentCatalog } from "../../connection/catalog";
-import { retryClerkLoad } from "../clerk/clerkLoadFailure";
 import { ConnectionDiagnosisHeadline } from "../settings/ConnectionDiagnosisDetails";
 import { isDesktopLocalConnectionTarget } from "../../connection/desktopLocal";
 import {
@@ -235,11 +234,9 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
               variant="ghost"
               disabled={!signInMissing && unavailableConnection.phase === "connecting"}
               onClick={() =>
-                signInMissing
-                  ? retryClerkLoad()
-                  : void handleReconnectActiveEnvironmentStable(
-                      activeEnvironmentUnavailableState.environmentId,
-                    )
+                void handleReconnectActiveEnvironmentStable(
+                  activeEnvironmentUnavailableState.environmentId,
+                )
               }
             >
               {signInMissing ? gt`Reload` : environmentReconnecting ? gt`Retry now` : gt`Reconnect`}

@@ -22,7 +22,6 @@ import {
 } from "@novnski/contracts/orchestrationV2";
 import { ProviderDriverKind, ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import type * as ProviderAdapter from "@novnski/provider-core/server/ProviderAdapter";
-import * as RelayClient from "@novnski/shared/relayClient";
 import { assert, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -33,8 +32,6 @@ import * as HttpRouter from "effect/http/HttpRouter";
 
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
-import * as ManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
-import * as RelayClientLedger from "../cloud/RelayClientLedger.ts";
 import * as ServerConfig from "../config.ts";
 import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as CommandOutputHub from "../orchestration-v2/CommandOutputHub.ts";
@@ -86,33 +83,7 @@ const makeLayerGuest = () => {
       { databaseLayer: layerDatabase, runEffectWorker: false },
     ),
   );
-  const layerRelayClient = Layer.unwrap(
-    Effect.map(ServerConfig.ServerConfig, (config) =>
-      RelayClient.layerCloudflared({ baseDir: config.baseDir }),
-    ),
-  );
-  const layerConnect = Layer.effect(
-    ManagedEndpointRuntime.CloudManagedEndpointRuntime,
-    Effect.map(ManagedEndpointRuntime.CloudManagedEndpointRuntime, (real) =>
-      ManagedEndpointRuntime.CloudManagedEndpointRuntime.of({
-        ...real,
-        inspectConnector: Effect.succeed({
-          pid: 1,
-          readyConnections: 1,
-          hostname: "env.t3.test",
-          origin: null,
-          protocol: "http2",
-          connectedOrConfiguredAt: Effect.succeed(0),
-        }),
-      }),
-    ),
-  ).pipe(
-    Layer.provide(ManagedEndpointRuntime.layer),
-    Layer.provide(layerRelayClient),
-    Layer.provide(RelayClientLedger.layerTest),
-    Layer.provide(layerPolicy),
-    Layer.provide(FetchHttpClient.layer),
-  );
+  const layerConnect = Layer.empty;
   const layerAnalytics = AnalyticsService.layer.pipe(
     Layer.provide(layerPolicy),
     Layer.provide(FetchHttpClient.layer),

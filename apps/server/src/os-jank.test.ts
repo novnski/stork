@@ -59,9 +59,7 @@ it.effect("hydrates PATH when the desktop handoff is absent", () =>
       Effect.provideService(HostProcess.Environment, env),
       Effect.provideService(PosixShellProbe, () => {
         calls += 1;
-        return Effect.succeed(
-          "__STORK_ENV_PATH_START__\n/opt/tools/bin\n__STORK_ENV_PATH_END__\n",
-        );
+        return Effect.succeed("__STORK_ENV_PATH_START__\n/opt/tools/bin\n__STORK_ENV_PATH_END__\n");
       }),
       Effect.provide(NodeServices.layer),
     );

@@ -9347,7 +9347,12 @@
   "4ce090096269a1dc": "Hier kann jederzeit etwas ausfallen, sich ändern oder verschwinden",
   "c883c4e2a030429c": "Die ausgewählten Rechner verwenden unterschiedliche Modi für Agenten-Feedback.",
   "81db114dcfa23e26": "Agenten-Feedback",
-  "ec7623deed751c05": ["Teile einen Thread mit einem Gast, der ihn live im Browser verfolgt und Nachrichten sendet, die du genehmigst. Erfordert Stork Connect: Melde dich an und verknüpfe diesen Rechner unter", " ", { "t": "Link", "i": 1, "c": "Freigabe & Zugriff" }, ". Beim Ausschalten werden alle Gastlinks beendet."],
+  "ec7623deed751c05": [
+    "Teile einen Thread mit einem Gast, der ihn live im Browser verfolgt und Nachrichten sendet, die du genehmigst. Erfordert Stork Connect: Melde dich an und verknüpfe diesen Rechner unter",
+    " ",
+    { "t": "Link", "i": 1, "c": "Freigabe & Zugriff" },
+    ". Beim Ausschalten werden alle Gastlinks beendet."
+  ],
   "3836976622328d61": "Was Agenten von hier dort tun dürfen",
   "b20c269e7ad96f42": "Ein Agent bekommt dort nie mehr Zugriff als sein eigener Modus hier. Unterhalb von Vollzugriff kann er nur Threads ändern, die diese Verknüpfung gestartet hat, nicht die eigenen Threads, Projekte oder Einstellungen dieses Rechners.",
   "3aea27773d2ebc38": "Andere Adresse…",

@@ -4,8 +4,7 @@ import * as NodeFS from "node:fs";
 declare const __STORK_SERVER_ASSETS__: Record<string, string> | undefined;
 
 // The CLI and single executable have no source tree. vp pack embeds the same files.
-const assets =
-  typeof __STORK_SERVER_ASSETS__ === "undefined" ? undefined : __STORK_SERVER_ASSETS__;
+const assets = typeof __STORK_SERVER_ASSETS__ === "undefined" ? undefined : __STORK_SERVER_ASSETS__;
 
 export function rawAsset(path: `${string}.raw.${"html" | "js" | "mjs" | "cjs"}`) {
   if (!assets) return NodeFS.readFileSync(new URL(path, import.meta.url), "utf8");

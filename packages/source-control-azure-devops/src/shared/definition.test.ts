@@ -18,13 +18,13 @@ describe("Azure DevOps change request URLs", () => {
       number: 17,
       repositoryUrl: "https://dev.azure.com/acme/platform/_git/stork",
     });
-    expect(
-      parse("https://acme.visualstudio.com/platform/_git/stork/pullrequest/17"),
-    ).toMatchObject({
-      host: "acme.visualstudio.com",
-      repository: "platform/_git/stork",
-      number: 17,
-    });
+    expect(parse("https://acme.visualstudio.com/platform/_git/stork/pullrequest/17")).toMatchObject(
+      {
+        host: "acme.visualstudio.com",
+        repository: "platform/_git/stork",
+        number: 17,
+      },
+    );
   });
 
   it.each([

@@ -23,12 +23,8 @@ import {
   getModelSelectionBooleanOptionValue,
   getModelSelectionStringOptionValue,
 } from "@novnski/shared/model";
-import { PROVIDER_PROCESS_EXIT_CODES } from "@novnski/provider-core/server/failure";
 import { scrubModelId } from "@novnski/shared/telemetryScrub";
-import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
-import * as AnalyticsService from "./AnalyticsService.ts";
 import type { ToolCountField } from "./eventProjection.ts";
-import { modelLabel, providerAuthKind } from "./ProviderDimensions.ts";
 
 // Bump when a field changes meaning, so reports can split old and new rows.
 const REPORT_VERSION = 2;
@@ -89,12 +85,8 @@ type Properties = Readonly<Record<string, unknown>>;
 /** Maps a driver's native model id to the name analytics reports. */
 export type ModelLabeler = (driver: string, model: string) => string;
 
-const TERMINAL_STATUSES: ReadonlySet<OrchestrationV2ProviderTurn["status"]> = new Set([
-  "completed",
-  "failed",
-  "interrupted",
-  "cancelled",
-]);
+const defined = (entries: Properties): Properties =>
+  Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined));
 
 const REPORTED_EFFORTS: ReadonlySet<string> = new Set([
   "none",
@@ -108,9 +100,6 @@ const REPORTED_EFFORTS: ReadonlySet<string> = new Set([
   "ultracode",
   "brutal",
 ]);
-
-const defined = (entries: Properties): Properties =>
-  Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined));
 
 // OpenCode names its effort option `variant`, and variants can be user-defined.
 function selectedEffort(selection: ModelSelection): string | undefined {
@@ -227,187 +216,6 @@ export function providerTurnProperties(
   });
 }
 
-/** How the request reached the provider; only `user` counts as a person asking. */
-function requestKind(origin: ProviderTurnOrigin | undefined) {
-  if (origin === undefined) return "unknown";
-  if (origin.scheduled) return "scheduled";
-  if (origin.subagent) return "t3_child";
-  if (origin.createdBy === "user") return "user";
-  if (origin.creationSource === "provider") return "provider_continuation";
-  return origin.createdBy;
-}
-
-function sumOf(
-  usages: ReadonlyArray<TurnTokenUsage>,
-  field:
-    | "inputTokens"
-    | "cachedInputTokens"
-    | "cacheCreationTokens"
-    | "outputTokens"
-    | "reasoningTokens",
-  requireAll: boolean,
-): number | undefined {
-  const values = usages.map((usage) => usage[field]);
-  const known = values.filter((value) => value !== undefined);
-  if (known.length === 0 || (requireAll && known.length < values.length)) return undefined;
-  return known.reduce((sum, value) => sum + value, 0);
-}
-
-/** complete only when every turn is complete; partial when any turn has counts. */
-function combinedStatus(usages: ReadonlyArray<TurnTokenUsage | undefined>) {
-  if (usages.length > 0 && usages.every((usage) => usage?.usageStatus === "complete")) {
-    return "complete";
-  }
-  return usages.some(
-    (usage) => usage?.inputTokens !== undefined || usage?.outputTokens !== undefined,
-  )
-    ? "partial"
-    : "unavailable";
-}
-
-interface RequestTurn {
-  readonly child: boolean;
-  readonly segment: ProviderTurnSegment | undefined;
-  readonly providerTurn: OrchestrationV2ProviderTurn;
-}
-
-interface RequestEntry {
-  driver: string | undefined;
-  context: ProviderTurnAnalyticsContext | undefined;
-  readonly lifecycleObserved: boolean;
-  readonly turns: Map<string, RequestTurn>;
-}
-
-const MAX_TRACKED_RUNS = 2048;
-
-/**
- * Collects terminal provider turns per run in this process. A replayed turn
- * replaces its earlier copy, a settled run ignores late turns, and a run whose
- * initial attempt started before this process reports `lifecycleObserved: false`.
- */
-class RequestUsageLedger {
-  private readonly open = new Map<RunId, RequestEntry>();
-  private readonly settled = new Set<RunId>();
-
-  start(runId: RunId, driver: string, context: ProviderTurnAnalyticsContext): void {
-    if (this.settled.has(runId) || this.open.has(runId)) return;
-    // A restart continuation carries on a run whose earlier turns this process never saw.
-    const lifecycleObserved = context.restartContinuation !== true;
-    this.open.set(runId, { driver, context, lifecycleObserved, turns: new Map() });
-    evictOldest(this.open);
-  }
-
-  add(report: ProviderTurnReport): void {
-    const runId = report.context?.runId;
-    if (runId === undefined || this.settled.has(runId)) return;
-    if (!TERMINAL_STATUSES.has(report.providerTurn.status)) return;
-    let entry = this.open.get(runId);
-    if (entry === undefined) {
-      entry = { driver: undefined, context: undefined, lifecycleObserved: false, turns: new Map() };
-      this.open.set(runId, entry);
-      evictOldest(this.open);
-    }
-    const child = report.context?.segment === "native_child";
-    if (!child) {
-      entry.driver ??= report.driver;
-      entry.context ??= report.context;
-    }
-    entry.turns.set(String(report.providerTurn.id), {
-      child,
-      segment: report.context?.segment,
-      providerTurn: report.providerTurn,
-    });
-  }
-
-  /** The open run's driver and context, read before `settle` closes it. */
-  peek(runId: RunId) {
-    const entry = this.open.get(runId);
-    return { driver: entry?.driver, context: entry?.context };
-  }
-
-  settle(report: RunSettledReport, labeler: ModelLabeler): Properties | undefined {
-    if (this.settled.has(report.runId)) return undefined;
-    this.settled.add(report.runId);
-    evictOldest(this.settled);
-    const entry = this.open.get(report.runId);
-    this.open.delete(report.runId);
-    if (entry === undefined) return undefined;
-    const provider = entry.driver ?? "unknown";
-    const label = (model: string) => labeler(provider, model);
-
-    const turns = [...entry.turns.values()];
-    const root = turns.filter((turn) => !turn.child);
-    const children = turns.filter((turn) => turn.child);
-    const rootUsage = root.map((turn) => turn.providerTurn.turnTokenUsage);
-    const childUsage = children.map((turn) => turn.providerTurn.turnTokenUsage);
-    const { lifecycleObserved } = entry;
-    const measuredRoot = rootUsage.filter((usage) => usage !== undefined);
-    const status = combinedStatus(rootUsage);
-    const rootComplete = status === "complete";
-    const otherUsage = measuredRoot.map((usage) => usage.otherUsage);
-    const allOtherKnown = otherUsage.length > 0 && otherUsage.every((usage) => usage !== undefined);
-    const anyRootSubagents = measuredRoot.some((usage) => usage.hasSubagents);
-    const measuredChildren = childUsage.filter((usage) => usage !== undefined);
-    const childStatus =
-      children.length === 0 && !anyRootSubagents && !report.childrenRunning
-        ? "none"
-        : children.length === 0
-          ? "unavailable"
-          : report.childrenRunning && combinedStatus(childUsage) === "complete"
-            ? "partial"
-            : combinedStatus(childUsage);
-    const startedAt = turns
-      .map((turn) => turn.providerTurn.startedAt)
-      .filter((value) => value !== null)
-      .map(DateTime.toEpochMillis);
-
-    return defined({
-      reportVersion: REPORT_VERSION,
-      provider,
-      requestKind: requestKind(entry.context?.origin),
-      restartContinuation: entry.context?.restartContinuation === true ? true : undefined,
-      terminalStatus: report.status,
-      lifecycleObserved,
-      ...selectionProperties(entry.context, label),
-      providerTurns: root.length,
-      continuations: root.filter((turn) => turn.segment === "continuation").length,
-      steeringRestarts: root.filter((turn) => turn.segment === "steering_restart").length,
-      usageStatus: lifecycleObserved || status === "unavailable" ? status : "partial",
-      inputTokens: sumOf(measuredRoot, "inputTokens", rootComplete),
-      cachedInputTokens: sumOf(measuredRoot, "cachedInputTokens", true),
-      cacheCreationTokens: sumOf(measuredRoot, "cacheCreationTokens", true),
-      outputTokens: sumOf(measuredRoot, "outputTokens", rootComplete),
-      reasoningTokens: sumOf(measuredRoot, "reasoningTokens", true),
-      localCommand: measuredRoot.some((usage) => usage.localCommand === true) ? true : undefined,
-      otherInputTokens: allOtherKnown
-        ? otherUsage.reduce((sum, usage) => sum + (usage?.inputTokens ?? 0), 0)
-        : undefined,
-      otherOutputTokens: allOtherKnown
-        ? otherUsage.reduce((sum, usage) => sum + (usage?.outputTokens ?? 0), 0)
-        : undefined,
-      nativeChildTurns: children.length,
-      childUsageStatus: childStatus,
-      childInputTokens: sumOf(measuredChildren, "inputTokens", false),
-      childOutputTokens: sumOf(measuredChildren, "outputTokens", false),
-      childrenRunning: report.childrenRunning ? true : undefined,
-      ...modelObservation(
-        [...rootUsage, ...childUsage].map((usage) => usage?.models),
-        label,
-      ),
-      durationMs:
-        startedAt.length === 0
-          ? undefined
-          : Math.max(0, DateTime.toEpochMillis(report.completedAt) - Math.min(...startedAt)),
-    });
-  }
-}
-
-function evictOldest(collection: Map<RunId, unknown> | Set<RunId>) {
-  if (collection.size <= MAX_TRACKED_RUNS) return;
-  const oldest = collection.keys().next().value;
-  if (oldest !== undefined) collection.delete(oldest);
-}
-
 export class ProviderTurnAnalytics extends Context.Reference<{
   readonly runStarted: (input: {
     readonly runId: RunId;
@@ -424,64 +232,8 @@ export class ProviderTurnAnalytics extends Context.Reference<{
   }),
 }) {}
 
-export const layer = Layer.effect(
-  ProviderTurnAnalytics,
-  Effect.gen(function* () {
-    const analytics = yield* AnalyticsService.AnalyticsService;
-    const registry = yield* ProviderRegistry.ProviderRegistry;
-    const ledger = new RequestUsageLedger();
-    const labeler = Effect.map(
-      registry.getProviders,
-      (providers): ModelLabeler =>
-        (driver, model) =>
-          modelLabel(providers, driver, model),
-    );
-    const fullProperties = Effect.fn("ProviderTurnAnalytics.fullProperties")(function* (
-      context: ProviderTurnAnalyticsContext | undefined,
-    ) {
-      if (context === undefined || (yield* analytics.status).effectiveTier !== "full") return {};
-      const provider = (yield* registry.getProviders).find(
-        (candidate) => candidate.instanceId === context.modelSelection.instanceId,
-      );
-      return defined({
-        providerAuthKind: provider && providerAuthKind(provider),
-        providerCliVersion: provider?.version ?? undefined,
-      });
-    });
-    return {
-      runStarted: Effect.fn("ProviderTurnAnalytics.runStarted")((input) =>
-        Effect.sync(() => ledger.start(input.runId, input.driver, input.context)),
-      ),
-      turnCompleted: Effect.fn("ProviderTurnAnalytics.turnCompleted")(function* (report) {
-        ledger.add(report);
-        yield* analytics.record("provider.turn.completed", {
-          ...providerTurnProperties(report, yield* labeler),
-          ...(yield* fullProperties(report.context)),
-        });
-      }),
-      runSettled: Effect.fn("ProviderTurnAnalytics.runSettled")(function* (report) {
-        const { driver, context } = ledger.peek(report.runId);
-        const properties = ledger.settle(report, yield* labeler);
-        if (properties === undefined) return;
-        yield* analytics.record("provider.request.completed", {
-          ...properties,
-          ...(yield* fullProperties(context)),
-        });
-        if (report.status === "failed") {
-          if (PROVIDER_PROCESS_EXIT_CODES.has(report.failureCode ?? "")) {
-            yield* analytics.record("provider.session.crashed", {
-              provider: driver ?? "unknown",
-            });
-          }
-          yield* analytics.recordError({
-            runtime: "server",
-            source: "provider.run",
-            errorTag: report.failureClass ?? "ProviderRunFailed",
-            provider: driver,
-            rawModel: context?.modelSelection.model,
-          });
-        }
-      }),
-    };
-  }),
-);
+export const layer = Layer.succeed(ProviderTurnAnalytics, {
+  runStarted: Effect.fn("ProviderTurnAnalytics.runStarted")(function* () {}),
+  turnCompleted: Effect.fn("ProviderTurnAnalytics.turnCompleted")(function* () {}),
+  runSettled: Effect.fn("ProviderTurnAnalytics.runSettled")(function* () {}),
+});

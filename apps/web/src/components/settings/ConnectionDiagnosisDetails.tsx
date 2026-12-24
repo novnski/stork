@@ -20,7 +20,6 @@ import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
 import { useNowSecond } from "../../hooks/useNowSecond";
 import { cn } from "../../lib/utils";
-import { retryClerkLoad } from "../clerk/clerkLoadFailure";
 import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
@@ -213,12 +212,7 @@ export function ConnectionDiagnosisPanel({
         ))}
       </dl>
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="xs"
-          variant="outline"
-          onClick={reloadsToRetry ? retryClerkLoad : onRetry}
-        >
+        <Button type="button" size="xs" variant="outline" onClick={onRetry}>
           {reloadsToRetry ? <T>Reload</T> : <T>Retry now</T>}
         </Button>
         <Button

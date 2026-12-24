@@ -197,8 +197,26 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
   options: RemoteEnvironmentAuthorizationOptions = {},
 ) {
   const serviceScope = yield* Scope.Scope;
-  const signer = yield* ManagedRelay.ManagedRelayDpopSigner;
-  const relay = yield* ManagedRelay.ManagedRelayClient;
+  const signerOption = yield* Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner);
+  const relayOption = yield* Effect.serviceOption(ManagedRelay.ManagedRelayClient);
+  const requireSigner = Effect.fn("RemoteEnvironmentAuthorization.requireSigner")(function* () {
+    if (Option.isNone(signerOption)) {
+      return yield* new ConnectionBlockedError({
+        reason: "configuration",
+        ...translatableDetail(msg("Stork Connect is not available in this build.")),
+      });
+    }
+    return signerOption.value;
+  });
+  const requireRelay = Effect.fn("RemoteEnvironmentAuthorization.requireRelay")(function* () {
+    if (Option.isNone(relayOption)) {
+      return yield* new ConnectionBlockedError({
+        reason: "configuration",
+        ...translatableDetail(msg("Stork Connect is not available in this build.")),
+      });
+    }
+    return relayOption.value;
+  });
   const cloudSession = yield* ClientCapabilities.CloudSession;
   const deviceIdentity = yield* ClientCapabilities.RelayDeviceIdentity;
   const presentation = yield* ClientCapabilities.ClientPresentation;
@@ -326,7 +344,8 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         httpBaseUrl: endpoint.httpBaseUrl,
         accessToken: token.accessToken,
         createProof: (proof) =>
-          signer.createProof(proof).pipe(
+          requireSigner().pipe(
+            Effect.flatMap((signer) => signer.createProof(proof)),
             Effect.mapError(
               () =>
                 new ConnectionBlockedError({
@@ -402,6 +421,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       Effect.withSpan("relay.connection.deviceIdentity.resolve"),
     );
     yield* assertSession(identity);
+    const relay = yield* requireRelay();
     const connected = yield* relay
       .connectEnvironment({
         clerkToken,
@@ -442,20 +462,21 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           actual: descriptor.environmentId,
         });
       }
-      const bootstrapProof = yield* signer
-        .createProof({
-          method: "POST",
-          url: environmentEndpointUrl(httpBaseUrl, "/oauth/token"),
-        })
-        .pipe(
-          Effect.mapError(
-            () =>
-              new ConnectionBlockedError({
-                reason: "configuration",
-                ...translatableDetail(msg("Could not create the environment authorization proof.")),
-              }),
-          ),
-        );
+      const bootstrapProof = yield* requireSigner().pipe(
+        Effect.flatMap((signer) =>
+          signer.createProof({
+            method: "POST",
+            url: environmentEndpointUrl(httpBaseUrl, "/oauth/token"),
+          }),
+        ),
+        Effect.mapError(
+          () =>
+            new ConnectionBlockedError({
+              reason: "configuration",
+              ...translatableDetail(msg("Could not create the environment authorization proof.")),
+            }),
+        ),
+      );
       yield* assertSession(identity);
       const access = yield* exchangeRemoteDpopAccessToken({
         httpBaseUrl,
@@ -494,7 +515,8 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       return yield* elapsed < CLOUD_SESSION_LOAD_GRACE_NANOS ? sessionPending() : signInMissing();
     }
     const identity = session.value;
-    const thumbprint = yield* signer.thumbprint.pipe(
+    const thumbprint = yield* requireSigner().pipe(
+      Effect.flatMap((signer) => signer.thumbprint),
       Effect.mapError(
         () =>
           new ConnectionBlockedError({
@@ -643,16 +665,15 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         ) {
           return current;
         }
-        const proof = yield* signer
-          .createProof({
-            method: "POST",
-            url: environmentEndpointUrl(connection.httpBaseUrl, "/oauth/token"),
-          })
-          .pipe(
-            Effect.mapError(
-              proofError(msg("Could not create the environment authorization proof.")),
-            ),
-          );
+        const proof = yield* requireSigner().pipe(
+          Effect.flatMap((signer) =>
+            signer.createProof({
+              method: "POST",
+              url: environmentEndpointUrl(connection.httpBaseUrl, "/oauth/token"),
+            }),
+          ),
+          Effect.mapError(proofError(msg("Could not create the environment authorization proof."))),
+        );
         const access = yield* exchangeRemoteDpopAccessToken({
           httpBaseUrl: connection.httpBaseUrl,
           credential: current.accessToken,
@@ -700,13 +721,12 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           httpBaseUrl: input.httpBaseUrl,
           accessToken: credential.accessToken,
           createProof: (proof) =>
-            signer
-              .createProof(proof)
-              .pipe(
-                Effect.mapError(
-                  proofError(msg("Could not create the websocket authorization proof.")),
-                ),
+            requireSigner().pipe(
+              Effect.flatMap((signer) => signer.createProof(proof)),
+              Effect.mapError(
+                proofError(msg("Could not create the websocket authorization proof.")),
               ),
+            ),
           clientMetadata: presentation.metadata,
           connectionMethod: "direct",
         }).pipe(Effect.provideService(HttpClient.HttpClient, httpClient), Effect.result);

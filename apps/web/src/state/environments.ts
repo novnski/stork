@@ -9,7 +9,6 @@ import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@novnski/contracts/server";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
-import { useState } from "react";
 
 import { environmentCatalog } from "../connection/catalog";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -19,7 +18,6 @@ import {
   useEnvironmentPresentation,
 } from "./presentation";
 import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
-import { relayEnvironmentDiscovery } from "./relay";
 import {
   providerUpdateCandidatesByEnvironmentAtom,
   providersByEnvironmentIgnoringCheckedAtAtom,
@@ -172,20 +170,10 @@ export function useEnvironmentHttpBaseUrl(environmentId: EnvironmentId | null): 
   return Option.isSome(prepared) ? prepared.value.httpBaseUrl : null;
 }
 
-export function useRelayEnvironmentDiscovery(): Discovery.RelayEnvironmentDiscoveryState {
-  return useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
-}
+const EMPTY_RELAY_DISCOVERY_ATOM = Atom.make(Discovery.EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE);
 
-/**
- * The account's Stork Connect machines for a view that keeps one in front of the user. A refresh
- * empties the list until it answers; the machines last seen stay meanwhile.
- */
-export function useRetainedRelayEnvironments() {
-  const discovery = useRelayEnvironmentDiscovery();
-  const [seen, setSeen] = useState(discovery.environments);
-  const emptied = discovery.refreshing && discovery.environments.size === 0;
-  if (!emptied && seen !== discovery.environments) setSeen(discovery.environments);
-  return emptied ? seen : discovery.environments;
+export function useRelayEnvironmentDiscovery(): Discovery.RelayEnvironmentDiscoveryState {
+  return useAtomValue(EMPTY_RELAY_DISCOVERY_ATOM);
 }
 
 export function useEnvironmentCatalogReady() {

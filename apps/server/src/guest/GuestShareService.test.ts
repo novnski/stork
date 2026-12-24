@@ -38,7 +38,6 @@ import {
   sweepStalePendingAttachments,
 } from "../attachmentStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
-import { CloudManagedEndpointRuntime } from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as CommandOutputHub from "../orchestration-v2/CommandOutputHub.ts";
@@ -79,28 +78,7 @@ const layerOrchestration = Layer.mergeAll(
   ),
 );
 
-const layerConnect = (getHostname: Effect.Effect<string | null>) =>
-  Layer.succeed(
-    CloudManagedEndpointRuntime,
-    CloudManagedEndpointRuntime.of({
-      applyConfig: () => Effect.succeed({ status: "disabled" }),
-      inspectConnector: Effect.map(getHostname, (value) => ({
-        pid: 1,
-        readyConnections: 1,
-        hostname: value,
-        origin: null,
-        protocol: "http2",
-        connectedOrConfiguredAt: Effect.succeed(0),
-      })),
-      readinessChanged: Stream.empty,
-      recoveryRequests: Stream.empty,
-      requestRecovery: () => Effect.void,
-      restartConnector: () => Effect.succeed(false),
-      tunnelConnected: Stream.empty,
-      tunnelWanted: Stream.empty,
-      withLinkStateLock: (effect) => effect,
-    }),
-  );
+const layerConnect = (_getHostname: Effect.Effect<string | null>) => Layer.empty;
 const layerProviders = ProviderRegistry.layerEmpty;
 const layerConfig = ServerConfig.layerTest(process.cwd(), { prefix: "t3-guest-share-" });
 // The real cleanup also closes terminals, previews and devices; these tests only need the files gone.

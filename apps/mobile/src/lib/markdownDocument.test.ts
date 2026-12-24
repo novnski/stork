@@ -12,10 +12,7 @@ const render = (markdown: string) =>
 
 describe("bare URLs", () => {
   it.each([
-    [
-      "参考链接：https://github.com/novnski/stork",
-      "参考链接：<https://github.com/novnski/stork>",
-    ],
+    ["参考链接：https://github.com/novnski/stork", "参考链接：<https://github.com/novnski/stork>"],
     [
       "详见 https://github.com/novnski/stork，这里有说明",
       "详见 <https://github.com/novnski/stork>，这里有说明",

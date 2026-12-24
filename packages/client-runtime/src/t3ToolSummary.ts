@@ -2,7 +2,7 @@ import { mSource, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 import type { T3McpToolSummaryAction } from "@novnski/shared/t3McpToolPresentation";
 
-export interface novnskiummaryCall {
+export interface T3ToolSummaryCall {
   readonly input: unknown;
   readonly output: unknown;
   readonly outcome: "completed" | "failed" | "unfinished";
@@ -73,7 +73,7 @@ export function t3ToolResultIndicatesFailure(output: unknown): boolean {
 // A row's static past-tense verb ("Opened a pull request") is wrong when the call reports another outcome.
 export function t3ToolOutcomeLabel(
   action: T3McpToolSummaryAction,
-  call: novnskiummaryCall,
+  call: T3ToolSummaryCall,
   resolve: M = mSource,
 ): string | undefined {
   if (
@@ -129,7 +129,7 @@ function pullRequestCount(
 
 export function summarizeT3ToolCalls(
   action: T3McpToolSummaryAction,
-  calls: ReadonlyArray<novnskiummaryCall>,
+  calls: ReadonlyArray<T3ToolSummaryCall>,
   resolve: M = mSource,
 ): { label: string; failedCount: number } {
   const results = calls.map((call) => {

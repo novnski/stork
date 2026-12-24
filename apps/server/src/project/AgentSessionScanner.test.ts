@@ -780,9 +780,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
 
         // Not offered: the config is unreadable, so the repository could be bare; and
         // the main checkout is reached through a symlink into T3's own state.
-        const configBaseDir = yield* fileSystem.realPath(
-          yield* makeTempDir("stork-scanner-base-"),
-        );
+        const configBaseDir = yield* fileSystem.realPath(yield* makeTempDir("stork-scanner-base-"));
         const links = yield* makeTempDir("stork-workspace-links-");
         const unknown = yield* makeTempDir("stork-workspace-unknown-");
         yield* fileSystem.makeDirectory(path.join(configBaseDir, "state-repo"));

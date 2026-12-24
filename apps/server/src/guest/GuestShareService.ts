@@ -51,7 +51,6 @@ import {
   threadHtmlRenderAttachmentIds,
 } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
-import { CloudManagedEndpointRuntime } from "../cloud/ManagedEndpointRuntime.ts";
 import * as CommandOutputHub from "../orchestration-v2/CommandOutputHub.ts";
 import { GUEST_FAILURE } from "../orchestration-v2/GuestShareDecider.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
@@ -264,7 +263,6 @@ const make = Effect.gen(function* () {
   const commandOutputs = yield* CommandOutputHub.CommandOutputHub;
   const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
-  const managedEndpoint = yield* CloudManagedEndpointRuntime;
   const { attachmentsDir } = yield* ServerConfig.ServerConfig;
   const fileSystem = yield* FileSystem.FileSystem;
   const random = yield* SecureRandom.SecureRandom;
@@ -335,8 +333,7 @@ const make = Effect.gen(function* () {
     }
     const deferred = Deferred.makeUnsafe<string | null, "retry">();
     inFlightHostname = deferred;
-    return restore(managedEndpoint.inspectConnector).pipe(
-      Effect.map((facts) => facts?.hostname ?? null),
+    return Effect.succeed(null as string | null).pipe(
       Effect.onExit((exit) => {
         inFlightHostname = null;
         return Exit.isSuccess(exit)

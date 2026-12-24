@@ -34,7 +34,6 @@ import { useRef, useState } from "react";
 import { renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
 
 import { m as mNow, type MessageResolver, useMessages } from "../../i18n/messages.ts";
-import { relayEnvironmentDiscovery } from "../../state/cloud.ts";
 import {
   mintPairingCodeOn,
   peerLinkEnvironment,
@@ -222,13 +221,6 @@ const uikit = () => (native ??= new T3UIKit());
 function openLinkRequestSheet(target: SheetTarget) {
   const session = ++sessions;
   appAtomRegistry.set(sheetTargetAtom, { ...target, session });
-  // Connect hosts are listed only once something asked for them, so ask on open.
-  const discovery = appAtomRegistry.get(relayEnvironmentDiscovery.stateValueAtom);
-  if (discovery.environments.size === 0 && !discovery.refreshing) {
-    void runAtomCommand(appAtomRegistry, relayEnvironmentDiscovery.refresh, undefined, {
-      reportFailure: false,
-    });
-  }
   if (sheet === undefined) {
     sheet = new ViewController();
     renderRoot(

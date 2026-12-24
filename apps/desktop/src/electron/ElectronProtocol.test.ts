@@ -73,7 +73,6 @@ describe("ElectronProtocol", () => {
         scheme: "stork",
         custom: () => undefined,
         assetDirectory: directory,
-        clerkFrontendApiHostname: undefined,
       });
       const request = (pathname: string, init?: RequestInit) =>
         Effect.promise(() => handler!(new Request(`stork://app${pathname}`, init)));
@@ -130,7 +129,6 @@ describe("ElectronProtocol", () => {
           scheme: "stork",
           assetDirectory: directory,
           custom: frontend.current,
-          clerkFrontendApiHostname: undefined,
         });
         const document = () =>
           Effect.promise(() =>
@@ -173,7 +171,6 @@ describe("ElectronProtocol", () => {
           scheme: "stork",
           custom: frontend.current,
           assetDirectory: directory,
-          clerkFrontendApiHostname: undefined,
         });
         const request = (path: string) =>
           Effect.promise(() => handler!(new Request(`stork://app${path}`)));
@@ -287,7 +284,6 @@ describe("ElectronProtocol", () => {
             scheme: "stork-dev",
             custom: () => undefined,
             targetOrigin: new URL("http://127.0.0.1:3773/"),
-            clerkFrontendApiHostname: "clerk.stork.codes",
           });
           assert.isDefined(handler);
 
@@ -306,7 +302,7 @@ describe("ElectronProtocol", () => {
           assert.equal(yield* Effect.promise(() => response.text()), "ok");
           assert.include(
             response.headers.get("content-security-policy") ?? "",
-            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://clerk.stork.codes https://challenges.cloudflare.com",
+            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
           );
           assert.include(
             response.headers.get("content-security-policy") ?? "",

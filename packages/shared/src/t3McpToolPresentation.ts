@@ -116,13 +116,7 @@ function tool(
 }
 
 // Codex registers "stork-direct" for Stork tools kept out of Code Mode.
-const T3_MCP_SERVER_ALIASES = new Set([
-  "stork",
-  "stork",
-  "stork",
-  "stork-direct",
-  "stork_direct",
-]);
+const T3_MCP_SERVER_ALIASES = new Set(["stork", "stork", "stork", "stork-direct", "stork_direct"]);
 
 // `server: null` removes the server, so that call reads as a removal.
 const MCP_SERVER_REMOVE = tool(
@@ -531,9 +525,7 @@ function parseT3McpToolName(value: string): string | null {
   }
 
   const namespaceMatch =
-    /^(?<server>t3[-_]code[-_]direct|stork|stork|stork)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
-      label,
-    );
+    /^(?<server>t3[-_]code[-_]direct|stork|stork|stork)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(label);
   if (namespaceMatch?.groups) {
     return namespaceMatch.groups.tool ?? null;
   }

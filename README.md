@@ -43,12 +43,12 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 
 [Download Stork](https://stork.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
 
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask stork`                                        |
-| Windows        | `winget install Novnski.Stork` or `scoop install extras/stork`     |
-| Arch Linux     | `yay -S stork-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#stork`         |
+| Platform       | Command                                                           |
+| -------------- | ----------------------------------------------------------------- |
+| macOS          | `brew install --cask stork`                                       |
+| Windows        | `winget install Novnski.Stork` or `scoop install extras/stork`    |
+| Arch Linux     | `yay -S stork-bin`                                                |
+| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#stork`       |
 | Debian, Ubuntu | `.deb` from [Releases](https://github.com/novnski/stork/releases) |
 
 If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.

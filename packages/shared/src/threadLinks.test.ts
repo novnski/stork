@@ -353,7 +353,9 @@ describe("hosted thread links", () => {
       hosted: true,
     });
     expect(parseThreadLinkHref("https://app.stork.codes/threads/local/task.")).toBeNull();
-    expect(parseThreadLinkHref("https://app.stork.codes/threads/env-1/thread-1?prompt=go")).toBeNull();
+    expect(
+      parseThreadLinkHref("https://app.stork.codes/threads/env-1/thread-1?prompt=go"),
+    ).toBeNull();
     expect(parseThreadLinkHref("https://app.stork.codes/threads/env-1/thread-1/extra")).toBeNull();
     expect(parseThreadLinkHref("https://app.stork.codes/threads/env-1")).toBeNull();
     expect(parseThreadLinkHref("https://app.stork.codes/env-1/thread-1")).toBeNull();
@@ -419,8 +421,8 @@ describe("hosted thread links", () => {
     expect(threadLinkRefs("|a|\n|-|\n|https://app.stork.codes/threads/local/t1|", local)).toEqual([
       ref("local", "t1"),
     ]);
-    expect(threadLinkRefs("https://app.stork.codes/threads/local/task.foo?prompt=go", local)).toEqual(
-      [],
-    );
+    expect(
+      threadLinkRefs("https://app.stork.codes/threads/local/task.foo?prompt=go", local),
+    ).toEqual([]);
   });
 });

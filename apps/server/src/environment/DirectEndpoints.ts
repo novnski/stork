@@ -13,7 +13,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Semaphore from "effect/Semaphore";
-import * as Stream from "effect/Stream";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as NodeNet from "node:net";
@@ -27,7 +26,6 @@ import {
   isWildcardHost,
 } from "@novnski/shared/hostClassification";
 
-import * as ManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
 import * as PrivateNetworkListener from "./PrivateNetworkListener.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
@@ -194,7 +192,6 @@ export const make = Effect.gen(function* () {
   const networkInterfaces = yield* HostProcess.NetworkInterfaces;
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
   const listener = yield* PrivateNetworkListener.PrivateNetworkListener;
-  const endpointRuntime = yield* ManagedEndpointRuntime.CloudManagedEndpointRuntime;
   // Only a listener nobody asked for checks once whether it runs in a cloud. Not every provider
   // serves metadata, so one that Stork Connect opens stays off the LAN of any virtual machine; `--lan`
   // opens it at home.
@@ -256,15 +253,6 @@ export const make = Effect.gen(function* () {
     );
     return endpoints.filter((endpoint) => listening.has(new URL(endpoint.httpBaseUrl).hostname));
   }).pipe(connectLock.withPermits(1));
-  if (config.loopbackByDefault) {
-    yield* endpointRuntime.tunnelWanted.pipe(
-      Stream.runForEach((wanted) => {
-        tunnelWanted = wanted;
-        return resolveConnectOnly;
-      }),
-      Effect.forkScoped,
-    );
-  }
 
   const resolveAvailable = Effect.fn("DirectEndpoints.resolveAvailable")(function* () {
     const endpoints = yield* config.loopbackByDefault

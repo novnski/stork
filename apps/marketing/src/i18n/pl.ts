@@ -25,8 +25,7 @@ export const pl: Messages = {
     title: "Stork | Najlepszy sposób na zarządzanie agentami",
     description: "Stork. Najlepszy sposób na zarządzanie agentami.",
     heroTitle: ["Najlepszy sposób", "na zarządzanie", "agentami."],
-    heroSub:
-      "Stworzony dla Twoich komputerów, Twoich agentów i {subs}. Stork działa ze wszystkim.",
+    heroSub: "Stworzony dla Twoich komputerów, Twoich agentów i {subs}. Stork działa ze wszystkim.",
     heroSubs: "Twoich subskrypcji",
     downloadForMac: "Pobierz na macOS",
     downloadForWindows: "Pobierz na Windows",

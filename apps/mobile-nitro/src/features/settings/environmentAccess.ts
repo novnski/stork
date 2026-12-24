@@ -16,7 +16,6 @@ import { useMemo } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { authEnvironment } from "../../state/auth.ts";
-import { relayEnvironmentDiscovery } from "../../state/cloud.ts";
 import { environmentCatalog, environmentPresentations } from "../../state/environments.ts";
 import { formatQueryError } from "../../state/forge.ts";
 import { useOptionalAtomValue } from "../../state/optionalAtom.ts";
@@ -74,9 +73,6 @@ export function usePairingShareOptions(
   const prepared = Option.getOrNull(
     useAtomValue(environmentSession.preparedConnectionValueAtom(environmentId)),
   );
-  const connectHttpBaseUrl = useAtomValue(
-    relayEnvironmentDiscovery.stateValueAtom,
-  ).environments.get(environmentId)?.environment.endpoint.httpBaseUrl;
   if (entry === undefined) return [];
   return pairingShareOptions(
     {
@@ -85,7 +81,7 @@ export function usePairingShareOptions(
           entry,
           directEndpoints: presentation?.serverConfig?.directEndpoints,
           prepared,
-          connectHttpBaseUrl,
+          connectHttpBaseUrl: undefined,
         },
         m,
       ),

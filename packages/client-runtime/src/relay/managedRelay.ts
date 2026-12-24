@@ -607,7 +607,9 @@ function disabledManagedRelayClient(relayUrl: string): ManagedRelayClient["Servi
     listHostRequests: unavailable("clientRuntime.managedRelay.listHostRequests"),
     approveHostRequest: unavailable("clientRuntime.managedRelay.approveHostRequest"),
     rejectHostRequest: unavailable("clientRuntime.managedRelay.rejectHostRequest"),
-    createStorkChatLinkRequest: unavailable("clientRuntime.managedRelay.createStorkChatLinkRequest"),
+    createStorkChatLinkRequest: unavailable(
+      "clientRuntime.managedRelay.createStorkChatLinkRequest",
+    ),
     unlinkStorkChat: unavailable("clientRuntime.managedRelay.unlinkStorkChat"),
     getEnvironmentStatus: unavailable("clientRuntime.managedRelay.getEnvironmentStatus"),
     connectEnvironment: unavailable("clientRuntime.managedRelay.connectEnvironment"),

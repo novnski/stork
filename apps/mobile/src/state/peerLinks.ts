@@ -17,9 +17,7 @@ import {
   environmentIdentitiesAtom,
   environmentPresentations,
 } from "./presentation";
-import { relayEnvironmentDiscovery } from "./relay";
 import { useEnvironmentQuery } from "./query";
-import { useAtomCommand } from "./use-atom-command";
 
 export const peerLinkEnvironment = createPeerLinkEnvironmentAtoms(connectionAtomRuntime);
 
@@ -146,18 +144,6 @@ export function useLinkedEnvironmentNameReader(environmentId: EnvironmentId | nu
  */
 export function useLinkableMachines(environmentId: EnvironmentId, enabled: boolean) {
   const { environments } = useEnvironments();
-  const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
-  const refreshDiscovery = useAtomCommand(relayEnvironmentDiscovery.refresh, {
-    reportFailure: false,
-  });
-  // Connect hosts are listed only once something asked for them, so ask on open.
-  const discoverIfUnasked = useEffectEvent(() => {
-    if (discovery.environments.size === 0 && !discovery.refreshing) void refreshDiscovery();
-  });
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- discovery follows the picker's visibility, which a card's mount or a dialog's open sets
-  useEffect(() => {
-    if (enabled) discoverIfUnasked();
-  }, [enabled]);
   const links = useEnvironmentQuery(
     enabled ? peerLinkEnvironment.list({ environmentId, input: {} }) : null,
   );
@@ -165,6 +151,6 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
     environments,
     threadEnvironmentId: environmentId,
     links: links.data?.links ?? [],
-    connect: discovery.environments,
+    connect: new Map(),
   });
 }

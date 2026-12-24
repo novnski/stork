@@ -247,13 +247,13 @@ export const createManagedRelayStorkChatLinkRequest = Effect.fn(
   return (yield* relay.createStorkChatLinkRequest({ clerkToken })).url;
 });
 
-export const unlinkManagedRelayStorkChat = Effect.fn("clientRuntime.managedRelaySession.unlinkStorkChat")(
-  function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
-    const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "unlink-storkchat");
-    const relay = yield* ManagedRelay.ManagedRelayClient;
-    yield* relay.unlinkStorkChat({ clerkToken });
-  },
-);
+export const unlinkManagedRelayStorkChat = Effect.fn(
+  "clientRuntime.managedRelaySession.unlinkStorkChat",
+)(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
+  const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "unlink-storkchat");
+  const relay = yield* ManagedRelay.ManagedRelayClient;
+  yield* relay.unlinkStorkChat({ clerkToken });
+});
 
 export type HostRequestDecision = "approve" | "reject";
 

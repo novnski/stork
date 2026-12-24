@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { summarizeT3ToolCalls, type novnskiummaryCall } from "./novnskiummary.ts";
+import { summarizeT3ToolCalls, type T3ToolSummaryCall } from "./t3ToolSummary.ts";
 
-function completed(input: unknown, output?: unknown): novnskiummaryCall {
+function completed(input: unknown, output?: unknown): T3ToolSummaryCall {
   return { input, output, outcome: "completed" };
 }
 
 describe("summarizeT3ToolCalls", () => {
   it("excludes failed and unfinished sends even if the provider reports completed", () => {
-    const calls: novnskiummaryCall[] = [
+    const calls: T3ToolSummaryCall[] = [
       completed({ threadId: "success" }, { messageId: "ok", threadId: "success" }),
       completed(
         { threadId: "failed" },

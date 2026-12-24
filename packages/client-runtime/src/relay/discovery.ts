@@ -129,11 +129,18 @@ export interface RelayEnvironmentDiscoveryOptions {
 export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* (
   options?: RelayEnvironmentDiscoveryOptions,
 ) {
-  const relay = yield* ManagedRelay.ManagedRelayClient;
+  const relayOption = yield* Effect.serviceOption(ManagedRelay.ManagedRelayClient);
+  const state = yield* SubscriptionRef.make(EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE);
+  if (Option.isNone(relayOption)) {
+    return RelayEnvironmentDiscovery.of({
+      state,
+      refresh: Effect.void,
+    });
+  }
+  const relay = relayOption.value;
   const session = yield* ClientCapabilities.CloudSession;
   const connectivity = yield* Connectivity.Connectivity;
   const wakeups = yield* ConnectionWakeups.ConnectionWakeups;
-  const state = yield* SubscriptionRef.make(EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE);
   const refreshLock = yield* Semaphore.make(1);
   const foregroundCheckLock = yield* Semaphore.make(1);
   const registrationCheckRequested = yield* Ref.make(false);

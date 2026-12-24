@@ -1,8 +1,4 @@
-import {
-  accessFailureMessage,
-  waitingConnectDevices,
-  waitingDevicesNote,
-} from "@novnski/client-runtime/access-matrix";
+import { accessFailureMessage } from "@novnski/client-runtime/access-matrix";
 import { toServerClock } from "@novnski/client-runtime/clock";
 import {
   type AccessClientSession,
@@ -36,7 +32,7 @@ import {
   AUTH_SCOPE_OPTIONS,
   sessionPermissionsUnavailableMessage,
 } from "@novnski/shared/authScopeOptions";
-import { msg, type Msg } from "gt-i18n";
+import { msg } from "gt-i18n";
 import { useNavigation } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";
 import { useState } from "react";
@@ -53,11 +49,8 @@ import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { alert, confirmAlert } from "../../ui/uikit.ts";
-import { reviewWaitingConnectDevice } from "../connection/ConnectDeviceApprovalCoordinator.tsx";
-import { useNowMinuteMs } from "../usage/UsageLimits.tsx";
 import { CLIENT_ICONS } from "./accessClients.ts";
 import { Note, TextBlock } from "./controls.tsx";
-import { MatrixListRow } from "./EnvironmentMatrix.tsx";
 import { useEnvironmentAccess } from "./environmentAccess.ts";
 
 const formatTimestamp = (iso: string) =>
@@ -189,21 +182,6 @@ export function EnvironmentAccess({
         <>
           {access.error === null ? null : <Note tone="danger">{access.error}</Note>}
           {notice === null ? null : <Note>{notice}</Note>}
-          {lists === null || lists.connectDeviceRequests.length === 0 ? null : (
-            <WaitingDevices
-              environmentId={environmentId}
-              requests={lists.connectDeviceRequests}
-              note={waitingDevicesNote(access)}
-              onReview={(pairingLinkId) =>
-                reviewWaitingConnectDevice({
-                  environmentId,
-                  environmentLabel: label,
-                  pairingLinks: access.snapshot?.pairingLinks ?? [],
-                  pairingLinkId,
-                })
-              }
-            />
-          )}
           <GroupedSection
             title={m(msg("Pairing links"))}
             {...(footer === undefined ? {} : { footer })}
@@ -292,41 +270,6 @@ export function EnvironmentAccess({
 }
 
 /** Stork Connect devices that asked for access, with the code to compare. */
-function WaitingDevices(props: {
-  readonly environmentId: EnvironmentId;
-  readonly requests: ReadonlyArray<AccessPairingLink>;
-  /** Why the requests can't be answered here; null when they can. */
-  readonly note: string | Msg | null;
-  readonly onReview: (pairingLinkId: string) => void;
-}) {
-  const m = useMessages();
-  const nowMs = toServerClock(props.environmentId, useNowMinuteMs());
-  const waiting = waitingConnectDevices(props.requests, nowMs, m);
-  if (waiting.length === 0) return null;
-  return (
-    <GroupedSection
-      separated
-      title={m(msg("Waiting for approval"))}
-      {...(props.note === null ? {} : { footer: m(props.note) })}
-    >
-      {waiting.map(({ id, name, code }) => (
-        <MatrixListRow
-          key={id}
-          title={name}
-          note={{ tone: "warning", text: msg`Code ${{ code }}` }}
-          {...(props.note === null
-            ? {
-                action: m(
-                  msg({ context: "button, look at a device before deciding about it" })`Review`,
-                ),
-                onPress: () => props.onReview(id),
-              }
-            : {})}
-        />
-      ))}
-    </GroupedSection>
-  );
-}
 
 /** Ticks on its own, so counting down does not redraw the clients. */
 function PairingLinkRows(props: {

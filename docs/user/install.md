@@ -48,13 +48,13 @@ node apps/server/dist/bin.mjs
 
 Choose your installer on the [download page](https://stork.codes/download) or install via a package manager:
 
-| Platform                | Command                                                          |
-| ----------------------- | ---------------------------------------------------------------- |
+| Platform                | Command                                                        |
+| ----------------------- | -------------------------------------------------------------- |
 | macOS                   | `brew install --cask stork`                                    |
 | Windows                 | `winget install Novnski.Stork` or `scoop install extras/stork` |
 | Debian / Ubuntu         | `sudo apt install ./Stork-*.deb`                               |
 | Arch Linux              | `yay -S stork-bin` (or `yay -S stork-nightly-bin`)             |
-| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#stork`     |
+| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#stork`    |
 
 If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
 
@@ -109,8 +109,8 @@ If a working CLI times out during Stork's readiness check, increase its probe de
 STORK_CODEX_PROBE_TIMEOUT_MS=60000 STORK_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
 ```
 
-| Provider     | Environment variable                   |
-| ------------ | -------------------------------------- |
+| Provider     | Environment variable                  |
+| ------------ | ------------------------------------- |
 | Codex        | `STORK_CODEX_PROBE_TIMEOUT_MS`        |
 | Claude       | `STORK_CLAUDE_PROBE_TIMEOUT_MS`       |
 | Grok Build   | `STORK_CURSOR_PROBE_TIMEOUT_MS`       |

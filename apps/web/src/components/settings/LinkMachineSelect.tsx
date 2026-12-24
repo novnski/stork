@@ -12,7 +12,6 @@ import { useId } from "react";
 import { environmentCatalog } from "~/connection/catalog";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-import { retryClerkLoad } from "../clerk/clerkLoadFailure";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -81,7 +80,7 @@ export function LinkPairingWait({
               size="xs"
               variant="outline"
               disabled={disabled}
-              onClick={signInMissing ? retryClerkLoad : () => void reconnect()}
+              onClick={() => void reconnect()}
             >
               {disabledTarget ? <T>Turn on</T> : signInMissing ? <T>Reload</T> : <T>Reconnect</T>}
             </Button>

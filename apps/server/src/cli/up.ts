@@ -2,7 +2,6 @@ import * as HostProcess from "@novnski/shared/HostProcess";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -15,43 +14,14 @@ import * as CliError from "effect/cli/CliError";
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BootService from "../cloud/bootService.ts";
-import * as CliState from "../cloud/CliState.ts";
-import { CLOUD_ENDPOINT_RUNTIME_CONFIG, CLOUD_LINK_REVOKED } from "../cloud/config.ts";
-import { hasCloudPublicConfig } from "../cloud/publicConfig.ts";
 import { compareExactServiceVersions } from "../cloud/serviceProtocol.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
-import {
-  connectSubcommands,
-  disconnectCloud,
-  headlessFlag,
-  linkEnvironmentForConnect,
-  requireConnectAllowed,
-  runCloudCommand,
-  waitForReachability,
-} from "./connect.ts";
-import {
-  connectRequestCommand,
-  hostRequestFlags,
-  requestHostEnrollment,
-} from "./connectRequest.ts";
 import { resolveHostCliCommand } from "./invocation.ts";
 import * as CliService from "./service.ts";
 import { createUpdateProgress } from "./updateProgress.ts";
-
-export const UpConnectHooks = Context.Reference<{
-  readonly hasCloudPublicConfig: boolean;
-  readonly linkEnvironmentForConnect: typeof linkEnvironmentForConnect;
-  readonly disconnectCloud: typeof disconnectCloud;
-}>("@novnski/server/cli/up/UpConnectHooks", {
-  defaultValue: () => ({
-    hasCloudPublicConfig,
-    linkEnvironmentForConnect,
-    disconnectCloud,
-  }),
-});
 
 type Route = "connect" | "lan";
 type Routes = Readonly<Record<Route, boolean>>;
@@ -59,28 +29,13 @@ type Routes = Readonly<Record<Route, boolean>>;
 /** How other devices reach this machine now. */
 interface Setup {
   readonly service: BootService.BootServiceStatus;
-  /** Null in builds without Stork Connect. Off when Stork Connect revoked the link. */
-  readonly connect: boolean | null;
-  /** Stork Connect revoked the link; `t3 connect` links again. */
-  readonly connectRevoked: boolean;
+  readonly connect: null;
+  readonly connectRevoked: false;
   readonly lan: boolean;
   /** An installed service with no STORK_LAN or STORK_HOST keeps the old default: on. */
   readonly lanFromOldDefault: boolean;
   readonly host: string | undefined;
 }
-
-/**
- * Stork Connect is on when this CLI asked for a managed link, or when the desktop or
- * web app made one: that saves the tunnel config but no CLI marker. Revoked is off.
- */
-export const connectEnabled = (link: {
-  readonly cliDesired: boolean;
-  readonly cliMode: CliState.CliDesiredLinkMode;
-  readonly managedTunnel: boolean;
-  readonly revoked: boolean;
-}) =>
-  // The server starts no tunnel for a CLI publish-only link, even with an old tunnel config.
-  !link.revoked && (link.cliDesired ? link.cliMode === "managed" : link.managedTunnel);
 
 const readSetup = Effect.fn("cli.up.read_setup")(function* () {
   const { baseDir } = yield* ServerConfig.ServerConfig;
@@ -90,23 +45,12 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
   const lan = yield* Config.Boolean("STORK_LAN")
     .pipe(Config.option)
     .parse(ConfigProvider.fromEnv({ env: entries }));
-  const secrets = yield* ServerSecretStore.ServerSecretStore;
-  const { hasCloudPublicConfig: cloudEnabled } = yield* UpConnectHooks;
-  const connectRevoked = cloudEnabled && Option.isSome(yield* secrets.get(CLOUD_LINK_REVOKED));
-  const connect = cloudEnabled
-    ? connectEnabled({
-        cliDesired: yield* CliState.readCliDesiredCloudLink,
-        cliMode: yield* CliState.readCliDesiredLinkMode,
-        managedTunnel: Option.isSome(yield* secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG)),
-        revoked: connectRevoked,
-      })
-    : null;
   // Another home's service doesn't read this home's service.env.
   const servesThisHome = service.installed && service.otherBaseDir === undefined;
   return {
     service,
-    connect,
-    connectRevoked,
+    connect: null,
+    connectRevoked: false,
     lan: Option.getOrElse(lan, () => servesThisHome),
     lanFromOldDefault: Option.isNone(lan) && servesThisHome && entries.STORK_HOST === undefined,
     host: entries.STORK_HOST,
@@ -245,14 +189,11 @@ const interactiveTerminal = () => Boolean(process.stdin.isTTY && process.stdout.
 
 const setUp = Effect.fn("cli.up")(function* (flags: {
   readonly baseDir: Option.Option<string>;
-  readonly connect: Option.Option<boolean>;
   readonly lan: Option.Option<boolean>;
   readonly yes: boolean;
-  readonly headless: boolean;
 }) {
   const { baseDir } = yield* ServerConfig.ServerConfig;
   const service = yield* BootService.BootService;
-  const connectHooks = yield* UpConnectHooks;
   const baseDirArgs = Option.match(flags.baseDir, {
     onNone: () => [],
     onSome: (dir) => ["--base-dir", dir],
@@ -266,20 +207,12 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
       baseDir,
     });
   }
-  if (before.connect === null && Option.getOrElse(flags.connect, () => false)) {
-    return yield* new CliError.UserError({
-      cause: "connect",
-      userMessage: "Stork Connect is unavailable in this build.",
-    });
-  }
 
-  const current = { connect: before.connect === true, lan: before.lan };
-  // A publish-only link is not "on", but a rollback must put it back.
-  const priorPublishOnly =
-    connectHooks.hasCloudPublicConfig &&
-    (yield* CliState.readCliDesiredCloudLink) &&
-    (yield* CliState.readCliDesiredLinkMode) === "publish_only";
-  const plan = planRoutes({ ...before, installed: before.service.installed }, flags);
+  const current = { connect: false, lan: before.lan };
+  const plan = planRoutes(
+    { ...before, installed: before.service.installed },
+    { connect: Option.none(), lan: flags.lan },
+  );
   const interactive = !flags.yes && interactiveTerminal();
   let routes = plan.routes;
   if (plan.ask.length > 0 && interactive) {
@@ -299,31 +232,22 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
       }),
     ).pipe(Effect.catchTags({ QuitError: () => Effect.succeed(null) }));
     if (picked === null) return yield* Console.log("Nothing changed.");
-    routes = { connect: picked.includes("connect"), lan: picked.includes("lan") };
+    routes = { connect: false, lan: picked.includes("lan") };
   } else if (plan.ask.length > 0 && !flags.yes && !before.service.installed) {
     return yield* new CliError.UserError({
       cause: "routes",
-      userMessage: `No terminal. Choose access with ${
-        before.connect === null ? "--lan" : "--connect or --lan"
-      }, or use --yes for the default. See \`t3 up --help\`.`,
+      userMessage:
+        "No terminal. Choose access with --lan, or use --yes for the default. See `t3 up --help`.",
     });
   }
-  if (routes.connect && !current.connect) yield* requireConnectAllowed;
   if (routes.lan && !current.lan) {
     const policy = yield* ManagedPolicy.ManagedPolicy;
     if (!ManagedLimits.allowsRemoteClients(policy)) {
       return yield* ManagedLimits.refuseRemoteClients(policy);
     }
   }
-  const disconnect = connectHooks.disconnectCloud({
-    baseDir: flags.baseDir,
-    clearAuthorization: false,
-  });
   // Nothing to run in the background, but a route left on still gets turned off.
-  if (!before.service.installed && !routes.connect && !routes.lan) {
-    if (current.connect || before.connectRevoked) {
-      yield* disconnect;
-    }
+  if (!before.service.installed && !routes.lan) {
     if (current.lan) yield* CliService.writeServiceEnv(baseDir, { STORK_LAN: "false" });
     return yield* Console.log(formatNextSteps(routes, false, hints));
   }
@@ -331,16 +255,11 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   const newer =
     installedVersion !== undefined &&
     compareExactServiceVersions(installedVersion, packageJson.version) > 0;
-  // Asked before anything changes, so a declined restart leaves service.env
-  // matching what the running service read when it started.
-  // A stopped service of this version is not current, so reconcile starts it;
-  // a newer one is left alone and needs this restart to start.
   const stopped = before.service.problems?.includes("service-stopped") === true;
   const restart =
     before.service.installed &&
     (before.service.current || newer) &&
     (needsRestart(current, routes) || stopped);
-  // An older or broken service is reinstalled, which restarts it too.
   const update = before.service.installed && !before.service.current && !newer && !stopped;
   if ((restart || update) && interactive && !stopped) {
     const confirmed = yield* Prompt.run(
@@ -354,38 +273,12 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     if (!confirmed) return yield* Console.log("Nothing changed.");
   }
 
-  if (routes.connect && !current.connect) {
-    const linked = yield* connectHooks.linkEnvironmentForConnect({
-      headless: flags.headless,
-      installRelayClient: true,
-    });
-    if (linked === null) return;
-    yield* Console.log(
-      `✓ Signed in to Stork Connect${linked.identity ? ` as ${linked.identity}` : ""}`,
-    );
-  }
-  // A running server unlinks live; when that fails, only a restart stops its tunnel.
-  const unlinkFailed =
-    !routes.connect && (current.connect || before.connectRevoked)
-      ? (yield* disconnect).status === "failed"
-      : false;
+  const unlinkFailed = false;
   const previousLan = (yield* CliService.readServiceEnv(baseDir)).entries.STORK_LAN;
   // Also with no service manager: the file records the choice that `t3 status` shows.
   yield* CliService.writeServiceEnv(baseDir, { STORK_LAN: String(routes.lan) });
-  // When the service step fails, an installed service still runs with the old
-  // value, so the file goes back to match it.
-  // A new Stork Connect link is undone too, with any tunnel the failed start saved, so a
-  // rerun sees it as a change and restarts. The sign-in stays.
   const restoreServiceEnv = before.service.installed
-    ? CliService.writeServiceEnv(baseDir, { STORK_LAN: previousLan }).pipe(
-        Effect.andThen(
-          !routes.connect || current.connect
-            ? Effect.void
-            : priorPublishOnly
-              ? CliState.setCliDesiredCloudLink(true, "publish_only")
-              : disconnect.pipe(Effect.asVoid),
-        ),
-      )
+    ? CliService.writeServiceEnv(baseDir, { STORK_LAN: previousLan })
     : Effect.void;
   // A failed update or restart may still have started the service with the new
   // settings, so restart it once more on the old ones.
@@ -476,13 +369,13 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
       }
     }
   }
-  if (started && routes.connect && !current.connect) yield* waitForReachability();
+  void started;
 
   const after = yield* readSetup();
   yield* Console.log(
     // From what took effect: a failed service step can undo a choice.
     `\nThis machine\n${formatSetup(after, hints)}\n\n${formatNextSteps(
-      { connect: after.connect === true, lan: after.lan },
+      { connect: false, lan: after.lan },
       after.service.installed,
       hints,
     )}`,
@@ -491,12 +384,6 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
 
 export const upCommand = Command.make("up", {
   ...projectLocationFlags,
-  connect: Flag.Boolean("connect").pipe(
-    Flag.withDescription(
-      "Allow access through Stork Connect with your T3 account. Turn off with --no-connect.",
-    ),
-    Flag.optional,
-  ),
   lan: Flag.Boolean("lan").pipe(
     Flag.withDescription(
       "Allow LAN and tailnet connections. Anyone there can reach the port; a pairing code is the only lock. Turn off with --no-lan.",
@@ -505,11 +392,10 @@ export const upCommand = Command.make("up", {
   ),
   yes: Flag.Boolean("yes").pipe(
     Flag.withDescription(
-      "Ask nothing. Keep the access settings; a new machine gets Stork Connect. A restart stops running agent turns.",
+      "Ask nothing. Keep the access settings. A restart stops running agent turns.",
     ),
     Flag.withDefault(false),
   ),
-  headless: headlessFlag,
 }).pipe(
   Command.withShortDescription("Set up remote access and the Stork background service."),
   Command.withDescription(
@@ -517,59 +403,27 @@ export const upCommand = Command.make("up", {
   ),
   Command.withExamples([
     { command: "t3 up", description: "Choose remote access." },
-    { command: "t3 up --connect", description: "Turn on Stork Connect. Keep other settings." },
     { command: "t3 up --lan", description: "Allow LAN access with pairing codes." },
     { command: "t3 up --no-lan", description: "Stop LAN access." },
     { command: "t3 up --yes", description: "Take the defaults with no questions." },
     { command: "t3 status --json", description: "Read the settings from a script." },
   ]),
-  Command.withHandler((flags) => runCloudCommand(flags, setUp(flags), { quietLogs: true })),
-);
-
-export const connectCommand = Command.make("connect", {
-  ...projectLocationFlags,
-  headless: headlessFlag,
-  ...hostRequestFlags,
-}).pipe(
-  Command.withDescription(
-    "Set up Stork Connect for this machine. Same as `t3 up --connect`. With --for, ask a signed-in device to add it instead of signing in here.",
+  Command.withHandler(
+    Effect.fn("cli.up.handler")(function* (flags) {
+      const config = yield* resolveCliAuthConfig(flags, yield* GlobalFlag.LogLevel, {
+        quietLogs: true,
+      });
+      return yield* setUp(flags).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            CliService.layer(config),
+            ServerSecretStore.layer,
+            ManagedPolicy.layer,
+          ).pipe(Layer.provideMerge(ServerConfig.layer(config))),
+        ),
+      );
+    }),
   ),
-  Command.withExamples([
-    { command: "t3 connect", description: "Sign in here and turn on Stork Connect." },
-    {
-      command: "t3 connect --for you@example.com --json",
-      description: "Ask to join that account. Approve from a signed-in device, even hours later.",
-    },
-    { command: "t3 connect request status", description: "Check that request." },
-  ]),
-  Command.withHandler((flags) =>
-    runCloudCommand(
-      flags,
-      Effect.gen(function* () {
-        if (Option.isSome(flags.for)) {
-          return yield* requestHostEnrollment({
-            baseDir: flags.baseDir,
-            address: flags.for.value,
-            json: flags.json,
-          });
-        }
-        if (flags.json) {
-          return yield* new CliError.UserError({
-            cause: "connect",
-            userMessage: "--json needs --for.",
-          });
-        }
-        return yield* setUp({
-          ...flags,
-          connect: Option.some(true),
-          lan: Option.none(),
-          yes: false,
-        });
-      }),
-      { quietLogs: true },
-    ),
-  ),
-  Command.withSubcommands([...connectSubcommands, connectRequestCommand]),
 );
 
 /** `t3 status --json`, for scripts and agents. */

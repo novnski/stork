@@ -19,7 +19,6 @@ import { environmentCatalog } from "../../../connection/catalog";
 import { authEnvironment } from "../../../state/auth";
 import { useEnvironmentPresentation } from "../../../state/presentation";
 import { useEnvironmentQuery } from "../../../state/query";
-import { relayEnvironmentDiscovery } from "../../../state/relay";
 import {
   environmentSession,
   useEnvironmentScope,
@@ -74,9 +73,6 @@ export function usePairingShareOptions(
   const entry = useAtomValue(environmentCatalog.catalogValueAtom).entries.get(environmentId);
   const { presentation } = useEnvironmentPresentation(environmentId);
   const prepared = Option.getOrNull(usePreparedConnection(environmentId));
-  const connectHttpBaseUrl = useAtomValue(
-    relayEnvironmentDiscovery.stateValueAtom,
-  ).environments.get(environmentId)?.environment.endpoint.httpBaseUrl;
   if (credential === null || entry === undefined) return [];
   return pairingShareOptions(
     {
@@ -85,7 +81,7 @@ export function usePairingShareOptions(
           entry,
           directEndpoints: presentation?.serverConfig?.directEndpoints,
           prepared,
-          connectHttpBaseUrl,
+          connectHttpBaseUrl: undefined,
         },
         messages,
       ),
