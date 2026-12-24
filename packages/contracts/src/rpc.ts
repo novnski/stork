@@ -13,6 +13,17 @@ import {
   AgentToolsListInput,
 } from "./agentTools.ts";
 import {
+  LinkMcpAuthRefreshInput,
+  LinkMcpAuthRefreshResult,
+  LinkMcpError,
+  LinkMcpInstallInput,
+  LinkMcpRefreshConnectionInput,
+  LinkMcpServiceStartInput,
+  LinkMcpSetEnabledInput,
+  LinkMcpStatus,
+  LinkMcpStatusInput,
+} from "./linkMcp.ts";
+import {
   McpAppCallToolInput,
   McpAppCallToolResult,
   McpAppReadResourceInput,
@@ -653,6 +664,12 @@ export const WS_METHODS = {
   serverRefreshProviders: "server.refreshProviders",
   toolsList: "tools.list",
   toolsAgentMcpServers: "tools.agentMcpServers",
+  toolsLinkStatus: "tools.linkStatus",
+  toolsLinkInstall: "tools.linkInstall",
+  toolsLinkServiceStart: "tools.linkServiceStart",
+  toolsLinkSetEnabled: "tools.linkSetEnabled",
+  toolsLinkRefreshConnection: "tools.linkRefreshConnection",
+  toolsLinkAuthRefresh: "tools.linkAuthRefresh",
   serverGetProviderRuntimeModeLimits: "server.getProviderRuntimeModeLimits",
   serverUpdateProvider: "server.updateProvider",
   serverUpdateServer: "server.updateServer",
@@ -1040,6 +1057,42 @@ const WsToolsAgentMcpServersRpc = Rpc.make(WS_METHODS.toolsAgentMcpServers, {
   payload: Schema.Struct({}),
   success: AgentMcpServers,
   error: EnvironmentAuthorizationError,
+});
+
+const WsToolsLinkStatusRpc = Rpc.make(WS_METHODS.toolsLinkStatus, {
+  payload: LinkMcpStatusInput,
+  success: LinkMcpStatus,
+  error: Schema.Union([LinkMcpError, EnvironmentAuthorizationError]),
+});
+
+const WsToolsLinkInstallRpc = Rpc.make(WS_METHODS.toolsLinkInstall, {
+  payload: LinkMcpInstallInput,
+  success: LinkMcpStatus,
+  error: Schema.Union([LinkMcpError, EnvironmentAuthorizationError]),
+});
+
+const WsToolsLinkServiceStartRpc = Rpc.make(WS_METHODS.toolsLinkServiceStart, {
+  payload: LinkMcpServiceStartInput,
+  success: LinkMcpStatus,
+  error: Schema.Union([LinkMcpError, EnvironmentAuthorizationError]),
+});
+
+const WsToolsLinkSetEnabledRpc = Rpc.make(WS_METHODS.toolsLinkSetEnabled, {
+  payload: LinkMcpSetEnabledInput,
+  success: LinkMcpStatus,
+  error: Schema.Union([LinkMcpError, EnvironmentAuthorizationError]),
+});
+
+const WsToolsLinkRefreshConnectionRpc = Rpc.make(WS_METHODS.toolsLinkRefreshConnection, {
+  payload: LinkMcpRefreshConnectionInput,
+  success: LinkMcpStatus,
+  error: Schema.Union([LinkMcpError, EnvironmentAuthorizationError]),
+});
+
+const WsToolsLinkAuthRefreshRpc = Rpc.make(WS_METHODS.toolsLinkAuthRefresh, {
+  payload: LinkMcpAuthRefreshInput,
+  success: LinkMcpAuthRefreshResult,
+  error: Schema.Union([LinkMcpError, EnvironmentAuthorizationError]),
 });
 
 const WsServerRunStorageCleanupRpc = Rpc.make(WS_METHODS.serverRunStorageCleanup, {
@@ -2817,6 +2870,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerRefreshProvidersRpc,
   WsToolsListRpc,
   WsToolsAgentMcpServersRpc,
+  WsToolsLinkStatusRpc,
+  WsToolsLinkInstallRpc,
+  WsToolsLinkServiceStartRpc,
+  WsToolsLinkSetEnabledRpc,
+  WsToolsLinkRefreshConnectionRpc,
+  WsToolsLinkAuthRefreshRpc,
   WsServerUpdateProviderRpc,
   WsProviderConsumeResetCreditRpc,
   WsProviderAuthStartRpc,

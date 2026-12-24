@@ -1,4 +1,5 @@
 import type { McpServerName, McpServerProjectOverride } from "@novnski/contracts/agentTools";
+import { LINK_MCP_SERVER_NAME } from "@novnski/contracts/linkMcp";
 import type { ProjectId } from "@novnski/contracts/baseSchemas";
 import {
   DEFAULT_MODEL_BY_PROVIDER,
@@ -737,7 +738,20 @@ export function applyServerSettingsPatch(
     // Each server is replaced whole: deepMerge would mix a stdio and an http
     // transport, or keep a variable the client removed.
     ...(mcpServersPatch !== undefined
-      ? { mcpServers: mergeSettingsEntries(current.mcpServers, mcpServersPatch) }
+      ? {
+          mcpServers: mergeSettingsEntries(current.mcpServers, mcpServersPatch),
+          ...(patch.linkAutoSetupDismissed === undefined &&
+          Object.hasOwn(mcpServersPatch, LINK_MCP_SERVER_NAME)
+            ? {
+                linkAutoSetupDismissed:
+                  mcpServersPatch[LINK_MCP_SERVER_NAME] === null ||
+                  mcpServersPatch[LINK_MCP_SERVER_NAME]?.enabled === false,
+              }
+            : {}),
+        }
+      : {}),
+    ...(patch.linkAutoSetupDismissed !== undefined
+      ? { linkAutoSetupDismissed: patch.linkAutoSetupDismissed }
       : {}),
     ...(patch.disabledSkills !== undefined ? { disabledSkills: patch.disabledSkills } : {}),
     ...(patch.sourceControlWriterModelSelection !== undefined

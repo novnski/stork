@@ -475,6 +475,11 @@ const T3_MCP_TOOL_DEFINITIONS = {
     ["Set up", "Setting up", "Set up", "an MCP server"],
     "mcp-server-update",
   ),
+  stork_link_status: tool(["Check", "Checking", "Checked", "Link MCP gateway"], "mcp-server-list"),
+  stork_link_setup: tool(
+    ["Configure", "Configuring", "Configured", "Link MCP gateway"],
+    "mcp-server-update",
+  ),
   stork_thread_launch: tool(
     ["Launch", "Launching", "Launched", "a project thread"],
     "thread-create",

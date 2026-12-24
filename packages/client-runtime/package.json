@@ -77,6 +77,7 @@
     "./qr-code-path": "./src/qrCodePath.ts",
     "./environments-map": "./src/environmentsMap.ts",
     "./link-batch": "./src/linkBatch.ts",
+    "./link-mcp": "./src/linkMcp.ts",
     "./link-request": "./src/linkRequest.ts",
     "./scheduled-task-destination": "./src/scheduledTaskDestination.ts",
     "./linked-thread": "./src/linkedThread.ts",

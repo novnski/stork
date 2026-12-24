@@ -13,6 +13,7 @@ import {
   sessionGrantsScope,
 } from "@novnski/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
+import type { LinkMcpStatus } from "@novnski/contracts/linkMcp";
 import { type ManagedPolicySummary, isManagedSettingPath } from "@novnski/contracts/managedPolicy";
 import type { McpGatewayServer, McpGatewayServers } from "@novnski/contracts/provider";
 import { resolveEnvironmentMachineKind } from "@novnski/contracts/server";
@@ -80,11 +81,14 @@ export interface ToolsEnvironment extends MatrixEnvironment {
   readonly agentMcpServerUpdates: boolean;
   /** Takes edits to a project's own server. */
   readonly projectMcpServerEdits: boolean;
+  /** Server supports Link MCP discovery and management (`tools.link*`). */
+  readonly linkMcpSupported?: boolean;
   /** Changing servers and reading other agents' configs both need the providers permission. */
   readonly canManage: boolean;
   readonly canWriteSettings: boolean;
   readonly gateway: ToolsRead<McpGatewayServers>;
   readonly agents: ToolsRead<AgentMcpServers>;
+  readonly linkMcp?: ToolsRead<LinkMcpStatus>;
   /** The projects with servers of their own. */
   readonly projects: ReadonlyMap<ProjectId, ToolsRead<McpGatewayServers>>;
   readonly failures: ReadonlyArray<McpServerFailure>;
@@ -105,7 +109,8 @@ function readOf<A>(result: AsyncResult.AsyncResult<A, unknown>): ToolsRead<A> {
 type ServerAtoms = Pick<
   ReturnType<typeof createServerEnvironmentAtoms>,
   "agentMcpServers" | "mcpGatewayServers" | "mcpGatewaySignInStart"
->;
+> &
+  Partial<Pick<ReturnType<typeof createServerEnvironmentAtoms>, "linkMcpStatus">>;
 
 /** Reads what Settings → Tools shows about the environments whose ids are given as a JSON array. */
 export function createToolsEnvironmentsAtom(input: {
@@ -138,6 +143,7 @@ export function createToolsEnvironmentsAtom(input: {
         policy: config?.managedPolicy,
         agentMcpServerUpdates: config?.environment.capabilities.agentMcpServerUpdates === true,
         projectMcpServerEdits: config?.environment.capabilities.projectMcpServerEdits === true,
+        linkMcpSupported: config?.environment.capabilities.linkMcp === true,
         canManage,
         canWriteSettings:
           session !== null &&
@@ -151,6 +157,12 @@ export function createToolsEnvironmentsAtom(input: {
         agents: canManage
           ? readOf(get(serverEnvironment.agentMcpServers({ environmentId, input: {} })))
           : UNREAD,
+        linkMcp:
+          settings !== null &&
+          config?.environment.capabilities.linkMcp === true &&
+          serverEnvironment.linkMcpStatus !== undefined
+            ? readOf(get(serverEnvironment.linkMcpStatus({ environmentId, input: {} })))
+            : UNREAD,
         projects: new Map(
           projectsWithServers(settings).map((projectId) => [
             projectId,

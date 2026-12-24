@@ -191,4 +191,37 @@ describe("T3 device instructions", () => {
     const prose = "Why does <stork_instructions> show up in chat?";
     assert.equal(stripT3PromptInstructions(prose), prose);
   });
+
+  it("includes Link-first MCP routing only when Link is active on the session", () => {
+    const withoutLink = t3OrchestrationSystemPrompt(true, false, false, false);
+    const withLink = t3OrchestrationSystemPrompt(true, false, false, true);
+    assert.isDefined(withoutLink);
+    assert.isDefined(withLink);
+    assert.notInclude(withoutLink, "default MCP gateway");
+    assert.include(withLink, "default MCP gateway");
+    assert.include(withLink, "stork_link_status");
+
+    const acpWithoutLink = t3AcpPromptWithInstructions({
+      prompt: "Add Notion MCP.",
+      state: {
+        interactionMode: "default",
+        hasT3Mcp: true,
+        hasDeviceTools: false,
+        hasBrowserTools: false,
+        hasLinkMcp: false,
+      },
+    });
+    const acpWithLink = t3AcpPromptWithInstructions({
+      prompt: "Add Notion MCP.",
+      state: {
+        interactionMode: "default",
+        hasT3Mcp: true,
+        hasDeviceTools: false,
+        hasBrowserTools: false,
+        hasLinkMcp: true,
+      },
+    });
+    assert.notInclude(acpWithoutLink, "default MCP gateway");
+    assert.include(acpWithLink, "default MCP gateway");
+  });
 });

@@ -137,6 +137,7 @@ import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
+import * as LinkMcp from "./mcp/LinkMcp.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import { CanRememberProjectApproval } from "./orchestration-v2/CommandPolicy.ts";
@@ -3472,6 +3473,7 @@ const layerWsRpc = (
         const mcpAppRequests = yield* McpAppRequests.McpAppRequests;
         const mcpSignIn = yield* McpSignIn.McpSignIn;
         const agentMcpServers = yield* AgentMcpServers.AgentMcpServers;
+        const linkMcp = yield* LinkMcp.LinkMcp;
         const analytics = yield* AnalyticsService.AnalyticsService;
         const originProps = clientAnalyticsProps;
         const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
@@ -4394,6 +4396,13 @@ const layerWsRpc = (
               Effect.andThen(peerLinkRequests.answer(input)),
             ),
           [WS_METHODS.toolsAgentMcpServers]: () => agentMcpServers.list,
+          [WS_METHODS.toolsLinkStatus]: () => linkMcp.status,
+          [WS_METHODS.toolsLinkInstall]: (input) => linkMcp.install(input),
+          [WS_METHODS.toolsLinkServiceStart]: () => linkMcp.startService,
+          [WS_METHODS.toolsLinkSetEnabled]: (input) => linkMcp.setEnabled(input.enabled),
+          [WS_METHODS.toolsLinkRefreshConnection]: (input) =>
+            linkMcp.refreshConnection(input.address),
+          [WS_METHODS.toolsLinkAuthRefresh]: (input) => linkMcp.refreshAuth(input.address),
           [WS_METHODS.toolsList]: Effect.fnUntraced(function* (input) {
             const thread =
               input.threadId === undefined

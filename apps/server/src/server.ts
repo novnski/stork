@@ -125,6 +125,7 @@ import * as McpClientOAuth from "./mcp/McpClientOAuth.ts";
 import * as CommandRelay from "./mcp/CommandRelay.ts";
 import * as McpGateway from "./mcp/McpGateway.ts";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
+import * as LinkMcp from "./mcp/LinkMcp.ts";
 import * as McpServerIcons from "./mcp/McpServerIcons.ts";
 import * as McpSignInNotices from "./mcp/McpSignInNotices.ts";
 import * as McpGatewayHttp from "./mcp/McpGatewayHttp.ts";
@@ -1140,9 +1141,16 @@ export const layerApplication = Layer.unwrap(
       withRootRequestSpans,
       Layer.tap(() => Deferred.succeed(routesReady, undefined).pipe(Effect.orDie)),
     );
+    const layerLinkMcpAutoConfigure = Layer.effectDiscard(
+      Effect.gen(function* () {
+        const linkMcp = yield* LinkMcp.LinkMcp;
+        yield* Effect.forkScoped(linkMcp.autoConfigureIfDetected.pipe(Effect.ignore));
+      }),
+    );
     const layerServerApplication = Layer.mergeAll(
       // Discard unused forks before runtime shutdown closes the provider connections.
       layerBackgroundCompactionWorker,
+      layerLinkMcpAutoConfigure,
       layerRoutes,
       layerHttpListening,
       layerDesktopReadySignal,
@@ -1162,6 +1170,9 @@ export const layerApplication = Layer.unwrap(
         ),
       ),
       Layer.provideMerge(AgentMcpServers.layer.pipe(Layer.provide(layerServerSettings))),
+      Layer.provideMerge(
+        LinkMcp.layer.pipe(Layer.provide(layerServerSettings), Layer.provide(ProcessRunner.layer)),
+      ),
       Layer.provideMerge(McpServerIcons.layer),
       Layer.provideMerge(McpSessionRegistry.layer.pipe(Layer.provide(layerServerEnvironment))),
       Layer.provide(layerActivation),

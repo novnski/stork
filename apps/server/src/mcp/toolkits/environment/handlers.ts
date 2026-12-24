@@ -20,6 +20,7 @@ import * as Project from "../../../project/ProjectService.ts";
 import * as SecretRequests from "../../../secrets/SecretRequests.ts";
 import * as Settings from "../../../serverSettings.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
+import * as LinkMcp from "../../LinkMcp.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { readCaller, unavailable } from "../../threadAccess.ts";
 import { EnvironmentToolkit } from "./tools.ts";
@@ -393,6 +394,89 @@ export const layer = McpToolAccess.toLayer(EnvironmentToolkit, {
       return yield* scope.thread === undefined
         ? update
         : executor.withLock(scope.thread.threadId, update);
+    }),
+  ),
+  stork_link_status: McpToolAccess.reads(() =>
+    Effect.gen(function* () {
+      yield* access;
+      const linkMcp = yield* Effect.serviceOption(LinkMcp.LinkMcp);
+      if (Option.isNone(linkMcp)) {
+        return yield* new OrchestratorMcpFailure({
+          code: "orchestration_error",
+          message: "Link MCP management is unavailable on this environment.",
+        });
+      }
+      return yield* linkMcp.value.status.pipe(
+        Effect.mapError(
+          (error) =>
+            new OrchestratorMcpFailure({
+              code: "orchestration_error",
+              message: error.message,
+            }),
+        ),
+      );
+    }),
+  ),
+  stork_link_setup: McpToolAccess.writesEnvironment(({ action, address }, check) =>
+    Effect.gen(function* () {
+      const scope = yield* McpInvocationContext.McpInvocationContext;
+      const executor = yield* ThreadCommandExecutor.ThreadCommandExecutor;
+      const run = Effect.gen(function* () {
+        yield* check;
+        yield* access;
+        const linkMcp = yield* Effect.serviceOption(LinkMcp.LinkMcp);
+        if (Option.isNone(linkMcp)) {
+          return yield* new OrchestratorMcpFailure({
+            code: "orchestration_error",
+            message: "Link MCP management is unavailable on this environment.",
+          });
+        }
+        const mapLinkError = (error: { readonly message: string }) =>
+          new OrchestratorMcpFailure({
+            code: "orchestration_error",
+            message: error.message,
+          });
+        if (action === "install") {
+          return {
+            status: yield* linkMcp.value
+              .install({ enableInAcvila: true })
+              .pipe(Effect.mapError(mapLinkError)),
+          };
+        }
+        if (action === "start_service") {
+          return {
+            status: yield* linkMcp.value.startService.pipe(Effect.mapError(mapLinkError)),
+          };
+        }
+        if (action === "enable" || action === "disable") {
+          return {
+            status: yield* linkMcp.value
+              .setEnabled(action === "enable")
+              .pipe(Effect.mapError(mapLinkError)),
+          };
+        }
+        if (address === undefined) {
+          return yield* invalid(`\`address\` is required for \`${action}\`.`);
+        }
+        if (action === "refresh_connection") {
+          return {
+            status: yield* linkMcp.value
+              .refreshConnection(address)
+              .pipe(Effect.mapError(mapLinkError)),
+          };
+        }
+        const refreshed = yield* linkMcp.value
+          .refreshAuth(address)
+          .pipe(Effect.mapError(mapLinkError));
+        return {
+          status: refreshed.status,
+          ...(refreshed.authUrl === undefined ? {} : { authUrl: refreshed.authUrl }),
+          refreshed: refreshed.refreshed,
+        };
+      });
+      return yield* scope.thread === undefined
+        ? run
+        : executor.withLock(scope.thread.threadId, run);
     }),
   ),
 });

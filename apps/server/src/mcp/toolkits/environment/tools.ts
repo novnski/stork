@@ -1,6 +1,7 @@
 import { McpServerName } from "@novnski/contracts/agentTools";
 import { ProjectId, SecretRef, TrimmedNonEmptyString } from "@novnski/contracts/baseSchemas";
 import { ExecutionEnvironmentDescriptor } from "@novnski/contracts/environment";
+import { LinkMcpAuthRefreshResult, LinkMcpStatus } from "@novnski/contracts/linkMcp";
 import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
@@ -154,9 +155,45 @@ const McpServerUpdateTool = Tool.make("stork_mcp_server_update", {
     servers: Schema.Record(McpServerName, mcpServerFields(McpValueRead)),
   }),
 }).annotate(Tool.Destructive, true);
+const LinkStatusTool = Tool.make("stork_link_status", {
+  ...shared,
+  description:
+    "Inspect Link MCP gateway installation, daemon status, and configured MCP connections on this environment.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+  }),
+  success: LinkMcpStatus,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+const LinkSetupAction = Schema.Literals([
+  "install",
+  "start_service",
+  "enable",
+  "disable",
+  "refresh_connection",
+  "refresh_auth",
+]);
+const LinkSetupTool = Tool.make("stork_link_setup", {
+  ...shared,
+  description:
+    "Install, start, enable/disable Link MCP gateway, or refresh a connection/auth (`address` required for connection actions). Live full-access or default caller only.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    action: LinkSetupAction,
+    address: Schema.optionalKey(TrimmedNonEmptyString),
+  }),
+  success: Schema.Struct({
+    status: LinkMcpStatus,
+    authUrl: LinkMcpAuthRefreshResult.fields.authUrl,
+    refreshed: Schema.optionalKey(Schema.Boolean),
+  }),
+}).annotate(Tool.Destructive, true);
 export const EnvironmentToolkit = Toolkit.make(
   EnvironmentReadTool,
   EnvironmentPreferencesTool,
   McpServersReadTool,
   McpServerUpdateTool,
+  LinkStatusTool,
+  LinkSetupTool,
 );

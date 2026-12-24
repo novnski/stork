@@ -26,6 +26,7 @@ import * as NativeTelemetryClient from "../../../resourceTelemetry/NativeTelemet
 import * as SecretRequests from "../../../secrets/SecretRequests.ts";
 import * as Settings from "../../../serverSettings.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
+import * as LinkMcp from "../../LinkMcp.ts";
 import * as McpSignInNotices from "../../McpSignInNotices.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { idleThreadProjection, liveThreadShell } from "../../McpToolAccess.testkit.ts";
@@ -354,4 +355,68 @@ it("preferences cuts writing-style instructions at a whole grapheme", () => {
     customInstructions: "a".repeat(3999),
     truncated: true,
   });
+});
+
+it.effect("stork_link_status and stork_link_setup delegate to LinkMcp", () => {
+  const sampleStatus = {
+    installed: true,
+    installSource: "system" as const,
+    binaryPath: "/usr/local/bin/mlink",
+    version: "0.3.0",
+    dataDir: "/home/user/.link",
+    daemonStatus: "running" as const,
+    enabledInAcvila: true,
+    configuredInAcvila: true,
+    autoSetupDismissed: false,
+    appsCount: 2,
+    toolsCount: 14,
+    pendingApprovals: 0,
+    connections: [],
+  };
+  let enabledState = true;
+  const mockLinkLayer = Layer.succeed(LinkMcp.LinkMcp, {
+    status: Effect.sync(() => ({ ...sampleStatus, enabledInAcvila: enabledState })),
+    autoConfigureIfDetected: Effect.succeed(false),
+    install: () => Effect.succeed(sampleStatus),
+    startService: Effect.succeed(sampleStatus),
+    setEnabled: (enabled) =>
+      Effect.sync(() => {
+        enabledState = enabled;
+        return { ...sampleStatus, enabledInAcvila: enabled };
+      }),
+    refreshConnection: () => Effect.succeed(sampleStatus),
+    refreshAuth: () =>
+      Effect.succeed({
+        status: sampleStatus,
+        authUrl: "http://127.0.0.1:4789/oauth/start/xyz",
+        refreshed: false,
+      }),
+  });
+  return Effect.gen(function* () {
+    const toolkit = yield* EnvironmentToolkit;
+    const statusResult = yield* toolkit
+      .handle("stork_link_status", {})
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(statusResult.at(-1)?.result).toMatchObject({
+      installed: true,
+      enabledInAcvila: true,
+      toolsCount: 14,
+    });
+    const disableResult = yield* toolkit
+      .handle("stork_link_setup", { action: "disable" })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(disableResult.at(-1)?.result).toMatchObject({
+      status: { enabledInAcvila: false },
+    });
+    const authResult = yield* toolkit
+      .handle("stork_link_setup", {
+        action: "refresh_auth",
+        address: "tools.cloudflare_mcp.user.default",
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(authResult.at(-1)?.result).toMatchObject({
+      authUrl: "http://127.0.0.1:4789/oauth/start/xyz",
+      refreshed: false,
+    });
+  }).pipe(Effect.provide(Layer.merge(layerEnvironment(), mockLinkLayer)));
 });

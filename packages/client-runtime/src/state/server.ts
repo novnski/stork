@@ -89,7 +89,12 @@ import {
 import type { RpcSession } from "../rpc/session.ts";
 import { mSource, msg, select, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
-import { bumpMcpGatewayRevision, mcpGatewayRevision } from "./mcpGatewayRevision.ts";
+import {
+  bumpLinkMcpRevision,
+  bumpMcpGatewayRevision,
+  linkMcpRevision,
+  mcpGatewayRevision,
+} from "./mcpGatewayRevision.ts";
 
 import * as EnvironmentServers from "./environmentServers.ts";
 import {
@@ -1324,6 +1329,24 @@ export function createServerEnvironmentAtoms<R, E>(
   );
   const bumpMcpGateway = (registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
     Effect.sync(() => bumpMcpGatewayRevision(registry, environmentId));
+  const linkMcpInputs = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make((get) => {
+      const settings = get(settingsValueAtom(environmentId));
+      const linkConfig = settings?.mcpServers.link ?? null;
+      return {
+        revision: get(linkMcpRevision(environmentId)),
+        linkEnabled: linkConfig?.enabled ?? null,
+        linkAutoSetupDismissed: settings?.linkAutoSetupDismissed ?? null,
+      };
+    }).pipe(Atom.withEquality(sameData)),
+  );
+  const bumpLinkMcp = (registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
+    Effect.sync(() => bumpLinkMcpRevision(registry, environmentId));
+  const bumpLinkAndGateway = (registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
+    Effect.sync(() => {
+      bumpLinkMcpRevision(registry, environmentId);
+      bumpMcpGatewayRevision(registry, environmentId);
+    });
   const lifecycleStateFamily = Atom.family((environmentId: EnvironmentId) =>
     runtime
       .atom(
@@ -1563,6 +1586,37 @@ export function createServerEnvironmentAtoms<R, E>(
     agentMcpServers: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:agent-mcp-servers",
       tag: WS_METHODS.toolsAgentMcpServers,
+    }),
+    /** Link MCP gateway installation, daemon state, and configured connections. */
+    linkMcpStatus: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:link-mcp-status",
+      tag: WS_METHODS.toolsLinkStatus,
+      refreshTrigger: ({ environmentId }) => linkMcpInputs(environmentId),
+    }),
+    linkMcpInstall: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:link-mcp-install",
+      tag: WS_METHODS.toolsLinkInstall,
+      onSuccess: ({ environmentId }, registry) => bumpLinkAndGateway(registry, environmentId),
+    }),
+    linkMcpServiceStart: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:link-mcp-service-start",
+      tag: WS_METHODS.toolsLinkServiceStart,
+      onSuccess: ({ environmentId }, registry) => bumpLinkMcp(registry, environmentId),
+    }),
+    linkMcpSetEnabled: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:link-mcp-set-enabled",
+      tag: WS_METHODS.toolsLinkSetEnabled,
+      onSuccess: ({ environmentId }, registry) => bumpLinkAndGateway(registry, environmentId),
+    }),
+    linkMcpRefreshConnection: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:link-mcp-refresh-connection",
+      tag: WS_METHODS.toolsLinkRefreshConnection,
+      onSuccess: ({ environmentId }, registry) => bumpLinkMcp(registry, environmentId),
+    }),
+    linkMcpAuthRefresh: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:link-mcp-auth-refresh",
+      tag: WS_METHODS.toolsLinkAuthRefresh,
+      onSuccess: ({ environmentId }, registry) => bumpLinkMcp(registry, environmentId),
     }),
     mcpGatewaySignInStart: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:mcp-gateway-sign-in-start",

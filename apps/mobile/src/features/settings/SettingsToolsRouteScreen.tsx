@@ -24,6 +24,7 @@ import { EnvironmentMatrix } from "./components/EnvironmentMatrix";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { type McpServerForm, McpServerSheet } from "./McpServerSheet";
+import { LinkMcpSection } from "./LinkMcpSection";
 import { pushSettingsPage } from "./settings-navigation";
 import { useTools, useToolsEnvironment } from "./tools";
 import { UnreadToolsSection } from "./UnreadToolsSection";
@@ -67,6 +68,7 @@ export function SettingsToolsRouteScreen() {
         ) : (
           <>
             <UnreadToolsSection environments={environments} />
+            <LinkMcpSection environments={online} projectSelected={projectSelected} />
             <EnvironmentMatrix
               rows={rows}
               environments={online}

@@ -12,15 +12,24 @@ const THEME_ROUTING = `- A user who asks by name to restyle Stork itself means t
 const WIDGET_ROUTING = `- A widget for the user's own phone Home Screen: \`stork_widget_set\`, never widget code. Code only for a widget their project's app ships.
 `;
 
+// Only injected when the `link` MCP gateway is active on this session so non-Link sessions keep
+// their default routing and token budget.
+const LINK_MCP_ROUTING = `- Adding or changing an MCP server: Link (\`link\` MCP server) is this environment's default MCP gateway. Discover external MCP tools via Link (\`execute\` with \`tools.search\`, \`tools.describe.tool\`, and \`tools.link.coreTools.connections.list\`; read Link's \`execute\` skill when needed). Add new MCP integrations to Link (via Link's tools or \`mlink connection add\`) by default; use \`stork_mcp_server_update\` (never settings.json) only for standalone Stork-direct or project-only MCP servers, and \`stork_link_status\` / \`stork_link_setup\` to inspect or manage Link itself.`;
+
 export interface StorkOrchestrationOptions {
   readonly themeRouting?: boolean;
   readonly widgetRouting?: boolean;
+  readonly linkRouting?: boolean;
 }
 
 // Codex truncates entries over 4,000 bytes; keep each section self-contained and below that limit.
 export const storkOrchestrationSections = (
   nativeSubagents = true,
-  { themeRouting = false, widgetRouting = false }: StorkOrchestrationOptions = {},
+  {
+    themeRouting = false,
+    widgetRouting = false,
+    linkRouting = false,
+  }: StorkOrchestrationOptions = {},
 ): ReadonlyArray<string> => [
   `## Stork orchestration
 
@@ -44,7 +53,7 @@ Ordinary coding tasks need no Stork tools.
 - Unlinked ("delegate this to my vps"): \`stork_environment_link\` with a \`hint\` from the user's words, never a pairing code in chat.
 - In your reply, mention a thread by its \`link\`, verbatim, never a plain title or bare id.
 - A login, token, PIN, pairing code or sudo password only the user can give: call \`request_secret\`, not a chat ask or a handoff. Not for access you have. If \`sudo -n\` needs a password, reuse this thread's valid sudo file (<24h, same user@host), else \`delivery: "file"\`. \`sudo -S -p '' <cmd> < "$file"\` (other input: file arg). Asked only to schedule: \`schedule_task\` without running its prompt.
-- Adding or changing an MCP server for Stork's agents: \`stork_mcp_server_update\`, never settings.json.
+${linkRouting ? LINK_MCP_ROUTING : `- Adding or changing an MCP server for Stork's agents: \`stork_mcp_server_update\`, never settings.json.`}
 ${widgetRouting ? WIDGET_ROUTING : ""}${themeRouting ? THEME_ROUTING : ""}- ${
     // Leading with the tool makes a harness that reads its description peek at Stork's theme before a project edit.
     themeRouting
@@ -111,6 +120,7 @@ export interface T3AcpInstructionState {
   readonly hasT3Mcp: boolean;
   readonly hasDeviceTools: boolean;
   readonly hasBrowserTools: boolean;
+  readonly hasLinkMcp?: boolean;
   readonly toolExposure?: McpToolExposureMode | undefined;
 }
 
@@ -125,6 +135,7 @@ export function t3AcpPromptWithInstructions(input: {
     input.previousState.hasT3Mcp === input.state.hasT3Mcp &&
     input.previousState.hasDeviceTools === input.state.hasDeviceTools &&
     input.previousState.hasBrowserTools === input.state.hasBrowserTools &&
+    (input.previousState.hasLinkMcp === true) === (input.state.hasLinkMcp === true) &&
     input.previousState.toolExposure === input.state.toolExposure
   ) {
     return input.prompt;
@@ -137,7 +148,10 @@ export function t3AcpPromptWithInstructions(input: {
       ? [
           ...(input.state.hasBrowserTools ? [STORK_BROWSER_TOOL_INSTRUCTIONS.trim()] : []),
           ...(input.state.hasDeviceTools ? [STORK_DEVICE_TOOL_INSTRUCTIONS] : []),
-          STORK_ORCHESTRATION_INSTRUCTIONS.trim(),
+          (input.state.hasLinkMcp === true
+            ? storkOrchestrationInstructions({ linkRouting: true })
+            : STORK_ORCHESTRATION_INSTRUCTIONS
+          ).trim(),
           ...(input.state.toolExposure === "deferred-proxy"
             ? [STORK_ACP_DEFERRED_PROXY_INSTRUCTIONS]
             : []),
@@ -209,8 +223,14 @@ export function stripT3PromptInstructions(text: string): string {
   return end === -1 ? text : text.slice(0, end);
 }
 
-const orchestrationInstructions = (hasDeviceTools: boolean, hasBrowserTools: boolean) =>
-  STORK_ORCHESTRATION_INSTRUCTIONS +
+const orchestrationInstructions = (
+  hasDeviceTools: boolean,
+  hasBrowserTools: boolean,
+  hasLinkMcp = false,
+) =>
+  (hasLinkMcp
+    ? storkOrchestrationInstructions({ linkRouting: true })
+    : STORK_ORCHESTRATION_INSTRUCTIONS) +
   (hasBrowserTools ? `\n${STORK_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : "") +
   (hasDeviceTools ? `\n${STORK_DEVICE_TOOL_INSTRUCTIONS}\n` : "");
 
@@ -224,6 +244,7 @@ export function t3OrchestrationPrompt(input: {
   readonly hasT3Mcp: boolean;
   readonly hasDeviceTools: boolean;
   readonly hasBrowserTools: boolean;
+  readonly hasLinkMcp?: boolean;
   readonly orchestrationDelivered: boolean;
   readonly deviceInstructionsDelivered: boolean;
   readonly browserInstructionsDelivered: boolean;
@@ -242,7 +263,13 @@ export function t3OrchestrationPrompt(input: {
             ? STORK_DEVICE_TOOL_INSTRUCTIONS
             : undefined,
         ]
-      : [orchestrationInstructions(input.hasDeviceTools, input.hasBrowserTools)]),
+      : [
+          orchestrationInstructions(
+            input.hasDeviceTools,
+            input.hasBrowserTools,
+            input.hasLinkMcp === true,
+          ),
+        ]),
     input.providerInstructionsDelivered === true ? undefined : input.providerInstructions,
   ].flatMap((part) => (part === undefined ? [] : [part.trim()]));
   return instructions.length === 0
@@ -254,6 +281,9 @@ export function t3OrchestrationSystemPrompt(
   hasT3Mcp: boolean,
   hasDeviceTools: boolean,
   hasBrowserTools: boolean,
+  hasLinkMcp = false,
 ): string | undefined {
-  return hasT3Mcp ? orchestrationInstructions(hasDeviceTools, hasBrowserTools) : undefined;
+  return hasT3Mcp
+    ? orchestrationInstructions(hasDeviceTools, hasBrowserTools, hasLinkMcp)
+    : undefined;
 }

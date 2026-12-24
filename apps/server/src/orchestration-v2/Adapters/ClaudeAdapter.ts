@@ -3097,6 +3097,7 @@ export function makeClaudeQueryOptions(input: {
             ? ""
             : storkOrchestrationInstructions({
                 widgetRouting: input.homeWidgetsAvailable === true,
+                linkRouting: input.mcpServers?.link !== undefined,
               }) +
               CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS +
               CLAUDE_SEND_TO_USER_INSTRUCTIONS +

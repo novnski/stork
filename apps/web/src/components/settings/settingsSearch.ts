@@ -1366,6 +1366,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("automations cron recurring schedule")],
   },
   {
+    id: "link-mcp-gateway",
+    title: msg("Link MCP gateway"),
+    to: "/settings/tools",
+    scope: "environment",
+    targetId: "link-mcp-gateway",
+    searchTerms: [msg("link mlink mcp gateway default servers connections")],
+  },
+  {
     id: "mcp-servers",
     title: msg("MCP servers"),
     to: "/settings/tools",

@@ -29,6 +29,7 @@ import { ActionRow, Note, SettingsPage } from "./controls.tsx";
 import { EnvironmentMatrix, MatrixListRow } from "./EnvironmentMatrix.tsx";
 import { useSettingsEnvironmentMenu } from "./EnvironmentPicker.tsx";
 import { startMcpServerEditor } from "./mcpServerEditor.ts";
+import { EnvironmentLinkCard } from "./LinkMcpSection.tsx";
 import { useTools, useToolsEnvironment } from "./tools.ts";
 
 export const TOOLS_TITLE = msg("MCP & tools");
@@ -69,6 +70,16 @@ export function ToolsScreen() {
         {unreadToolsEnvironments(environments).length > 0 ? (
           <UnreadToolsSection key="unread" environments={environments} />
         ) : null}
+        {online
+          .filter((environment) => environment.linkMcpSupported === true)
+          .map((environment, _, supported) => (
+            <EnvironmentLinkCard
+              key={`link:${environment.environmentId}`}
+              environment={environment}
+              named={supported.length > 1}
+              projectSelected={projectSelected}
+            />
+          ))}
         {online.length === 0 ? null : (
           <EnvironmentMatrix
             key="servers"

@@ -16,6 +16,7 @@ export interface StorkToolAvailability {
   readonly device: boolean;
   readonly nativeSubagents?: boolean;
   readonly homeWidgets?: boolean;
+  readonly linkMcp?: boolean;
 }
 
 const normalizeAvailability = (
@@ -52,6 +53,7 @@ export function buildCodexAdditionalContext(
       storkOrchestrationSections(availability.nativeSubagents, {
         themeRouting: true,
         widgetRouting: availability.homeWidgets === true,
+        linkRouting: availability.linkMcp === true,
       }).map((section, index) => [
         `stork_orchestration_${String(index + 1).padStart(2, "0")}`,
         { kind: "application" as const, value: section },

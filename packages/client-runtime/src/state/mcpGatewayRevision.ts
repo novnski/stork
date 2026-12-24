@@ -14,3 +14,12 @@ export const bumpMcpGatewayRevision = (
   registry: AtomRegistry.AtomRegistry,
   environmentId: EnvironmentId,
 ) => registry.update(mcpGatewayRevision(environmentId), (count) => count + 1);
+
+export const linkMcpRevision = Atom.family((_environmentId: EnvironmentId) =>
+  Atom.make(0).pipe(Atom.keepAlive),
+);
+
+export const bumpLinkMcpRevision = (
+  registry: AtomRegistry.AtomRegistry,
+  environmentId: EnvironmentId,
+) => registry.update(linkMcpRevision(environmentId), (count) => count + 1);

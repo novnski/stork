@@ -26,6 +26,11 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.mcpGatewaySignInComplete]: AuthProvidersManageScope,
   [WS_METHODS.mcpGatewaySignOut]: AuthProvidersManageScope,
   [WS_METHODS.providerMcpSignInComplete]: AuthProvidersManageScope,
+  [WS_METHODS.toolsLinkInstall]: AuthProvidersManageScope,
+  [WS_METHODS.toolsLinkServiceStart]: AuthProvidersManageScope,
+  [WS_METHODS.toolsLinkSetEnabled]: AuthProvidersManageScope,
+  [WS_METHODS.toolsLinkRefreshConnection]: AuthProvidersManageScope,
+  [WS_METHODS.toolsLinkAuthRefresh]: AuthProvidersManageScope,
   [WS_METHODS.previewClose]: AuthPreviewOperateScope,
   // Stopping a server signals its processes, as closing a terminal does.
   [WS_METHODS.previewStopLocalServer]: AuthTerminalOperateScope,
@@ -152,6 +157,9 @@ export function clientRpcRequiredScopes(
   }
   // Checking a secret source resolves a caller-named reference and applies it to providers.
   if (method === WS_METHODS.serverCheckSecretSource) {
+    return [AuthSettingsWriteScope, AuthProvidersManageScope];
+  }
+  if (method === WS_METHODS.toolsLinkInstall || method === WS_METHODS.toolsLinkSetEnabled) {
     return [AuthSettingsWriteScope, AuthProvidersManageScope];
   }
   return Object.hasOwn(CLIENT_GUARDED_RPC_SCOPES, method)
