@@ -393,7 +393,7 @@ export function buildTailscaleHttpsBaseUrl(input: {
 }): string {
   const url = new URL(`https://${input.magicDnsName}`);
   const servePort = input.servePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
-  if (servePort !== DEFAULT_TAILSCALE_SERVE_PORT) {
+  if (servePort !== 443) {
     url.port = String(servePort);
   }
   url.pathname = "/";
