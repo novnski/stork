@@ -38,7 +38,7 @@ export type {
 } from "@novnski/provider-core/server/textGeneration";
 
 export class TextGeneration extends Context.Service<TextGeneration, ProviderTextGeneration>()(
-  "t3/textGeneration/TextGeneration",
+  "stork/textGeneration/TextGeneration",
 ) {}
 
 type TextGenerationOp =

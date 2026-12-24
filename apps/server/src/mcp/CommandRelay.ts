@@ -32,7 +32,7 @@ export class CommandRelay extends Context.Service<
       host: McpCommandHost,
     ) => Effect.Effect<McpProviderSessionConfig>;
   }
->()("t3/mcp/CommandRelay") {}
+>()("stork/mcp/CommandRelay") {}
 
 const make = Effect.gen(function* () {
   const gateway = yield* McpGateway.McpGateway;

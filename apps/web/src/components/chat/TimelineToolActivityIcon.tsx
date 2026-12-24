@@ -4,7 +4,7 @@ import type { ToolActivityIcon } from "@novnski/contracts/providerRuntime";
 import { toolActivityFaviconUrl } from "@novnski/shared/favicon";
 import { getProjectFaviconCacheKey } from "@novnski/shared/projectFavicon";
 import { use, useState } from "react";
-import { T3Wordmark } from "../T3Wordmark";
+import { StorkWordmark } from "../StorkWordmark";
 import {
   BotIcon,
   BrainIcon,
@@ -224,7 +224,7 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
     case "device":
       return <SmartphoneIcon className={className} aria-hidden />;
     case "stork":
-      return <T3Wordmark className={className} aria-hidden />;
+      return <StorkWordmark className={className} aria-hidden />;
     case "check":
       return <CheckIcon className={className} aria-hidden />;
     case "list-todo":

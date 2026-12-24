@@ -17,7 +17,7 @@ export class RelayDeliveryProof extends Context.Service<
       readonly hookId: string;
     }) => Effect.Effect<RelayDelivery>;
   }
->()("t3/scheduledTasks/RelayDeliveryProof") {}
+>()("stork/scheduledTasks/RelayDeliveryProof") {}
 
 export const layer = Layer.succeed(RelayDeliveryProof, {
   verify: Effect.fn("RelayDeliveryProof.verify")(() => Effect.succeed(direct)),

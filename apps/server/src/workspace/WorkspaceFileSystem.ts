@@ -178,7 +178,7 @@ export class WorkspaceFileSystem extends Context.Service<
       | KnownWorkspaces.UnknownWorkspaceError
     >;
   }
->()("t3/workspace/WorkspaceFileSystem") {}
+>()("stork/workspace/WorkspaceFileSystem") {}
 
 const UTF8_BOM = "\uFEFF";
 
