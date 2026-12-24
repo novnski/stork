@@ -1,0 +1,19 @@
+{
+  "name": "@novnski/source-control-definitions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": "./src/registry.ts"
+  },
+  "dependencies": {
+    "@novnski/source-control-azure-devops": "workspace:*",
+    "@novnski/source-control-bitbucket": "workspace:*",
+    "@novnski/source-control-core": "workspace:*",
+    "@novnski/source-control-cursor-origin": "workspace:*",
+    "@novnski/source-control-forgejo": "workspace:*",
+    "@novnski/source-control-gitcafe": "workspace:*",
+    "@novnski/source-control-github": "workspace:*",
+    "@novnski/source-control-gitlab": "workspace:*",
+    "@novnski/source-control-tanstack-source": "workspace:*"
+  }
+}

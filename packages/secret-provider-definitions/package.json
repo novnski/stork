@@ -1,0 +1,12 @@
+{
+  "name": "@novnski/secret-provider-definitions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": "./src/registry.ts"
+  },
+  "dependencies": {
+    "@novnski/secret-provider-core": "workspace:*",
+    "@novnski/secret-provider-onepassword": "workspace:*"
+  }
+}

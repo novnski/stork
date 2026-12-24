@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "storkclerk"],
+  "apple": {
+    "moduleName": "StorkClerk"
+  },
+  "android": {
+    "namespace": ["app", "storkclerk"],
+    "cxxLibName": "StorkClerk"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

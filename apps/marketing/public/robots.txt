@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://stork.codes/sitemap.xml
+Sitemap: https://stork.codes/docs/sitemap.xml
