@@ -4117,7 +4117,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..83fe821e7cf10a468dcfc890c49ebc0b
 +    get() {
 +      val title = toolbar.title?.toString()
 +      return (0 until toolbar.childCount).map(toolbar::getChildAt).filter { child ->
-+        child.tag == "t3_custom_title" ||
++        child.tag == "stork_custom_title" ||
 +          (child is android.widget.TextView && title != null && child.text?.toString() == title)
 +      }
 +    }
@@ -4255,7 +4255,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..83fe821e7cf10a468dcfc890c49ebc0b
 +    backListener = onBack
 +
 +    hasCustomToolbarTitle = (0 until toolbar.childCount).any { idx ->
-+      toolbar.getChildAt(idx).tag == "t3_custom_title"
++      toolbar.getChildAt(idx).tag == "stork_custom_title"
 +    }
 +    if (!hasCustomToolbarTitle) {
 +      toolbar.title = headerTitle(title.orEmpty(), tint)
@@ -4370,7 +4370,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..83fe821e7cf10a468dcfc890c49ebc0b
 +    val hasSubtitle = !currentSubtitle.isNullOrEmpty()
 +    for (i in 0 until toolbar.childCount) {
 +      val child = toolbar.getChildAt(i)
-+      if (child is TextView && child.tag != "t3_custom_title") {
++      if (child is TextView && child.tag != "stork_custom_title") {
 +        if (hasSubtitle && child.text == currentSubtitle) {
 +          child.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
 +          child.typeface = Typeface.create("sans-serif", Typeface.NORMAL)

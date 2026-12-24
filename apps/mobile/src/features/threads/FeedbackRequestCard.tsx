@@ -28,7 +28,7 @@ import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 
-const TITLE = msg("Feedback for the T3 team");
+const TITLE = msg("Feedback for the Stork team");
 const LOCK_SYMBOL: AppSymbolName = { ios: "lock", android: "lock" };
 
 export function FeedbackRequestCard(props: {
@@ -115,8 +115,8 @@ function PendingFeedbackRequest(props: {
   return (
     <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
       <View className="gap-1">
-        <Text className="font-t3-bold text-base text-foreground">
-          <T>Send this report to the T3 team?</T>
+        <Text className="font-stork-bold text-base text-foreground">
+          <T>Send this report to the Stork team?</T>
         </Text>
         <Text className="font-sans text-xs text-foreground-muted">
           <T>This is everything that leaves your machine. Nothing is sent unless you tap Send.</T>

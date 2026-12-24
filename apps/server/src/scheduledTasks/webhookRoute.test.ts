@@ -227,8 +227,8 @@ describe("webhook route", () => {
         const send = (path: string, headers: Record<string, string>) =>
           Effect.promise(() => handler(post(path, "{}", headers)));
         const relayHeaders = {
-          "x-t3-relay-delivery-id": "relay-1",
-          "x-t3-relay-received-at": receivedAt,
+          "x-stork-relay-delivery-id": "relay-1",
+          "x-stork-relay-received-at": receivedAt,
         };
         const forged = NodeCrypto.generateKeyPairSync("ed25519", {
           privateKeyEncoding: { format: "pem", type: "pkcs8" },
@@ -247,15 +247,18 @@ describe("webhook route", () => {
           hookId: "id",
           privateKey: forged.privateKey,
         });
-        yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-t3-relay-delivery": proof });
+        yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-stork-relay-delivery": proof });
         yield* send("/api/hooks/id/tok", relayHeaders);
-        yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-t3-relay-delivery": forgedProof });
         yield* send("/api/hooks/id/tok", {
           ...relayHeaders,
-          "x-t3-relay-delivery-id": "relay-2",
-          "x-t3-relay-delivery": proof,
+          "x-stork-relay-delivery": forgedProof,
         });
-        yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-t3-relay-delivery": proof });
+        yield* send("/api/hooks/id/tok", {
+          ...relayHeaders,
+          "x-stork-relay-delivery-id": "relay-2",
+          "x-stork-relay-delivery": proof,
+        });
+        yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-stork-relay-delivery": proof });
         expect(received.map((request) => request.relayDeliveryId)).toEqual([
           "relay-1",
           undefined,
@@ -277,7 +280,7 @@ describe("webhook route", () => {
         });
         const retried = yield* send("/api/hooks/id/tok", {
           ...relayHeaders,
-          "x-t3-relay-delivery": rotatedProof,
+          "x-stork-relay-delivery": rotatedProof,
         });
         expect(retried.status).toBe(503);
         expect(received).toHaveLength(5);
@@ -300,7 +303,7 @@ describe("webhook route", () => {
         const response = yield* Effect.promise(() =>
           handler(
             new Request("http://env.local/api/hooks/id/tok", {
-              headers: { Cookie: "t3_session=session-secret", "x-github-event": "push" },
+              headers: { Cookie: "stork_session=session-secret", "x-github-event": "push" },
             }),
           ),
         );

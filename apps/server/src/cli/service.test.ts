@@ -20,7 +20,7 @@ const status = {
   installed: true,
   current: true,
   unitPath: "/home/me/.config/systemd/user/stork.service",
-  logPath: "/home/me/.t3/userdata/logs/boot-service.log",
+  logPath: "/home/me/.stork/userdata/logs/boot-service.log",
 } as const;
 
 const newerServiceStatus = { ...status, current: false, installedVersion: "999.0.0" };
@@ -151,8 +151,8 @@ it.layer(layerTest)("service commands", (it) => {
       const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
       const { service, uninstalls } = makeTestService({
         ...status,
-        installedBaseDir: input.otherHome ? "/home/me/.t3" : baseDir,
-        ...(input.otherHome ? { otherBaseDir: "/home/me/.t3" } : {}),
+        installedBaseDir: input.otherHome ? "/home/me/.stork" : baseDir,
+        ...(input.otherHome ? { otherBaseDir: "/home/me/.stork" } : {}),
       });
 
       const output = yield* Command.runWith(serviceCommand, { version: packageJson.version })([
@@ -172,7 +172,7 @@ it.layer(layerTest)("service commands", (it) => {
         ),
       );
       expect(uninstalls).toEqual(input.removed);
-      expect(output).toContain(input.otherHome ? "--base-dir '/home/me/.t3'" : "Removed");
+      expect(output).toContain(input.otherHome ? "--base-dir '/home/me/.stork'" : "Removed");
     }),
   );
 });

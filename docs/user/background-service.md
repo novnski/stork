@@ -4,31 +4,31 @@ Run Stork as a background user service on Linux, macOS, or Windows so your host 
 
 ## Manage the service
 
-Install the `t3` CLI first ([Command line](./install.md#command-line)), then run these commands on the host machine:
+Install the `stork` CLI first ([Command line](./install.md#command-line)), then run these commands on the host machine:
 
-| Task                                    | Command                                                   |
-| --------------------------------------- | --------------------------------------------------------- |
-| Set up access from other devices        | `t3 up`                                                   |
-| Check how other devices reach it        | `t3 status`                                               |
-| Install and start (or repair)           | `t3 service install`                                      |
-| Check status and log path               | `t3 service status`                                       |
-| Update to a newer release               | `t3 update`                                               |
-| Restart                                 | `t3 service restart`                                      |
-| Stop and remove from startup            | `t3 service uninstall`                                    |
-| Remove service, launcher, and downloads | `t3 uninstall` (keeps `~/.t3/userdata` and `service.env`) |
+| Task                                    | Command                                                         |
+| --------------------------------------- | --------------------------------------------------------------- |
+| Set up access from other devices        | `stork up`                                                      |
+| Check how other devices reach it        | `stork status`                                                  |
+| Install and start (or repair)           | `stork service install`                                         |
+| Check status and log path               | `stork service status`                                          |
+| Update to a newer release               | `stork update`                                                  |
+| Restart                                 | `stork service restart`                                         |
+| Stop and remove from startup            | `stork service uninstall`                                       |
+| Remove service, launcher, and downloads | `stork uninstall` (keeps `~/.stork/userdata` and `service.env`) |
 
-- Pairing codes are never written to logs; run `t3 pair` or `t3 up` on the host to connect a device.
-- `t3 update` asks before restarting (pass `--yes` in scripts). Pin a version with `t3 update 0.0.42`, switch tracks with `--channel nightly`, or downgrade with `--allow-downgrade`.
+- Pairing codes are never written to logs; run `stork pair` or `stork up` on the host to connect a device.
+- `stork update` asks before restarting (pass `--yes` in scripts). Pin a version with `stork update 0.0.42`, switch tracks with `--channel nightly`, or downgrade with `--allow-downgrade`.
 
 ## Local network access
 
-With Stork Connect on, your signed-in desktop and mobile apps connect directly over your LAN or Tailscale when they can reach the host there, and through Stork Connect otherwise. There is nothing to turn on. A Linux virtual machine opens only Tailscale by itself, because its other network can belong to a hosting provider. If it is on your own LAN, run `t3 up --lan`. Direct connections use plain HTTP, so on a network you don't trust, add `STORK_HOST=127.0.0.1` to `service.env` to keep every connection inside Stork Connect. Hosted `app.stork.codes` always uses Stork Connect.
+With Stork Connect on, your signed-in desktop and mobile apps connect directly over your LAN or Tailscale when they can reach the host there, and through Stork Connect otherwise. There is nothing to turn on. A Linux virtual machine opens only Tailscale by itself, because its other network can belong to a hosting provider. If it is on your own LAN, run `stork up --lan`. Direct connections use plain HTTP, so on a network you don't trust, add `STORK_HOST=127.0.0.1` to `service.env` to keep every connection inside Stork Connect. Hosted `app.stork.codes` always uses Stork Connect.
 
-To pair devices over your LAN or tailnet without Stork Connect, run `t3 up --lan` (sets `STORK_LAN=true` in `service.env`), or `t3 up --no-lan` to stop. `STORK_HOST` overrides `STORK_LAN`.
+To pair devices over your LAN or tailnet without Stork Connect, run `stork up --lan` (sets `STORK_LAN=true` in `service.env`), or `stork up --no-lan` to stop. `STORK_HOST` overrides `STORK_LAN`.
 
 ## Configure the service environment
 
-Add `KEY=VALUE` entries to `service.env` in your T3 home directory (`~/.t3/service.env` by default). Values are literal (quote spaces or `#`; no shell expansion) and survive installs and updates.
+Add `KEY=VALUE` entries to `service.env` in your Stork home directory (`~/.stork/service.env` by default). Values are literal (quote spaces or `#`; no shell expansion) and survive installs and updates.
 
 ```dotenv
 STORK_PORT=3773
@@ -36,12 +36,12 @@ STORK_HOST=127.0.0.1
 ```
 
 - `PATH`, `STORK_HOME`, `T3_BOOT_SERVICE_UNIT`, and `T3_SERVICE_LAUNCHER_CONTEXT` cannot be overridden here.
-- Run `t3 service restart` after editing (and `chmod 600 ~/.t3/service.env` if it holds secrets).
+- Run `stork service restart` after editing (and `chmod 600 ~/.stork/service.env` if it holds secrets).
 
 ## Platform support
 
 - **Linux**: Requires systemd user services with lingering enabled so Stork starts at boot and survives logout.
-- **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `t3` path in `~/Library/LaunchAgents/com.novnski.stork.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
+- **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `stork` path in `~/Library/LaunchAgents/com.novnski.stork.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
 - **Windows**: Runs windowless via Task Scheduler (`stork-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
 
 > Note: Signing out of Stork Connect does not stop or uninstall the background service.
@@ -51,10 +51,10 @@ STORK_HOST=127.0.0.1
 On Linux, agents run at lower priority than the server, but heavy memory use can still trigger the OOM killer. Run as your normal user:
 
 ```sh
-t3 service protect
+stork service protect
 ```
 
-It previews system changes, asks for confirmation and `sudo`, and optionally protects Tailscale and SSH too. Run `t3 service restart` for OOM-killer protection to take effect, or `t3 service protect --undo` to remove it.
+It previews system changes, asks for confirmation and `sudo`, and optionally protects Tailscale and SSH too. Run `stork service restart` for OOM-killer protection to take effect, or `stork service protect --undo` to remove it.
 
 When the host is in trouble, the sidebar (or a pill at the bottom of the thread
 list on mobile) says so: **Low on memory** (this can happen before
@@ -77,15 +77,15 @@ offered and a swipe hides the pill for an hour.
 
 ## Troubleshooting
 
-Run `t3 service status` on the host to see the log path and health checks:
+Run `stork service status` on the host to see the log path and health checks:
 
 | Status                                 | Fix                                                                                                                                           |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `linger-disabled`                      | Run `sudo loginctl enable-linger "$(id -un)"` (or `ssh -t your-server '...'`), then retry setup as your normal user. Never run Stork as root. |
 | `linger-unavailable`                   | Check `loginctl show-user "$(id -un)" --property=Linger` and verify `systemd-logind`.                                                         |
 | `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                              |
-| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status stork.service`, then run `t3 service install`.                                                     |
-| `restart-pending`                      | Run `t3 service restart` to switch to the newly installed version.                                                                            |
+| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status stork.service`, then run `stork service install`.                                                  |
+| `restart-pending`                      | Run `stork service restart` to switch to the newly installed version.                                                                         |
 
 For Stork Connect issues, see [Stork Connect troubleshooting](./stork-connect-troubleshooting.md).
 
@@ -106,10 +106,10 @@ Stork returns freed space to the disk in the background while you keep working. 
 For manually started servers (or CLI use), stop any hand-started server or desktop app and run:
 
 ```sh
-t3 doctor          # Interactive repair (auto-stops/restarts a background service)
-t3 doctor --dry-run
-t3 doctor --fix    # Non-interactive recommended repairs
+stork doctor          # Interactive repair (auto-stops/restarts a background service)
+stork doctor --dry-run
+stork doctor --fix    # Non-interactive recommended repairs
 ```
 
 - Needs free disk space of ~2× active data size (in `TMPDIR`/`/var/tmp` and beside the database). Large databases can take over an hour.
-- `t3 doctor` optionally offers to remove the legacy pre-0.1.0 `state.sqlite` backup only when all active projects and threads exist in the current database (`--fix` never deletes it automatically).
+- `stork doctor` optionally offers to remove the legacy pre-0.1.0 `state.sqlite` backup only when all active projects and threads exist in the current database (`--fix` never deletes it automatically).

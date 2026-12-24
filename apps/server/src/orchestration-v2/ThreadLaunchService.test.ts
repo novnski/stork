@@ -472,7 +472,7 @@ it.live(
         const path = yield* Path.Path;
         const ran = path.join(tmp, "ran");
         yield* fs.writeFileString(
-          path.join(repo, "t3.json"),
+          path.join(repo, "stork.json"),
           JSON.stringify({
             worktreeLayout: {
               create: `echo create >> "${ran}" && git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH"`,
@@ -960,7 +960,7 @@ it.live(
             );
             // A layout command chooses its own checkouts from an empty selection.
             yield* fs.writeFileString(
-              path.join(umbrella, "t3.json"),
+              path.join(umbrella, "stork.json"),
               JSON.stringify({ worktreeLayout: { create: "true" } }),
             );
             assert.isUndefined(

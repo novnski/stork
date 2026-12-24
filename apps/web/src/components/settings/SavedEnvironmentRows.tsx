@@ -122,7 +122,7 @@ function useCopyMcpUrl() {
       toastManager.add({
         type: "success",
         title: gt`MCP URL copied`,
-        description: gt`Add it to an agent, e.g. claude mcp add --transport http t3 ${{ url }}`,
+        description: gt`Add it to an agent, e.g. claude mcp add --transport http stork ${{ url }}`,
       });
     },
     onError: (error) => {
@@ -385,7 +385,7 @@ export function SavedBackendListRow({
         <OutdatedServerUpdateAction
           environmentId={environmentId}
           serverLabel={gt({
-            context: "names a T3 server inside sentences such as {serverLabel} updated",
+            context: "names a Stork server inside sentences such as {serverLabel} updated",
           })`${{ label: environment.label }} server`}
           fromVersion={lastDescriptor?.serverVersion}
           targetVersion={APP_VERSION}
@@ -397,7 +397,7 @@ export function SavedBackendListRow({
         <ServerUpdateAction
           environmentId={environmentId}
           serverLabel={gt({
-            context: "names a T3 server inside sentences such as {serverLabel} updated",
+            context: "names a Stork server inside sentences such as {serverLabel} updated",
           })`${{ label: environment.label }} server`}
           selfUpdate={resolveServerSelfUpdateCapability(environment.serverConfig)}
           installation={environment.serverConfig?.environment.capabilities.serverInstallation}

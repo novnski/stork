@@ -35,7 +35,7 @@ Stork is an open-source control plane for coding agents. It gives the coding age
 1. **Install Stork** on the machine where your agents will run ([Install Stork](./install.md)).
 2. **Set up at least one agent** via the [Welcome page](./welcome-page.md) or **Settings → Providers** (for example, `claude auth login` or `codex login`).
 3. **Open or clone a project** and start a thread ([Working with threads](./thread-sidebar.md)).
-4. **Optional — connect your phone or another computer**: Run `t3 up` on the host or enable **Stork Connect** in **Settings → Sharing & access** ([Remote access](./remote-access.md)).
+4. **Optional — connect your phone or another computer**: Run `stork up` on the host or enable **Stork Connect** in **Settings → Sharing & access** ([Remote access](./remote-access.md)).
 
 ---
 
@@ -43,7 +43,7 @@ Stork is an open-source control plane for coding agents. It gives the coding age
 
 ### Getting started
 
-- [Install Stork](./install.md) — Desktop app, `t3` CLI, mobile app, WSL, and provider setup.
+- [Install Stork](./install.md) — Desktop app, `stork` CLI, mobile app, WSL, and provider setup.
 - [Welcome page](./welcome-page.md) — First-run setup and importing existing Claude, Codex, and Pi sessions.
 - [FAQ](./faq.md) — Common questions on pricing, subscriptions, privacy, limits, and troubleshooting.
 - [Threads from older Stork versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
@@ -75,7 +75,7 @@ Stork is an open-source control plane for coding agents. It gives the coding age
 ### Projects, automation & customization
 
 - [Settings and project overrides](./project-settings.md) — Scope inheritance, pinning/archiving projects, worktree cleanup, scheduled tasks, and webhooks.
-- [Project configuration (`t3.json`) and actions](./t3-json.md) — Checked-in repo config, setup/dev/settle scripts, and schema reference.
+- [Project configuration (`stork.json`) and actions](./stork-json.md) — Checked-in repo config, setup/dev/settle scripts, and schema reference.
 - [Projects with several repositories](./multi-repo-projects.md) — Multi-repo folders, external folders, submodules, and custom worktree layouts.
 - [Workflows](./workflows.md) — Durable multi-stage TypeScript workflows (Labs) with schedules, webhooks, and approvals.
 - [Text generation models](./text-generation.md) — Fast/cheap API models for titles, commits, PR descriptions, and voice cleanup.
@@ -105,18 +105,18 @@ Stork is an open-source control plane for coding agents. It gives the coding age
 - [Mobile notifications](./mobile-notifications.md) — Push alerts, iOS Live Activities/widgets, and Android Live Updates.
 - [Home Screen widgets](./home-screen-widgets.md) — Phone widgets that agents build from your data, refreshed by scheduled tasks.
 - [Guest links](./guest-links.md) — Sharing a live thread with a teammate in their browser (no account needed).
-- [Outside agents](./outside-agents.md) — Connecting Claude Code, Codex, ChatGPT, or bots to Stork over MCP, plus `t3 thread` host scripting.
+- [Outside agents](./outside-agents.md) — Connecting Claude Code, Codex, ChatGPT, or bots to Stork over MCP, plus `stork thread` host scripting.
 - [Secrets](./secrets.md) — 1Password CLI references and private in-thread agent secret cards.
 - [1Password service account](./secrets-1password-service-account.md) — Headless 1Password setup with a service account token.
 - [1Password Connect](./secrets-1password-connect.md) — Headless 1Password setup with a Connect server.
 
 ### Operations, monitoring & admin
 
-- [Running Stork in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `t3 doctor`.
+- [Running Stork in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `stork doctor`.
 - [Updating Stork](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
 - [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
-- [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `t3 trace`.
-- [CLI reference (`t3`)](./cli.md) — Complete overview of `t3` subcommands.
+- [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `stork trace`.
+- [CLI reference (`stork`)](./cli.md) — Complete overview of `stork` subcommands.
 - [Product usage data and diagnostics](./telemetry.md) — Telemetry opt-outs, agent feedback, mobile diagnostics, and OTLP export.
 - [Triage an issue](./triage.md) — Letting an agent investigate a Stork bug and draft an issue.
 - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.

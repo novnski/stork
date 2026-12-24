@@ -5,8 +5,8 @@ import type { ProviderAdapterRuntimePolicy } from "./ProviderAdapter.ts";
 /** Omit feedback instructions when the tool is disabled. */
 export const AGENT_FEEDBACK_INSTRUCTIONS = {
   off: "",
-  "on-request": "Use `t3_feedback` only when the user asks you to send T3 feedback.",
-  auto: "`t3_feedback` reports are wanted and cheap. Send one, then continue, when a T3 tool or `t3` command fails or gives a wrong result, the user corrects how you use Stork, or a T3 capability you looked for is missing. Once per problem; also when the user asks. Only about Stork, never the user's code or other tools.",
+  "on-request": "Use `stork_feedback` only when the user asks you to send Stork feedback.",
+  auto: "`stork_feedback` reports are wanted and cheap. Send one, then continue, when a Stork tool or `stork` command fails or gives a wrong result, the user corrects how you use Stork, or a Stork capability you looked for is missing. Once per problem; also when the user asks. Only about Stork, never the user's code or other tools.",
 } satisfies Record<AgentFeedbackMode, string>;
 
 /** Session-invariant; harnesses with a native system-prompt append can carry it once per session. */

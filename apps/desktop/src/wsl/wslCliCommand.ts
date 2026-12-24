@@ -23,7 +23,7 @@ const LAUNCHER = [
   // Lets the CLI name this launcher, not the versioned runtime, in the commands it suggests.
   'export STORK_CLI_PATH="$0"',
   // Exec the resolved folder: pruning keeps a runtime only while a process names its real path.
-  `runtime_dir=$(cd -P "\${STORK_HOME:-$HOME/.t3}/wsl-runtime/${WSL_RUNTIME_CURRENT_LINK}" 2>/dev/null && pwd -P)`,
+  `runtime_dir=$(cd -P "\${STORK_HOME:-$HOME/.stork}/wsl-runtime/${WSL_RUNTIME_CURRENT_LINK}" 2>/dev/null && pwd -P)`,
   'runtime="$runtime_dir/t3"',
   'if [ -z "$runtime_dir" ] || [ ! -x "$runtime" ]; then',
   '  echo "Stork has not started its server in WSL yet. Open the app once to set up this command." >&2',

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://stork.codes/schema/t3.json",
+  "$schema": "https://stork.codes/schema/stork.json",
   "iconPath": "assets/dev/blueprint-web-apple-touch-180.png",
   "scripts": [
     {

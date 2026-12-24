@@ -140,9 +140,9 @@ class AgentActivityWidgetProvider : AppWidgetProvider() {
 
     val rawLink = rows.firstOrNull()?.deepLink
     val targetUrl = if (rawLink != null && rawLink.startsWith("/") && !rawLink.startsWith("//")) {
-      "t3nitro://${rawLink.removePrefix("/")}"
+      "storknitro://${rawLink.removePrefix("/")}"
     } else {
-      "t3nitro://"
+      "storknitro://"
     }
     val openIntent = Intent(context, MainActivity::class.java).apply {
       action = Intent.ACTION_VIEW

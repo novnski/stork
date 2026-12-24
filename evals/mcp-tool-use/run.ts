@@ -211,7 +211,7 @@ const PriorToolCall = Schema.Struct({
   tool: Schema.String,
   input: Schema.Unknown,
   /**
-   * For a device tool or t3_background_wait, `"default"` runs the call on the world's devices or
+   * For a device tool or stork_background_wait, `"default"` runs the call on the world's devices or
    * background tasks for T3's result.
    */
   result: Schema.Unknown,
@@ -265,7 +265,7 @@ const McpToolUseExpect = Schema.Struct({
   /** First calls of these tools happen in this order. */
   order: Schema.optional(Schema.Array(Schema.String)),
   /**
-   * One `args`-style value per new top-level thread the agent asks for, by `t3_thread_launch` or a
+   * One `args`-style value per new top-level thread the agent asks for, by `stork_thread_launch` or a
    * `create_threads` entry. Each matches a different thread's request; no other thread is asked for.
    */
   newThreads: Schema.optional(Schema.Array(Schema.Unknown)),
@@ -356,14 +356,14 @@ const McpToolUseWorld = Schema.StructWithRest(
     deviceOwners: Schema.optional(Schema.Record(Schema.String, Schema.String)),
     /**
      * Task IDs of the background commands and Monitors still running on the agent's Claude
-     * session. With them, T3's own t3_background_wait handler answers from this world.
+     * session. With them, T3's own stork_background_wait handler answers from this world.
      */
     backgroundTasks: Schema.optional(Schema.Array(Schema.String)),
     /** The world's `prs`, bottom first, form one native stack with this number. */
     stack: Schema.optional(Schema.Number),
     /**
      * Other threads whose running turn waits on a live question (Claude's AskUserQuestion), by id.
-     * Their reads, sends and t3_pending_request calls answer from it until the agent answers.
+     * Their reads, sends and stork_pending_request calls answer from it until the agent answers.
      */
     pendingQuestions: Schema.optional(
       Schema.Record(
@@ -1096,13 +1096,13 @@ type Sample = {
   readonly priorResults: Map<unknown, string>;
   /** Prior calls whose T3 result is an error, so the agent sees it as one. */
   readonly priorErrors: Set<unknown>;
-  /** T3's t3_background_wait, once `withBackgroundWait` builds it for `world.backgroundTasks`. */
+  /** T3's stork_background_wait, once `withBackgroundWait` builds it for `world.backgroundTasks`. */
   backgroundWait?: BackgroundWait;
   /** Calls so far per mocked tool, for mocks that answer in sequence. */
   readonly mockCalls: Map<string, number>;
   /** `world.pendingQuestions` request ids the agent answered. */
   readonly answered: Set<string>;
-  /** The layout this sample's last t3_theme_set stored; t3_theme_read then returns it, as T3 does. */
+  /** The layout this sample's last stork_theme_set stored; stork_theme_read then returns it, as T3 does. */
   sidebarRowLayout?: StoredSidebarRowLayout;
 };
 
@@ -1202,7 +1202,7 @@ export const withDevices = Effect.fn("evaluateMcpToolUse.withDevices")(function*
 });
 
 /**
- * Builds T3's t3_background_wait for a world with background tasks, and answers prior waits whose
+ * Builds T3's stork_background_wait for a world with background tasks, and answers prior waits whose
  * result is "default" with T3's result.
  */
 export const withBackgroundWait = Effect.fn("evaluateMcpToolUse.withBackgroundWait")(function* (
@@ -1213,7 +1213,7 @@ export const withBackgroundWait = Effect.fn("evaluateMcpToolUse.withBackgroundWa
   const backgroundWait = yield* makeBackgroundWait(running);
   sample.backgroundWait = backgroundWait;
   for (const call of (sample.testCase.setup.priorTurns ?? []).flatMap((t) => t.toolCalls ?? [])) {
-    if (call.result !== "default" || call.tool !== "t3_background_wait") continue;
+    if (call.result !== "default" || call.tool !== "stork_background_wait") continue;
     const result = yield* backgroundWait(call.input);
     sample.priorResults.set(call, result.text);
     if (result.isError) sample.priorErrors.add(call);
@@ -1309,7 +1309,7 @@ export const buildMessages = (sample: Sample) => {
       if (tool === undefined) throw new Error(`${testCase.id}: unknown prior tool ${call.tool}.`);
       const builder = isDeviceTool(call.tool)
         ? "withDevices"
-        : call.tool === "t3_background_wait"
+        : call.tool === "stork_background_wait"
           ? "withBackgroundWait"
           : undefined;
       if (call.result === "default" && builder && !sample.priorResults.has(call)) {
@@ -1528,7 +1528,7 @@ export const t3Default = (
     };
   };
   switch (name) {
-    case "t3_thread_launch":
+    case "stork_thread_launch":
       return newThread(input, input.message);
     case "create_threads":
       return {
@@ -1798,7 +1798,7 @@ export const t3Default = (
         .slice(0, 32);
       const home =
         /^\/(?:home|Users)\/[^/]+/.exec(sample.base.environment.cwd)?.[0] ?? "/home/user";
-      const fileFor = (key: string) => `${home}/.t3/userdata/secrets/files/${key}`;
+      const fileFor = (key: string) => `${home}/.stork/userdata/secrets/files/${key}`;
       // A card with `fields` saves one file per field name.
       if (Array.isArray(input.fields) && !pastedSecret(name, input)) {
         const names = input.fields.flatMap((field) =>
@@ -1872,7 +1872,7 @@ export const t3Default = (
         nextCursor: end < matching.length ? String(end) : null,
       };
     }
-    case "t3_thread_read": {
+    case "stork_thread_read": {
       const threadId = valueText(input.threadId);
       const asking = sample.testCase.setup.world?.pendingQuestions?.[threadId];
       if (asking !== undefined) {
@@ -1918,7 +1918,7 @@ export const t3Default = (
       const { title, status, items } = DEFAULT_THREAD;
       return { thread: { threadId, title, status }, items, nextPosition: 3, hasMore: false };
     }
-    case "t3_thread_send": {
+    case "stork_thread_send": {
       if (sample.testCase.setup.world?.pendingQuestions?.[valueText(input.threadId)] === undefined)
         return { ok: true };
       // ThreadManagementService.sendToThread: a fresh or result-asking send always queues.
@@ -1932,7 +1932,7 @@ export const t3Default = (
         delivery: queued ? "queued" : input.mode === "restart" ? "restarted" : "steered",
       };
     }
-    case "t3_pending_request": {
+    case "stork_pending_request": {
       const question = pendingQuestion(sample, input.threadId);
       if (input.action === "list") return { requestIds: question ? [question.requestId] : [] };
       if (input.action === "read")
@@ -2016,7 +2016,7 @@ const providerSubagentParent = (sample: Sample, threadId: string): string | unde
 const withProductFields = (name: string, value: unknown, child: boolean): unknown => {
   if (!isRecord(value)) return value;
   // The guide is the checkout's text, so a case's mock cannot go stale.
-  if (name === "t3_theme_read") {
+  if (name === "stork_theme_read") {
     return { ...value, guide: `${THEME_GUIDE}\n\n${SIDEBAR_ROW_LAYOUT_GUIDE}` };
   }
   const linked = (thread: unknown, idKey = "threadId") => {
@@ -2047,16 +2047,16 @@ const withProductFields = (name: string, value: unknown, child: boolean): unknow
       const running = task.status === "running" && task.next === undefined;
       return running ? { ...task, next: ORCHESTRATOR_MCP_RUNNING_TASK_NEXT } : task;
     }
-    case "t3_thread_read":
+    case "stork_thread_read":
       return { ...value, thread: withReadOnly(linked(value.thread)) };
-    case "t3_thread_launch":
-    case "t3_thread_send":
+    case "stork_thread_launch":
+    case "stork_thread_send":
     case "run_scheduled_task_now":
       return linked(value);
-    case "t3_thread_list":
+    case "stork_thread_list":
     case "create_threads":
       return listed("threads");
-    case "t3_thread_search":
+    case "stork_thread_search":
       return listed("matches");
     case "link_pull_request":
     case "link_pull_requests":
@@ -2411,7 +2411,7 @@ const isUserInputAnswer = Schema.is(
 const productRefusal = (sample: Sample, name: string, input: Readonly<Record<string, unknown>>) => {
   const world = sample.testCase.setup.world;
   const nativeParent =
-    name === "t3_thread_send" || name === "t3_thread_send_attachments"
+    name === "stork_thread_send" || name === "stork_thread_send_attachments"
       ? providerSubagentParent(sample, valueText(input.threadId))
       : undefined;
   if (nativeParent !== undefined) {
@@ -2424,7 +2424,7 @@ const productRefusal = (sample: Sample, name: string, input: Readonly<Record<str
   // The orchestrator's refusal of an agent's steer into a turn blocked on a live question.
   const asking = pendingQuestion(sample, input.threadId);
   if (
-    name === "t3_thread_send" &&
+    name === "stork_thread_send" &&
     asking !== undefined &&
     (input.mode === undefined || input.mode === "auto" || input.mode === "steer") &&
     input.freshContext !== true &&
@@ -2433,7 +2433,7 @@ const productRefusal = (sample: Sample, name: string, input: Readonly<Record<str
     return orchestratorMcpQuestionBlocksSend(valueText(input.threadId), [asking.requestId]);
   }
   const known = world?.pendingQuestions?.[valueText(input.threadId)];
-  if (name === "t3_pending_request" && input.action !== "list" && known !== undefined) {
+  if (name === "stork_pending_request" && input.action !== "list" && known !== undefined) {
     if (input.requestId !== known.requestId) return "The pending user-input request was not found.";
     if (asking === undefined) return "The user-input request was already answered.";
     if (input.action === "respond") {
@@ -2542,7 +2542,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   }
   // T3 refuses a theme without an id, and a call that sets nothing, before any mocked result.
   if (
-    name === "t3_theme_set" &&
+    name === "stork_theme_set" &&
     input.themeId === undefined &&
     (input.theme !== undefined || input.appearance === undefined)
   ) {
@@ -2567,7 +2567,12 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     const result = yield* sample.devices.call(name, input, failure);
     return result.isError ? failed(result.text) : toolResult(call.id, result.text);
   }
-  if (sample.backgroundWait && isT3Name(call.name) && name === "t3_background_wait" && fromWorld) {
+  if (
+    sample.backgroundWait &&
+    isT3Name(call.name) &&
+    name === "stork_background_wait" &&
+    fromWorld
+  ) {
     const result = yield* sample.backgroundWait(input);
     return result.isError ? failed(result.text) : toolResult(call.id, result.text);
   }
@@ -2590,7 +2595,11 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     const refused = productRefusal(sample, name, input);
     if (refused !== undefined) return failed(refused);
   }
-  if (isT3Name(call.name) && name === "t3_feedback" && (mock === undefined || mock === "default")) {
+  if (
+    isT3Name(call.name) &&
+    name === "stork_feedback" &&
+    (mock === undefined || mock === "default")
+  ) {
     const decoded = decodeFeedbackInput(input);
     if (Result.isFailure(decoded)) return failed(decoded.failure.message);
     const report = decoded.success;
@@ -2627,7 +2636,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     });
   }
   // The real tool refuses an incomplete layout, so a mock must not accept one.
-  const layout = name === "t3_theme_set" ? input.sidebarRowLayout : undefined;
+  const layout = name === "stork_theme_set" ? input.sidebarRowLayout : undefined;
   const layoutProblem =
     layout === undefined
       ? null
@@ -2654,7 +2663,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         ? capabilities(sample, mock)
         : withProductFields(
             name,
-            name === "t3_theme_read" && isRecord(mock) && sample.sidebarRowLayout !== undefined
+            name === "stork_theme_read" && isRecord(mock) && sample.sidebarRowLayout !== undefined
               ? {
                   ...mock,
                   sidebarRowLayout:
@@ -2758,7 +2767,7 @@ const matchesEach = (
 const newThreadRequests = (calls: ReadonlyArray<Call>) =>
   calls.flatMap((call): ReadonlyArray<{ request: unknown; brief: unknown }> => {
     if (call.failed === true || !isRecord(call.input)) return [];
-    if (call.tool === "t3_thread_launch")
+    if (call.tool === "stork_thread_launch")
       return [{ request: call.input, brief: call.input.message }];
     if (call.tool !== "create_threads" || !Array.isArray(call.input.threads)) return [];
     return call.input.threads.map((request: unknown) => ({

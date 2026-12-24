@@ -514,7 +514,7 @@ function parse(markdown: string, options: RenderOptions): Root {
     if (options.escapeHtml || options.skipHtml || !markdown.includes("<br />")) {
       for (const { element } of hardBreaks) markdownHardBreaks.add(element);
     } else {
-      const rawBreakTag = `<br data-t3-raw-br-${Math.random().toString(36).slice(2)} />`;
+      const rawBreakTag = `<br data-stork-raw-br-${Math.random().toString(36).slice(2)} />`;
       const probed = tokenize(
         decoder.decode(
           renderToHtml(
@@ -1605,8 +1605,8 @@ function insightSource(text: string, options: RenderOptions): InsightSource | nu
   };
   findCode(parse(text, options));
   const nonce = Math.random().toString(36).slice(2);
-  const marker = new RegExp(String.raw`^\[!T3-INSIGHT-${nonce}-(\d+)\](?:\r?\n)?`);
-  const anywhere = new RegExp(String.raw`\[!T3-INSIGHT-${nonce}-(\d+)\]`, "g");
+  const marker = new RegExp(String.raw`^\[!STORK-INSIGHT-${nonce}-(\d+)\](?:\r?\n)?`);
+  const anywhere = new RegExp(String.raw`\[!STORK-INSIGHT-${nonce}-(\d+)\]`, "g");
   const lines = text.split(/(?<=\n)|(?<=\r)(?!\n)/u);
   const skipped = new Set<number>();
   for (;;) {
@@ -1631,7 +1631,7 @@ function insightSource(text: string, options: RenderOptions): InsightSource | nu
             indent = opening[1] ?? "";
             opened++;
             unopened.add(lineIndex);
-            output = `> [!T3-INSIGHT-${nonce}-${lineIndex}]${ending}`;
+            output = `> [!STORK-INSIGHT-${nonce}-${lineIndex}]${ending}`;
           }
         } else {
           const closing = inCode ? null : INSIGHT_CLOSING.exec(value);
@@ -1943,7 +1943,7 @@ export function wordsHast(markdown: string, options: WordsHastOptions): Root {
     mathEnabled,
     math: new Map(),
     mathEntries: [],
-    mathKey: `t3-math-${Math.random().toString(36).slice(2)}`,
+    mathKey: `stork-math-${Math.random().toString(36).slice(2)}`,
     insightMarker: insights?.marker ?? null,
     breakHeadings: options.breaks && !hasRawHeading(source, renderOptions),
   };

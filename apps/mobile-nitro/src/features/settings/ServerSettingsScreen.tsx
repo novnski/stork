@@ -101,7 +101,7 @@ const WORKSPACE_CHOICES: ReadonlyArray<Choice<ThreadEnvMode | null>> = [
   {
     value: null,
     title: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or the current checkout."),
+    description: msg("Use the repository's stork.json, or the current checkout."),
   },
   {
     value: "local",
@@ -155,7 +155,7 @@ const SUBMODULE_CHOICES: ReadonlyArray<Choice<WorktreeSubmodules | null>> = [
   {
     value: null,
     title: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or initialize recursively."),
+    description: msg("Use the repository's stork.json, or initialize recursively."),
   },
   {
     value: "recursive",
@@ -1048,7 +1048,7 @@ function MaintenanceSections(props: {
         <Note key="feedback-note">
           {m(
             msg(
-              "Reports go to the T3 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+              "Reports go to the Stork team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
             ),
           )}
         </Note>
@@ -1062,7 +1062,11 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly title: string;
   readonly description: string;
 }> = [
-  { mode: "off", title: msg("Off"), description: msg("Agents send no feedback to the T3 team.") },
+  {
+    mode: "off",
+    title: msg("Off"),
+    description: msg("Agents send no feedback to the Stork team."),
+  },
   {
     mode: "on-request",
     title: msg("When I ask"),

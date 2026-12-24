@@ -338,7 +338,7 @@ class T3WorkspaceNavigationView(
             },
           ) {
             Icon(
-              painterResource(R.drawable.t3_menu),
+              painterResource(R.drawable.stork_menu),
               contentDescription = null,
               tint = Color(unselectedColor),
             )
@@ -381,7 +381,7 @@ class T3WorkspaceNavigationView(
         Modifier.padding(start = (FAB_SIZE - ICON_SIZE) / 2).clipToBounds(),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(painterResource(R.drawable.t3_new_thread), contentDescription = null)
+        Icon(painterResource(R.drawable.stork_new_thread), contentDescription = null)
         Text(
           newThreadTitle,
           Modifier.padding(start = 12.dp).alpha(labelAlpha(fraction)).clearAndSetSemantics {},
@@ -447,11 +447,11 @@ class T3WorkspaceNavigationView(
   private fun tabIconPainter(tab: String) = painterResource(
     when (tab) {
       "threads" -> R.drawable.stork_chats
-      "pullRequests" -> R.drawable.t3_pull_requests
-      "issues" -> R.drawable.t3_issues
-      "workflows" -> R.drawable.t3_workflows
-      "usage" -> R.drawable.t3_usage
-      else -> R.drawable.t3_settings
+      "pullRequests" -> R.drawable.stork_pull_requests
+      "issues" -> R.drawable.stork_issues
+      "workflows" -> R.drawable.stork_workflows
+      "usage" -> R.drawable.stork_usage
+      else -> R.drawable.stork_settings
     }
   )
 

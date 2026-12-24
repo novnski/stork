@@ -248,10 +248,10 @@ function postMessageFrom(view: Window, target: Window, message: unknown) {
   let post = view === window ? undefined : popoutPosters.get(view);
   if (view !== window && post === undefined) {
     const script = view.document.createElement("script");
-    script.textContent = "window.t3PostMessage=function(t,m){t.postMessage(m,'*')}";
+    script.textContent = "window.storkPostMessage=function(t,m){t.postMessage(m,'*')}";
     view.document.head.append(script);
     script.remove();
-    const posted: unknown = Reflect.get(view, "t3PostMessage");
+    const posted: unknown = Reflect.get(view, "storkPostMessage");
     if (typeof posted === "function") {
       post = (to, data) => Reflect.apply(posted, undefined, [to, data]);
       popoutPosters.set(view, post);

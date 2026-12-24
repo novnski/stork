@@ -99,7 +99,7 @@ const download = Effect.fn("desktop.copyFile.download")(function* (url: string, 
     catch: failWith("fetch-failed"),
   });
   if (!response.ok) return yield* new CopyFileError({ reason: "fetch-failed" });
-  // An expired link answers with a sign-in page. T3 never serves a file for download as HTML.
+  // An expired link answers with a sign-in page. Stork never serves a file for download as HTML.
   if (/^text\/html\b/i.test(response.headers.get("content-type") ?? "")) {
     return yield* new CopyFileError({ reason: "web-page" });
   }

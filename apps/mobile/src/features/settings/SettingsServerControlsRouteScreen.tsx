@@ -95,7 +95,7 @@ const SUBMODULE_CHOICES: ReadonlyArray<{
   {
     mode: null,
     label: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or initialize recursively."),
+    description: msg("Use the repository's stork.json, or initialize recursively."),
   },
   {
     mode: "recursive",
@@ -122,7 +122,7 @@ const WORKSPACE_CHOICES: ReadonlyArray<{
   {
     mode: null,
     label: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or the current checkout."),
+    description: msg("Use the repository's stork.json, or the current checkout."),
   },
   {
     mode: "local",
@@ -503,7 +503,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                                   void writeSettings(targets, revokeToolApprovalWrites([entry]))
                                 }
                               >
-                                <Text className="text-sm font-t3-medium text-primary-text">{gt`Revoke`}</Text>
+                                <Text className="text-sm font-stork-medium text-primary-text">{gt`Revoke`}</Text>
                               </Pressable>
                             </View>
                           );
@@ -727,7 +727,11 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly label: string;
   readonly description: string;
 }> = [
-  { mode: "off", label: msg("Off"), description: msg("Agents send no feedback to the T3 team.") },
+  {
+    mode: "off",
+    label: msg("Off"),
+    description: msg("Agents send no feedback to the Stork team."),
+  },
   {
     mode: "on-request",
     label: msg("When I ask"),
@@ -797,9 +801,9 @@ function AgentFeedbackSection({
       })}
       <Text className="px-2 text-sm text-foreground-muted">
         <T>
-          Reports go to the T3 team. A report you ask for is shown to you first in a card, with an
-          outline of recent turns. Turn on Include the conversation there to add the messages of the
-          turns the report is about.
+          Reports go to the Stork team. A report you ask for is shown to you first in a card, with
+          an outline of recent turns. Turn on Include the conversation there to add the messages of
+          the turns the report is about.
         </T>
       </Text>
     </View>

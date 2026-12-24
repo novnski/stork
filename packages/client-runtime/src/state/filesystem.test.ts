@@ -201,7 +201,7 @@ describe("browse navigation", () => {
 });
 
 describe("browse entry filtering", () => {
-  const entries = ["my-stork", "stork", "cotton", "Stork-old", ".t3", "docs"].map((name) => ({
+  const entries = ["my-stork", "stork", "cotton", "Stork-old", ".stork", "docs"].map((name) => ({
     name,
     fullPath: `~/code/${name}`,
   }));

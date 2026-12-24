@@ -19,7 +19,7 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { copyText, showAlert } from "../../ui/uikit.ts";
 
-const CLI_COMMAND = "npx t3 triage";
+const CLI_COMMAND = "npx stork triage";
 
 function nitroClientMetadata(): AuthClientPresentationMetadata {
   const build = t3Platform().getAppBuild();
@@ -61,7 +61,7 @@ function showTriageFailure(message: string): void {
 }
 
 /**
- * In-app `t3 triage`, matching apps/mobile's `useStartTriage`:
+ * In-app `stork triage`, matching apps/mobile's `useStartTriage`:
  * asks the server to prepare the triage session files and source checkout, opens the scratch
  * project, pre-fills a NewChat draft with the triage playbook prompt, and opens NewChat.
  */

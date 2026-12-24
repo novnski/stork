@@ -75,7 +75,7 @@ export function WelcomeRouteScreen() {
         <WelcomeIntro>
           <Text
             accessibilityRole="header"
-            className="text-center font-t3-bold"
+            className="text-center font-stork-bold"
             style={{ fontSize: 32, lineHeight: 39, letterSpacing: -1.25, color: colors.foreground }}
           >
             {gt`Welcome to ${{ product: "Stork" }}`}
@@ -95,7 +95,7 @@ export function WelcomeRouteScreen() {
             style={{ backgroundColor: colors.foreground }}
           >
             <Text
-              className="shrink text-center font-t3-bold"
+              className="shrink text-center font-stork-bold"
               style={{ fontSize: 17, color: colors.background }}
             >
               {pair}

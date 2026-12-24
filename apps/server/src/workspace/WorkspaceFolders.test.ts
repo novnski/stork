@@ -450,7 +450,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
       // A link to a repository elsewhere is not inside the project.
       yield* fileSystem.symlink(outside, path.join(workspaceRoot, "linked"));
       yield* fileSystem.writeFileString(
-        path.join(workspaceRoot, "t3.json"),
+        path.join(workspaceRoot, "stork.json"),
         JSON.stringify({ ignoreRepositories: ["vendor/big"] }),
       );
       // The stored list is only trusted for what someone added.
@@ -483,7 +483,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
   );
 
   it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
-    "skips a FIFO t3.json or .gitmodules instead of blocking discovery",
+    "skips a FIFO stork.json or .gitmodules instead of blocking discovery",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -492,7 +492,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
         yield* fileSystem.makeDirectory(path.join(workspaceRoot, "api", ".git"), {
           recursive: true,
         });
-        for (const name of ["t3.json", ".gitmodules"]) {
+        for (const name of ["stork.json", ".gitmodules"]) {
           NodeChildProcess.execFileSync("mkfifo", [path.join(workspaceRoot, name)]);
         }
 
@@ -505,7 +505,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
       }),
   );
 
-  it.effect("leaves out the git dependencies Mix clones into deps/ without a t3.json", () =>
+  it.effect("leaves out the git dependencies Mix clones into deps/ without a stork.json", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -565,7 +565,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
       yield* fs.writeFileString(path.join(root, "AGENTS.md"), "");
       yield* fs.symlink(path.join(root, "AGENTS.md"), path.join(root, "CLAUDE.md"));
       yield* fs.writeFileString(
-        path.join(root, "t3.json"),
+        path.join(root, "stork.json"),
         JSON.stringify({ ignoreRepositories: ["vendor", "packages/big"] }),
       );
       const vendor = path.join(root, "vendor");

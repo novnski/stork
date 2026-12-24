@@ -25,7 +25,7 @@ const SERVICE = {
   installed: true,
   current: true,
   unitPath: "/home/me/.config/systemd/user/stork.service",
-  logPath: "/home/me/.t3/userdata/logs/boot-service.log",
+  logPath: "/home/me/.stork/userdata/logs/boot-service.log",
 };
 
 // Prompts run only when both streams are terminals.
@@ -65,7 +65,7 @@ const answering = (text: string) =>
 
 it.layer(
   Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer, FetchHttpClient.layer),
-)("t3 up", (it) => {
+)("stork up", (it) => {
   it.effect.each<{
     readonly label: string;
     readonly installed: boolean;
@@ -97,7 +97,7 @@ it.layer(
     },
     {
       label: "the local network opens",
-      prints: ["Run `t3 pair --base-dir <baseDir>`."],
+      prints: ["Run `stork pair --base-dir <baseDir>`."],
       installed: true,
       env: "STORK_LAN=false\n",
       args: ["--lan"],
@@ -127,7 +127,7 @@ it.layer(
     {
       label: "a failed update keeps service.env matching the old service",
       // The old service still runs, so no foreground server is offered.
-      prints: ["Fix that, then run `t3 up --base-dir <baseDir>` again."],
+      prints: ["Fix that, then run `stork up --base-dir <baseDir>` again."],
       installed: true,
       status: { current: false },
       installFails: true,

@@ -30,7 +30,7 @@ class T3AgentActivityExpiryReceiver : BroadcastReceiver() {
   }
 }
 
-/** Handles relay `t3_kind=agent_activity` FCM data pushes natively, matching apps/mobile. */
+/** Handles relay `stork_kind=agent_activity` FCM data pushes natively, matching apps/mobile. */
 object T3AgentNotifications {
   private const val STORE = "t3-agent-notifications"
   private const val ACTIVITY_CHANNEL = "agent-activity"

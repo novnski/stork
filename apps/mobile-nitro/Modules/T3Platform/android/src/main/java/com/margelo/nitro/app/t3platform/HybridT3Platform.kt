@@ -399,7 +399,7 @@ class HybridT3Platform : HybridT3PlatformSpec() {
             .edit()
             .putBoolean(KEY_ASKED_NOTIF, true)
             .apply()
-          val key = "t3_platform_notif_${requestSeq.incrementAndGet()}"
+          val key = "stork_platform_notif_${requestSeq.incrementAndGet()}"
           val launcher = activity.activityResultRegistry.register(
             key,
             ActivityResultContracts.RequestPermission(),

@@ -88,7 +88,7 @@ const make = Effect.gen(function* () {
       ? Effect.fail(
           failure(
             "thread_credential_required",
-            "Worktree handoff and status act as the calling T3 thread, so they need an agent running inside Stork.",
+            "Worktree handoff and status act as the calling Stork thread, so they need an agent running inside Stork.",
           ),
         )
       : Effect.succeed(scope as McpThreadInvocationScope);

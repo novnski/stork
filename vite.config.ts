@@ -8,7 +8,7 @@ import legacyMockSoupAllowlist from "./oxlint-plugin-stork/legacy-mock-soup-allo
 
 const TEST_EXCLUDE = [
   "**/.repos/**",
-  "**/.t3/**",
+  "**/.stork/**",
   "**/node_modules/**",
   "**/dist/**",
   "**/dist-electron/**",

@@ -378,9 +378,9 @@ class HomeWidgetProvider : AppWidgetProvider() {
 
     private fun openApp(context: Context, widgetId: Int, link: String?): PendingIntent {
       val url = if (link != null && link.startsWith("/") && !link.startsWith("//")) {
-        "t3nitro://${link.removePrefix("/")}"
+        "storknitro://${link.removePrefix("/")}"
       } else {
-        "t3nitro://"
+        "storknitro://"
       }
       val intent = Intent(context, MainActivity::class.java).apply {
         action = Intent.ACTION_VIEW

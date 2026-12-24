@@ -27,10 +27,10 @@ describe("resolveFeedbackSubject", () => {
   );
 
   it("resolves an unlisted T3 tool under single- or double-underscore prefixes", () => {
-    const tools = ["t3_feedback", "tool_search", "tool_call"];
+    const tools = ["stork_feedback", "tool_search", "tool_call"];
     for (const [name, subject] of [
       ["mcp_stork_tool_search", "tool_search"],
-      ["stork_t3_feedback", "t3_feedback"],
+      ["stork_t3_feedback", "stork_feedback"],
       ["stork-direct.tool_call", "tool_call"],
       ["mcp_stork_not_a_tool", "general"],
       ["stork-thread_1_not_a_tool", "general"],

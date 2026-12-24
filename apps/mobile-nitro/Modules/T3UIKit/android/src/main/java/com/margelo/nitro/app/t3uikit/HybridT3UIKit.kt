@@ -518,7 +518,7 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
           }
           context.getSharedPreferences(PERMS_PREFS, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_ASKED_CAMERA, true).apply()
-          val key = "t3_uikit_camera_${requestSeq.incrementAndGet()}"
+          val key = "stork_uikit_camera_${requestSeq.incrementAndGet()}"
           val launcher = activity.activityResultRegistry.register(
             key,
             ActivityResultContracts.RequestPermission(),
@@ -920,7 +920,7 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
               if (cont.isActive) cont.resume(null)
             }
           }
-          datePicker.show(activity.supportFragmentManager, "t3_date_picker")
+          datePicker.show(activity.supportFragmentManager, "stork_date_picker")
         }
       } ?: return@async null
 
@@ -965,7 +965,7 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
               if (cont.isActive) cont.resume(null)
             }
           }
-          timePicker.show(activity.supportFragmentManager, "t3_time_picker")
+          timePicker.show(activity.supportFragmentManager, "stork_time_picker")
         }
       } ?: return@async null
 
@@ -1186,7 +1186,7 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
             if (cont.isActive) cont.resume(emptyList())
             return@post
           }
-          val key = "t3_uikit_media_${requestSeq.incrementAndGet()}"
+          val key = "stork_uikit_media_${requestSeq.incrementAndGet()}"
           if (limit == 1) {
             val launcher = activity.activityResultRegistry.register(
               key,
@@ -1284,7 +1284,7 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
             if (cont.isActive) cont.resume(emptyList())
             return@post
           }
-          val key = "t3_uikit_docs_${requestSeq.incrementAndGet()}"
+          val key = "stork_uikit_docs_${requestSeq.incrementAndGet()}"
           val launcher = activity.activityResultRegistry.register(
             key,
             ActivityResultContracts.OpenMultipleDocuments(),
@@ -1605,7 +1605,7 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
      * Shared: the theme reaches one T3UIKit instance and a sheet may open from another.
      */
     @Volatile private var confirmColors: Pair<Int, Int>? = null
-    private const val CAPTURE_KEY = "t3_uikit_camera_photo"
+    private const val CAPTURE_KEY = "stork_uikit_camera_photo"
     private var composerCamera: ComposerCamera? = null
     @Volatile private var pendingCapture: PendingCapture? = null
     private const val PERMS_PREFS = "com.novnski.nitrotrial.permissions"

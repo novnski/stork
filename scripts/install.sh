@@ -8,7 +8,7 @@
 #   STORK_CHANNEL           release train to follow: stable, nightly, or preview
 #                            (default: stable; preview is a maintainers' test train)
 #   STORK_VERSION           exact version to install (overrides STORK_CHANNEL)
-#   STORK_HOME              T3 home directory (default: ~/.t3)
+#   STORK_HOME              T3 home directory (default: ~/.stork)
 #   STORK_INSTALL_BIN_DIR   where the `t3` command goes (default: ~/.local/bin)
 #   STORK_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
@@ -19,18 +19,18 @@ set -eu
 
 repo="novnski/stork"
 base_url="${STORK_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
-t3_home="${STORK_HOME:-$HOME/.t3}"
-case "$t3_home" in
+stork_home="${STORK_HOME:-$HOME/.stork}"
+case "$stork_home" in
   /*) ;;
   *)
     # Preserve cwd's trailing newlines; trim only pwd's newline and the sentinel.
-    t3_cwd="$(pwd -P && printf .)"
-    t3_home="${t3_cwd%??}/$t3_home"
+    stork_cwd="$(pwd -P && printf .)"
+    stork_home="${stork_cwd%??}/$stork_home"
     ;;
 esac
 bin_dir="${STORK_INSTALL_BIN_DIR:-$HOME/.local/bin}"
 # Trailing slashes would put `//` in the paths the t3 command guard compares.
-while [ "${t3_home%/}" != "$t3_home" ] && [ "$t3_home" != / ]; do t3_home="${t3_home%/}"; done
+while [ "${stork_home%/}" != "$stork_home" ] && [ "$stork_home" != / ]; do stork_home="${stork_home%/}"; done
 while [ "${bin_dir%/}" != "$bin_dir" ] && [ "$bin_dir" != / ]; do bin_dir="${bin_dir%/}"; done
 # Absolute, so the PATH hint never adds a folder that changes with the working directory.
 case "$bin_dir" in /*) ;; *) bin_dir="$PWD/$bin_dir" ;; esac
@@ -223,7 +223,7 @@ esac
 
 stem="t3-${version}-${platform}-${arch}"
 archive="${stem}.tar.gz"
-versions_dir="${t3_home}/runtime/versions"
+versions_dir="${stork_home}/runtime/versions"
 target_dir="${versions_dir}/${version}"
 
 if [ -f "${target_dir}/t3" ] && [ -x "${target_dir}/t3" ] &&
@@ -319,7 +319,7 @@ if [ -e "${bin_dir}/t3" ] || [ -L "${bin_dir}/t3" ]; then
       */./* | */../* | */. | */..) ;;
       *)
         if version_t3 "$existing" "$versions_dir" || version_t3 "$existing" "$real_versions_dir" ||
-          [ "$existing" = "${t3_home}/bin/t3" ]; then owned=true; fi
+          [ "$existing" = "${stork_home}/bin/t3" ]; then owned=true; fi
         ;;
     esac
     if [ -n "$existing_dir" ] && version_t3 "${existing_dir}/${existing##*/}" "$real_versions_dir"; then
@@ -346,7 +346,7 @@ rm -f "$launcher_tmp"
 trap - EXIT
 # Pruning keeps what this launcher points at; a background service cannot see bin_dir otherwise.
 launcher="$(CDPATH='' cd -P -- "$bin_dir" && pwd)/t3"
-launchers="${t3_home}/runtime/launchers"
+launchers="${stork_home}/runtime/launchers"
 grep -qxF "$launcher" "$launchers" 2>/dev/null || printf '%s\n' "$launcher" >> "$launchers"
 if "$interactive"; then printf '\r\033[2K' >&2; fi
 printf '  %sInstalled Stork %s%s\n\n' "$green" "$version" "$reset" >&2

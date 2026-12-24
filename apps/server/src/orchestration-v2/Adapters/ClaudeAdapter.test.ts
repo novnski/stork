@@ -1061,7 +1061,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.equal(systemPrompt.type, "preset");
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
-    assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
+    assert.include(systemPrompt.append ?? "", "call `stork_background_wait`");
     assert.notInclude(systemPrompt.append ?? "", "## Stork devices");
 
     const logged = ClaudeAdapter.loggedClaudeQueryOptions(options);
@@ -1152,7 +1152,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       encodeJsonString(
         await subagentContext({ mcp: true, deviceToolsAvailable: true, agentFeedback: "auto" }),
       ),
-      "t3_feedback",
+      "stork_feedback",
     );
   });
 

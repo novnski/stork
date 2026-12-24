@@ -38,14 +38,14 @@ describe("resolveT3McpSummaryAction", () => {
     expect(resolveT3McpSummaryAction("mcp__stork__t3_queue", { action: "list" })).toBe(
       "queue-list",
     );
-    expect(resolveT3McpSummaryAction("t3_queue", { action: "edit" })).toBe("queue-edit");
-    expect(resolveT3McpSummaryAction("t3_thread_transfer", { action: "status" })).toBe(
+    expect(resolveT3McpSummaryAction("stork_queue", { action: "edit" })).toBe("queue-edit");
+    expect(resolveT3McpSummaryAction("stork_thread_transfer", { action: "status" })).toBe(
       "thread-transfers",
     );
-    expect(resolveT3McpSummaryAction("t3_thread_configure", {})).toBe("thread-configuration");
+    expect(resolveT3McpSummaryAction("stork_thread_configure", {})).toBe("thread-configuration");
     expect(
-      resolveT3McpSummaryAction("t3_thread_configure", {
-        toolName: "t3_thread_configure",
+      resolveT3McpSummaryAction("stork_thread_configure", {
+        toolName: "stork_thread_configure",
         args: { modelSelection: { provider: "codex", model: "gpt-5" } },
       }),
     ).toBe("thread-configure");

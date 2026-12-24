@@ -58,7 +58,7 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
 });
 
 /**
- * The routes `t3 up` starts from. With no route flag it asks about every
+ * The routes `stork up` starts from. With no route flag it asks about every
  * route, starting a machine with no service from Stork Connect. Any route flag
  * means it asks nothing and keeps the routes not named as they are.
  */
@@ -117,7 +117,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
   // This home's access settings reach no service, so only the service is shown.
   if (service.otherBaseDir !== undefined) {
     return [
-      `  ${"Service".padEnd(15)}installed for another T3 home · ${service.otherBaseDir}`,
+      `  ${"Service".padEnd(15)}installed for another Stork home · ${service.otherBaseDir}`,
       "",
       `Pass \`${BootService.formatBootServiceBaseDirOption(service.otherBaseDir)}\` to manage it.`,
     ].join("\n");
@@ -128,7 +128,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
       !service.supported
         ? "unavailable"
         : service.installed
-          ? `installed · t3@${service.installedVersion ?? packageJson.version}`
+          ? `installed · stork@${service.installedVersion ?? packageJson.version}`
           : "not installed",
     ],
     ...(setup.connect === null
@@ -137,7 +137,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
           [
             "Stork Connect",
             setup.connect
-              ? "on · your T3 account"
+              ? "on · your Stork account"
               : setup.connectRevoked
                 ? `off · link revoked. Run \`${hints.connect}\`.`
                 : "off",
@@ -237,7 +237,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     return yield* new CliError.UserError({
       cause: "routes",
       userMessage:
-        "No terminal. Choose access with --lan, or use --yes for the default. See `t3 up --help`.",
+        "No terminal. Choose access with --lan, or use --yes for the default. See `stork up --help`.",
     });
   }
   if (routes.lan && !current.lan) {
@@ -275,7 +275,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
 
   const unlinkFailed = false;
   const previousLan = (yield* CliService.readServiceEnv(baseDir)).entries.STORK_LAN;
-  // Also with no service manager: the file records the choice that `t3 status` shows.
+  // Also with no service manager: the file records the choice that `stork status` shows.
   yield* CliService.writeServiceEnv(baseDir, { STORK_LAN: String(routes.lan) });
   const restoreServiceEnv = before.service.installed
     ? CliService.writeServiceEnv(baseDir, { STORK_LAN: previousLan })
@@ -311,7 +311,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     yield* printServeCommand("Background service unavailable.");
   } else {
     if (newer) {
-      yield* Console.log(`Keeping installed service version t3@${installedVersion}.`);
+      yield* Console.log(`Keeping installed service version stork@${installedVersion}.`);
     }
     if (update && !interactive) {
       yield* Console.log("Updating Stork. Running agent turns will stop.");
@@ -362,7 +362,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
         }
         if (outcome === "skipped") {
           yield* Console.log(
-            "The installed service was not restarted. Run `t3 service status` to see why.",
+            "The installed service was not restarted. Run `stork service status` to see why.",
           );
         }
         started = outcome === "restarted";
@@ -402,11 +402,11 @@ export const upCommand = Command.make("up", {
     "Set up remote access and the Stork background service. Access flags skip the question, and routes not named keep their settings. Without a terminal, a needed restart runs without asking and stops running agent turns.",
   ),
   Command.withExamples([
-    { command: "t3 up", description: "Choose remote access." },
-    { command: "t3 up --lan", description: "Allow LAN access with pairing codes." },
-    { command: "t3 up --no-lan", description: "Stop LAN access." },
-    { command: "t3 up --yes", description: "Take the defaults with no questions." },
-    { command: "t3 status --json", description: "Read the settings from a script." },
+    { command: "stork up", description: "Choose remote access." },
+    { command: "stork up --lan", description: "Allow LAN access with pairing codes." },
+    { command: "stork up --no-lan", description: "Stop LAN access." },
+    { command: "stork up --yes", description: "Take the defaults with no questions." },
+    { command: "stork status --json", description: "Read the settings from a script." },
   ]),
   Command.withHandler(
     Effect.fn("cli.up.handler")(function* (flags) {
@@ -426,7 +426,7 @@ export const upCommand = Command.make("up", {
   ),
 );
 
-/** `t3 status --json`, for scripts and agents. */
+/** `stork status --json`, for scripts and agents. */
 const setupJson = (setup: Setup) =>
   JSON.stringify(
     {
@@ -457,8 +457,8 @@ export const statusCommand = Command.make("status", {
 }).pipe(
   Command.withDescription("Show service setup and remote access settings."),
   Command.withExamples([
-    { command: "t3 status", description: "Show the settings." },
-    { command: "t3 status --json", description: "Print them for scripts and agents." },
+    { command: "stork status", description: "Show the settings." },
+    { command: "stork status --json", description: "Print them for scripts and agents." },
   ]),
   Command.withHandler(
     Effect.fn("cli.status")(function* (flags) {

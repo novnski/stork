@@ -127,7 +127,7 @@ function ColumnHeader(props: {
     <View className="flex-row items-start pl-4 pr-1">
       <View className="min-w-0 flex-1 self-end">
         {props.title === undefined ? null : (
-          <Text textRole="footnote" className="font-t3-medium text-foreground-muted">
+          <Text textRole="footnote" className="font-stork-medium text-foreground-muted">
             {props.title}
           </Text>
         )}
@@ -226,7 +226,7 @@ function StateMark({ state }: { readonly state: MatrixState }) {
           numberOfLines={1}
           className={
             state.kind === "time" && state.now
-              ? "font-t3-medium text-foreground"
+              ? "font-stork-medium text-foreground"
               : "text-foreground-muted"
           }
         >

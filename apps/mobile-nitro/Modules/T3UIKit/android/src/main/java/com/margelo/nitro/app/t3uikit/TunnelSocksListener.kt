@@ -257,7 +257,7 @@ internal class TunnelSocksListener(private val requestAccess: () -> String?) {
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
           if (!opened.isDone) {
             val status = response?.code
-            val portRefused = response?.header("x-t3-tunnel-port-refused") != null
+            val portRefused = response?.header("x-stork-tunnel-port-refused") != null
             failure = TunnelFailure.classify(status, portRefused)
             debugInfo = "status=${status ?: "none"} portRefused=$portRefused err=${t.message ?: t.javaClass.simpleName}"
           }

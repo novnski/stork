@@ -79,7 +79,7 @@ function shouldPreserveOriginHeader(policy: MainWindowRequestHeaderPolicy, url: 
 
 /**
  * Strips Electron's synthetic `Origin` (`stork://app`) and `Sec-Fetch-*` headers on outbound
- * main-window requests so origin-checking reverse proxies treat Desktop like native T3 clients.
+ * main-window requests so origin-checking reverse proxies treat Desktop like native Stork clients.
  */
 export function stripDesktopOriginHeaders(
   policy: MainWindowRequestHeaderPolicy,

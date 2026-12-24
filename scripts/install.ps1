@@ -18,7 +18,7 @@ $ErrorActionPreference = "Stop"
 
 $repo = "novnski/stork"
 $baseUrl = if ($env:STORK_RELEASE_BASE_URL) { $env:STORK_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
-$t3Home = if ($env:STORK_HOME) { $env:STORK_HOME } else { Join-Path $HOME ".t3" }
+$t3Home = if ($env:STORK_HOME) { $env:STORK_HOME } else { Join-Path $HOME ".stork" }
 $binDir = if ($env:STORK_INSTALL_BIN_DIR) { $env:STORK_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
 # Absolute, so PATH never gets a folder that changes with the working directory.
 $binDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($binDir)

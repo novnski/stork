@@ -9,7 +9,7 @@ Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Ki
 ## Why use Stork instead of Claude Code or the Codex app?
 
 - **Bring your own subscription**: Use Claude, Codex, and every other agent you already have installed in one place.
-- **Remote-first**: Run `t3 up` on any box and drive it from anywhere.
+- **Remote-first**: Run `stork up` on any box and drive it from anywhere.
 - **Native mobile app**: Approve steps, review PRs, and steer threads from iOS and Android.
 - **Open source (MIT)**: Fork the source code under your own branding if you ever want something different.
 
@@ -35,7 +35,7 @@ Since v0.1.7, Claude in Stork drains your 5-hour limit at the same rate as Claud
 
 ## How do I use Stork remotely?
 
-Your agents run wherever the Stork server runs (desktop, server, or VPS). Run `t3 up` on that machine and connect via Stork Connect, LAN, Tailscale, or [app.stork.codes](https://app.stork.codes). See [Remote access](./remote-access.md).
+Your agents run wherever the Stork server runs (desktop, server, or VPS). Run `stork up` on that machine and connect via Stork Connect, LAN, Tailscale, or [app.stork.codes](https://app.stork.codes). See [Remote access](./remote-access.md).
 
 ## How do I use Stork on my phone?
 
@@ -61,7 +61,7 @@ Yes. Add another provider instance in **Settings → Providers** with its own en
 
 No. Stork focuses on frontier coding agents.
 
-## Does my code go to T3 servers?
+## Does my code go to Stork servers?
 
 No. Code and prompts go directly from your machine to your chosen provider. With Stork Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); T3's relay coordinates the link without proxying your HTTP/WebSocket sessions.
 
@@ -77,7 +77,7 @@ Yes—on-device speech on iOS, Android, and macOS 26+ desktop, or via a paired e
 
 ## Does it work on Windows, Mac, and Linux?
 
-Yes, all three (desktop app and CLI). Note: there is no standalone `t3` binary for Intel Macs (use the desktop app there), and Windows users can also run agents inside WSL. See [Install](./install.md).
+Yes, all three (desktop app and CLI). Note: there is no standalone `stork` binary for Intel Macs (use the desktop app there), and Windows users can also run agents inside WSL. See [Install](./install.md).
 
 ## Why is my provider not showing up?
 

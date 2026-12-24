@@ -1178,7 +1178,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         { action: "accept", content: {} },
       ]);
 
-      toolName = "t3_thread_wait";
+      toolName = "stork_thread_wait";
       const otherTool = yield* second.thread.startTurn("Wait for a thread.");
       const waitRequest = yield* otherTool.awaitRequest();
       yield* otherTool.respond({ requestId: waitRequest.id, decision: "cancel" });
@@ -1973,7 +1973,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         url: "http://127.0.0.1:43123/mcp",
         tool_timeout_sec: 3_900,
         http_headers: { Authorization: "Bearer secret-codex-token" },
-        disabled_tools: ["t3_thread_wait", "delegate_task"],
+        disabled_tools: ["stork_thread_wait", "delegate_task"],
       });
       assert.deepEqual(config["mcp_servers.stork-direct"], {
         url: "http://127.0.0.1:43123/mcp",
@@ -1982,7 +1982,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
           Authorization: "Bearer secret-codex-token",
           "t3-direct-tools": "1",
         },
-        enabled_tools: ["t3_thread_wait", "delegate_task"],
+        enabled_tools: ["stork_thread_wait", "delegate_task"],
         omit_tools_from: ["code_mode", "deferred"],
       });
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
@@ -6048,7 +6048,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                     type: "mcpToolCall",
                     id: "completed-wait",
                     server: "stork",
-                    tool: "t3_thread_wait",
+                    tool: "stork_thread_wait",
                     status: "inProgress",
                     arguments: { threadId: "t-done" },
                   },
@@ -6061,7 +6061,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                     type: "mcpToolCall",
                     id: "completed-wait",
                     server: "stork",
-                    tool: "t3_thread_wait",
+                    tool: "stork_thread_wait",
                     status: "completed",
                     arguments: { threadId: "t-done" },
                     result: { content: [{ type: "text", text: "idle" }] },
@@ -6075,7 +6075,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                     type: "mcpToolCall",
                     id: "orphan-wait",
                     server: "stork",
-                    tool: "t3_thread_wait",
+                    tool: "stork_thread_wait",
                     status: "inProgress",
                     arguments: { threadId: "t-orphan" },
                   },

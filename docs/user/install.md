@@ -8,7 +8,7 @@ You need at least one installed, authenticated coding agent (provider) before st
 
 ## Command line
 
-Install the `t3` command to `~/.local/bin`:
+Install the `stork` command to `~/.local/bin`:
 
 ```bash
 # macOS / Linux
@@ -22,21 +22,21 @@ irm https://stork.codes/install.ps1 | iex
 
 Set `STORK_CHANNEL=nightly` for nightly builds or `STORK_VERSION=<ver>` to pin a version. To try once without installing, run `npx t3@latest` (requires Node.js; always runs the latest stable release).
 
-| Task                          | Command                                                                 |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| Start server and open web app | `t3` (or `t3 ./my-project`)                                             |
-| Start server without browser  | `t3 serve`                                                              |
-| Set up remote access          | `t3 up` ([Remote access](./remote-access.md))                           |
-| Run in the background         | `t3 service install` ([Background service](./background-service.md))    |
-| Update                        | `t3 update`                                                             |
-| Reclaim database space        | `t3 doctor` ([Details](./background-service.md#reclaim-database-space)) |
-| Uninstall                     | `t3 uninstall`                                                          |
+| Task                          | Command                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------- |
+| Start server and open web app | `stork` (or `stork ./my-project`)                                          |
+| Start server without browser  | `stork serve`                                                              |
+| Set up remote access          | `stork up` ([Remote access](./remote-access.md))                           |
+| Run in the background         | `stork service install` ([Background service](./background-service.md))    |
+| Update                        | `stork update`                                                             |
+| Reclaim database space        | `stork doctor` ([Details](./background-service.md#reclaim-database-space)) |
+| Uninstall                     | `stork uninstall`                                                          |
 
-If `t3` reports a server is already running, connect with `t3 pair` or pass a separate `--base-dir`. Run `t3 --help` for all commands.
+If `stork` reports a server is already running, connect with `stork pair` or pass a separate `--base-dir`. Run `stork --help` for all commands.
 
 ### Intel Macs
 
-There is no standalone `t3` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/novnski/stork/blob/main/docs/operations/00_development.md#first-checkout)):
+There is no standalone `stork` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/novnski/stork/blob/main/docs/operations/00_development.md#first-checkout)):
 
 ```bash
 git clone https://github.com/novnski/stork
@@ -61,17 +61,17 @@ If you haven't added the Extras bucket, run `scoop bucket add extras` before ins
 - **Ubuntu and Debian**: Install the `.deb` package. Stork asks for your password when it installs an update.
 - **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./Stork-*.AppImage && ./Stork-*.AppImage`). Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
 - **Arch Linux**: Update AUR packages with your AUR helper (`yay -Syu`).
-- **NixOS / Home Manager**: Add `pkgs.stork` to `environment.systemPackages` or `home.packages` (`stork-desktop` launches the app; `t3` is included). Update via Nix rather than the in-app updater.
+- **NixOS / Home Manager**: Add `pkgs.stork` to `environment.systemPackages` or `home.packages` (`stork-desktop` launches the app; `stork` is included). Update via Nix rather than the in-app updater.
 
-### The `t3` command
+### The `stork` command
 
-The desktop app bundles `t3` and sets it up on first launch (manage anytime under **Settings → About → t3 command**). Use **Add to PATH** if needed, then open a new terminal.
+The desktop app bundles `stork` and sets it up on first launch (manage anytime under **Settings → About → t3 command**). Use **Add to PATH** if needed, then open a new terminal.
 
-- **Open a folder in the running desktop app**: Run `t3 app` (or `t3 app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
+- **Open a folder in the running desktop app**: Run `stork app` (or `stork app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
 
 ### Windows Subsystem for Linux
 
-Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). Stork manages its own server runtime inside WSL automatically. With **WSL only** on, the `t3` command installs inside that distro, where it uses the same server and data as the app.
+Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). Stork manages its own server runtime inside WSL automatically. With **WSL only** on, the `stork` command installs inside that distro, where it uses the same server and data as the app.
 
 ## Mobile app
 

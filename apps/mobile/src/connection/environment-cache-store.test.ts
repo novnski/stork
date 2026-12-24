@@ -309,7 +309,7 @@ function storedServerConfig(cwd: string) {
         policy: "loopback-browser",
         bootstrapMethods: [],
         sessionMethods: ["browser-session-cookie"],
-        sessionCookieName: "t3_session",
+        sessionCookieName: "stork_session",
       },
       cwd,
       keybindingsConfigPath: "/tmp/keybindings.json",

@@ -767,7 +767,7 @@ private constructor(
 
   companion object : HybridNavigationBarItemsSpec.Companion {
     private val activeOwnerByToolbar = WeakHashMap<Toolbar, HybridNavigationBarItems>()
-    private const val CUSTOM_TITLE_TAG = "t3_custom_title"
+    private const val CUSTOM_TITLE_TAG = "stork_custom_title"
     private const val ID_GROUP = 1001
     // One open search per toolbar, which several screens' items can share.
     private val searchByToolbar = WeakHashMap<Toolbar, ToolbarSearch>()

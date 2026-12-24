@@ -500,7 +500,7 @@ it.effect.each([
   {
     error: new PreviewBrowserHost.PreviewBrowserLibrariesError({
       setupCommand:
-        "sudo /home/a-long-username/.local/share/stork/bin/t3 browser setup --base-dir /home/a-long-username/.t3",
+        "sudo /home/a-long-username/.local/share/stork/bin/t3 browser setup --base-dir /home/a-long-username/.stork",
       libraries: ["libnss3.so"],
     }),
     need: "libraries",

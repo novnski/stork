@@ -87,7 +87,7 @@ export const freePort = () =>
 const waitForServing = Effect.fn("environment.waitForServing")(function* (origin: string) {
   const http = yield* HttpClient.HttpClient;
   for (let attempt = 0; attempt < 120; attempt++) {
-    const status = yield* http.get(`${origin}/.well-known/t3/environment`).pipe(
+    const status = yield* http.get(`${origin}/.well-known/stork/environment`).pipe(
       Effect.map((response) => response.status),
       Effect.orElseSucceed(() => 0),
     );
@@ -249,7 +249,7 @@ export const startEnvironment = Effect.fn("environment.start")(function* (
     HttpClient.filterStatusOk,
   );
   const descriptor = yield* http
-    .get(`${origin}/.well-known/t3/environment`)
+    .get(`${origin}/.well-known/stork/environment`)
     .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(ExecutionEnvironmentDescriptor)));
   const shell = () =>
     http
