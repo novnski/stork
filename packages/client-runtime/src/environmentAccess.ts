@@ -585,6 +585,7 @@ export function selectPairingEndpoint(
     }
   }
   return (
+    availableEndpoints.find((endpoint) => isTailscaleHttpsEndpoint(endpoint)) ??
     availableEndpoints.find((endpoint) => endpoint.isDefault) ??
     availableEndpoints.find((endpoint) => endpoint.reachability !== "loopback") ??
     availableEndpoints.find((endpoint) => endpoint.compatibility.hostedHttpsApp === "compatible") ??
@@ -615,14 +616,8 @@ export function resolveHostedPairingUrl(
 export function resolveAdvertisedEndpointPairingUrl(
   endpoint: AdvertisedEndpoint,
   credential: string,
-  hostedAppUrl: string,
+  _hostedAppUrl: string,
 ): string {
-  if (endpoint.compatibility.hostedHttpsApp === "compatible") {
-    return (
-      resolveHostedPairingUrl(endpoint.httpBaseUrl, credential, hostedAppUrl) ??
-      resolveDirectPairingUrl(endpoint.httpBaseUrl, credential)
-    );
-  }
   return resolveDirectPairingUrl(endpoint.httpBaseUrl, credential);
 }
 
@@ -662,6 +657,9 @@ export function isHostedAppPairingUrl(value: string): boolean {
 function endpointShareHint(endpoint: AdvertisedEndpoint, url: string, resolve: M): string {
   if (isHostedAppPairingUrl(url)) {
     return resolve(msg("Opens the hosted app, no install needed"));
+  }
+  if (isTailscaleHttpsEndpoint(endpoint)) {
+    return resolve(msg("Works anywhere on your Tailscale network"));
   }
   switch (endpoint.reachability) {
     case "lan":

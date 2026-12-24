@@ -14,7 +14,6 @@ import {
   resolveAdvertisedEndpointPairingUrl,
   resolveCurrentOriginPairingUrl,
   resolveDirectPairingUrl,
-  resolveHostedPairingUrl,
   selectedPairingScopes,
   selectPairingEndpoint,
   selectPairingShareOption,
@@ -189,10 +188,6 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
   const currentOriginPairingUrl = credential
     ? resolveCurrentOriginPairingUrl(credential, window.location.href)
     : null;
-  const hostedPairingUrl =
-    credential && endpointUrl != null && endpointUrl !== ""
-      ? resolveHostedPairingUrl(endpointUrl, credential, hostedAppUrl)
-      : null;
   const endpointPairingUrl = (() => {
     const endpoint = selectPairingEndpoint(endpoints, defaultEndpointKey);
     return endpoint && credential
@@ -205,7 +200,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
   const shareablePairingUrl =
     endpointPairingUrl ??
     (credential && endpointUrl != null && endpointUrl !== ""
-      ? (hostedPairingUrl ?? resolveDirectPairingUrl(endpointUrl, credential))
+      ? resolveDirectPairingUrl(endpointUrl, credential)
       : servedByEnvironment
         ? currentOriginPairingUrl
         : null);

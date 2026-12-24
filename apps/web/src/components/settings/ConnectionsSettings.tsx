@@ -636,6 +636,41 @@ function ConnectionsSettingsContent({
     setIsUpdatingTailscaleServe(false);
   };
 
+  const handleQuickEnableTailscaleServe = async () => {
+    if (
+      !desktopBridge ||
+      primaryEnvironmentId === null ||
+      !readEnvironmentScope(primaryEnvironmentId, AuthEnvironmentMaintainScope)
+    )
+      return;
+    const port = desktopServerExposureState?.tailscaleServePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
+    setIsUpdatingTailscaleServe(true);
+    setDesktopServerExposureMutationError(null);
+    const settled = await settlePromise(async () => {
+      await desktopBridge.setTailscaleServeEnabled({
+        enabled: true,
+        port,
+      });
+      refreshDesktopNetworkAccessState();
+    });
+    if (settled._tag === "Failure") {
+      const error = Cause.squash(settled.cause);
+      const message =
+        error instanceof Error
+          ? (thrownErrorMessage(error, m) ?? error.message)
+          : gt`Failed to configure Tailscale HTTPS.`;
+      setDesktopServerExposureMutationError(message);
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not set up Tailscale HTTPS`,
+          description: message,
+        }),
+      );
+    }
+    setIsUpdatingTailscaleServe(false);
+  };
+
   const handleStartTailscaleServeSetup = (endpoint: AdvertisedEndpoint | null) => {
     setTailscaleServePortInput(
       String(desktopServerExposureState?.tailscaleServePort ?? DEFAULT_TAILSCALE_SERVE_PORT),
@@ -839,18 +874,15 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     ? desktopAdvertisedEndpoints.filter((endpoint) => !isTailscaleHttpsEndpoint(endpoint))
     : [];
   const visibleDesktopAdvertisedEndpoints = tailscaleHttpsEndpoint
-    ? [...visibleDesktopNetworkAdvertisedEndpoints, tailscaleHttpsEndpoint]
+    ? [tailscaleHttpsEndpoint, ...visibleDesktopNetworkAdvertisedEndpoints]
     : visibleDesktopNetworkAdvertisedEndpoints;
   const defaultDesktopNetworkAdvertisedEndpoint = selectPairingEndpoint(
     visibleDesktopNetworkAdvertisedEndpoints,
     defaultAdvertisedEndpointKey,
   );
   const defaultDesktopAdvertisedEndpoint =
-    defaultDesktopNetworkAdvertisedEndpoint ??
-    selectPairingEndpoint(
-      tailscaleHttpsEndpoint ? [tailscaleHttpsEndpoint] : [],
-      defaultAdvertisedEndpointKey,
-    );
+    selectPairingEndpoint(visibleDesktopAdvertisedEndpoints, defaultAdvertisedEndpointKey) ??
+    defaultDesktopNetworkAdvertisedEndpoint;
   const defaultDesktopAdvertisedEndpointKey = defaultDesktopAdvertisedEndpoint
     ? endpointDefaultPreferenceKey(defaultDesktopAdvertisedEndpoint)
     : null;
@@ -1139,23 +1171,35 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       title={searchableSetting("tailscale-https").title}
       description={
         tailscaleHttpsEndpoint?.status === "available"
-          ? tailscaleHttpsEndpoint.httpBaseUrl
+          ? gt`Works anywhere on your Tailscale network · ${{ url: tailscaleHttpsEndpoint.httpBaseUrl }}`
           : tailscaleEnabled
-            ? gt`Not connected`
+            ? gt`Tailscale is enabled, waiting for MagicDNS HTTPS endpoint. Make sure Tailscale is signed in and HTTPS is enabled in your tailnet DNS settings.`
             : canSetUpTailscaleServe
-              ? gt`Use Tailscale Serve to expose this backend through a MagicDNS HTTPS URL.`
-              : gt`Start Tailscale to set up HTTPS access through MagicDNS.`
+              ? gt`Recommended for remote control from your phone anywhere. Exposes Acvila privately over Tailscale HTTPS.`
+              : gt`Install and sign in to Tailscale on this machine and your phone for private HTTPS access from anywhere.`
       }
       control={
-        <Switch
-          checked={tailscaleEnabled}
-          disabled={isUpdatingTailscaleServe || (!tailscaleEnabled && !canSetUpTailscaleServe)}
-          onCheckedChange={(checked) => {
-            if (checked) handleStartTailscaleServeSetup(tailscaleHttpsEndpoint);
-            else handleStartTailscaleServeDisable();
-          }}
-          aria-label={gt`Enable Tailscale HTTPS`}
-        />
+        <div className="flex items-center gap-2">
+          {tailscaleEnabled ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={isUpdatingTailscaleServe}
+              onClick={() => handleStartTailscaleServeSetup(tailscaleHttpsEndpoint)}
+            >
+              <T>Port</T>
+            </Button>
+          ) : null}
+          <Switch
+            checked={tailscaleEnabled}
+            disabled={isUpdatingTailscaleServe || (!tailscaleEnabled && !canSetUpTailscaleServe)}
+            onCheckedChange={(checked) => {
+              if (checked) void handleQuickEnableTailscaleServe();
+              else handleStartTailscaleServeDisable();
+            }}
+            aria-label={gt`Enable Tailscale HTTPS`}
+          />
+        </div>
       }
       managed={tailscaleEnabled ? undefined : remoteClientsDenial}
     />
@@ -1213,7 +1257,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             }
           />
         ) : desktopServerExposureState ? (
-          gt`Only this machine can connect, plus your own devices when Acvila Connect is on.`
+          gt`Only this machine can connect over local Wi-Fi. Enable Tailscale HTTPS above to connect from anywhere.`
         ) : (
           gt`Loading…`
         )
@@ -1543,7 +1587,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 <AlertDialogDescription>
                   {pendingDesktopServerExposureMode === "network-accessible"
                     ? gt`Let your other devices connect to Acvila over the network. Pair devices to give them access. Acvila will restart.`
-                    : gt`Devices connected over your local network will disconnect. Existing tunnels, such as Acvila Connect or Tailscale HTTPS, keep working. Acvila will restart.`}
+                    : gt`Devices connected over your local network will disconnect. Tailscale HTTPS keeps working. Acvila will restart.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
