@@ -1512,8 +1512,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
         : scopedProjectGroups
       : null,
-    keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+    keepEmptyFolders: (group) => scopedProjectGroups.length > 0 || !group.archived,
   });
 
   const setThreadGroups = useSetThreadGroups();
@@ -4302,6 +4301,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           );
                           for (const thread of folder.threads) {
                             items.push(renderThreadRow(thread, "active", folderRow));
+                          }
+                          if (
+                            !folder.collapsed &&
+                            folder.threads.length === 0 &&
+                            folder.hiddenThreads.length === 0
+                          ) {
+                            items.push(
+                              <li
+                                key={`project-folder-empty:${folder.group.projectKey}`}
+                                className="list-none py-1.5 ps-9 pe-2.5 text-xs text-sidebar-muted-foreground/70 select-none"
+                              >
+                                <T>No chats</T>
+                              </li>,
+                            );
                           }
                           if (showMore || folder.canShowLess) {
                             items.push(
