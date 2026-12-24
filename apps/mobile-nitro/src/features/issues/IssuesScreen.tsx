@@ -258,7 +258,7 @@ function issueListModel(input: {
               ? {
                   icon: "git.issue",
                   title: m(msg("Issues unavailable")),
-                  detail: m(msg("Update the environment's Stork server to browse issues.")),
+                  detail: m(msg("Update the environment's Acvila server to browse issues.")),
                 }
               : {
                   icon: "git.issue",

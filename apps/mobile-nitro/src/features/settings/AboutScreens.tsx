@@ -47,10 +47,10 @@ export function AboutScreen() {
         footer={
           isAndroid
             ? m(
-                msg`${{ product: "Stork" }} for Android, built on NitroUI. It shares ${{ package: "@novnski/client-runtime" }} with the other clients.`,
+                msg`${{ product: "Acvila" }} for Android, built on NitroUI. It shares ${{ package: "@novnski/client-runtime" }} with the other clients.`,
               )
             : m(
-                msg`${{ product: "Stork" }} for iOS, built on NitroUI. It shares ${{ package: "@novnski/client-runtime" }} with the other clients.`,
+                msg`${{ product: "Acvila" }} for iOS, built on NitroUI. It shares ${{ package: "@novnski/client-runtime" }} with the other clients.`,
               )
         }
       >
@@ -69,7 +69,7 @@ export function AboutScreen() {
         )}
         <GroupedRow
           icon="star.fill"
-          title={m(msg("Rate Stork"))}
+          title={m(msg("Rate Acvila"))}
           chevron
           onPress={() => openUrl(storeReviewUrl(storePlatform))}
         />
@@ -120,7 +120,7 @@ export function AboutScreen() {
               detail={
                 presentation.serverConfig === null
                   ? m(msg("Not connected"))
-                  : `Stork ${presentation.serverConfig.environment.serverVersion}`
+                  : `Acvila ${presentation.serverConfig.environment.serverVersion}`
               }
             />
           ))}

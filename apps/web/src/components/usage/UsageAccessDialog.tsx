@@ -197,7 +197,7 @@ function UsageAccessTitle() {
 }
 
 function UsageAccessIntro() {
-  return <T>Stork reads these from each agent, system-wide. Pick which agents to allow.</T>;
+  return <T>Acvila reads these from each agent, system-wide. Pick which agents to allow.</T>;
 }
 
 function UsageAccessActions({ choices }: { readonly choices: UsageAccessChoices }) {

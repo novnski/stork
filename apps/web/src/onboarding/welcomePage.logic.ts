@@ -107,19 +107,19 @@ export function groupWelcomeAgents(
   };
 }
 
-/** A CLI the server knows is too old or otherwise broken for Stork; Settings updates it. */
+/** A CLI the server knows is too old or otherwise broken for Acvila; Settings updates it. */
 export function isBrokenVersion(provider: ServerProvider) {
   return provider.installed && provider.compatibilityAdvisory?.status === "broken";
 }
 
 /**
- * The phone joins by signing in to Stork Connect, which shares the primary computer. Another
- * computer, a build without Stork Connect, or a policy that turns it off gets no Phone section.
+ * The phone joins by signing in to Acvila Connect, which shares the primary computer. Another
+ * computer, a build without Acvila Connect, or a policy that turns it off gets no Phone section.
  */
 export function welcomeOffersPhone(input: {
   readonly isPrimary: boolean;
   readonly cloud: boolean;
-  // Relay read and write access, which sharing this computer through Stork Connect needs.
+  // Relay read and write access, which sharing this computer through Acvila Connect needs.
   readonly canShare: boolean;
   readonly policy: ManagedPolicySummary | undefined;
 }) {

@@ -142,7 +142,7 @@ const layerCapabilities = Layer.succeedContext(
           return yield* new ConnectionBlockedError({
             reason: "authentication",
             detail: mNow(
-              msg`Sign in to ${{ product: "Stork Connect" }} to connect this environment.`,
+              msg`Sign in to ${{ product: "Acvila Connect" }} to connect this environment.`,
             ),
           });
         }
@@ -156,7 +156,7 @@ const layerCapabilities = Layer.succeedContext(
               Effect.fail(
                 new ConnectionTransientError({
                   reason: "timeout",
-                  detail: mNow(msg`The ${{ product: "Stork Connect" }} session is unavailable.`),
+                  detail: mNow(msg`The ${{ product: "Acvila Connect" }} session is unavailable.`),
                 }),
               ),
           }),
@@ -164,7 +164,7 @@ const layerCapabilities = Layer.succeedContext(
         if (token === null) {
           return yield* new ConnectionBlockedError({
             reason: "authentication",
-            detail: mNow(msg`The ${{ product: "Stork Connect" }} session is unavailable.`),
+            detail: mNow(msg`The ${{ product: "Acvila Connect" }} session is unavailable.`),
           });
         }
         return token;
@@ -185,7 +185,7 @@ const layerCapabilities = Layer.succeedContext(
       ClientCapabilities.ClientPresentation.of({
         metadata: {
           // oxlint-disable-next-line stork/no-untranslated-copy -- product name, stored by the server
-          label: "Stork Nitro",
+          label: "Acvila Nitro",
           deviceType: "mobile",
           os: Platform.OS === "android" ? "Android" : "iOS",
           surface: "mobile",

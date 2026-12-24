@@ -10,7 +10,7 @@ export function ownsPrivateFile(info: { readonly uid: number; readonly mode: num
 }
 
 export function recoveryDirectory(appDataDirectory: string) {
-  // Keep records on the system volume even if the Stork home or app lives on removable storage.
+  // Keep records on the system volume even if the Acvila home or app lives on removable storage.
   const directoryPath = NodePath.join(appDataDirectory, RECOVERY_DIRECTORY_NAME);
 
   const verify = async () => {

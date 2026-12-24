@@ -251,7 +251,7 @@ export const readAloudController = createReadAloudController(
       play: async () => {
         if (pauseInBackground(settings)) return;
         if (settings.backgroundPlayback)
-          player.setActiveForLockScreen(true, { title: "Stork", artist: "Read aloud" });
+          player.setActiveForLockScreen(true, { title: "Acvila", artist: "Read aloud" });
         if (!(await session.play())) throw new Error("Finish recording before reading aloud.");
       },
       pause: () => session.pause(),

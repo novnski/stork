@@ -1374,7 +1374,7 @@ export function PullRequestsPage() {
       ) : !pullRequestsSupported ? (
         <PullRequestsUnavailableState
           title={gt`Pull requests unavailable`}
-          error={gt`Update your Stork servers to browse pull requests.`}
+          error={gt`Update your Acvila servers to browse pull requests.`}
         />
       ) : firstLoad ? (
         <PullRequestListGhost rows={7} caption={gt`Loading pull requests…`} />

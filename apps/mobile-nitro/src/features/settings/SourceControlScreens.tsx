@@ -482,7 +482,7 @@ export function SourceControlProviderScreen() {
   );
 }
 
-/** Signs an environment in through a forge's own app, such as Stork for GitHub. */
+/** Signs an environment in through a forge's own app, such as Acvila for GitHub. */
 function AppSignInRow(props: {
   readonly environment: SettingsTarget;
   readonly definition: SourceControlDefinition;

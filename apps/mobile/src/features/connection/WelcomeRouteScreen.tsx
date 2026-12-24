@@ -78,7 +78,7 @@ export function WelcomeRouteScreen() {
             className="text-center font-stork-bold"
             style={{ fontSize: 32, lineHeight: 39, letterSpacing: -1.25, color: colors.foreground }}
           >
-            {gt`Welcome to ${{ product: "Stork" }}`}
+            {gt`Welcome to ${{ product: "Acvila" }}`}
           </Text>
           <Text
             className="mt-3 max-w-[246px] text-center"

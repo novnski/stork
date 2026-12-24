@@ -83,7 +83,7 @@ const layerCapabilities = Layer.effectContext(
             return yield* new ConnectionBlockedError({
               reason: "authentication",
               ...translatableDetail(
-                msg`Sign in to ${{ product: "Stork Connect" }} to connect this environment.`,
+                msg`Sign in to ${{ product: "Acvila Connect" }} to connect this environment.`,
               ),
             });
           }
@@ -100,7 +100,7 @@ const layerCapabilities = Layer.effectContext(
             return yield* new ConnectionBlockedError({
               reason: "authentication",
               ...translatableDetail(
-                msg`The ${{ product: "Stork Connect" }} session is unavailable.`,
+                msg`The ${{ product: "Acvila Connect" }} session is unavailable.`,
               ),
             });
           }

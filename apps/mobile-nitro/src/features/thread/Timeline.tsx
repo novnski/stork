@@ -801,7 +801,7 @@ const UserMessage = memo(function UserMessage(props: {
             color={theme.muted}
             layout={USER_ATTRIBUTION_LAYOUT}
           >
-            {m(msg("Sent by Stork"))}
+            {m(msg("Sent by Acvila"))}
           </Text>
         ) : presentation.attribution === "guest" ? (
           <GuestMessageName name={presentation.guestName ?? m(msg("Guest"))} />

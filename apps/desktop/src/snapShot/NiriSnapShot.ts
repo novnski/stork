@@ -168,12 +168,12 @@ async function activateNiriWindow(path: string, title: string, signal: AbortSign
       } else if (isWindowClosed(value)) {
         windows.delete(value.WindowClosed.id);
       } else return undefined;
-      // Never activate another process's lookalike window, or guess between multiple Stork windows.
+      // Never activate another process's lookalike window, or guess between multiple Acvila windows.
       const matches = [...windows.values()].filter(
         (window) => window.pid === process.pid && window.title === title,
       );
       if (matches.length > 1)
-        throw new Error("More than one Stork window matches the capture destination.");
+        throw new Error("More than one Acvila window matches the capture destination.");
       return matches[0];
     });
     connection.send("EventStream");

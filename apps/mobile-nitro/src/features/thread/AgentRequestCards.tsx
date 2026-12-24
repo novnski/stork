@@ -408,7 +408,7 @@ function PendingSecretRequest(props: {
   );
 }
 
-const FEEDBACK_TITLE = msg("Feedback for the Stork team");
+const FEEDBACK_TITLE = msg("Feedback for the Acvila team");
 
 function FeedbackRequestCard(props: {
   readonly environmentId: EnvironmentId;
@@ -490,7 +490,7 @@ function PendingFeedbackRequest(props: {
     <Card>
       <View layout={{ gap: 4 }}>
         <Text fontSize={16} fontWeight="bold" color={theme.foreground}>
-          {m(msg("Send this report to the Stork team?"))}
+          {m(msg("Send this report to the Acvila team?"))}
         </Text>
         <RequestNote>
           {m(

@@ -204,7 +204,7 @@ export function ProviderAccount({
           : isDiscovering
             ? gt`Discovering sign-in methods…`
             : needsExternalSetup
-              ? gt`Sign in outside ${{ product: "Stork" }}`
+              ? gt`Sign in outside ${{ product: "Acvila" }}`
               : install !== null && install.kind !== "offer"
                 ? install.status
                 : isProviderCheckPending(provider)

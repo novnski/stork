@@ -89,7 +89,7 @@ export class DesktopEnvironment extends Context.Service<
   }
 >()("@novnski/desktop/app/DesktopEnvironment") {}
 
-const APP_BASE_NAME = "Stork";
+const APP_BASE_NAME = "Acvila";
 
 function resolveDesktopAppStageLabel(input: {
   readonly isDevelopment: boolean;

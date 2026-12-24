@@ -529,7 +529,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Only when a thread needs you`]
       : []),
     ...(isElectron && !settings.hostRequestNotificationsEnabled
-      ? [gt`Stork Connect join requests`]
+      ? [gt`Acvila Connect join requests`]
       : []),
     ...(settings.inAppNotificationsEnabled !== DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled
       ? [gt`In-app notifications`]
@@ -935,7 +935,7 @@ export function GeneralSettingsPanel() {
                 onCheckedChange={(checked) =>
                   updateSettings({ hostRequestNotificationsEnabled: checked })
                 }
-                aria-label={gt`Stork Connect join requests`}
+                aria-label={gt`Acvila Connect join requests`}
               />
             }
           />
@@ -2577,12 +2577,12 @@ const AGENT_FEEDBACK_MODE_LABELS: Record<AgentFeedbackMode, string> = {
   auto: msg("Automatic"),
 };
 const AGENT_FEEDBACK_MODE_DESCRIPTIONS: Record<AgentFeedbackMode, string> = {
-  off: msg("Agents send no feedback to the Stork team."),
+  off: msg("Agents send no feedback to the Acvila team."),
   "on-request": msg(
-    "When you ask, agents show you a short report about Stork and send it to the Stork team if you approve.",
+    "When you ask, agents show you a short report about Acvila and send it to the Acvila team if you approve.",
   ),
   auto: msg(
-    "Agents also report Stork problems they hit on their own, such as a Stork tool that failed.",
+    "Agents also report Acvila problems they hit on their own, such as a Acvila tool that failed.",
   ),
 };
 
@@ -2858,7 +2858,7 @@ export function AboutSettingsPanel() {
         />
         <SettingsRow
           {...setting("open-source-licenses")}
-          description={gt`Notices for dependencies, assets, and optional tools used by Stork.`}
+          description={gt`Notices for dependencies, assets, and optional tools used by Acvila.`}
           control={
             <Button
               render={<Link to="/settings/open-source-licenses" />}

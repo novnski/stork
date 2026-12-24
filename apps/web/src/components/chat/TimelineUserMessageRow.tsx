@@ -705,7 +705,7 @@ function UserTimelineRow({
   const userMessage = resolveUserMessagePresentation(row.message);
   const ownerAuthor =
     use(OwnerMessageAuthorContext) ?? gt({ context: "author of the user's own message" })`You`;
-  const author = userMessage.attribution === "stork" ? "Stork" : ownerAuthor;
+  const author = userMessage.attribution === "stork" ? "Acvila" : ownerAuthor;
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
   const [expanded, setExpanded] = useState(false);
@@ -1151,7 +1151,7 @@ function UserTimelineRow({
     >
       {userMessage.attribution === "stork" ? (
         <p className="me-1 text-2xs text-muted-foreground/70" data-user-message-attribution="stork">
-          <T>Sent by Stork</T>
+          <T>Sent by Acvila</T>
         </p>
       ) : null}
       {/* The row's heading already names the guest for screen readers. */}

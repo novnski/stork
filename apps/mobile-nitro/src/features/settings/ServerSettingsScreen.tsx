@@ -1048,7 +1048,7 @@ function MaintenanceSections(props: {
         <Note key="feedback-note">
           {m(
             msg(
-              "Reports go to the Stork team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+              "Reports go to the Acvila team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
             ),
           )}
         </Note>
@@ -1065,7 +1065,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   {
     mode: "off",
     title: msg("Off"),
-    description: msg("Agents send no feedback to the Stork team."),
+    description: msg("Agents send no feedback to the Acvila team."),
   },
   {
     mode: "on-request",
@@ -1075,7 +1075,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   {
     mode: "auto",
     title: msg("Automatic"),
-    description: msg("Agents also report Stork problems they hit on their own."),
+    description: msg("Agents also report Acvila problems they hit on their own."),
   },
 ];
 

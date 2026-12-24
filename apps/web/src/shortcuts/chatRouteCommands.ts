@@ -210,7 +210,7 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
             stackedThreadToast({
               type: "info",
               title: m(msg("Preview is desktop-only")),
-              description: m(msg("Open Stork in the desktop app to use the in-app preview.")),
+              description: m(msg("Open Acvila in the desktop app to use the in-app preview.")),
             }),
           );
           return;

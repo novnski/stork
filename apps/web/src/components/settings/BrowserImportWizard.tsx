@@ -293,12 +293,12 @@ function FullDiskAccessStep({
       <DialogHeader>
         <DialogTitle>
           <T>
-            Let Stork read <Var>{source.name}</Var>&rsquo;s cookies
+            Let Acvila read <Var>{source.name}</Var>&rsquo;s cookies
           </T>
         </DialogTitle>
         <DialogDescription>
           <T>
-            To import cookies from <Var>{source.name}</Var>, Stork needs Full Disk Access. Turn it
+            To import cookies from <Var>{source.name}</Var>, Acvila needs Full Disk Access. Turn it
             on in System Settings, then come back to finish the import. You can revoke it again once
             the import is done.
           </T>
@@ -331,8 +331,8 @@ function FullDiskAccessStep({
         {!permission.isReady(["fullDiskAccess"]) ? (
           <p className="mt-3 text-xs text-muted-foreground">
             {stillRequired
-              ? gt`Access is still required. Quit and reopen Stork if you just allowed it, then retry the import.`
-              : gt`If access doesn't update after you allow it, quit and reopen Stork, then retry the import.`}
+              ? gt`Access is still required. Quit and reopen Acvila if you just allowed it, then retry the import.`
+              : gt`If access doesn't update after you allow it, quit and reopen Acvila, then retry the import.`}
           </p>
         ) : null}
       </DialogPanel>

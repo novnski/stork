@@ -624,7 +624,7 @@ function ProviderDetails(props: {
     draft.driver === "claudeAgent" && !fixed
       ? gt`To use an account that is already signed in, enter its config folder below.`
       : undefined,
-    chatGpt ? gt`Stork downloads and manages Codex for you.` : undefined,
+    chatGpt ? gt`Acvila downloads and manages Codex for you.` : undefined,
     !view.downloads || fixed
       ? undefined
       : view.picked.length === 1
@@ -699,7 +699,7 @@ function ProviderDetails(props: {
           <ListActionRow
             icon="globe"
             label={gt`More info`}
-            description={gt`We do not recommend managing multiple ${{ provider }} accounts in Stork.`}
+            description={gt`We do not recommend managing multiple ${{ provider }} accounts in Acvila.`}
             onPress={() => void tryOpenExternalUrl(MULTIPLE_ACCOUNTS_FAQ_URL, "external-link")}
           />
         </ListSection>

@@ -872,7 +872,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "host-request-notifications",
-    title: msg("Stork Connect join requests"),
+    title: msg("Acvila Connect join requests"),
     to: "/settings/general",
     desktopOnly: true,
     searchTerms: [msg("Notifications"), msg("Add machine")],
@@ -1425,7 +1425,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "pull-request-links-open-in-app",
-    title: msg("Open pull requests in Stork"),
+    title: msg("Open pull requests in Acvila"),
     to: "/settings/diffs",
     searchTerms: [
       `pr commit links ${SOURCE_CONTROL_HOST_LABELS} browser external click default pull request view panel`,
@@ -1632,7 +1632,7 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "stork-connect",
     localEnvironmentOnly: true,
-    title: msg("Stork Connect"),
+    title: msg("Acvila Connect"),
     to: "/settings/access",
     targetId: "connections-environment",
     searchTerms: [msg("managed tunnel cloud other devices remote tunnels limit stork chat")],

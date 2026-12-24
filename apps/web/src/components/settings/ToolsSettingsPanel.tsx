@@ -96,7 +96,7 @@ const SUBGRID_ROW =
 
 /**
  * Settings → Tools: the environment's own MCP servers, which every agent there gets, the sign-ins
- * Stork holds for them, and the servers agents load from their own configs, ready to add. With a
+ * Acvila holds for them, and the servers agents load from their own configs, ready to add. With a
  * project selected, the servers that project adds come first.
  */
 export function ToolsSettingsPanel() {
@@ -617,7 +617,7 @@ function RemoveMcpServer({
         variant={compact ? "ghost" : "outline"}
         size={compact ? "icon-sm" : "sm"}
         disabled={disabled}
-        aria-label={gt`Remove ${{ server: name }} from Stork`}
+        aria-label={gt`Remove ${{ server: name }} from Acvila`}
         onClick={() => setRemoving("confirm")}
       >
         <Trash2Icon aria-hidden />
@@ -798,7 +798,7 @@ function McpGatewayServerRow({
               size="sm"
               variant="outline"
               disabled={!canEdit}
-              aria-label={gt`Turn ${{ server: server.name }} back on for agents in Stork`}
+              aria-label={gt`Turn ${{ server: server.name }} back on for agents in Acvila`}
               onClick={() =>
                 void save({
                   environmentId,
@@ -1032,7 +1032,7 @@ function AgentMcpServerRows({
       <Button
         size="sm"
         variant="outline"
-        aria-label={gt`Turn ${{ server: name }} back on for agents in Stork`}
+        aria-label={gt`Turn ${{ server: name }} back on for agents in Acvila`}
         disabled={!canSwitch || switchLockedReason !== undefined}
         onClick={() => {
           if (perServerUpdates) {
@@ -1061,7 +1061,7 @@ function AgentMcpServerRows({
       title={gt`Found in your agents`}
       description={
         <T>
-          Servers from your agents' own configs. Adding one copies it to Stork without changing
+          Servers from your agents' own configs. Adding one copies it to Acvila without changing
           their files.
         </T>
       }
@@ -1227,10 +1227,10 @@ function AgentMcpServerRows({
                     render={
                       <span className="inline-flex cursor-default items-center gap-1 text-xs leading-5 text-muted-foreground" />
                     }
-                    label={gt`Already in Stork.`}
+                    label={gt`Already in Acvila.`}
                   >
                     <CheckIcon aria-hidden className="size-3.5 shrink-0" />
-                    <T context="agent MCP server already added to Stork">Added</T>
+                    <T context="agent MCP server already added to Acvila">Added</T>
                   </SharedTooltipTrigger>
                 ) : unsupported ? (
                   <SharedTooltipTrigger
@@ -1240,7 +1240,7 @@ function AgentMcpServerRows({
                         className="inline-flex cursor-default items-center gap-1.5 rounded-xs text-xs leading-5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       />
                     }
-                    label={gt`Uses SSE, which Stork doesn't support.`}
+                    label={gt`Uses SSE, which Acvila doesn't support.`}
                   >
                     <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
                     <T context="agent MCP server uses unsupported transport">Unsupported</T>
@@ -1250,11 +1250,11 @@ function AgentMcpServerRows({
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={gt`Add ${{ server: server.name }} to Stork`}
+                      aria-label={gt`Add ${{ server: server.name }} to Acvila`}
                       disabled={!canAdd}
                       onClick={() => onImport(server, suggestMcpServerName(server.name, names))}
                     >
-                      <T context="verb, adds an agent's MCP server to Stork">Add</T>
+                      <T context="verb, adds an agent's MCP server to Acvila">Add</T>
                     </Button>
                   </EditControl>
                 )}

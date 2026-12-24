@@ -214,7 +214,7 @@ function supportsEnvironmentUpdate(capabilities: {
   );
 }
 
-/** The Stork version on the environment, a release check and the update itself. */
+/** The Acvila version on the environment, a release check and the update itself. */
 export function ServerUpdateSection(props: {
   readonly environmentId: EnvironmentId;
   readonly connected: boolean;
@@ -297,7 +297,7 @@ export function ServerUpdateSection(props: {
         ? m(msg("Installing update…"))
         : m(msg("Downloading update…"))
     : props.outdated && release === null
-      ? m(msg`This app needs a newer version of ${{ product: "Stork" }} on this machine.`)
+      ? m(msg`This app needs a newer version of ${{ product: "Acvila" }} on this machine.`)
       : release === null
         ? null
         : release.targetVersion === null
@@ -305,7 +305,7 @@ export function ServerUpdateSection(props: {
           : m(msg`Version ${{ version: release.targetVersion }} is available.`);
 
   return (
-    <GroupedSection title="Stork">
+    <GroupedSection title="Acvila">
       <TextBlock
         title={version === null ? m(msg("Update required")) : m(msg`Version ${{ version }}`)}
         lines={[

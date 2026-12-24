@@ -295,7 +295,7 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
                     />
                   ) : attribution === "stork" ? (
                     <Text fontSize={11} fontWeight="medium" color={theme.muted}>
-                      {m(msg("Sent by Stork"))}
+                      {m(msg("Sent by Acvila"))}
                     </Text>
                   ) : null}
                   <Text

@@ -121,7 +121,7 @@ export function ProviderVersionSection({
   );
 }
 
-/** The program Stork downloads for a provider: its state, replacing it and removing it. */
+/** The program Acvila downloads for a provider: its state, replacing it and removing it. */
 export function ProviderProgramSection({
   environment,
   provider,

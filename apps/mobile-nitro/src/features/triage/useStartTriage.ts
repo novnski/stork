@@ -27,7 +27,7 @@ function nitroClientMetadata(): AuthClientPresentationMetadata {
   const deviceModel = build.deviceName.trim();
   return {
     // oxlint-disable-next-line stork/no-untranslated-copy -- product name
-    label: "Stork Mobile",
+    label: "Acvila Mobile",
     deviceType: "mobile",
     ...(Platform.OS === "ios"
       ? { os: "iOS" as const }

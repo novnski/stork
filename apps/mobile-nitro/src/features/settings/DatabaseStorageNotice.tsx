@@ -87,7 +87,7 @@ function ReclaimRow(props: {
     const confirmed = await confirmAlert({
       title: m(msg`Reclaim ${{ amount }} on ${{ environment }}?`),
       message: m(
-        msg`Stork on ${{ environment }} stops, rebuilds its database, and starts again. It will be offline for about ${{ minutes }} min. Running agents stop when it restarts.`,
+        msg`Acvila on ${{ environment }} stops, rebuilds its database, and starts again. It will be offline for about ${{ minutes }} min. Running agents stop when it restarts.`,
       ),
       confirmTitle: m(msg("Restart and reclaim")),
     });
@@ -115,8 +115,8 @@ function ReclaimRow(props: {
         status.reclaimFailure !== undefined
           ? msg`The last attempt failed: ${{ reason: status.reclaimFailure }}`
           : status.incrementalVacuumEnabled
-            ? msg`Shrinks on its own over time. Reclaiming it now restarts Stork there. It will be offline for about ${{ minutes }} min.`
-            : msg`Restarts Stork there. It will be offline for about ${{ minutes }} min.`,
+            ? msg`Shrinks on its own over time. Reclaiming it now restarts Acvila there. It will be offline for about ${{ minutes }} min.`
+            : msg`Restarts Acvila there. It will be offline for about ${{ minutes }} min.`,
       )}
       subtitleLines={0}
       disabled={restarting}

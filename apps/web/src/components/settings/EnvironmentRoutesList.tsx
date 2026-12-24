@@ -240,7 +240,7 @@ function SortableRouteRow({
                 {" · "}
                 <SharedTooltipTrigger
                   render={<span />}
-                  label={<T>Removed when you sign out of Stork Connect or switch accounts.</T>}
+                  label={<T>Removed when you sign out of Acvila Connect or switch accounts.</T>}
                 >
                   {gt`paired directly`}
                 </SharedTooltipTrigger>
@@ -268,7 +268,7 @@ function SortableRouteRow({
           }
           label={
             <T>
-              Pair this address so it keeps working without Stork Connect. The host lists this
+              Pair this address so it keeps working without Acvila Connect. The host lists this
               device under Sharing & access.
             </T>
           }

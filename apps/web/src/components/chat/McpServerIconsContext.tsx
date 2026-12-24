@@ -39,7 +39,7 @@ export function McpServerIconsProvider({
 }
 
 /**
- * The icon Stork found for the MCP server a tool call came from, when Stork serves that server.
+ * The icon Acvila found for the MCP server a tool call came from, when Acvila serves that server.
  * `sourceKey` is the call's `toolSource.key`, such as `mcp:axiom`.
  */
 export function useMcpServerIcon(sourceKey: string | undefined): ToolActivityIcon | undefined {

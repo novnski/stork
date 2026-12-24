@@ -173,11 +173,11 @@ function McpServerForm({
             ? gt`Add an MCP server`
             : mode.kind === "edit"
               ? gt`Edit ${{ server: mode.name }}`
-              : gt`Add ${{ server: mode.name }} to Stork`}
+              : gt`Add ${{ server: mode.name }} to Acvila`}
         </DialogTitle>
         <DialogDescription>
           {mode.kind === "import" ? (
-            <T>Every agent gets it from Stork. The agent's own config stays as it is.</T>
+            <T>Every agent gets it from Acvila. The agent's own config stays as it is.</T>
           ) : (
             m(mode.kind === "edit" && mode.projectId ? PROJECT_AGENTS_NOTE : EVERY_AGENT_NOTE)
           )}
@@ -205,7 +205,7 @@ function McpServerForm({
           </Field>
           {mode.kind === "add" ? (
             <ToggleGroup
-              aria-label={gt`How Stork reaches it`}
+              aria-label={gt`How Acvila reaches it`}
               value={[draft.kind]}
               onValueChange={(values) => {
                 const kind = values[0];
@@ -341,11 +341,11 @@ function McpServerForm({
                 {draft.oauth.manual ? (
                   <T>
                     Use a client you registered with the server, for servers such as Google's that
-                    don't let Stork register one.
+                    don't let Acvila register one.
                   </T>
                 ) : (
                   <T>
-                    Stork registers a client itself when the server signs in with OAuth and allows
+                    Acvila registers a client itself when the server signs in with OAuth and allows
                     it.
                   </T>
                 )}
@@ -420,7 +420,7 @@ function McpServerForm({
           ) : null}
           {mode.kind === "import" && mode.server.dropped.length > 0 ? (
             <p className="text-xs text-muted-foreground">
-              {gt`Stork doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`}
+              {gt`Acvila doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`}
             </p>
           ) : null}
           {removed ? (

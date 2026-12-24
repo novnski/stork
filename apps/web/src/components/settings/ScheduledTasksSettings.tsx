@@ -1874,7 +1874,7 @@ function ScheduledTaskEditorForm({
     if (schedule.type === "once" && !offersOnce) {
       reportFailure(
         gt`Once is not available here`,
-        gt`This environment runs an older Stork. Update it to schedule a one-time task, or pick another schedule.`,
+        gt`This environment runs an older Acvila. Update it to schedule a one-time task, or pick another schedule.`,
       );
       return;
     }

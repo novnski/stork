@@ -506,7 +506,7 @@ function SidebarUpdateControl() {
       rows={everything.rows}
       notes={
         manualVersion
-          ? [gt`Update Stork to ${{ version: manualVersion }} manually on this machine.`]
+          ? [gt`Update Acvila to ${{ version: manualVersion }} manually on this machine.`]
           : []
       }
       releaseNotes={

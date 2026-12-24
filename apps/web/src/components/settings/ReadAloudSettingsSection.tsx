@@ -1012,7 +1012,7 @@ export function ReadAloudSettingsSection() {
                     ? readAloudController.stop()
                     : void readAloudController.start(
                         "read-aloud-preview",
-                        gt`This is Stork. Your agent’s response is ready to read aloud.`,
+                        gt`This is Acvila. Your agent’s response is ready to read aloud.`,
                         settings,
                       )
                 }

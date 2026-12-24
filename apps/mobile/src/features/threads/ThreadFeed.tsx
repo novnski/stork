@@ -2041,7 +2041,7 @@ function ThreadAutomationMessageRow(props: {
   );
 }
 
-/** Leads with why Stork compacted, when it did so without being asked. */
+/** Leads with why Acvila compacted, when it did so without being asked. */
 function compactionLabel(
   label: string,
   title: string | undefined,
@@ -2900,7 +2900,7 @@ function renderFeedEntry(
         >
           {presentation.attribution === "stork" ? (
             <Text className="mb-1 pr-1 font-stork-medium text-2xs text-foreground-muted opacity-60">
-              {m(msg("Sent by Stork"))}
+              {m(msg("Sent by Acvila"))}
             </Text>
           ) : null}
           {presentation.guestName !== undefined ? (
@@ -3900,7 +3900,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       path: fileRoutePathSegments(path),
     });
   };
-  // The message's own server serves Stork, so its thread routes open here too.
+  // The message's own server serves Acvila, so its thread routes open here too.
   const parseMessageThreadLink = (href: string) => {
     const connection = appAtomRegistry.get(
       environmentSession.preparedConnectionValueAtom(props.environmentId),

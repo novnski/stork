@@ -30,7 +30,7 @@ type SignIn =
 /**
  * The paste-back sign-in for an MCP server: the user approves in a browser, then pastes the
  * address it lands on, which is often a localhost page on another machine. Callers decide who
- * signs in, the agent or Stork.
+ * signs in, the agent or Acvila.
  */
 export function useMcpSignInDialog(
   options: {

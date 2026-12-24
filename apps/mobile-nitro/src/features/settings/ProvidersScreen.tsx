@@ -334,7 +334,7 @@ export function ProviderAccount(props: {
           : discovering
             ? m(msg("Discovering sign-in methods…"))
             : needsExternalSetup
-              ? m(msg`Sign in outside ${{ product: "Stork" }}`)
+              ? m(msg`Sign in outside ${{ product: "Acvila" }}`)
               : install !== null && install.kind !== "offer"
                 ? install.status
                 : isProviderCheckPending(provider)

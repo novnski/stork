@@ -451,7 +451,7 @@ export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
           type: "error",
           title: m(msg("Update did not apply")),
           description: m(
-            msg`Stork is still on ${{ current: APP_VERSION }}. Install ${{ version: notAppliedVersion }} again from the update button.`,
+            msg`Acvila is still on ${{ current: APP_VERSION }}. Install ${{ version: notAppliedVersion }} again from the update button.`,
           ),
         }),
       );

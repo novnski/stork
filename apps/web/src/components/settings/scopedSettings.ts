@@ -795,8 +795,8 @@ async function persistScopedSettingsPlan(
           message:
             environment.serverVersion !== undefined &&
             resolveVersionMismatch(environment.serverVersion) === null
-              ? m(msg("This setting no longer exists in the Stork version this environment runs."))
-              : m(msg("This environment does not support this setting. Update Stork on it.")),
+              ? m(msg("This setting no longer exists in the Acvila version this environment runs."))
+              : m(msg("This environment does not support this setting. Update Acvila on it.")),
         },
       ];
     }

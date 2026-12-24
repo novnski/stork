@@ -269,7 +269,7 @@ export function EnvironmentAccess({
   );
 }
 
-/** Stork Connect devices that asked for access, with the code to compare. */
+/** Acvila Connect devices that asked for access, with the code to compare. */
 
 /** Ticks on its own, so counting down does not redraw the clients. */
 function PairingLinkRows(props: {

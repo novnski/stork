@@ -702,7 +702,7 @@ function MachineRow(props: {
     : machine.connected
       ? undefined
       : machine.connectOnly
-        ? "Stork Connect"
+        ? "Acvila Connect"
         : m(msg("Not connected"));
   return (
     <ChoiceRow

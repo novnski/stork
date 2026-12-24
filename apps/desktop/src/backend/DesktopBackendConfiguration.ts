@@ -105,7 +105,7 @@ const WSL_FORWARDED_ENV_NAMES = [
   "OTEL_SDK_DISABLED",
   "STORK_OTLP_HEADERS",
   "STORK_OTLP_PROTOCOL",
-  // Untranslated Stork URLs must override bootstrap endpoints inside WSL, as they do on Windows.
+  // Untranslated Acvila URLs must override bootstrap endpoints inside WSL, as they do on Windows.
   "STORK_OTLP_TRACES_URL",
   "STORK_OTLP_METRICS_URL",
   "STORK_OTLP_LOGS_URL",

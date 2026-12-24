@@ -297,7 +297,7 @@ export function ThreadDetailsUsage({
   );
 }
 
-/** Limits that need Stork to read the agent's sign-in, which the user has not allowed yet. */
+/** Limits that need Acvila to read the agent's sign-in, which the user has not allowed yet. */
 function UsageAccessRow({
   environmentId,
   instanceId,

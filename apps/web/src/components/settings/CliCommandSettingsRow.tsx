@@ -63,12 +63,12 @@ export function CliCommandSettingsRow() {
   const installed = state.installedPath !== null;
   const description = state.shadowedBy
     ? resolve(
-        msg`Another stork at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use Stork's.`,
+        msg`Another stork at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use Acvila's.`,
       )
     : state.wslDistro !== undefined
       ? !installed
         ? resolve(
-            msg`Run Stork's CLI as \`stork\` from any terminal in WSL (${{ distro: state.wslDistro }}).`,
+            msg`Run Acvila's CLI as \`stork\` from any terminal in WSL (${{ distro: state.wslDistro }}).`,
           )
         : state.onPath
           ? resolve(
@@ -78,7 +78,7 @@ export function CliCommandSettingsRow() {
               msg`Installed in WSL (${{ distro: state.wslDistro }}) at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`stork\`.`,
             )
       : !installed
-        ? resolve(msg("Run Stork's CLI as `stork` from any terminal."))
+        ? resolve(msg("Run Acvila's CLI as `stork` from any terminal."))
         : state.onPath
           ? resolve(
               msg`Installed at ${{ path: state.installedPath }}. Open a new terminal to use it.`,

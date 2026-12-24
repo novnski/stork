@@ -66,7 +66,7 @@ export function ConnectDeviceApprovalSettings({
   };
 
   return (
-    <SettingsSection id="connect-devices" title={gt`Stork Connect devices`}>
+    <SettingsSection id="connect-devices" title={gt`Acvila Connect devices`}>
       {requests.map((request) => {
         const connectRequest = request.connectDeviceRequest;
         if (!connectRequest) return null;
@@ -166,7 +166,7 @@ export function ConnectDeviceApprovalSettings({
       {devices.length === 0 && requests.length === 0 ? (
         <div className={ITEM_ROW_CLASSNAME}>
           <p className="text-xs text-muted-foreground/60">
-            <T>No device has connected through Stork Connect yet.</T>
+            <T>No device has connected through Acvila Connect yet.</T>
           </p>
         </div>
       ) : null}

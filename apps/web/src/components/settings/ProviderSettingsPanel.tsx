@@ -201,7 +201,7 @@ function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }
   );
 }
 
-const STORK_CONNECT_NAME = "Stork Connect";
+const STORK_CONNECT_NAME = "Acvila Connect";
 
 function providerEnvironmentDetail(
   environment: EnvironmentPresentation,
@@ -1198,7 +1198,7 @@ function ProviderInstanceRow({
         effectiveEnabled: projectOverrideEffectiveEnabled,
         disabled: projectOverrideDisabled,
         denial: projectOverrideDenied
-          ? gt`This environment does not support this setting. Update Stork on it.`
+          ? gt`This environment does not support this setting. Update Acvila on it.`
           : undefined,
         onChange: (next: boolean) => actions.writeProjectOverride(instanceId, next),
         onReset: () => actions.writeProjectOverride(instanceId, undefined),

@@ -19,7 +19,7 @@ const stopRowToggle = (event: KeyboardEvent<HTMLElement>) => event.stopPropagati
 
 /**
  * Signs an MCP server in from the notice that says it needs one. "Turn off" keeps the agent's
- * own server out of Stork's sessions on this environment without editing its config; a server Stork
+ * own server out of Acvila's sessions on this environment without editing its config; a server Acvila
  * gives agents offers "Don't ask again", which stops the notice until it is signed in.
  */
 export function McpSignInAction({
@@ -44,7 +44,7 @@ export function McpSignInAction({
   const canDismiss = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
   const dismissedServers = settings?.dismissedMcpSignIns;
-  // A server Stork gives agents is switched in Settings → Tools; the agent's own one is turned off.
+  // A server Acvila gives agents is switched in Settings → Tools; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
   const ownServer = settings != null && !isT3McpServer(settings, server) && !server.includes(".");
   const turnedOff = settings != null && isAgentMcpServerOff(settings, server);
@@ -70,7 +70,7 @@ export function McpSignInAction({
           />
           {canDismiss && settings != null && ownServer ? (
             <InlineButton
-              aria-label={gt`Turn off ${{ server }} for agents in Stork`}
+              aria-label={gt`Turn off ${{ server }} for agents in Acvila`}
               onClick={(event) => {
                 event.stopPropagation();
                 void writeAgentMcpServerOff(

@@ -76,7 +76,7 @@ export function mergeHomeWidgetCache(
 
 export function homeWidgetText(resolve: MessageResolver) {
   return {
-    empty: resolve(msg("Ask an agent in Stork to make a widget")),
+    empty: resolve(msg("Ask an agent in Acvila to make a widget")),
     deleted: resolve(msg("This widget was deleted")),
     updated: resolve(msg("Updated {time}")),
     chooseWidget: resolve(msg("Choose a widget")),

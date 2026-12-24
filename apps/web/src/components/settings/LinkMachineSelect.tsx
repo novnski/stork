@@ -17,7 +17,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 
-const STORK_CONNECT_NAME = "Stork Connect";
+const STORK_CONNECT_NAME = "Acvila Connect";
 
 /**
  * Shown wherever a link goes to an address this app does not already have for a
@@ -131,7 +131,7 @@ function MachineName({ machine }: { readonly machine: LinkableMachine }) {
   );
 }
 
-/** The user's other machines, including those on their Stork Connect account, then an address. */
+/** The user's other machines, including those on their Acvila Connect account, then an address. */
 export function LinkMachineSelect({
   machines,
   value,

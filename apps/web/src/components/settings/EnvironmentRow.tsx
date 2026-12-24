@@ -18,7 +18,7 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import type { MessageResolver } from "../../i18n/messages";
 import { textDirection } from "~/textDirection";
 
-const STORK_CONNECT_NAME = "Stork Connect";
+const STORK_CONNECT_NAME = "Acvila Connect";
 
 export function formatDesktopSshTarget(target: DesktopSshEnvironmentTarget): string {
   const host =

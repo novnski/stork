@@ -94,7 +94,7 @@ export function formatStartupCrashReport(
   records: ReadonlyArray<StartupCrashRecord>,
   app: { readonly version: string; readonly build: string },
 ): string {
-  const header = `Stork ${app.version} (${app.build})`;
+  const header = `Acvila ${app.version} (${app.build})`;
   // oxlint-disable-next-line stork/no-untranslated-copy -- crash report text shared with maintainers
   if (records.length === 0) return `${header}\nNo startup crashes recorded.`;
   return [

@@ -32,7 +32,7 @@ async function applyConnectionTracesChange(
   if (value) setConnectionTracesEnabled(true);
 }
 
-/** The phone's Stork Connect connection traces, separate from crash reports. */
+/** The phone's Acvila Connect connection traces, separate from crash reports. */
 export function ConnectionTracesSwitch() {
   const preferences = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });

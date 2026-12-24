@@ -1,4 +1,4 @@
-// The production icon, as GitHub shows the Stork app, whatever this build's channel.
+// The production icon, as GitHub shows the Acvila app, whatever this build's channel.
 import appIconUrl from "../../../../assets/prod/stork-black-web-apple-touch-180.png";
 
 export function StorkAppIcon(props: { readonly className?: string }) {

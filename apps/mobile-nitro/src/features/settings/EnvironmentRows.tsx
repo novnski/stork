@@ -435,7 +435,7 @@ export function ConnectionEnvironmentRow(props: {
           {relay ? (
             <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
               {m(
-                msg`Managed by ${{ product: "Stork Connect" }}. Tunnel details update automatically.`,
+                msg`Managed by ${{ product: "Acvila Connect" }}. Tunnel details update automatically.`,
               )}
             </Text>
           ) : (

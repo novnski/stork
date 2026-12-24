@@ -2904,8 +2904,8 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
 
 export function resolveDesktopProductName(version: string): string {
   return resolveDesktopUpdateChannel(version) === "nightly"
-    ? "Stork (Nightly)"
-    : (desktopPackageJson.productName ?? "Stork");
+    ? "Acvila (Nightly)"
+    : (desktopPackageJson.productName ?? "Acvila");
 }
 
 export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
@@ -2929,7 +2929,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
     productName: resolveDesktopProductName(version),
-    artifactName: "Stork-${version}-${arch}.${ext}",
+    artifactName: "Acvila-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -2999,22 +2999,23 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription:
-          "Stork connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
-        NSCalendarsUsageDescription: "Commands you run in Stork may need access to your calendars.",
+          "Acvila connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
+        NSCalendarsUsageDescription:
+          "Commands you run in Acvila may need access to your calendars.",
         NSCalendarsFullAccessUsageDescription:
-          "Commands you run in Stork may need to read and write your calendar events.",
+          "Commands you run in Acvila may need to read and write your calendar events.",
         NSCalendarsWriteOnlyAccessUsageDescription:
-          "Commands you run in Stork may need to add events to your calendars.",
+          "Commands you run in Acvila may need to add events to your calendars.",
         NSScreenCaptureUsageDescription:
-          "Stork captures the active window when you use the window capture shortcut.",
+          "Acvila captures the active window when you use the window capture shortcut.",
         NSCameraUsageDescription:
-          "Stork lets commands run by terminals and coding agents use the camera.",
+          "Acvila lets commands run by terminals and coding agents use the camera.",
         NSMicrophoneUsageDescription:
-          "Stork lets commands run by terminals and coding agents use the microphone.",
+          "Acvila lets commands run by terminals and coding agents use the microphone.",
         NSAppleEventsUsageDescription:
-          "Stork lets commands run by terminals and coding agents control other apps.",
+          "Acvila lets commands run by terminals and coding agents control other apps.",
         NSSpeechRecognitionUsageDescription:
-          "Stork transcribes your dictation on this Mac when you choose Apple Speech.",
+          "Acvila transcribes your dictation on this Mac when you choose Apple Speech.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         CFBundleDocumentTypes: [
@@ -3028,7 +3029,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
-          name: "Stork",
+          name: "Acvila",
           schemes: ["stork", "stork-dev"],
         },
         {
@@ -3081,14 +3082,14 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       maintainer: "Novnski <hello@stork.codes>",
       protocols: [
         {
-          name: "Stork",
+          name: "Acvila",
           schemes: ["stork", "stork-dev"],
         },
       ],
       desktop: {
         entry: {
           // Match Electron's WM_CLASS from setDesktopName so docks use this launcher.
-          StartupWMClass: "com.novnski.Stork",
+          StartupWMClass: "com.novnski.Acvila",
         },
       },
     };
@@ -3096,7 +3097,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     if (buildConfig.publish) {
       buildConfig.appImage = {
         artifactName:
-          updateChannel === "nightly" ? "Stork-Nightly-${arch}.${ext}" : "Stork-${arch}.${ext}",
+          updateChannel === "nightly" ? "Acvila-Nightly-${arch}.${ext}" : "Acvila-${arch}.${ext}",
       };
     }
     buildConfig.deb = {
@@ -4212,7 +4213,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     private: true,
     packageManager: rootPackageJson.packageManager,
     description:
-      "Stork is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
+      "Acvila is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
     homepage: "https://stork.codes",
     author: "Novnski",
@@ -4547,7 +4548,7 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
     Flag.optional,
   ),
 }).pipe(
-  Command.withDescription("Build a desktop artifact for Stork."),
+  Command.withDescription("Build a desktop artifact for Acvila."),
   Command.withHandler((input) => Effect.flatMap(resolveBuildOptions(input), buildDesktopArtifact)),
 );
 

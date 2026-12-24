@@ -44,8 +44,8 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
       return path.resolve(input.userDataDirectoryOverride);
     }
     const names = input.isDevelopment
-      ? { current: "stork-dev", legacy: "Stork (Dev)" }
-      : { current: "stork-v2", legacy: "Stork (Alpha)" };
+      ? { current: "stork-dev", legacy: "Acvila (Dev)" }
+      : { current: "stork-v2", legacy: "Acvila (Alpha)" };
     const destinationPath = path.join(input.appDataDirectory, names.current);
     const legacyPath = path.join(input.appDataDirectory, names.legacy);
     const inspect = (resourcePath: string) =>

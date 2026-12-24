@@ -135,12 +135,12 @@ export function buildAgentActivityWidgetPayload(
     return {
       props: {
         text: agentActivityText(0, resolve),
-        title: "Stork",
+        title: "Acvila",
         subtitle:
           source.kind === "signed-out"
-            ? resolve(msg`Sign in to ${{ product: "Stork Connect" }} to see agents`)
+            ? resolve(msg`Sign in to ${{ product: "Acvila Connect" }} to see agents`)
             : source.kind === "unavailable"
-              ? resolve(msg`Couldn't reach ${{ product: "Stork Connect" }}`)
+              ? resolve(msg`Couldn't reach ${{ product: "Acvila Connect" }}`)
               : source.kind === "loading"
                 ? resolve(msg("Loading agents…"))
                 : resolve(msg("No active agents")),

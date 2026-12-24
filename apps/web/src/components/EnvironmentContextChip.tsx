@@ -32,7 +32,7 @@ export function EnvironmentContextChip(props: {
           <ContextChipLabel>{label}</ContextChipLabel>
         </ContextChip>
       }
-      label={knownLabel !== null ? gt`Stork environment` : gt`Machine not in this app`}
+      label={knownLabel !== null ? gt`Acvila environment` : gt`Machine not in this app`}
     />
   );
 }

@@ -76,7 +76,7 @@ const make = Effect.gen(function* () {
             mode: "off",
             feedUrl: undefined,
             allowNightly: false,
-            message: `Updates are off because Stork cannot use the managed policy at ${error.path}. Contact your administrator.`,
+            message: `Updates are off because Acvila cannot use the managed policy at ${error.path}. Contact your administrator.`,
           }),
         ),
     }),

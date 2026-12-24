@@ -24,7 +24,7 @@ function FailureScreen(props: { readonly error: unknown }) {
       <ScrollViewContent layout={{ padding: 20, paddingTop: 80, gap: 12 }}>
         <Text fontWeight="bold" color={0xd70015ff}>
           {/* oxlint-disable-next-line stork/no-untranslated-copy -- renders before the app and its catalogs load */}
-          Stork Nitro failed to start
+          Acvila Nitro failed to start
         </Text>
         <Text fontSize={12} color={0x1c1c1eff}>
           {text}
@@ -58,7 +58,7 @@ type AppLoad = { App: ComponentType; stopPrewarming: () => void } | { error: unk
 // Start evaluating the app before the first React commit. Keep evaluation failures renderable.
 // GT must be set up before any shared runtime code runs: client-runtime renders English error
 // text with gt-i18n's mSource, which throws until initializeGT(), and a connection layer that
-// throws while building leaves the catalog and Stork Connect empty. initializeGT needs the polyfills.
+// throws while building leaves the catalog and Acvila Connect empty. initializeGT needs the polyfills.
 const appLoad = import("./platform/intlPolyfills.ts")
   .then(() => import("./i18n/messages.ts"))
   .then(({ ensureGTInitialized }) => ensureGTInitialized())

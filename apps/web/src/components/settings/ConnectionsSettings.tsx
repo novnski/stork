@@ -1115,7 +1115,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         {desktopWslState.enabled ? (
           <SettingsRow
             title={gt`WSL only`}
-            description={gt`Run only the WSL backend. Stork restarts when this changes.`}
+            description={gt`Run only the WSL backend. Acvila restarts when this changes.`}
             className="bg-muted/20 pl-7 sm:pl-8"
             control={
               <Switch
@@ -1213,7 +1213,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             }
           />
         ) : desktopServerExposureState ? (
-          gt`Only this machine can connect, plus your own devices when Stork Connect is on.`
+          gt`Only this machine can connect, plus your own devices when Acvila Connect is on.`
         ) : (
           gt`Loading…`
         )
@@ -1542,8 +1542,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {pendingDesktopServerExposureMode === "network-accessible"
-                    ? gt`Let your other devices connect to Stork over the network. Pair devices to give them access. Stork will restart.`
-                    : gt`Devices connected over your local network will disconnect. Existing tunnels, such as Stork Connect or Tailscale HTTPS, keep working. Stork will restart.`}
+                    ? gt`Let your other devices connect to Acvila over the network. Pair devices to give them access. Acvila will restart.`
+                    : gt`Devices connected over your local network will disconnect. Existing tunnels, such as Acvila Connect or Tailscale HTTPS, keep working. Acvila will restart.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1601,15 +1601,15 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 <AlertDialogDescription>
                   {pendingWslChange?.kind === "disable"
                     ? pendingWslChange.wasWslOnly
-                      ? gt`Stork will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.`
-                      : gt`The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Stork until you re-enable WSL.`
+                      ? gt`Acvila will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.`
+                      : gt`The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Acvila until you re-enable WSL.`
                     : pendingWslChange?.kind === "distro"
-                      ? gt`Stork will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.`
+                      ? gt`Acvila will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.`
                       : pendingWslChange?.kind === "enable"
                         ? gt`Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.`
                         : pendingWslChange?.nextValue
-                          ? gt`Stork will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.`
-                          : gt`Stork will restart and bring the Windows backend back up alongside WSL.`}
+                          ? gt`Acvila will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.`
+                          : gt`Acvila will restart and bring the Windows backend back up alongside WSL.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1697,7 +1697,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   <T>Disable Tailscale HTTPS?</T>
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  <T>Stork will restart the local backend without Tailscale Serve.</T>
+                  <T>Acvila will restart the local backend without Tailscale Serve.</T>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1738,7 +1738,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 </DialogTitle>
                 <DialogDescription>
                   <T>
-                    Stork will restart the local backend with Tailscale Serve enabled and ask
+                    Acvila will restart the local backend with Tailscale Serve enabled and ask
                     Tailscale to proxy HTTPS traffic to this backend.
                   </T>
                 </DialogDescription>

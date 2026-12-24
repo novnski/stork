@@ -263,7 +263,7 @@ export function isServerNetworkAccessible(input: {
   return input.authPolicy === "loopback-browser" && (input.directEndpoints?.length ?? 0) > 0;
 }
 
-/** How a Stork Connect device describes itself. It can say anything, so the code is what to trust. */
+/** How a Acvila Connect device describes itself. It can say anything, so the code is what to trust. */
 export function describeConnectDeviceClient(
   {
     client,

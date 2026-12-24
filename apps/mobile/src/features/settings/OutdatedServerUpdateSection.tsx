@@ -58,7 +58,7 @@ export function OutdatedServerUpdateSection({
     if (busy || !release || !targetVersion) return;
     Dialog.alert(
       gt`Update ${{ environment: label }}?`,
-      gt`Install ${{ product: "Stork" }} ${{ version: targetVersion }}. ${{ product: "Stork" }} restarts on that machine and reconnects. Running threads may be interrupted.`,
+      gt`Install ${{ product: "Acvila" }} ${{ version: targetVersion }}. ${{ product: "Acvila" }} restarts on that machine and reconnects. Running threads may be interrupted.`,
       [
         { text: gt`Cancel`, style: "cancel" },
         {
@@ -77,7 +77,7 @@ export function OutdatedServerUpdateSection({
   }
 
   return (
-    <SettingsSection title="Stork">
+    <SettingsSection title="Acvila">
       <View className="gap-1 p-4">
         <Text className="text-base text-foreground">
           {release ? gt`Version ${{ version: release.fromVersion }}` : gt`Update required`}
@@ -93,7 +93,7 @@ export function OutdatedServerUpdateSection({
               ? release.targetVersion
                 ? gt`Version ${{ version: release.targetVersion }} is available.`
                 : gt`No newer version is available yet.`
-              : gt`This app needs a newer version of ${{ product: "Stork" }} on this machine.`}
+              : gt`This app needs a newer version of ${{ product: "Acvila" }} on this machine.`}
         </Text>
         {error || state.status === "failed" ? (
           <Text selectable accessibilityRole="alert" className="text-sm text-danger-foreground">

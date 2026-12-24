@@ -26,7 +26,7 @@ const LAUNCHER = [
   `runtime_dir=$(cd -P "\${STORK_HOME:-$HOME/.stork}/wsl-runtime/${WSL_RUNTIME_CURRENT_LINK}" 2>/dev/null && pwd -P)`,
   'runtime="$runtime_dir/t3"',
   'if [ -z "$runtime_dir" ] || [ ! -x "$runtime" ]; then',
-  '  echo "Stork has not started its server in WSL yet. Open the app once to set up this command." >&2',
+  '  echo "Acvila has not started its server in WSL yet. Open the app once to set up this command." >&2',
   "  exit 127",
   "fi",
   'exec "$runtime" "$@"',

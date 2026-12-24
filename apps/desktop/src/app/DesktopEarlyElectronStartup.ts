@@ -31,7 +31,7 @@ export interface EarlyLinuxElectronOptions {
 }
 
 export const resolveLinuxDesktopEntryName = (isDevelopment: boolean): string =>
-  isDevelopment ? "com.novnski.Stork.Development.desktop" : "com.novnski.Stork.desktop";
+  isDevelopment ? "com.novnski.Acvila.Development.desktop" : "com.novnski.Acvila.desktop";
 
 const trimNonEmpty = (value: string | undefined): string | null => {
   const trimmed = value?.trim();

@@ -650,7 +650,7 @@ function QueuedMessage(props: {
     <>
       {attribution === "stork" ? (
         <p className="me-1 text-2xs text-muted-foreground/70">
-          <T>Sent by Stork</T>
+          <T>Sent by Acvila</T>
         </p>
       ) : null}
       {presentation?.guestName === undefined ? null : (

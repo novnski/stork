@@ -283,7 +283,7 @@ const Preferences = Schema.Struct({
   threadListToggledGroups: Schema.Array(Schema.String),
   threadListSnoozedShelfExpanded: Schema.Boolean,
   threadListSettledShelfExpanded: Schema.Boolean,
-  /** Accounts that chose "Don't show this again" on the post-sign-in Stork Connect sheet. */
+  /** Accounts that chose "Don't show this again" on the post-sign-in Acvila Connect sheet. */
   connectOnboardingOptOutAccounts: Schema.Array(Schema.String),
   /** The chosen question kind filter on the Workflows Needs-you tab. */
   workflowQuestionKind: Schema.NullOr(Schema.String),
@@ -292,7 +292,7 @@ const Preferences = Schema.Struct({
   /** The store release whose update notice was closed. */
   dismissedStoreUpdate: Schema.NullOr(Schema.String),
   reviewPrompt: Schema.NullOr(ReviewPromptHistory),
-  /** Per-environment watermark of Stork Connect devices already noticed on this phone. */
+  /** Per-environment watermark of Acvila Connect devices already noticed on this phone. */
   connectDevicesSeenThrough: Schema.Record(Schema.String, Schema.Number),
   /** apps/mobile's preferred microphone priority list. */
   microphones: Schema.Array(MicrophoneEntrySchema),

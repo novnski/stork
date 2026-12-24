@@ -1,4 +1,4 @@
-/** The page a guest link opens. It shows one shared thread to a browser with no Stork session. */
+/** The page a guest link opens. It shows one shared thread to a browser with no Acvila session. */
 export const GUEST_PAGE_PATH = "/guest";
 
 export function isGuestPage(): boolean {

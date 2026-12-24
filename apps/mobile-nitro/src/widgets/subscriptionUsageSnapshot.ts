@@ -189,7 +189,7 @@ function subscriptionUsageText(
   maxHiddenWindows: number,
 ): SubscriptionUsageText {
   return {
-    refresh: resolve(msg`Open ${{ app: "Stork" }} to refresh`),
+    refresh: resolve(msg`Open ${{ app: "Acvila" }} to refresh`),
     noSessionLimit: resolve(msg("No session limit reported")),
     noWeeklyLimit: resolve(msg("No weekly limit reported")),
     subscriptionRemaining: resolve(msg("Subscription remaining")),
@@ -199,10 +199,10 @@ function subscriptionUsageText(
     ),
     left: resolve(msg({ context: "follows a bold percentage, as in 40% left" })`left`),
     notApplicable: resolve(msg({ context: "no usage limit for the chosen period" })`N/A`),
-    openApp: resolve(msg`Open ${{ app: "Stork" }}`),
+    openApp: resolve(msg`Open ${{ app: "Acvila" }}`),
     noLimits: resolve(msg("No subscription limits available.")),
     asOf: resolve(msg`As of ${{ time: "{time}" }}`),
-    tapToConnect: resolve(msg`Tap to connect in ${{ app: "Stork" }}`),
+    tapToConnect: resolve(msg`Tap to connect in ${{ app: "Acvila" }}`),
     providerAccessibility: resolve(
       // oxlint-disable-next-line stork/no-untranslated-copy -- placeholders the widget fills in
       msg`${{ provider: "{provider}" }}. ${{ detail: "{detail}" }}.`,
@@ -218,8 +218,8 @@ function subscriptionUsageText(
           msg`${plural(
             { count: index + 1 },
             {
-              one: part`${{ count: index + 1 }} more in ${{ app: "Stork" }}`,
-              other: part`${{ count: index + 1 }} more in ${{ app: "Stork" }}`,
+              one: part`${{ count: index + 1 }} more in ${{ app: "Acvila" }}`,
+              other: part`${{ count: index + 1 }} more in ${{ app: "Acvila" }}`,
             },
           )}`,
         ),
@@ -286,7 +286,7 @@ function subscriptionUsageProps(
           name,
           colors,
           detail: !fresh
-            ? resolve(msg`Open ${{ app: "Stork" }} to refresh`)
+            ? resolve(msg`Open ${{ app: "Acvila" }} to refresh`)
             : pool.accounts.length > 1
               ? resolve(
                   msg`${plural(

@@ -18,7 +18,7 @@ import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { m } from "../i18n/messages.ts";
 import { BACKEND_QUIT_STOP_TIMEOUT } from "./DesktopBackendManager.ts";
 
-// The fields of the server's `server-runtime.json` that identify the owner of a Stork home.
+// The fields of the server's `server-runtime.json` that identify the owner of a Acvila home.
 const HomeOwnerRuntimeState = Schema.Struct({
   pid: Schema.Int,
   port: Schema.Int,
@@ -43,7 +43,7 @@ const isProcessAlive = (pid: number): boolean => {
 };
 
 /**
- * Whether a server holds the Stork home's ownership lock (an exclusive transaction on
+ * Whether a server holds the Acvila home's ownership lock (an exclusive transaction on
  * `server-owner.sqlite`). A read-only read is refused with SQLITE_BUSY only while it is held.
  */
 const isHomeOwnershipLocked = Effect.fn("DesktopHomeOwner.isHomeOwnershipLocked")(function* () {
@@ -85,7 +85,7 @@ export const awaitHomeOwnershipRelease = Effect.fn("DesktopHomeOwner.awaitHomeOw
   }),
 );
 
-/** The live server recorded as owning the desktop's Stork home. Only call once the ownership lock is known held: a live PID alone may be reused. */
+/** The live server recorded as owning the desktop's Acvila home. Only call once the ownership lock is known held: a live PID alone may be reused. */
 export const readLiveHomeOwner = Effect.fn("DesktopHomeOwner.readLiveHomeOwner")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -114,7 +114,7 @@ const isSshLaunchedServe = (pid: number) =>
   );
 
 /**
- * A server that a Stork app on another machine launched over SSH, recorded as `managed`
+ * A server that a Acvila app on another machine launched over SSH, recorded as `managed`
  * under `<home>/ssh-launch/<key>/`. A newer one may have migrated the database past this app.
  */
 const isYieldingSshServer = Effect.fn("DesktopHomeOwner.isYieldingSshServer")(function* (
@@ -148,7 +148,7 @@ const isYieldingSshServer = Effect.fn("DesktopHomeOwner.isYieldingSshServer")(fu
 });
 
 /**
- * Stops a server that another machine's Stork app launched over SSH on this home, so this app
+ * Stops a server that another machine's Acvila app launched over SSH on this home, so this app
  * can own it. That app restarts its server through the launch script, which waits on the launch
  * lock held here until this app's backend owns the home, and then adopts that backend instead.
  */
@@ -184,7 +184,7 @@ export const reclaimHomeFromSshServer = Effect.fn("DesktopHomeOwner.reclaimHomeF
     }
 
     yield* Effect.logInfo(
-      "stopping a server launched over SSH to use this Stork home",
+      "stopping a server launched over SSH to use this Acvila home",
       owner.value,
     );
     yield* Effect.try({
@@ -209,7 +209,7 @@ export const reclaimHomeFromSshServer = Effect.fn("DesktopHomeOwner.reclaimHomeF
 );
 
 /**
- * Whether this app can own its Stork home: the lock frees within the release grace, or its owner is
+ * Whether this app can own its Acvila home: the lock frees within the release grace, or its owner is
  * reclaimable from SSH. Reclaim is retried because an SSH server may record itself while we wait.
  */
 export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable")(function* () {
@@ -224,21 +224,21 @@ export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable
 });
 
 /**
- * For a home whose owner is unknown. `baseDir` is the Stork home itself (not its `userdata`), or null
+ * For a home whose owner is unknown. `baseDir` is the Acvila home itself (not its `userdata`), or null
  * when the backend's home is not known here, as for a WSL distro without an absolute STORK_HOME.
  */
 export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
   baseDir === null
     ? m(
         msg(
-          "Another Stork server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `stork update`. If the older launcher cannot update, run `stork service uninstall` and optionally reinstall with `stork service install` from a current CLI. Use `npx stork@latest` if `stork` is missing or outdated, and pass `--base-dir` with the service's Stork home to each command. Then reopen Stork. You can also set a separate STORK_HOME and pair with the running server.",
+          "Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `stork update`. If the older launcher cannot update, run `stork service uninstall` and optionally reinstall with `stork service install` from a current CLI. Use `npx stork@latest` if `stork` is missing or outdated, and pass `--base-dir` with the service's Acvila home to each command. Then reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.",
         ),
       )
     : m(
-        msg`Another Stork server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`stork update\`. If the older launcher cannot update, run \`stork service uninstall\` and optionally reinstall with \`stork service install\` from a current CLI. Use \`npx stork@latest\` if \`stork\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Stork. You can also set a separate STORK_HOME and pair with the running server.`,
+        msg`Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`stork update\`. If the older launcher cannot update, run \`stork service uninstall\` and optionally reinstall with \`stork service install\` from a current CLI. Use \`npx stork@latest\` if \`stork\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
       );
 
-/** `baseDir` is the Stork home itself, not its `userdata` state directory. */
+/** `baseDir` is the Acvila home itself, not its `userdata` state directory. */
 export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
   const uninstallCommand = `stork service uninstall --base-dir "${baseDir}"`;
   return Option.match(owner, {
@@ -252,18 +252,18 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: strin
       if (owner.serviceManaged) {
         return owner.serverVersion
           ? m(
-              msg`The Stork background service is using this Stork home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Stork. You can also set a separate STORK_HOME and pair with the running server.`,
+              msg`The Acvila background service is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
             )
           : m(
-              msg`The Stork background service is using this Stork home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Stork. You can also set a separate STORK_HOME and pair with the running server.`,
+              msg`The Acvila background service is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
             );
       }
       return owner.serverVersion
         ? m(
-            msg`Another Stork server (for example \`stork serve\`, or one started over SSH) is using this Stork home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a Stork app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Stork. You can also set a separate STORK_HOME and pair with the running server.`,
+            msg`Another Acvila server (for example \`stork serve\`, or one started over SSH) is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
           )
         : m(
-            msg`Another Stork server (for example \`stork serve\`, or one started over SSH) is using this Stork home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a Stork app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Stork. You can also set a separate STORK_HOME and pair with the running server.`,
+            msg`Another Acvila server (for example \`stork serve\`, or one started over SSH) is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
           );
     },
   });

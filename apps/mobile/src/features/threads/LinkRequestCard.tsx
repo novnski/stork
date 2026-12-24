@@ -606,7 +606,7 @@ function MachineRow(props: {
     : machine.connected
       ? null
       : machine.connectOnly
-        ? "Stork Connect"
+        ? "Acvila Connect"
         : gt`Not connected`;
   return (
     <Pressable
