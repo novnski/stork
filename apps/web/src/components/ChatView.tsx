@@ -4217,6 +4217,12 @@ export default function ChatView(props: ChatViewProps) {
                 className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
               />
             ) : null}
+            {threadPanelPresentation === "inline" && threadPanelOpen ? (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute top-0 right-[calc(var(--thread-details-panel-width)-1px)] bottom-0 w-px bg-border/80"
+              />
+            ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
             <ChatHeader
