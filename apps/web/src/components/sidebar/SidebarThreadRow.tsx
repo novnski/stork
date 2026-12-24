@@ -2018,6 +2018,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
+            {inFolder && !multiline && shows("agents") ? (
+              <span
+                aria-hidden
+                className="pointer-events-none inline-flex shrink-0 items-center gap-1"
+              >
+                {providerIcon}
+              </span>
+            ) : null}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
