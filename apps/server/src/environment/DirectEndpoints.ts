@@ -1,6 +1,7 @@
 import type { ServerDirectEndpoint } from "@novnski/contracts/server";
 import {
   buildTailscaleHttpsBaseUrl,
+  isTailscaleServeTargetingLocal,
   probeTailscaleHttpsEndpoint,
   readTailscaleStatus,
 } from "@novnski/tailscale";
@@ -276,7 +277,14 @@ export const make = Effect.gen(function* () {
             servePort: config.tailscaleServePort,
           });
           return probeTailscaleHttpsEndpoint({ baseUrl: httpBaseUrl, environmentId }).pipe(
-            Effect.map((reachable) => (reachable ? httpBaseUrl : null)),
+            Effect.flatMap((reachable) =>
+              reachable
+                ? Effect.succeed(httpBaseUrl)
+                : isTailscaleServeTargetingLocal(config.tailscaleServePort, {
+                    host: "127.0.0.1",
+                    port: config.port,
+                  }).pipe(Effect.map((serving) => (serving ? httpBaseUrl : null))),
+            ),
           );
         }),
         Effect.timeoutOption(TAILSCALE_ENDPOINT_TIMEOUT),

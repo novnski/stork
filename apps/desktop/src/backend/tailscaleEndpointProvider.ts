@@ -6,7 +6,9 @@ import type {
 } from "@novnski/contracts/remoteAccess";
 import {
   buildTailscaleHttpsBaseUrl,
+  DEFAULT_TAILSCALE_SERVE_PORT,
   isTailscaleIpv4Address,
+  isTailscaleServeTargetingLocal,
   parseTailscaleStatus,
   probeTailscaleHttpsEndpoint,
   readTailscaleStatus,
@@ -126,20 +128,33 @@ const resolveTailscaleMagicDnsAdvertisedEndpoint = Effect.fn(
 )(function* (input: {
   readonly dnsName: string | null;
   readonly localHttpUrl: string;
+  readonly localPort: number;
   readonly serveEnabled: boolean;
   readonly servePort?: number;
   readonly probe?: (baseUrl: string) => Effect.Effect<boolean, never, HttpClient.HttpClient>;
-}): Effect.fn.Return<Option.Option<AdvertisedEndpoint>, never, HttpClient.HttpClient> {
+}): Effect.fn.Return<
+  Option.Option<AdvertisedEndpoint>,
+  never,
+  ChildProcessSpawner.ChildProcessSpawner | HttpClient.HttpClient
+> {
   if (!input.dnsName) {
     return Option.none();
   }
 
+  const servePort = input.servePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
   const httpBaseUrl = buildTailscaleHttpsBaseUrl({
     magicDnsName: input.dnsName,
     ...(input.servePort === undefined ? {} : { servePort: input.servePort }),
   });
   const probe = (input.probe ?? probeServesThisBackend(input.localHttpUrl))(httpBaseUrl);
-  const isReachable = input.serveEnabled ? yield* probe : false;
+  const isReachable = input.serveEnabled
+    ? (yield* probe) ||
+      (input.probe === undefined &&
+        (yield* isTailscaleServeTargetingLocal(servePort, {
+          host: "127.0.0.1",
+          port: input.localPort,
+        })))
+    : false;
 
   return Option.some(
     createAdvertisedEndpoint({
@@ -188,6 +203,7 @@ export const resolveTailscaleAdvertisedEndpoints = Effect.fn("resolveTailscaleAd
     const magicDnsEndpoint = yield* resolveTailscaleMagicDnsAdvertisedEndpoint({
       dnsName: status?.magicDnsName ?? null,
       localHttpUrl: `http://127.0.0.1:${input.port}`,
+      localPort: input.port,
       serveEnabled: input.serveEnabled === true,
       ...(input.servePort === undefined ? {} : { servePort: input.servePort }),
       ...(input.probe === undefined ? {} : { probe: input.probe }),

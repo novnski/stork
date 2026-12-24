@@ -8,6 +8,7 @@ import {
 import * as OtelEnvironment from "@novnski/shared/otelEnvironment";
 import { parsePersistedServerObservabilitySettings } from "@novnski/shared/serverSettings";
 import { DesktopBackendBootstrap } from "@novnski/contracts/desktopBootstrap";
+import { DEFAULT_TAILSCALE_SERVE_PORT } from "@novnski/tailscale";
 import * as Config from "effect/Config";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -370,7 +371,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
       Option.fromUndefinedOr(env.tailscaleServePort),
       Option.fromUndefinedOr(bootstrap?.tailscaleServePort),
     ),
-    () => 443,
+    () => DEFAULT_TAILSCALE_SERVE_PORT,
   );
   const staticDir = devUrl ? undefined : yield* ServerConfig.resolveStaticDir();
   const explicitHost = resolveOptionPrecedence(

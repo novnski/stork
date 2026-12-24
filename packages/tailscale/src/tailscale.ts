@@ -14,7 +14,7 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-export const DEFAULT_TAILSCALE_SERVE_PORT = 443;
+export const DEFAULT_TAILSCALE_SERVE_PORT = 8443;
 /**
  * Bounds `tailscale status` and `tailscale debug prefs`. Allows the 1.8-2.6 s
  * `tailscale status` has been measured at when Stork spawns it on Windows.
@@ -744,6 +744,15 @@ const readTailscaleServeRootHolders = (
         : Effect.succeed(holders);
     }),
   );
+
+export const isTailscaleServeTargetingLocal = Effect.fn("tailscale.isTailscaleServeTargetingLocal")(
+  function* (servePort: number, target: { readonly host: string; readonly port: number }) {
+    const holders = yield* readTailscaleServeRootHolders(servePort, target).pipe(
+      Effect.orElseSucceed(() => []),
+    );
+    return holders.some((holder) => holder.ours);
+  },
+);
 
 /**
  * Who holds the root of `servePort`: nobody, the server at `target`, only dead loopback ports (an
