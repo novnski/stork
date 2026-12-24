@@ -639,7 +639,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     desktopReadinessSecret: input.readiness.secret,
     // PortSchema rejects 0 even when Tailscale Serve is disabled.
     tailscaleServeEnabled: false,
-    tailscaleServePort: 443,
+    tailscaleServePort: 8443,
     ...buildObservabilityFragment(input.observabilitySettings),
   };
 
