@@ -1,3 +1,4 @@
+import type { DarkSurfaceStyle } from "@novnski/contracts/settings";
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { memo, useId } from "react";
 import { Pressable, View } from "react-native";
@@ -307,6 +308,14 @@ function ModeCard(props: {
   );
 }
 
+const DARK_SURFACE_OPTIONS: ReadonlyArray<{
+  readonly id: DarkSurfaceStyle;
+  readonly label: string | Msg;
+}> = [
+  { id: "charcoal", label: msg({ context: "dark surface style" })`Charcoal` },
+  { id: "black", label: msg({ context: "dark surface style" })`True black` },
+];
+
 function SectionLabel({ children }: { readonly children: string }) {
   return <Text className="px-2 text-sm font-stork-medium text-foreground-muted">{children}</Text>;
 }
@@ -316,6 +325,8 @@ export function ThemeAppearanceSection() {
   const m = useMessages();
   const {
     isReady,
+    darkSurfaceStyle,
+    setDarkSurfaceStyle,
     setThemeIdForAppearance,
     setThemeIdForBothAppearances,
     setThemeMode,
@@ -340,6 +351,40 @@ export function ThemeAppearanceSection() {
               themeIds={themeIds}
             />
           ))}
+        </View>
+      </View>
+
+      <View className="gap-2">
+        <SectionLabel>{gt`Dark surface`}</SectionLabel>
+        <View accessibilityRole="radiogroup" className="flex-row gap-2">
+          {DARK_SURFACE_OPTIONS.map((option) => {
+            const selected = option.id === darkSurfaceStyle;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected, disabled: !isReady }}
+                className={cn(
+                  "min-w-0 flex-1 rounded-2xl px-3 py-2.5 active:scale-[0.98]",
+                  selected
+                    ? "border-2 border-primary bg-subtle"
+                    : "border border-border bg-grouped-card",
+                )}
+                disabled={!isReady}
+                onPress={() => setDarkSurfaceStyle(option.id)}
+              >
+                <Text
+                  className={
+                    selected
+                      ? "text-center text-sm font-stork-bold text-foreground"
+                      : "text-center text-sm text-foreground-muted"
+                  }
+                >
+                  {m(option.label)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 

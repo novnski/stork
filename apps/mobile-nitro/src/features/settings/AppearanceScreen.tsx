@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ToolCallVisibility } from "@novnski/contracts/settings";
+import type { DarkSurfaceStyle, ToolCallVisibility } from "@novnski/contracts/settings";
 import {
   getMobileThemePreviewColors,
   MOBILE_THEME_OPTIONS,
@@ -50,6 +50,14 @@ const MODES: ReadonlyArray<{ readonly id: ThemePreference; readonly label: strin
   { id: "auto", label: msg({ context: "appearance follows the system" })`System` },
   { id: "light", label: msg({ context: "light appearance" })`Light` },
   { id: "dark", label: msg({ context: "dark appearance" })`Dark` },
+];
+
+const DARK_SURFACE_OPTIONS: ReadonlyArray<{
+  readonly value: DarkSurfaceStyle;
+  readonly label: string | Msg;
+}> = [
+  { value: "charcoal", label: msg({ context: "dark surface style" })`Charcoal` },
+  { value: "black", label: msg({ context: "dark surface style" })`True black` },
 ];
 
 const THEME_NAMES: Readonly<Record<string, string | Msg>> = {
@@ -612,6 +620,17 @@ export function AppearanceScreen() {
           ))}
         </View>
       </View>
+
+      <GroupedSection key="dark-surface" title={m(msg("Dark surface"))}>
+        {DARK_SURFACE_OPTIONS.map((option) => (
+          <ChoiceRow
+            key={option.value}
+            title={m(option.label)}
+            selected={preferences.darkSurfaceStyle === option.value}
+            onPress={() => void savePreferences({ darkSurfaceStyle: option.value })}
+          />
+        ))}
+      </GroupedSection>
 
       <View key="themes" layout={{ gap: 12 }}>
         <SectionLabel>{m(msg("Themes"))}</SectionLabel>

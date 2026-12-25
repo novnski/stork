@@ -28,6 +28,7 @@ import { memo, useState } from "react";
 
 import { textDirection } from "~/textDirection";
 import { cn } from "~/lib/utils";
+import { useClientSettings } from "~/hooks/useSettings";
 import { useQuietThreadProjection } from "~/state/entities";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
 import { useEnvironmentQuery } from "~/state/query";
@@ -295,6 +296,7 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
   });
   const [addingName, setAddingName] = useState<string | null>(null);
   const gt = useGT();
+  const rightPanelStyle = useClientSettings((settings) => settings.rightPanelStyle);
 
   const { taskFolder } = props;
   const sections = threadRepositorySections({
@@ -353,7 +355,10 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
 
   return (
     <>
-      {sections.visible.length === 0 && props.explainsEmpty && props.reachesTracked ? (
+      {sections.visible.length === 0 &&
+      props.explainsEmpty &&
+      props.reachesTracked &&
+      !(rightPanelStyle === "card" && !props.isServerThread) ? (
         <p className="px-2.5 py-2 text-xs/5 text-muted-foreground">
           {taskFolder === null
             ? gt`Repositories appear here once this thread changes them.`

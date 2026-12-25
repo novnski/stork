@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { ProjectIconColor } from "@novnski/contracts/project";
+import type { DarkSurfaceStyle } from "@novnski/contracts/settings";
 import {
   DEFAULT_MOBILE_THEME_ID,
   PROJECT_ICON_COLORS,
@@ -158,10 +159,16 @@ function withVisibleSelection(variables: MobileThemeVariables): MobileThemeVaria
 }
 
 /** apps/mobile's theme tokens for a color theme, under the names Nitro's components use. */
-function buildTheme(themeId: ThemeId, appearance: MobileThemeAppearance) {
+function buildTheme(
+  themeId: ThemeId,
+  appearance: MobileThemeAppearance,
+  darkSurfaceStyle: DarkSurfaceStyle,
+) {
   const baseVariables = getMobileThemeVariables(
     themeId === "material-you" ? DEFAULT_MOBILE_THEME_ID : themeId,
     appearance,
+    null,
+    darkSurfaceStyle,
   );
   const systemPalettes = themeId === "material-you" ? readSystemColorPalettes() : null;
   const resolved =
@@ -180,7 +187,12 @@ function buildTheme(themeId: ThemeId, appearance: MobileThemeAppearance) {
         ? resolved
         : withVisibleSelection(applyAndroidThemeVariables(resolved, themeId, appearance));
   // Clerk's profile pages keep its build-time palette (the default theme) under any app theme.
-  const clerk = getMobileThemeVariables(DEFAULT_MOBILE_THEME_ID, appearance);
+  const clerk = getMobileThemeVariables(
+    DEFAULT_MOBILE_THEME_ID,
+    appearance,
+    null,
+    darkSurfaceStyle,
+  );
   return {
     /** Every theme variable, for roles with no name here (the markdown palette). */
     variables: v,
@@ -258,11 +270,15 @@ export type Theme = ReturnType<typeof buildTheme>;
 
 const cache = new Map<string, Theme>();
 
-export function themeFor(themeId: ThemeId, appearance: MobileThemeAppearance): Theme {
-  const key = `${themeId}:${appearance}`;
+export function themeFor(
+  themeId: ThemeId,
+  appearance: MobileThemeAppearance,
+  darkSurfaceStyle: DarkSurfaceStyle = "charcoal",
+): Theme {
+  const key = `${themeId}:${appearance}:${darkSurfaceStyle}`;
   let theme = cache.get(key);
   if (theme === undefined) {
-    theme = buildTheme(themeId, appearance);
+    theme = buildTheme(themeId, appearance, darkSurfaceStyle);
     cache.set(key, theme);
   }
   return theme;
@@ -305,7 +321,11 @@ export function useTheme(): Theme {
   const themeId = useAtomValue(preferencesAtom, (preferences) =>
     appearance === "dark" ? preferences.darkThemeId : preferences.lightThemeId,
   );
-  return themeFor(themeId, appearance);
+  const darkSurfaceStyle = useAtomValue(
+    preferencesAtom,
+    (preferences) => preferences.darkSurfaceStyle,
+  );
+  return themeFor(themeId, appearance, darkSurfaceStyle);
 }
 
 /** apps/mobile's projectMonogramColor: a stable hue from the project's name. */

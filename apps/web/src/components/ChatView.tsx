@@ -2179,15 +2179,6 @@ export default function ChatView(props: ChatViewProps) {
           providerSubagentModels,
           reportedModelSelection,
         );
-  const showComposerContextStrip =
-    !embedded &&
-    shouldShowComposerContextStrip({
-      isDraftHeroState,
-      persistInActiveThreads: settings.persistComposerContextStrip,
-      hasActiveProject: activeProject !== null && !showProviderSubagentBar,
-      isGitRepo,
-      showEnvironmentIndicator: showComposerEnvironmentIndicator,
-    });
   const terminalShortcutLabelOptions = {
     context: {
       terminalFocus: true,
@@ -2394,6 +2385,22 @@ export default function ChatView(props: ChatViewProps) {
       threadPanelPresentation,
     ),
   );
+  const showComposerContextStrip =
+    !embedded &&
+    !(
+      settings.composerStyle === "balanced" &&
+      isDraftHeroState &&
+      threadPanelPresentation === "inline" &&
+      threadPanelOpen &&
+      !settings.persistComposerContextStrip
+    ) &&
+    shouldShowComposerContextStrip({
+      isDraftHeroState,
+      persistInActiveThreads: settings.persistComposerContextStrip,
+      hasActiveProject: activeProject !== null && !showProviderSubagentBar,
+      isGitRepo,
+      showEnvironmentIndicator: showComposerEnvironmentIndicator,
+    });
   const supportsThreadPullRequests = serverConfig !== null;
   const visiblePullRequests = visibleThreadPullRequests(
     (activeThreadShell ?? activeThread)?.pullRequests ?? [],
@@ -4199,7 +4206,7 @@ export default function ChatView(props: ChatViewProps) {
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
             className={cn(
-              "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
+              "relative border-b border-border/70 bg-(--toolbar-background) in-[html[data-dark-surface=black]]:border-b-0 in-[html[data-titlebar-style=classic]]:border-b-0 [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
               isElectron
                 ? cn(
                     "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
@@ -4217,7 +4224,9 @@ export default function ChatView(props: ChatViewProps) {
                 className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
               />
             ) : null}
-            {threadPanelPresentation === "inline" && threadPanelOpen ? (
+            {threadPanelPresentation === "inline" &&
+            threadPanelOpen &&
+            settings.rightPanelStyle === "docked" ? (
               <span
                 aria-hidden
                 className="pointer-events-none absolute top-0 right-[calc(var(--thread-details-panel-width)-1px)] bottom-0 w-px bg-border/80"
@@ -4640,6 +4649,9 @@ export default function ChatView(props: ChatViewProps) {
                                 onComposerOverlayHeightChange={publishComposerOverlayHeightStable}
                                 permissionsShownInStrip={
                                   showComposerContextStrip && !isServerThread
+                                }
+                                alwaysShowDraftPermissions={
+                                  settings.composerStyle === "balanced" && isDraftHeroState
                                 }
                                 promptRef={promptRef}
                                 composerImagesRef={composerImagesRef}

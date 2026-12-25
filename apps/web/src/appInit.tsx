@@ -52,7 +52,7 @@ import {
   startModelPreferencesMigration,
   subscribeClientSettings,
 } from "./hooks/useSettings";
-import { syncBrowserChromeTheme } from "./hooks/useTheme";
+import { refreshTheme, syncBrowserChromeTheme } from "./hooks/useTheme";
 import { startThreadVisitedMigration } from "./hooks/useThreadVisitedMigration";
 import { installDesktopPasteAsText } from "./lib/desktopPasteAsText";
 import { syncDocumentPinchZoomAttribute } from "./lib/pinchZoom";
@@ -96,6 +96,30 @@ function startClientAppearance(): void {
     appliedSeparateFonts = separateFonts;
     if (previous?.diffColorScheme !== settings.diffColorScheme) {
       root.dataset.diffColorScheme = settings.diffColorScheme;
+    }
+    if (previous?.darkSurfaceStyle !== settings.darkSurfaceStyle) {
+      root.dataset.darkSurface = settings.darkSurfaceStyle;
+      try {
+        window.localStorage.setItem("stork:dark-surface-style", settings.darkSurfaceStyle);
+      } catch {
+        // Without the stored copy the next cold launch paints the default charcoal dark background.
+      }
+      if (previous !== null) {
+        refreshTheme();
+        syncBrowserChromeTheme();
+      }
+    }
+    if (previous?.titlebarStyle !== settings.titlebarStyle) {
+      root.dataset.titlebarStyle = settings.titlebarStyle;
+    }
+    if (previous?.rightPanelStyle !== settings.rightPanelStyle) {
+      root.dataset.rightPanelStyle = settings.rightPanelStyle;
+    }
+    if (previous?.composerStyle !== settings.composerStyle) {
+      root.dataset.composerStyle = settings.composerStyle;
+    }
+    if (previous?.chromeTypography !== settings.chromeTypography) {
+      root.dataset.chromeTypography = settings.chromeTypography;
     }
     if (previous?.chatWidth !== settings.chatWidth) {
       root.dataset.chatWidth = settings.chatWidth;

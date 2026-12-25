@@ -4,7 +4,11 @@ import { IssueInvolvement, IssueListSort, IssueListState } from "@novnski/contra
 import type { ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import { PullRequestMergeMethod } from "@novnski/contracts/pullRequest";
 import { ReadAloudSettings } from "@novnski/contracts/readAloud";
-import { type SidebarProjectGroupingMode, ToolCallVisibility } from "@novnski/contracts/settings";
+import {
+  type DarkSurfaceStyle,
+  type SidebarProjectGroupingMode,
+  ToolCallVisibility,
+} from "@novnski/contracts/settings";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -147,6 +151,7 @@ export interface Preferences {
   readonly lightThemeId?: MobileThemeId;
   readonly darkThemeId?: MobileThemeId;
   readonly themeMode?: MobileThemeMode;
+  readonly darkSurfaceStyle?: DarkSurfaceStyle;
   readonly androidNavigationStyle?: AndroidNavigationStyle;
   readonly baseFontSize?: number;
   readonly fontId?: MobileFontId;
@@ -279,6 +284,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     lightThemeId?: MobileThemeId;
     darkThemeId?: MobileThemeId;
     themeMode?: MobileThemeMode;
+    darkSurfaceStyle?: DarkSurfaceStyle;
     androidNavigationStyle?: AndroidNavigationStyle;
     baseFontSize?: number;
     fontId?: MobileFontId;
@@ -401,6 +407,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     parsed.themeMode === "dark"
   ) {
     preferences.themeMode = parsed.themeMode;
+  }
+  if (parsed.darkSurfaceStyle === "charcoal" || parsed.darkSurfaceStyle === "black") {
+    preferences.darkSurfaceStyle = parsed.darkSurfaceStyle;
   }
   if (parsed.androidNavigationStyle === "one-ui" || parsed.androidNavigationStyle === "material") {
     preferences.androidNavigationStyle = parsed.androidNavigationStyle;

@@ -194,10 +194,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   );
 
   return (
-    <li
-      data-testid="sidebar-project-folder"
-      className="group/project-folder relative mt-2 list-none first:mt-0"
-    >
+    <li data-testid="sidebar-project-folder" className="group/project-folder relative list-none">
       <ThreadHoverCardTrigger
         card={hoverCard}
         disabled={dragOver || Boolean(props.draggedProject)}
@@ -244,7 +241,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
                 contextMenuSourceOf(event),
               );
             }}
-            className="flex h-8 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-2.5 rounded-(--control-radius) px-(--sidebar-row-content-inset) text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
+            className="flex h-8 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
           />
         }
       >
@@ -254,7 +251,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           className="pointer-events-none size-4 shrink-0"
         />
         <span
-          className="min-w-0 flex-1 truncate text-sm font-medium text-sidebar-foreground/90"
+          className="min-w-0 flex-1 truncate text-chrome font-medium text-sidebar-foreground/85 in-[html[data-chrome-typography=classic]]:text-sm in-[html[data-chrome-typography=classic]]:text-sidebar-foreground/90"
           dir={textDirection(group.displayName)}
         >
           {group.displayName}
@@ -274,9 +271,9 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         {/* Widens on hover/focus to reserve room for `...` and `+` buttons without covering the name. */}
         <span
           className={cn(
-            "flex min-w-0 shrink-0 justify-end group-hover/project-folder:min-w-12 group-has-[[data-sidebar-action-for]:focus]/project-folder:min-w-12 pointer-coarse:min-w-12",
+            "flex min-w-0 shrink-0 justify-end group-hover/project-folder:min-w-12 group-has-[[data-sidebar-action-for]:focus]/project-folder:min-w-12 pointer-coarse:min-w-14",
             !hasCount &&
-              "-ml-2.5 group-hover/project-folder:ml-0 group-has-[[data-sidebar-action-for]:focus]/project-folder:ml-0 pointer-coarse:ml-0",
+              "-ml-2 group-hover/project-folder:ml-0 group-has-[[data-sidebar-action-for]:focus]/project-folder:ml-0 pointer-coarse:ml-0",
           )}
         >
           {hasCount ? (

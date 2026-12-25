@@ -5,12 +5,19 @@ import * as Schema from "effect/Schema";
 import {
   DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE,
   DEFAULT_UNIFIED_SETTINGS,
+  INTERFACE_STYLE_PRESETS,
+  resolveInterfaceStylePreset,
   SidebarProjectSortOrder,
   type ChatWidth,
+  type ComposerStyle,
+  type DarkSurfaceStyle,
   type HtmlPreviewWidth,
   type EffortDisplay,
   type EnvironmentIdentificationMode,
+  type InterfaceStylePreset,
+  type RightPanelStyle,
   type SidebarProjectGroupingMode,
+  type TitlebarStyle,
   MAX_APPEARANCE_CONTRAST,
   MAX_GLASS_OPACITY,
   MAX_PANEL_ANIMATION_DURATION_MS,
@@ -110,6 +117,32 @@ const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string | Msg> = {
   bars: msg({ context: "show effort as bars" })`Bars`,
 };
 
+const INTERFACE_STYLE_LABELS: Record<InterfaceStylePreset, string | Msg> = {
+  modern: msg({ context: "interface style preset" })`Modern`,
+  classic: msg({ context: "interface style preset" })`Classic`,
+  custom: msg({ context: "interface style preset" })`Custom`,
+};
+
+const DARK_SURFACE_LABELS: Record<DarkSurfaceStyle, string | Msg> = {
+  charcoal: msg({ context: "dark surface style" })`Charcoal`,
+  black: msg({ context: "dark surface style" })`True black`,
+};
+
+const TITLEBAR_STYLE_LABELS: Record<TitlebarStyle, string | Msg> = {
+  compact: msg({ context: "titlebar height style" })`Compact`,
+  classic: msg({ context: "titlebar height style" })`Classic`,
+};
+
+const RIGHT_PANEL_STYLE_LABELS: Record<RightPanelStyle, string | Msg> = {
+  card: msg({ context: "right panel style" })`Floating card`,
+  docked: msg({ context: "right panel style" })`Docked`,
+};
+
+const COMPOSER_STYLE_LABELS: Record<ComposerStyle, string | Msg> = {
+  balanced: msg({ context: "composer layout style" })`Balanced`,
+  classic: msg({ context: "composer layout style" })`Classic`,
+};
+
 export function AppearanceSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const {
@@ -175,6 +208,8 @@ export function AppearanceSettingsPanel() {
     "--settings-slider-fill-offset": `${0.5 - panelAnimationDurationRatio}rem`,
   } as CSSProperties;
 
+  const interfaceStylePreset = resolveInterfaceStylePreset(settings);
+
   return (
     <SettingsPageContainer>
       <SettingsSection id="appearance" title={gt`Colors & themes`} variant="plain" hideTitle>
@@ -196,6 +231,82 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection id="appearance-interface" title={gt`Surface & contrast`}>
+        <SettingsRow
+          {...searchableSetting("interface-style")}
+          description={gt`Switch between the refined hybrid workspace and the classic layout in one click.`}
+          resetAction={
+            interfaceStylePreset !== "modern" ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset interface style to default`}
+                onClick={() => updateSettings(INTERFACE_STYLE_PRESETS.modern)}
+              />
+            ) : null
+          }
+          control={
+            <div className="w-full sm:w-44">
+              <Select
+                value={interfaceStylePreset}
+                onValueChange={(value) => {
+                  if (value === "modern" || value === "classic") {
+                    updateSettings(INTERFACE_STYLE_PRESETS[value]);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-full min-w-0"
+                  aria-label={gt`Interface style`}
+                >
+                  <SelectValue>{m(INTERFACE_STYLE_LABELS[interfaceStylePreset])}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  <SelectItem value="modern">{gt`Modern (default)`}</SelectItem>
+                  <SelectItem value="classic">{m(INTERFACE_STYLE_LABELS.classic)}</SelectItem>
+                  {interfaceStylePreset === "custom" ? (
+                    <SelectItem value="custom" disabled>
+                      {m(INTERFACE_STYLE_LABELS.custom)}
+                    </SelectItem>
+                  ) : null}
+                </SelectPopup>
+              </Select>
+            </div>
+          }
+        />
+
+        <SettingsRow
+          {...searchableSetting("dark-surface-style")}
+          description={gt`Choose layered charcoal surfaces or the classic pure black dark mode.`}
+          resetAction={
+            settings.darkSurfaceStyle !== DEFAULT_UNIFIED_SETTINGS.darkSurfaceStyle ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset dark surface style to default`}
+                onClick={() =>
+                  updateSettings({ darkSurfaceStyle: DEFAULT_UNIFIED_SETTINGS.darkSurfaceStyle })
+                }
+              />
+            ) : null
+          }
+          control={
+            <div className="w-full sm:w-44">
+              <Select
+                value={settings.darkSurfaceStyle}
+                onValueChange={(value) => {
+                  if (value === "charcoal" || value === "black") {
+                    updateSettings({ darkSurfaceStyle: value });
+                  }
+                }}
+              >
+                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Dark surface`}>
+                  <SelectValue>{m(DARK_SURFACE_LABELS[settings.darkSurfaceStyle])}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  <SelectItem value="charcoal">{gt`Charcoal (default)`}</SelectItem>
+                  <SelectItem value="black">{gt`True black (classic)`}</SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+          }
+        />
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
           description={gt`Adjust color and border contrast across the interface.`}
@@ -407,6 +518,119 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection id="appearance-layout" title={gt`Workspace layout`}>
+        <SettingsRow
+          {...searchableSetting("titlebar-style")}
+          description={gt`Use a compact native-height titlebar or the taller classic header.`}
+          resetAction={
+            settings.titlebarStyle !== DEFAULT_UNIFIED_SETTINGS.titlebarStyle ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset titlebar style to default`}
+                onClick={() =>
+                  updateSettings({ titlebarStyle: DEFAULT_UNIFIED_SETTINGS.titlebarStyle })
+                }
+              />
+            ) : null
+          }
+          control={
+            <div className="w-full sm:w-44">
+              <Select
+                value={settings.titlebarStyle}
+                onValueChange={(value) => {
+                  if (value === "compact" || value === "classic") {
+                    updateSettings({ titlebarStyle: value });
+                  }
+                }}
+              >
+                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Titlebar`}>
+                  <SelectValue>{m(TITLEBAR_STYLE_LABELS[settings.titlebarStyle])}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  <SelectItem value="compact">{gt`Compact (default)`}</SelectItem>
+                  <SelectItem value="classic">{m(TITLEBAR_STYLE_LABELS.classic)}</SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+          }
+        />
+
+        <SettingsRow
+          {...searchableSetting("right-panel-style")}
+          description={gt`Show the right inspector as a floating card or a full-height docked pane.`}
+          resetAction={
+            settings.rightPanelStyle !== DEFAULT_UNIFIED_SETTINGS.rightPanelStyle ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset right panel style to default`}
+                onClick={() =>
+                  updateSettings({ rightPanelStyle: DEFAULT_UNIFIED_SETTINGS.rightPanelStyle })
+                }
+              />
+            ) : null
+          }
+          control={
+            <div className="w-full sm:w-44">
+              <Select
+                value={settings.rightPanelStyle}
+                onValueChange={(value) => {
+                  if (value === "card" || value === "docked") {
+                    updateSettings({ rightPanelStyle: value });
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-full min-w-0"
+                  aria-label={gt`Right panel style`}
+                >
+                  <SelectValue>{m(RIGHT_PANEL_STYLE_LABELS[settings.rightPanelStyle])}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  <SelectItem value="card">{gt`Floating card (default)`}</SelectItem>
+                  <SelectItem value="docked">{gt`Docked (classic)`}</SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+          }
+        />
+
+        <SettingsRow
+          {...searchableSetting("composer-style")}
+          description={gt`Use a sleeker balanced composer footer or the classic two-line layout.`}
+          resetAction={
+            settings.composerStyle !== DEFAULT_UNIFIED_SETTINGS.composerStyle ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset composer layout to default`}
+                onClick={() =>
+                  updateSettings({ composerStyle: DEFAULT_UNIFIED_SETTINGS.composerStyle })
+                }
+              />
+            ) : null
+          }
+          control={
+            <div className="w-full sm:w-44">
+              <Select
+                value={settings.composerStyle}
+                onValueChange={(value) => {
+                  if (value === "balanced" || value === "classic") {
+                    updateSettings({ composerStyle: value });
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-full min-w-0"
+                  aria-label={gt`Composer layout`}
+                >
+                  <SelectValue>{m(COMPOSER_STYLE_LABELS[settings.composerStyle])}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  <SelectItem value="balanced">{gt`Balanced (default)`}</SelectItem>
+                  <SelectItem value="classic">{m(COMPOSER_STYLE_LABELS.classic)}</SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+          }
+        />
+
         <SettingsRow
           {...searchableSetting("shared-panel-width")}
           description={gt`Keep one right-panel width across all threads instead of remembering a width per thread.`}

@@ -478,6 +478,19 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(theme !== "system" ? [gt`Theme`] : []),
     ...(!followSystem ? [gt`Follow system`] : []),
     ...(themeHalves !== null ? [gt`Theme mix`] : []),
+    ...(settings.darkSurfaceStyle !== DEFAULT_UNIFIED_SETTINGS.darkSurfaceStyle
+      ? [gt`Dark surface`]
+      : []),
+    ...(settings.titlebarStyle !== DEFAULT_UNIFIED_SETTINGS.titlebarStyle ? [gt`Titlebar`] : []),
+    ...(settings.rightPanelStyle !== DEFAULT_UNIFIED_SETTINGS.rightPanelStyle
+      ? [gt`Right panel style`]
+      : []),
+    ...(settings.composerStyle !== DEFAULT_UNIFIED_SETTINGS.composerStyle
+      ? [gt`Composer layout`]
+      : []),
+    ...(settings.chromeTypography !== DEFAULT_UNIFIED_SETTINGS.chromeTypography
+      ? [gt`Chrome typography`]
+      : []),
     ...(settings.appearanceContrast !== DEFAULT_UNIFIED_SETTINGS.appearanceContrast
       ? [gt`Contrast`]
       : []),
@@ -709,6 +722,11 @@ export function useSettingsRestore(onRestored?: () => void) {
       return;
     }
     updateSettings({
+      darkSurfaceStyle: DEFAULT_UNIFIED_SETTINGS.darkSurfaceStyle,
+      titlebarStyle: DEFAULT_UNIFIED_SETTINGS.titlebarStyle,
+      rightPanelStyle: DEFAULT_UNIFIED_SETTINGS.rightPanelStyle,
+      composerStyle: DEFAULT_UNIFIED_SETTINGS.composerStyle,
+      chromeTypography: DEFAULT_UNIFIED_SETTINGS.chromeTypography,
       appearanceContrast: DEFAULT_UNIFIED_SETTINGS.appearanceContrast,
       diffColorScheme: DEFAULT_UNIFIED_SETTINGS.diffColorScheme,
       chatWidth: DEFAULT_UNIFIED_SETTINGS.chatWidth,

@@ -367,6 +367,61 @@ export const LoadBalancingWeights = Schema.Record(
 
 export const DiffColorScheme = Schema.Literals(["red-green", "blue-orange"]);
 
+export const DarkSurfaceStyle = Schema.Literals(["charcoal", "black"]);
+export type DarkSurfaceStyle = typeof DarkSurfaceStyle.Type;
+export const DEFAULT_DARK_SURFACE_STYLE: DarkSurfaceStyle = "charcoal";
+
+export const TitlebarStyle = Schema.Literals(["compact", "classic"]);
+export type TitlebarStyle = typeof TitlebarStyle.Type;
+export const DEFAULT_TITLEBAR_STYLE: TitlebarStyle = "compact";
+
+export const RightPanelStyle = Schema.Literals(["card", "docked"]);
+export type RightPanelStyle = typeof RightPanelStyle.Type;
+const DEFAULT_RIGHT_PANEL_STYLE: RightPanelStyle = "card";
+
+export const ComposerStyle = Schema.Literals(["balanced", "classic"]);
+export type ComposerStyle = typeof ComposerStyle.Type;
+const DEFAULT_COMPOSER_STYLE: ComposerStyle = "balanced";
+
+export const ChromeTypography = Schema.Literals(["refined", "classic"]);
+export type ChromeTypography = typeof ChromeTypography.Type;
+const DEFAULT_CHROME_TYPOGRAPHY: ChromeTypography = "refined";
+
+export type InterfaceStylePreset = "modern" | "classic" | "custom";
+export const INTERFACE_STYLE_PRESETS = {
+  modern: {
+    darkSurfaceStyle: "charcoal" as const,
+    titlebarStyle: "compact" as const,
+    rightPanelStyle: "card" as const,
+    composerStyle: "balanced" as const,
+    chromeTypography: "refined" as const,
+  },
+  classic: {
+    darkSurfaceStyle: "black" as const,
+    titlebarStyle: "classic" as const,
+    rightPanelStyle: "docked" as const,
+    composerStyle: "classic" as const,
+    chromeTypography: "classic" as const,
+  },
+} as const;
+
+export function resolveInterfaceStylePreset(
+  settings: Pick<
+    ClientSettings,
+    "darkSurfaceStyle" | "titlebarStyle" | "rightPanelStyle" | "composerStyle" | "chromeTypography"
+  >,
+): InterfaceStylePreset {
+  const matches = (preset: (typeof INTERFACE_STYLE_PRESETS)["modern" | "classic"]) =>
+    settings.darkSurfaceStyle === preset.darkSurfaceStyle &&
+    settings.titlebarStyle === preset.titlebarStyle &&
+    settings.rightPanelStyle === preset.rightPanelStyle &&
+    settings.composerStyle === preset.composerStyle &&
+    settings.chromeTypography === preset.chromeTypography;
+  if (matches(INTERFACE_STYLE_PRESETS.modern)) return "modern";
+  if (matches(INTERFACE_STYLE_PRESETS.classic)) return "classic";
+  return "custom";
+}
+
 export const ChatWidth = Schema.Literals(["comfortable", "wide", "full"]);
 export type ChatWidth = typeof ChatWidth.Type;
 
@@ -474,6 +529,21 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
+  ),
+  darkSurfaceStyle: DarkSurfaceStyle.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DARK_SURFACE_STYLE)),
+  ),
+  titlebarStyle: TitlebarStyle.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_TITLEBAR_STYLE)),
+  ),
+  rightPanelStyle: RightPanelStyle.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_RIGHT_PANEL_STYLE)),
+  ),
+  composerStyle: ComposerStyle.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_COMPOSER_STYLE)),
+  ),
+  chromeTypography: ChromeTypography.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_CHROME_TYPOGRAPHY)),
   ),
   chatWidth: ChatWidth.pipe(Schema.withDecodingDefault(Effect.succeed("comfortable" as const))),
   htmlPreviewWidth: HtmlPreviewWidth.pipe(

@@ -373,6 +373,42 @@ const SETTINGS_SEARCH_ITEMS = [
     targetId: "appearance",
   },
   {
+    id: "interface-style",
+    title: msg("Interface style"),
+    to: "/settings/appearance",
+    searchTerms: [msg("preset old ui classic modern default hybrid revert layout")],
+  },
+  {
+    id: "dark-surface-style",
+    title: msg("Dark surface"),
+    to: "/settings/appearance",
+    searchTerms: [msg("oled true black charcoal dark mode surface background")],
+  },
+  {
+    id: "titlebar-style",
+    title: msg("Titlebar"),
+    to: "/settings/appearance",
+    searchTerms: [msg("compact 42px 52px header traffic lights macos wordmark")],
+  },
+  {
+    id: "right-panel-style",
+    title: msg("Right panel style"),
+    to: "/settings/appearance",
+    searchTerms: [msg("floating card docked inspector overview panel border")],
+  },
+  {
+    id: "composer-style",
+    title: msg("Composer layout"),
+    to: "/settings/appearance",
+    searchTerms: [msg("balanced classic composer footer height send button")],
+  },
+  {
+    id: "chrome-typography",
+    title: msg("Chrome typography"),
+    to: "/settings/appearance",
+    searchTerms: [msg("refined classic typography sidebar size density prose 13px 15px")],
+  },
+  {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
     id: "setting-appearance-contrast",
     title: msg("Contrast"),

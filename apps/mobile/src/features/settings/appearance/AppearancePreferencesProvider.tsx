@@ -1,3 +1,4 @@
+import { DEFAULT_DARK_SURFACE_STYLE, type DarkSurfaceStyle } from "@novnski/contracts/settings";
 import { createContext, startTransition, use, useMemo, type ReactNode } from "react";
 import { AppState, Appearance, Platform, useColorScheme } from "react-native";
 
@@ -60,6 +61,8 @@ interface AppearancePreferencesContextValue {
   readonly themeId: MobileThemeId;
   readonly themeIds: MobileThemeIds;
   readonly themeMode: MobileThemeMode;
+  readonly darkSurfaceStyle: DarkSurfaceStyle;
+  readonly setDarkSurfaceStyle: (value: DarkSurfaceStyle) => void;
   readonly androidNavigationStyle: AndroidNavigationStyle;
   readonly setAndroidNavigationStyle: (value: AndroidNavigationStyle) => void;
   readonly themeAppearance: MobileThemeAppearance;
@@ -125,9 +128,15 @@ const systemColorPalettesAtom = Atom.make((get): MaterialYouPalettes | null => {
 function resolveThemeVariablesByAppearance(
   themeIds: MobileThemeIds,
   palettes: MaterialYouPalettes | null,
+  darkSurfaceStyle: DarkSurfaceStyle,
 ): Readonly<Record<MobileThemeAppearance, MobileThemeVariables>> {
   const resolve = (appearance: MobileThemeAppearance) => {
-    const base = getMobileThemeRuntimeVariables(themeIds[appearance], appearance, Platform.OS);
+    const base = getMobileThemeRuntimeVariables(
+      themeIds[appearance],
+      appearance,
+      Platform.OS,
+      darkSurfaceStyle,
+    );
     return themeIds[appearance] === "material-you" && palettes
       ? materialYouPaletteToMobileThemeVariables(palettes[appearance], appearance, base)
       : base;
@@ -223,6 +232,8 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
     process.env.EXPO_PUBLIC_T3_FLOATING_TABS === "1",
   );
   const themeMode = normalizeMobileThemeMode(storedPreferences?.themeMode);
+  const darkSurfaceStyle: DarkSurfaceStyle =
+    storedPreferences?.darkSurfaceStyle === "black" ? "black" : DEFAULT_DARK_SURFACE_STYLE;
   const themeAppearance = themeMode === "system" ? systemColorScheme : themeMode;
   const resolvedThemeIds = resolveMobileThemeIds(storedPreferences ?? {});
   const themeIds = useMemo<MobileThemeIds>(
@@ -235,6 +246,7 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
   const themeVariablesByAppearance = resolveThemeVariablesByAppearance(
     themeIds,
     systemColorPalettes,
+    darkSurfaceStyle,
   );
   const themeVariables = themeVariablesByAppearance[themeAppearance];
   const activeThemeName = getMobileUniwindThemeName(themeId, themeAppearance);
@@ -292,6 +304,9 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
     updateThemePreferences({ themeMode: value });
   };
 
+  const setDarkSurfaceStyle = (value: DarkSurfaceStyle) =>
+    updateThemePreferences({ darkSurfaceStyle: value });
+
   const setAndroidNavigationStyle = (value: AndroidNavigationStyle) =>
     updatePreferences({ androidNavigationStyle: value });
 
@@ -334,6 +349,8 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       themeId,
       themeIds,
       themeMode,
+      darkSurfaceStyle,
+      setDarkSurfaceStyle,
       androidNavigationStyle,
       setAndroidNavigationStyle,
       themeAppearance,
@@ -364,6 +381,8 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       themeId,
       themeIds,
       themeMode,
+      darkSurfaceStyle,
+      setDarkSurfaceStyle,
       androidNavigationStyle,
       setAndroidNavigationStyle,
       themeAppearance,

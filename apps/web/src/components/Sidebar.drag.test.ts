@@ -43,7 +43,7 @@ function layout(
       item.kind === "group" || (item.kind === "thread" && item.group !== undefined)
         ? 36 * scale
         : item.kind === "thread"
-          ? (item.section === "pinned" || item.section === "active" ? cardHeight : 36) * scale
+          ? (item.section === "pinned" || item.section === "active" ? cardHeight : 28) * scale
           : boundary
             ? 24 * scale
             : (item.marker.endsWith("placeholder") ? 0 : 32) * scale;
@@ -345,9 +345,9 @@ describe("sidebar drag projection", () => {
       "a",
       "s2",
     );
-    expect(result.get(sidebarMarkerId("settled-header"))?.y).toBe(-46);
-    expect(result.get("s1")?.y).toBe(-46);
-    expect(result.get("s2")?.y).toBe(-9);
+    expect(result.get(sidebarMarkerId("settled-header"))?.y).toBe(-54);
+    expect(result.get("s1")?.y).toBe(-54);
+    expect(result.get("s2")?.y).toBe(-25);
   });
 
   it.each([["a1", 83]] as const)(

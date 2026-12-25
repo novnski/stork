@@ -1,4 +1,5 @@
-import { useGT } from "gt-react";
+import { T, useGT } from "gt-react";
+import { useClientSettings } from "../../hooks/useSettings";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import {
   useLayoutEffect,
@@ -66,6 +67,7 @@ export function ThreadDetailsCard({
   children: (density: "full" | "compact" | "essential") => ReactNode;
 }) {
   const gt = useGT();
+  const rightPanelStyle = useClientSettings((settings) => settings.rightPanelStyle);
   const ownerDocument = useOwnerWindow().document;
   const detailsArea = workspaceAreaProps("details", 3, gt`Thread details`);
   const canvas = useChatCanvas();
@@ -152,18 +154,26 @@ export function ThreadDetailsCard({
     threadId,
   ]);
   const isDocked = mode === "inline";
+  const isFloatingCard = isDocked && rightPanelStyle === "card";
   const card = (
     <div
       className={cn(
-        "isolate contain-paint grid grid-rows-[minmax(0,1fr)] overflow-hidden",
-        isDocked
-          ? "h-full bg-background"
-          : "dropdown-glass max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))] rounded-2xl",
+        "isolate contain-paint overflow-hidden",
+        isFloatingCard
+          ? "pointer-events-auto grid max-h-full grid-rows-[auto_minmax(0,1fr)] rounded-xl border border-border bg-card shadow-xs dark:shadow-details-card-dark in-[html[data-dark-surface=black]]:dark:shadow-none"
+          : isDocked
+            ? "grid h-full grid-rows-[minmax(0,1fr)] bg-background"
+            : "dropdown-glass grid max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))] grid-rows-[minmax(0,1fr)] rounded-2xl",
       )}
-      style={isDocked && placement ? { height } : undefined}
+      style={isDocked && !isFloatingCard && placement ? { height } : undefined}
       onContextMenu={onContextMenu}
       data-thread-details-card
     >
+      {isFloatingCard ? (
+        <div className="px-3 pt-2.5 pb-1 text-xs font-medium text-muted-foreground select-none">
+          <T>Overview</T>
+        </div>
+      ) : null}
       <ScrollArea scrollFade className="min-h-0">
         <div ref={setContentElement} className={cn(isDocked && "py-1")}>
           {children(density)}
@@ -206,7 +216,10 @@ export function ThreadDetailsCard({
           data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
           // Docked full-height right-hand section in wide layouts.
           className={cn(
-            "absolute right-0 bottom-0 z-20 flex flex-col border-l border-border/80 bg-background",
+            "absolute right-0 bottom-0 z-20 flex flex-col",
+            isFloatingCard
+              ? "pointer-events-none bg-transparent p-2.5"
+              : "border-l border-border/80 bg-background",
             topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
           )}
           style={{

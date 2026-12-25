@@ -13,7 +13,12 @@ import { readSearchQueryHistory } from "@novnski/client-runtime/search-query-his
 import { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import { IssueInvolvement, IssueListSort, IssueListState } from "@novnski/contracts/issue";
 import { PullRequestMergeMethod } from "@novnski/contracts/pullRequest";
-import { SidebarProjectGroupingMode, ToolCallVisibility } from "@novnski/contracts/settings";
+import {
+  DarkSurfaceStyle,
+  DEFAULT_DARK_SURFACE_STYLE,
+  SidebarProjectGroupingMode,
+  ToolCallVisibility,
+} from "@novnski/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { MOBILE_THEME_IDS, type MobileThemeId } from "@novnski/shared/mobileTheme";
@@ -241,6 +246,7 @@ const Preferences = Schema.Struct({
   theme: ThemePreference,
   lightThemeId: ThemeId,
   darkThemeId: ThemeId,
+  darkSurfaceStyle: DarkSurfaceStyle,
   toolCallVisibility: ToolCallVisibility,
   /** `null` follows the platform default (`system` on iOS, `dm-sans` on Android). */
   fontId: Schema.NullOr(MobileFontId),
@@ -319,6 +325,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   theme: "auto",
   lightThemeId: "stork",
   darkThemeId: "stork",
+  darkSurfaceStyle: DEFAULT_DARK_SURFACE_STYLE,
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",
@@ -452,6 +459,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
     theme: fieldOr(ThemePreference, record.theme, DEFAULT_PREFERENCES.theme),
     lightThemeId: fieldOr(ThemeId, record.lightThemeId, DEFAULT_PREFERENCES.lightThemeId),
     darkThemeId: fieldOr(ThemeId, record.darkThemeId, DEFAULT_PREFERENCES.darkThemeId),
+    darkSurfaceStyle: fieldOr(
+      DarkSurfaceStyle,
+      record.darkSurfaceStyle,
+      DEFAULT_PREFERENCES.darkSurfaceStyle,
+    ),
     toolCallVisibility: fieldOr(
       ToolCallVisibility,
       record.toolCallVisibility,

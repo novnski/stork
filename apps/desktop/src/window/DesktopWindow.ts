@@ -15,7 +15,13 @@ import { msg } from "gt-i18n";
 
 import type { DesktopSnapShotEvent } from "@novnski/contracts/ipc";
 import type { DatabaseMigrationProgress } from "@novnski/contracts/server";
-import { DEFAULT_CLIENT_SETTINGS } from "@novnski/contracts/settings";
+import {
+  DEFAULT_CLIENT_SETTINGS,
+  DEFAULT_DARK_SURFACE_STYLE,
+  DEFAULT_TITLEBAR_STYLE,
+  type DarkSurfaceStyle,
+  type TitlebarStyle,
+} from "@novnski/contracts/settings";
 
 import * as DesktopAssets from "../app/DesktopAssets.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -72,8 +78,15 @@ class ContextMenuImageCopyError extends Schema.TaggedError<ContextMenuImageCopyE
   }
 }
 // Match --workspace-topbar-height in apps/web/src/index.css; native macOS buttons stay 14 points at any zoom.
-const WORKSPACE_TOPBAR_HEIGHT = 52;
+const WORKSPACE_TOPBAR_HEIGHT_COMPACT = 42;
+const WORKSPACE_TOPBAR_HEIGHT_CLASSIC = 52;
 const MACOS_WINDOW_BUTTON_RADIUS = 7;
+
+function resolveWorkspaceTopbarHeight(titlebarStyle: TitlebarStyle): number {
+  return titlebarStyle === "classic"
+    ? WORKSPACE_TOPBAR_HEIGHT_CLASSIC
+    : WORKSPACE_TOPBAR_HEIGHT_COMPACT;
+}
 
 function parseMailtoAddress(rawUrl: string): Option.Option<string> {
   let url: URL;
@@ -90,13 +103,15 @@ function parseMailtoAddress(rawUrl: string): Option.Option<string> {
   }
 }
 
-function syncMacosWindowButtons(window: Electron.BrowserWindow): void {
+function syncMacosWindowButtons(
+  window: Electron.BrowserWindow,
+  topbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE),
+): void {
   if (window.isDestroyed() || window.isFullScreen()) return;
   window.setWindowButtonPosition({
     x: 16,
     y: Math.round(
-      (WORKSPACE_TOPBAR_HEIGHT * window.webContents.getZoomFactor()) / 2 -
-        MACOS_WINDOW_BUTTON_RADIUS,
+      (topbarHeight * window.webContents.getZoomFactor()) / 2 - MACOS_WINDOW_BUTTON_RADIUS,
     ),
   });
 }
@@ -186,8 +201,12 @@ function getIconOption(
   });
 }
 
-function getInitialWindowBackgroundColor(shouldUseDarkColors: boolean): string {
-  return shouldUseDarkColors ? "#000000" : "#ffffff";
+function getInitialWindowBackgroundColor(
+  shouldUseDarkColors: boolean,
+  darkSurfaceStyle: DarkSurfaceStyle = DEFAULT_DARK_SURFACE_STYLE,
+): string {
+  if (!shouldUseDarkColors) return "#ffffff";
+  return darkSurfaceStyle === "black" ? "#000000" : "#1a1a1c";
 }
 
 type DisplayBounds = Pick<Electron.Rectangle, "x" | "y" | "width" | "height">;
@@ -436,13 +455,14 @@ function concealPendingQuitWindow(
 function getWindowTitleBarOptions(
   shouldUseDarkColors: boolean,
   platform: NodeJS.Platform,
+  topbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE),
 ): WindowTitleBarOptions {
   if (platform === "darwin") {
     return {
       titleBarStyle: "hiddenInset",
       trafficLightPosition: {
         x: 16,
-        y: WORKSPACE_TOPBAR_HEIGHT / 2 - MACOS_WINDOW_BUTTON_RADIUS,
+        y: topbarHeight / 2 - MACOS_WINDOW_BUTTON_RADIUS,
       },
     };
   }
@@ -451,7 +471,7 @@ function getWindowTitleBarOptions(
     titleBarStyle: "hidden",
     titleBarOverlay: {
       color: TITLEBAR_COLOR,
-      height: platform === "win32" ? WINDOWS_TITLEBAR_HEIGHT : WORKSPACE_TOPBAR_HEIGHT,
+      height: platform === "win32" ? WINDOWS_TITLEBAR_HEIGHT : topbarHeight,
       symbolColor: shouldUseDarkColors ? TITLEBAR_DARK_SYMBOL_COLOR : TITLEBAR_LIGHT_SYMBOL_COLOR,
     },
   };
@@ -462,14 +482,24 @@ function syncWindowAppearance(
   hasTitleBarOverlay: boolean,
   shouldUseDarkColors: boolean,
   platform: NodeJS.Platform,
+  options: { readonly darkSurfaceStyle: DarkSurfaceStyle; readonly topbarHeight: number },
 ): Effect.Effect<void> {
   return Effect.sync(() => {
     if (window.isDestroyed()) {
       return;
     }
 
-    window.setBackgroundColor(getInitialWindowBackgroundColor(shouldUseDarkColors));
-    const { titleBarOverlay } = getWindowTitleBarOptions(shouldUseDarkColors, platform);
+    window.setBackgroundColor(
+      getInitialWindowBackgroundColor(shouldUseDarkColors, options.darkSurfaceStyle),
+    );
+    if (platform === "darwin") {
+      syncMacosWindowButtons(window, options.topbarHeight);
+    }
+    const { titleBarOverlay } = getWindowTitleBarOptions(
+      shouldUseDarkColors,
+      platform,
+      options.topbarHeight,
+    );
     if (hasTitleBarOverlay && typeof titleBarOverlay === "object") {
       window.setTitleBarOverlay(titleBarOverlay);
     }
@@ -531,6 +561,18 @@ export const make = Effect.gen(function* () {
   const threadPopouts = new Map<string, Electron.BrowserWindow>();
   // The theme as of the last sync, for the title bar of a pop-out opened after it.
   let shouldUseDarkColors = false;
+  let currentDarkSurfaceStyle: DarkSurfaceStyle = DEFAULT_DARK_SURFACE_STYLE;
+  let currentTopbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE);
+  const refreshAppearanceSettings = Effect.gen(function* () {
+    const stored = yield* clientSettings.get.pipe(Effect.orElseSucceed(Option.none));
+    const value = Option.getOrElse(stored, () => DEFAULT_CLIENT_SETTINGS);
+    currentDarkSurfaceStyle = value.darkSurfaceStyle;
+    currentTopbarHeight = resolveWorkspaceTopbarHeight(value.titlebarStyle);
+    return {
+      darkSurfaceStyle: currentDarkSurfaceStyle,
+      topbarHeight: currentTopbarHeight,
+    };
+  });
 
   const dismissConnectingSplash = Effect.gen(function* () {
     const splash = yield* Ref.getAndSet(splashWindowRef, Option.none());
@@ -559,10 +601,10 @@ export const make = Effect.gen(function* () {
     webContents.setZoomLevel(
       direction === "reset" ? 0 : webContents.getZoomLevel() + (direction === "in" ? 0.5 : -0.5),
     );
-    if (environment.platform === "darwin") syncMacosWindowButtons(window);
+    if (environment.platform === "darwin") syncMacosWindowButtons(window, currentTopbarHeight);
     for (const popout of threadPopouts.values()) {
       popout.webContents.setZoomLevel(webContents.getZoomLevel());
-      if (environment.platform === "darwin") syncMacosWindowButtons(popout);
+      if (environment.platform === "darwin") syncMacosWindowButtons(popout, currentTopbarHeight);
     }
     // App zoom propagates to guests; restore each preview's own zoom.
     yield* previewManager.reapplyZoom();
@@ -578,6 +620,7 @@ export const make = Effect.gen(function* () {
     const iconPaths = yield* assets.iconPaths;
     const iconOption = getIconOption(iconPaths, environment.platform);
     shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
+    const appearanceSettings = yield* refreshAppearanceSettings;
     const persistedSettings = yield* desktopSettings.get;
     const persistedBounds = persistedSettings.mainWindowBounds;
     const displayBoundsResult = yield* Effect.sync(() => {
@@ -609,10 +652,17 @@ export const make = Effect.gen(function* () {
       show: false,
       autoHideMenuBar: true,
       ...(environment.platform === "darwin" ? { disableAutoHideCursor: true } : {}),
-      backgroundColor: getInitialWindowBackgroundColor(shouldUseDarkColors),
+      backgroundColor: getInitialWindowBackgroundColor(
+        shouldUseDarkColors,
+        appearanceSettings.darkSurfaceStyle,
+      ),
       ...iconOption,
       title: environment.displayName,
-      ...getWindowTitleBarOptions(shouldUseDarkColors, environment.platform),
+      ...getWindowTitleBarOptions(
+        shouldUseDarkColors,
+        environment.platform,
+        appearanceSettings.topbarHeight,
+      ),
       webPreferences: {
         preload: environment.preloadPath,
         scrollBounce: true,
@@ -977,7 +1027,7 @@ export const make = Effect.gen(function* () {
       holdBackgroundThrottlingOff(window.webContents, "thread-popouts", true);
       popout.webContents.setZoomLevel(window.webContents.getZoomLevel());
       if (environment.platform === "darwin") {
-        syncMacosWindowButtons(popout);
+        syncMacosWindowButtons(popout, currentTopbarHeight);
         // The page that draws the pop-out runs in this window, so it hears the pop-out's state here.
         // A pop-out opened from a full screen window starts full screen without an enter event.
         // The page subscribes in the same task as `window.open`, so this message cannot beat it.
@@ -990,7 +1040,7 @@ export const make = Effect.gen(function* () {
           }
         });
         popout.on("leave-full-screen", () => {
-          syncMacosWindowButtons(popout);
+          syncMacosWindowButtons(popout, currentTopbarHeight);
           if (!window.isDestroyed()) {
             window.webContents.send(WINDOW_FULLSCREEN_STATE_CHANNEL, false, frameName);
           }
@@ -1037,10 +1087,7 @@ export const make = Effect.gen(function* () {
             Electron.Menu.getApplicationMenu()?.popup({
               window,
               x: 0,
-              y:
-                environment.platform === "win32"
-                  ? WINDOWS_TITLEBAR_HEIGHT
-                  : WORKSPACE_TOPBAR_HEIGHT,
+              y: environment.platform === "win32" ? WINDOWS_TITLEBAR_HEIGHT : currentTopbarHeight,
             });
           });
     if (altMenuTap) {
@@ -1137,7 +1184,7 @@ export const make = Effect.gen(function* () {
         window.webContents.send(WINDOW_FULLSCREEN_STATE_CHANNEL, true);
       });
       window.on("leave-full-screen", () => {
-        syncMacosWindowButtons(window);
+        syncMacosWindowButtons(window, currentTopbarHeight);
         window.webContents.send(WINDOW_FULLSCREEN_STATE_CHANNEL, false);
       });
     }
@@ -1197,7 +1244,7 @@ export const make = Effect.gen(function* () {
       }
       clearDevelopmentLoadRetry();
       developmentLoadRetryIndex = 0;
-      if (environment.platform === "darwin") syncMacosWindowButtons(window);
+      if (environment.platform === "darwin") syncMacosWindowButtons(window, currentTopbarHeight);
     });
     window.webContents.on(
       "did-fail-load",
@@ -1383,6 +1430,7 @@ export const make = Effect.gen(function* () {
     if (Option.isSome(existingWindow)) return;
 
     const shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
+    const appearanceSettings = yield* refreshAppearanceSettings;
     if (yield* Ref.get(desktopState.quitting)) return;
     const splash = yield* electronWindow.create({
       width: 360,
@@ -1395,7 +1443,10 @@ export const make = Effect.gen(function* () {
       center: true,
       show: false,
       skipTaskbar: false,
-      backgroundColor: getInitialWindowBackgroundColor(shouldUseDarkColors),
+      backgroundColor: getInitialWindowBackgroundColor(
+        shouldUseDarkColors,
+        appearanceSettings.darkSurfaceStyle,
+      ),
       title: environment.displayName,
       webPreferences: {
         contextIsolation: true,
@@ -1567,12 +1618,25 @@ export const make = Effect.gen(function* () {
     }),
     syncAppearance: Effect.gen(function* () {
       shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
+      const appearanceSettings = yield* refreshAppearanceSettings;
       yield* electronWindow.syncAllAppearance((window, { titleBarOverlay }) =>
-        syncWindowAppearance(window, titleBarOverlay, shouldUseDarkColors, environment.platform),
+        syncWindowAppearance(
+          window,
+          titleBarOverlay,
+          shouldUseDarkColors,
+          environment.platform,
+          appearanceSettings,
+        ),
       );
       // Chromium makes a pop-out's window, so ElectronWindow does not know it has an overlay.
       for (const popout of threadPopouts.values()) {
-        yield* syncWindowAppearance(popout, true, shouldUseDarkColors, environment.platform);
+        yield* syncWindowAppearance(
+          popout,
+          true,
+          shouldUseDarkColors,
+          environment.platform,
+          appearanceSettings,
+        );
       }
     }).pipe(Effect.withSpan("desktop.window.syncAppearance")),
   });

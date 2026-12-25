@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useStore } from "zustand";
 
+import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
@@ -58,13 +59,21 @@ export function SidebarThreadHeader({
   onClearSearch,
 }: SidebarThreadHeaderProps) {
   const gt = useGT();
+  const chromeTypography = useClientSettings((settings) => settings.chromeTypography);
   const newThreadLabel = newThreadShortcutLabel
     ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
     : gt`New thread`;
 
   return (
     <div className="isolate flex items-center gap-1">
-      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
+      <div
+        className={cn(
+          "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-sidebar-border/80 bg-sidebar-control-surface/90 px-2 py-1.5 text-chrome font-normal text-sidebar-muted-foreground",
+          "hover:bg-sidebar-control-surface hover:text-sidebar-foreground focus-within:bg-sidebar-control-surface focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70",
+          "in-[html[data-chrome-typography=classic]]:rounded-md in-[html[data-chrome-typography=classic]]:border-transparent in-[html[data-chrome-typography=classic]]:bg-transparent in-[html[data-chrome-typography=classic]]:text-sm in-[html[data-chrome-typography=classic]]:font-medium",
+          "in-[html[data-chrome-typography=classic]]:hover:bg-sidebar-row-hover in-[html[data-chrome-typography=classic]]:focus-within:bg-sidebar-row-hover",
+        )}
+      >
         <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
         <SidebarSearchInput
           inputRef={searchInputRef}
@@ -96,6 +105,8 @@ export function SidebarThreadHeader({
         {hasProjects ? projectScope : null}
         <SidebarHeaderIconButton
           label={gt`New thread`}
+          variant={chromeTypography === "classic" ? "default" : "outline"}
+          className="size-8 in-[html[data-chrome-typography=classic]]:size-7"
           tooltip={
             showNewThreadInProjectHint ? (
               <span className="flex flex-col gap-0.5">

@@ -417,7 +417,7 @@ const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 const EMPTY_DRAFT_IDS: readonly DraftId[] = [];
 
 const REVEAL_ROW_CLASS_NAME =
-  "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
+  "flex h-8 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-chrome in-[html[data-chrome-typography=classic]]:text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
 const SETTLED_SHELF_EXPANDED_KEY = "stork:sidebar:settled-expanded";
 const SNOOZED_SHELF_EXPANDED_KEY = "stork:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "stork:sidebar:working-expanded";
@@ -2597,13 +2597,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       cancelThreadDrag();
     }
   }, [cancelThreadDrag, dragState, sidebarListItems]);
+  const folderDisclosureKey =
+    projectFolders
+      ?.map((folder) => `${folder.group.projectKey}:${folder.collapsed}:${folder.canShowLess}`)
+      .join("\n") ?? "";
+  const collapsedGroupKey = sidebarListItems
+    .flatMap((item) => (item.kind === "group" && item.collapsed ? [item.key] : []))
+    .join(",");
   // Only order, section, or draft changes need layout reads and motion.
   const listMotionLayoutKey = [
     sidebarListItemsKey,
     projectFolders
       ?.map(
         (folder) =>
-          `${folder.group.projectKey}:${folder.canShowLess}:${folder.threads.map(threadShellKey).join(",")}`,
+          `${folder.group.projectKey}:${folder.collapsed}:${folder.hiddenThreads.length > 0}:${folder.canShowLess}:${folder.threads.map(threadShellKey).join(",")}`,
       )
       .join("\n") ?? "",
     draftIds.join("\n"),
@@ -2616,12 +2623,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     snoozedShelfExpanded,
     settledShelfExpanded,
     showEmptyState,
-  ].join(":");
+    folderDisclosureKey,
+    collapsedGroupKey,
+  ].join("\0");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line stork/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
   useLayoutEffect(() => {
     shiftGuardRef.current?.update();
-    // Expanding a shelf or hiding the empty state shifts offsets even for stationary rows.
+    // Expanding a shelf, folder, group, or hiding the empty state shifts offsets even for stationary rows.
     const shelvesUnchanged = previousShelfLayoutKeyRef.current === shelfLayoutKey;
     previousShelfLayoutKeyRef.current = shelfLayoutKey;
     listMotionRef.current?.update(listMotionPass.animate && shelvesUnchanged);
@@ -4310,7 +4319,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             items.push(
                               <li
                                 key={`project-folder-empty:${folder.group.projectKey}`}
-                                className="list-none py-1.5 ps-9 pe-2.5 text-xs text-sidebar-muted-foreground/70 select-none"
+                                className="flex h-8 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 list-none items-center ps-8 pe-2 text-xs text-sidebar-muted-foreground/70 select-none"
                               >
                                 <T>No chats</T>
                               </li>,

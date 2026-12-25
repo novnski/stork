@@ -1402,9 +1402,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <span
       ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
       className={cn(
-        "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
+        "min-w-0 text-start text-chrome in-[html[data-chrome-typography=classic]]:text-sm transition-opacity motion-reduce:transition-none",
+        shouldRecede
+          ? "font-normal"
+          : cn(
+              "font-medium",
+              !(
+                props.isActive ||
+                isUnread ||
+                isWoke ||
+                status === "input" ||
+                status === "action" ||
+                status === "request" ||
+                status === "approval" ||
+                status === "failed"
+              ) && "font-normal in-[html[data-chrome-typography=classic]]:font-medium",
+            ),
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
-        shouldRecede ? "font-normal" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
@@ -1892,10 +1906,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       metaLine !== null && multiline
         ? outline
           ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
-          : "[contain-intrinsic-size:auto_--spacing(13.5)]"
+          : "[contain-intrinsic-size:auto_--spacing(11.5)]"
         : outline
           ? "[contain-intrinsic-size:auto_--spacing(6)]"
-          : "[contain-intrinsic-size:auto_--spacing(9)]",
+          : "[contain-intrinsic-size:auto_--spacing(7)]",
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
@@ -1968,11 +1982,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               className={cn(
                 rowSurfaceClassName,
                 outline && skipOffscreenClassName,
-                multiline
-                  ? "flex flex-col justify-center px-2.5 py-1.5"
-                  : "flex h-9 items-center gap-2.5 px-2.5",
-                // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                outline
+                  ? "flex flex-col justify-center px-2.5 py-1.5 ps-3"
+                  : multiline
+                    ? "flex flex-col justify-center px-2 py-1 ps-8"
+                    : cn(
+                        "flex h-8 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 items-center gap-2 px-2",
+                        // Lines titles up with the folder name, past its icon.
+                        inFolder && "ps-8",
+                      ),
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -1985,7 +2003,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           }
         >
           {/* `contents` keeps one-line rows a single flex row. */}
-          <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+          <div
+            className={
+              outline
+                ? "flex h-6 min-w-0 items-center gap-2.5"
+                : multiline
+                  ? "flex h-5 min-w-0 items-center gap-2"
+                  : "contents"
+            }
+          >
             {inFolder || !shows("projectIcon") ? null : (
               <span
                 className={cn(
@@ -2038,7 +2064,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : (
               <span
                 className={cn(
-                  "relative flex h-6 shrink-0 items-center justify-end",
+                  "relative flex shrink-0 items-center justify-end",
+                  !outline && multiline ? "h-5" : "h-6",
                   outline ? "-ml-2.5 *:not-empty:ml-2.5" : "ml-auto min-w-8",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
@@ -2533,7 +2560,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
               );
             }}
             className={cn(
-              "group/sidebar-row flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1 text-left text-sm outline-none",
+              "group/sidebar-row flex min-h-7 pointer-coarse:min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-sm outline-none",
               props.isHighlighted || props.isRouteActive
                 ? "bg-sidebar-row-active text-sidebar-foreground"
                 : "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
@@ -2561,7 +2588,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
           />
         ) : null}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-center gap-2.5">
+          <span className="flex min-w-0 items-center gap-2">
             <span
               ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
               className={cn(

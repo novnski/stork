@@ -1,3 +1,4 @@
+import type { DarkSurfaceStyle } from "@novnski/contracts/settings";
 import defaultThemeVariables from "../../generated-uniwind-default-theme-variables.json";
 import {
   DEFAULT_MOBILE_THEME_ID,
@@ -46,19 +47,29 @@ export function getMobileThemeRuntimeVariables(
   themeId: MobileThemeId,
   appearance: MobileThemeAppearance,
   platform: string,
+  darkSurfaceStyle: DarkSurfaceStyle = "charcoal",
 ): MobileThemeVariables {
-  return withVisibleSelection(platformThemeVariables(themeId, appearance, platform));
+  return withVisibleSelection(
+    platformThemeVariables(themeId, appearance, platform, darkSurfaceStyle),
+  );
 }
 
 function platformThemeVariables(
   themeId: MobileThemeId,
   appearance: MobileThemeAppearance,
   platform: string,
+  darkSurfaceStyle: DarkSurfaceStyle,
 ): MobileThemeVariables {
   const usesDefaultPalette = themeId === DEFAULT_MOBILE_THEME_ID || themeId === "material-you";
-  const variables = usesDefaultPalette
-    ? defaults[appearance]
-    : getMobileThemeVariables(themeId, appearance);
+  const variables =
+    usesDefaultPalette && (appearance === "light" || darkSurfaceStyle === "charcoal")
+      ? defaults[appearance]
+      : getMobileThemeVariables(
+          themeId === "material-you" ? DEFAULT_MOBILE_THEME_ID : themeId,
+          appearance,
+          null,
+          darkSurfaceStyle,
+        );
   const frame = themeColorWithAlpha(
     variables[usesDefaultPalette ? "--color-row-hover" : "--color-drawer"],
     1,

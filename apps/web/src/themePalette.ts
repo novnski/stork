@@ -464,21 +464,37 @@ function legacyThemeMode(theme: ThemePreference): ThemeAppearance | null {
 }
 
 // Roles where index.css visibly differs from the shared palette mobile uses: the message
-// bubbles, and the true black dark canvas, chrome, toolbar and terminal.
+// bubbles, and the dark canvas, chrome, toolbar, surfaceRaised and terminal for charcoal/true-black.
 const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>> = {
   light: { messageSurface: "#ebebed" },
   dark: {
-    canvas: "#000000",
-    chrome: "#000000",
-    toolbar: "#000000",
-    terminalBackground: "#000000",
-    messageSurface: "#1e1e1e",
+    canvas: "#212124",
+    chrome: "#1a1a1c",
+    toolbar: "#1a1a1c",
+    surfaceRaised: "#2b2b2f",
+    terminalBackground: "#19191c",
+    messageSurface: "#2f2f35",
   },
+};
+
+const STANDARD_WEB_TRUE_BLACK_PAINTED_COLORS: Partial<ThemeColors> = {
+  canvas: "#000000",
+  chrome: "#000000",
+  toolbar: "#000000",
+  terminalBackground: "#000000",
+  messageSurface: "#1e1e1e",
 };
 
 /** Close to what index.css paints with no theme selected; other roles, like muted text, differ. */
 function getStandardPaintedThemeColors(appearance: ThemeAppearance): ThemeColors {
-  return { ...getStandardThemeColors(appearance), ...STANDARD_WEB_PAINTED_COLORS[appearance] };
+  const isTrueBlack =
+    appearance === "dark" &&
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.darkSurface === "black";
+  const overrides = isTrueBlack
+    ? STANDARD_WEB_TRUE_BLACK_PAINTED_COLORS
+    : STANDARD_WEB_PAINTED_COLORS[appearance];
+  return { ...getStandardThemeColors(appearance), ...overrides };
 }
 
 /** A chip kind's per-theme contrast-solved lightness with `color`'s hue and chroma. */

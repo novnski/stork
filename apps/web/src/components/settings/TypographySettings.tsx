@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   DEFAULT_UNIFIED_SETTINGS,
+  type ChromeTypography,
   MAX_CODE_FONT_SIZE,
   MAX_INTERFACE_FONT_SIZE,
   MAX_PROMPT_FONT_SIZE,
@@ -12,7 +13,7 @@ import {
   MIN_TERMINAL_FONT_SIZE,
 } from "@novnski/contracts/settings";
 import * as Schema from "effect/Schema";
-import { useGT } from "gt-react";
+import { msg, useGT, useMessages, type Msg } from "gt-react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { isMacPlatform } from "../../lib/utils";
@@ -352,6 +353,55 @@ function SimpleFontRows() {
   );
 }
 
+const CHROME_TYPOGRAPHY_LABELS: Record<ChromeTypography, string | Msg> = {
+  refined: msg({ context: "chrome typography style" })`Refined`,
+  classic: msg({ context: "chrome typography style" })`Classic`,
+};
+
+function ChromeTypographyRow() {
+  const gt = useGT();
+  const m = useMessages();
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  return (
+    <SettingsRow
+      {...searchableSetting("chrome-typography")}
+      description={gt`Use quieter 13px navigation with airier 15px chat prose, or classic uniform sizing.`}
+      resetAction={
+        settings.chromeTypography !== DEFAULT_UNIFIED_SETTINGS.chromeTypography ? (
+          <SettingResetButton
+            ariaLabel={gt`Reset chrome typography to default`}
+            onClick={() =>
+              updateSettings({ chromeTypography: DEFAULT_UNIFIED_SETTINGS.chromeTypography })
+            }
+          />
+        ) : null
+      }
+      control={
+        <div className="w-full sm:w-44">
+          <Select
+            value={settings.chromeTypography}
+            onValueChange={(value) => {
+              if (value === "refined" || value === "classic") {
+                updateSettings({ chromeTypography: value });
+              }
+            }}
+          >
+            <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Chrome typography`}>
+              <SelectValue>{m(CHROME_TYPOGRAPHY_LABELS[settings.chromeTypography])}</SelectValue>
+            </SelectTrigger>
+            <SelectPopup align="end" alignItemWithTrigger={false}>
+              <SelectItem value="refined">{gt`Refined (default)`}</SelectItem>
+              <SelectItem value="classic">{m(CHROME_TYPOGRAPHY_LABELS.classic)}</SelectItem>
+            </SelectPopup>
+          </Select>
+        </div>
+      }
+    />
+  );
+}
+
 export function TypographySection() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
@@ -372,6 +422,7 @@ export function TypographySection() {
     advanced || (searchTargetId !== null && isAdvancedTypographyTarget(searchTargetId));
   return (
     <SettingsSection id="typography" title={gt`Typography`}>
+      <ChromeTypographyRow />
       {showAdvanced ? <FontSettingsGroup /> : <SimpleFontRows />}
       <WordWrapRow />
       <AdvancedSettings

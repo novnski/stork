@@ -1,9 +1,11 @@
 import type { ProjectIconColor } from "@novnski/contracts/project";
+import type { DarkSurfaceStyle } from "@novnski/contracts/settings";
 import {
   BUILT_IN_THEMES,
   STORK_CHAT_THEME,
   STORK_LIGHT_THEME_COLORS,
   STORK_DARK_THEME_COLORS,
+  STORK_TRUE_BLACK_DARK_THEME_COLORS,
   getThemeColorsForAppearance,
   MOBILE_DEFAULT_THEME_ID,
   MOBILE_THEME_IDS as SHARED_MOBILE_THEME_IDS,
@@ -653,9 +655,15 @@ export function createMobileThemeVariables(
 export function getMobileThemeColors(
   themeId: SharedMobileThemeId,
   appearance: MobileThemeAppearance,
+  darkSurfaceStyle: DarkSurfaceStyle = "charcoal",
 ): ThemeColors {
   if (themeId === DEFAULT_MOBILE_THEME_ID) {
-    return appearance === "dark" ? STORK_DARK_THEME_COLORS : STORK_LIGHT_THEME_COLORS;
+    if (appearance === "dark") {
+      return darkSurfaceStyle === "black"
+        ? STORK_TRUE_BLACK_DARK_THEME_COLORS
+        : STORK_DARK_THEME_COLORS;
+    }
+    return STORK_LIGHT_THEME_COLORS;
   }
   const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId) ?? STORK_CHAT_THEME;
   return getThemeColorsForAppearance(theme, appearance) ?? theme.colors;
@@ -665,8 +673,9 @@ export function getMobileThemeVariables(
   themeId: SharedMobileThemeId,
   appearance: MobileThemeAppearance,
   overrides: Partial<MobileThemeVariables> | null = null,
+  darkSurfaceStyle: DarkSurfaceStyle = "charcoal",
 ): MobileThemeVariables {
-  const colors = getMobileThemeColors(themeId, appearance);
+  const colors = getMobileThemeColors(themeId, appearance, darkSurfaceStyle);
   const groupedCard =
     themeId === DEFAULT_MOBILE_THEME_ID
       ? appearance === "light"

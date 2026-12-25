@@ -153,7 +153,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
   --glass-opacity: 80%;
   --glass-saturation: 1.14;
   --desktop-window-right-resize-inset: 0px;
-  --workspace-topbar-height: 52px;
+  --workspace-topbar-height: 42px;
   --workspace-controls-top: 0px;
   --workspace-titlebar-control-size: 2rem;
   --workspace-titlebar-control-gap: 0.75rem;
@@ -165,7 +165,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
   --workspace-controls-right: calc(env(safe-area-inset-right) + 0.75rem);
   --workspace-native-controls-inset: 0px;
   --workspace-titlebar-scroll-fade-height: 1.5rem;
-  --chat-content-max-width: 46rem;
+  --chat-content-max-width: 44rem;
   --html-preview-max-width: var(--chat-content-max-width);
   --thread-details-panel-width: 17.5rem;
   /* The prompt on phones: iOS zooms into any input under 16px on focus. */
@@ -193,7 +193,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
 
 .wco {
   --native-titlebar-height: env(titlebar-area-height, 0px);
-  --workspace-topbar-height: max(40px, env(titlebar-area-height, 52px));
+  --workspace-topbar-height: max(40px, env(titlebar-area-height, 42px));
   --workspace-controls-top: env(titlebar-area-y, 0px);
   --workspace-controls-left: calc(env(titlebar-area-x, 0px) + var(--workspace-controls-left-inset));
   --workspace-controls-right: calc(
@@ -202,6 +202,15 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
   --workspace-native-controls-inset: calc(
     100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px) + 0.75rem
   );
+}
+
+:root[data-titlebar-style="classic"] {
+  --workspace-topbar-height: 52px;
+}
+
+:root[data-titlebar-style="classic"]:is(.wco),
+:root[data-titlebar-style="classic"] .wco {
+  --workspace-topbar-height: max(40px, env(titlebar-area-height, 52px));
 }
 
 /* The font tokens are declared outside the inline theme so utilities reference
@@ -228,6 +237,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
   --text-4xs--line-height: 1;
   --text-5xs: 0.4375rem;
   --text-5xs--line-height: 1;
+  --text-chrome: 0.8125rem;
+  --text-chrome--line-height: 1.25rem;
+  --text-prose: 0.9375rem;
+  --text-prose--line-height: 1.6;
   /* Motion. drawer is the decelerating curve for surfaces that slide or pop in
      (composer context, pills). */
   --inset-shadow-control-highlight: 0 1px rgb(255 255 255 / 16%);
@@ -237,6 +250,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
      by the composer, its context strip and attached banners. */
   --shadow-composer: 0 1px 2px rgb(0 0 0 / 5%);
   --shadow-composer-dark: 0 14px 32px -18px rgb(0 0 0 / 75%);
+  --shadow-details-card-dark: 0 8px 24px -12px rgb(0 0 0 / 50%);
   /* Overlap the lower toolbar backdrop by one pixel to cover the composer seam. */
   --spacing-composer-seam: calc(var(--spacing) * 4 - 1px);
   /* Dark-mode shade where an attached surface meets the composer: 10px of
@@ -1386,31 +1400,34 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
 
   @variant dark {
     color-scheme: dark;
-    /* The canvas is true black, matching the sidebar. Raised surfaces keep the tone they had
-       over neutral-950, so cards, popovers, and the composer still lift. Borders and hover
-       states provide separation without milky gray fills. */
-    --background: #000;
-    --surface-raised: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --foreground: var(--color-neutral-100);
-    --card: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --card-foreground: var(--color-neutral-100);
-    --popover: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --popover-foreground: var(--color-neutral-100);
+    /* Layered charcoal hierarchy: recessed chrome frame (#1a1a1c), lifted canvas (#212124),
+       and elevated cards/composer (#27272b–#2b2b2f). Switch to True black in Settings. */
+    --background: #212124;
+    --app-chrome-background: #1a1a1c;
+    --toolbar-background: #1a1a1c;
+    --surface-raised: #2b2b2f;
+    --foreground: #f0f0f2;
+    --card: #27272b;
+    --card-foreground: #f0f0f2;
+    --popover: #29292e;
+    --popover-foreground: #f0f0f2;
     --primary: oklch(0.571 0.21 264);
-    --secondary: --alpha(var(--color-white) / 3%);
-    --secondary-foreground: var(--color-neutral-100);
-    --muted: --alpha(var(--color-white) / 3%);
-    --muted-foreground: var(--color-neutral-400);
-    --accent: --alpha(var(--color-white) / 4%);
-    --accent-foreground: var(--color-neutral-100);
-    /* A user turn sits above the composer tone, level with the selected sidebar row. */
-    --message-surface: color-mix(in srgb, var(--color-neutral-950) 92%, var(--color-white));
+    --secondary: rgb(255 255 255 / 5%);
+    --secondary-foreground: #e6e6ea;
+    --muted: rgb(255 255 255 / 4.5%);
+    --muted-foreground: #9898a1;
+    --placeholder: #8c8c96;
+    --secondary-label: #86868f;
+    --icon-muted: #92929b;
+    --accent: rgb(255 255 255 / 6%);
+    --accent-foreground: #f5f5f7;
+    --message-surface: #2f2f35;
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
     --error-foreground: var(--color-red-400);
     --tool-error-icon: #fca5a5;
     --error-surface: color-mix(in srgb, var(--error) 16%, transparent);
-    --border: --alpha(var(--color-white) / 8%);
-    --input: --alpha(var(--color-white) / 11%);
+    --border: rgb(255 255 255 / 7.5%);
+    --input: rgb(255 255 255 / 11%);
     --info-foreground: var(--color-blue-400);
     --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
     --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
@@ -1423,12 +1440,17 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
     --warning-foreground: var(--color-amber-400);
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
     --update-foreground: var(--color-blue-400);
-    --sidebar: var(--card);
-    --sidebar-control-surface: var(--muted);
-    --sidebar-row-hover: var(--accent);
-    --sidebar-row-active: var(--accent);
-    --sidebar-row-selected: var(--muted);
-    --sidebar-stage-fade: var(--card);
+    --code-background: #1b1b1e;
+    --sidebar: #1a1a1c;
+    --sidebar-foreground: #e8e8ec;
+    --sidebar-muted-foreground: #95959e;
+    --sidebar-control-surface: rgb(255 255 255 / 5.5%);
+    --sidebar-row-hover: rgb(255 255 255 / 5.5%);
+    --sidebar-row-active: rgb(255 255 255 / 10%);
+    --sidebar-row-selected: rgb(255 255 255 / 9%);
+    --sidebar-border: rgb(255 255 255 / 7.5%);
+    --sidebar-stage-fade: #1a1a1c;
+    --terminal-background: #19191c;
     --terminal-cursor: rgb(180 203 255);
     --terminal-selection-background: rgb(180 203 255 / 25%);
   }
@@ -1459,6 +1481,69 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
   --sidebar-stage-fade: var(--sidebar);
 
   @variant dark {
+    --background: #1a1a1c;
+    --foreground: #e8e8ec;
+    --card: #1a1a1c;
+    --card-foreground: var(--foreground);
+    --accent: #2e2e33;
+    --accent-foreground: #f5f5f7;
+    --muted: #242428;
+    --muted-foreground: #95959e;
+    --border: rgb(255 255 255 / 7.5%);
+    --input: rgb(255 255 255 / 15%);
+    --sidebar: var(--card);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-muted-foreground: var(--muted-foreground);
+    --sidebar-control-surface: rgb(255 255 255 / 5.5%);
+    --sidebar-row-hover: rgb(255 255 255 / 5.5%);
+    --sidebar-row-active: rgb(255 255 255 / 10%);
+    --sidebar-row-selected: rgb(255 255 255 / 9%);
+    --sidebar-border: var(--border);
+    --sidebar-stage-fade: var(--card);
+    --secondary-label: #86868f;
+  }
+}
+
+/* Classic True black dark surface option; ordered before named themes so they still override it. */
+html[data-dark-surface="black"] {
+  @variant dark {
+    --background: #000;
+    --app-chrome-background: var(--background);
+    --toolbar-background: var(--app-chrome-background);
+    --surface-raised: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
+    --foreground: var(--color-neutral-100);
+    --card: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
+    --card-foreground: var(--color-neutral-100);
+    --popover: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
+    --popover-foreground: var(--color-neutral-100);
+    --secondary: --alpha(var(--color-white) / 3%);
+    --secondary-foreground: var(--color-neutral-100);
+    --muted: --alpha(var(--color-white) / 3%);
+    --muted-foreground: var(--color-neutral-400);
+    --placeholder: var(--muted-foreground);
+    --secondary-label: var(--muted-foreground);
+    --icon-muted: var(--muted-foreground);
+    --accent: --alpha(var(--color-white) / 4%);
+    --accent-foreground: var(--color-neutral-100);
+    --message-surface: color-mix(in srgb, var(--color-neutral-950) 92%, var(--color-white));
+    --border: --alpha(var(--color-white) / 8%);
+    --input: --alpha(var(--color-white) / 11%);
+    --code-background: color-mix(in srgb, var(--card) 90%, var(--background));
+    --sidebar: var(--card);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-muted-foreground: var(--muted-foreground);
+    --sidebar-control-surface: var(--muted);
+    --sidebar-row-hover: var(--accent);
+    --sidebar-row-active: var(--accent);
+    --sidebar-row-selected: var(--muted);
+    --sidebar-border: var(--border);
+    --sidebar-stage-fade: var(--card);
+    --terminal-background: var(--background);
+  }
+}
+
+html[data-dark-surface="black"] [data-app-sidebar] {
+  @variant dark {
     --background: #000;
     --foreground: #f1f3f7;
     --card: #000;
@@ -1478,7 +1563,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
     --sidebar-row-selected: color-mix(in srgb, var(--contrast-foreground) 7%, transparent);
     --sidebar-border: var(--border);
     --sidebar-stage-fade: var(--card);
-    /* Row metadata sits a step below read titles (75% white). */
     --secondary-label: #8f8f8f;
   }
 }
@@ -1960,6 +2044,10 @@ body {
    CSS beats lucide's stroke-width="2" attribute. */
 @layer base {
   :where(svg.lucide[stroke-width="2"]) {
+    stroke-width: 1.55;
+  }
+
+  :root[data-chrome-typography="classic"] :where(svg.lucide[stroke-width="2"]) {
     stroke-width: 1.75;
   }
 
@@ -2019,6 +2107,12 @@ body {
 :root {
   --surface-grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
   --surface-grain-size: 256px 256px;
+}
+
+:is(html:not([data-theme-id]), html[data-theme-id=""]):not([data-dark-surface="black"]) {
+  @variant dark {
+    --surface-grain: none;
+  }
 }
 
 /* The live Stork Chat texture is a 128px grayscale tile with a constant 7/255
@@ -2652,6 +2746,10 @@ code {
 
 /* Chat width setting. Comfortable keeps the default --chat-content-max-width,
    which sizes the timeline lane, the composer, and ChatCanvas's width probe. */
+:root[data-composer-style="classic"]:not([data-chat-width="wide"], [data-chat-width="full"]) {
+  --chat-content-max-width: 46rem;
+}
+
 :root[data-chat-width="wide"] {
   --chat-content-max-width: 72rem;
 }
