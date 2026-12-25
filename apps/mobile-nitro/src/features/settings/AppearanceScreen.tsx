@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { DarkSurfaceStyle, ToolCallVisibility } from "@novnski/contracts/settings";
+import { ACCENT_COLOR_PRESETS } from "@novnski/shared/accentColor";
 import {
   getMobileThemePreviewColors,
   MOBILE_THEME_OPTIONS,
@@ -59,6 +60,20 @@ const DARK_SURFACE_OPTIONS: ReadonlyArray<{
   { value: "charcoal", label: msg({ context: "dark surface style" })`Charcoal` },
   { value: "black", label: msg({ context: "dark surface style" })`True black` },
 ];
+
+const ACCENT_PRESET_LABELS: Readonly<
+  Record<(typeof ACCENT_COLOR_PRESETS)[number]["id"], string | Msg>
+> = {
+  purple: msg({ context: "accent color name" })`Purple`,
+  blue: msg({ context: "accent color name" })`Blue`,
+  indigo: msg({ context: "accent color name" })`Indigo`,
+  teal: msg({ context: "accent color name" })`Teal`,
+  green: msg({ context: "accent color name" })`Green`,
+  amber: msg({ context: "accent color name" })`Amber`,
+  orange: msg({ context: "accent color name" })`Orange`,
+  rose: msg({ context: "accent color name" })`Rose`,
+  pink: msg({ context: "accent color name" })`Pink`,
+};
 
 const THEME_NAMES: Readonly<Record<string, string | Msg>> = {
   grove: msg({ context: "color theme name" })`Grove`,
@@ -631,6 +646,68 @@ export function AppearanceScreen() {
           />
         ))}
       </GroupedSection>
+
+      <View key="accent-color" layout={{ gap: 10 }}>
+        <SectionLabel>{m(msg("Accent color"))}</SectionLabel>
+        <View
+          layout={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 10,
+            paddingLeft: 8,
+            paddingRight: 8,
+          }}
+        >
+          <Pressable
+            accessibilityTitle={m(msg("Default accent color"))}
+            layout={{
+              width: 32,
+              height: 32,
+              alignItems: "center",
+              justifyContent: "center",
+              borderWidth: preferences.accentColor === null ? 2 : 1,
+            }}
+            style={{
+              background: theme.subtle,
+              cornerRadius: 16,
+              borderColor: preferences.accentColor === null ? theme.foreground : theme.border,
+            }}
+            onPress={() => void savePreferences({ accentColor: null })}
+          >
+            <Icon
+              name={preferences.accentColor === null ? "checkmark" : "nosign"}
+              size={14}
+              color={theme.foreground}
+            />
+          </Pressable>
+          {ACCENT_COLOR_PRESETS.map((preset) => {
+            const selected = preferences.accentColor === preset.hex;
+            return (
+              <Pressable
+                key={preset.id}
+                accessibilityTitle={m(
+                  msg`${{ color: m(ACCENT_PRESET_LABELS[preset.id]) }} accent color`,
+                )}
+                layout={{
+                  width: 32,
+                  height: 32,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderWidth: selected ? 2 : 0,
+                }}
+                style={{
+                  background: preset.hex,
+                  cornerRadius: 16,
+                  borderColor: "#ffffff",
+                }}
+                onPress={() => void savePreferences({ accentColor: preset.hex })}
+              >
+                {selected ? <Icon name="checkmark" size={14} color="#ffffff" /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
 
       <View key="themes" layout={{ gap: 12 }}>
         <SectionLabel>{m(msg("Themes"))}</SectionLabel>

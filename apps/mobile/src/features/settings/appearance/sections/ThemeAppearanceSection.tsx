@@ -1,4 +1,5 @@
 import type { DarkSurfaceStyle } from "@novnski/contracts/settings";
+import { ACCENT_COLOR_PRESETS } from "@novnski/shared/accentColor";
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { memo, useId } from "react";
 import { Pressable, View } from "react-native";
@@ -316,6 +317,20 @@ const DARK_SURFACE_OPTIONS: ReadonlyArray<{
   { id: "black", label: msg({ context: "dark surface style" })`True black` },
 ];
 
+const ACCENT_PRESET_LABELS: Readonly<
+  Record<(typeof ACCENT_COLOR_PRESETS)[number]["id"], string | Msg>
+> = {
+  purple: msg({ context: "accent color name" })`Purple`,
+  blue: msg({ context: "accent color name" })`Blue`,
+  indigo: msg({ context: "accent color name" })`Indigo`,
+  teal: msg({ context: "accent color name" })`Teal`,
+  green: msg({ context: "accent color name" })`Green`,
+  amber: msg({ context: "accent color name" })`Amber`,
+  orange: msg({ context: "accent color name" })`Orange`,
+  rose: msg({ context: "accent color name" })`Rose`,
+  pink: msg({ context: "accent color name" })`Pink`,
+};
+
 function SectionLabel({ children }: { readonly children: string }) {
   return <Text className="px-2 text-sm font-stork-medium text-foreground-muted">{children}</Text>;
 }
@@ -327,6 +342,8 @@ export function ThemeAppearanceSection() {
     isReady,
     darkSurfaceStyle,
     setDarkSurfaceStyle,
+    accentColor,
+    setAccentColor,
     setThemeIdForAppearance,
     setThemeIdForBothAppearances,
     setThemeMode,
@@ -382,6 +399,59 @@ export function ThemeAppearanceSection() {
                 >
                   {m(option.label)}
                 </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View className="gap-2">
+        <SectionLabel>{gt`Accent color`}</SectionLabel>
+        <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2.5 px-1">
+          <Pressable
+            accessibilityLabel={gt`Default accent color`}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: accentColor === null, disabled: !isReady }}
+            className={cn(
+              "size-8 items-center justify-center rounded-full border bg-secondary active:scale-[0.94]",
+              accentColor === null ? "border-2 border-foreground" : "border-border",
+            )}
+            disabled={!isReady}
+            onPress={() => setAccentColor(null)}
+          >
+            <SymbolView
+              name={accentColor === null ? "checkmark" : "slash.circle"}
+              size={14}
+              tintColorClassName="accent-foreground"
+              type="monochrome"
+              weight="medium"
+            />
+          </Pressable>
+          {ACCENT_COLOR_PRESETS.map((preset) => {
+            const selected = accentColor === preset.hex;
+            return (
+              <Pressable
+                key={preset.id}
+                accessibilityLabel={gt`${{ color: m(ACCENT_PRESET_LABELS[preset.id]) }} accent color`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected, disabled: !isReady }}
+                className={cn(
+                  "size-8 items-center justify-center rounded-full active:scale-[0.94]",
+                  selected ? "border-2 border-white" : "border border-transparent",
+                )}
+                disabled={!isReady}
+                onPress={() => setAccentColor(preset.hex)}
+                style={{ backgroundColor: preset.hex }}
+              >
+                {selected ? (
+                  <SymbolView
+                    name="checkmark"
+                    size={14}
+                    tintColor="#ffffff"
+                    type="monochrome"
+                    weight="semibold"
+                  />
+                ) : null}
               </Pressable>
             );
           })}

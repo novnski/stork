@@ -53,6 +53,7 @@ import {
   subscribeClientSettings,
 } from "./hooks/useSettings";
 import { refreshTheme, syncBrowserChromeTheme } from "./hooks/useTheme";
+import { setActiveAppearanceAccent } from "./themePalette";
 import { startThreadVisitedMigration } from "./hooks/useThreadVisitedMigration";
 import { installDesktopPasteAsText } from "./lib/desktopPasteAsText";
 import { syncDocumentPinchZoomAttribute } from "./lib/pinchZoom";
@@ -105,6 +106,13 @@ function startClientAppearance(): void {
         // Without the stored copy the next cold launch paints the default charcoal dark background.
       }
       if (previous !== null) {
+        refreshTheme();
+        syncBrowserChromeTheme();
+      }
+    }
+    if (previous?.accentColor !== settings.accentColor) {
+      setActiveAppearanceAccent(settings.accentColor);
+      if (previous !== null || settings.accentColor !== null) {
         refreshTheme();
         syncBrowserChromeTheme();
       }

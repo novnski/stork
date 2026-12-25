@@ -163,12 +163,14 @@ function buildTheme(
   themeId: ThemeId,
   appearance: MobileThemeAppearance,
   darkSurfaceStyle: DarkSurfaceStyle,
+  accentColor: string | null,
 ) {
   const baseVariables = getMobileThemeVariables(
     themeId === "material-you" ? DEFAULT_MOBILE_THEME_ID : themeId,
     appearance,
     null,
     darkSurfaceStyle,
+    accentColor,
   );
   const systemPalettes = themeId === "material-you" ? readSystemColorPalettes() : null;
   const resolved =
@@ -274,11 +276,12 @@ export function themeFor(
   themeId: ThemeId,
   appearance: MobileThemeAppearance,
   darkSurfaceStyle: DarkSurfaceStyle = "charcoal",
+  accentColor: string | null = null,
 ): Theme {
-  const key = `${themeId}:${appearance}:${darkSurfaceStyle}`;
+  const key = `${themeId}:${appearance}:${darkSurfaceStyle}:${accentColor ?? ""}`;
   let theme = cache.get(key);
   if (theme === undefined) {
-    theme = buildTheme(themeId, appearance, darkSurfaceStyle);
+    theme = buildTheme(themeId, appearance, darkSurfaceStyle, accentColor);
     cache.set(key, theme);
   }
   return theme;
@@ -325,7 +328,8 @@ export function useTheme(): Theme {
     preferencesAtom,
     (preferences) => preferences.darkSurfaceStyle,
   );
-  return themeFor(themeId, appearance, darkSurfaceStyle);
+  const accentColor = useAtomValue(preferencesAtom, (preferences) => preferences.accentColor);
+  return themeFor(themeId, appearance, darkSurfaceStyle, accentColor);
 }
 
 /** apps/mobile's projectMonogramColor: a stable hue from the project's name. */

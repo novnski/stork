@@ -14,7 +14,9 @@ import { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import { IssueInvolvement, IssueListSort, IssueListState } from "@novnski/contracts/issue";
 import { PullRequestMergeMethod } from "@novnski/contracts/pullRequest";
 import {
+  AccentColor,
   DarkSurfaceStyle,
+  DEFAULT_ACCENT_COLOR,
   DEFAULT_DARK_SURFACE_STYLE,
   SidebarProjectGroupingMode,
   ToolCallVisibility,
@@ -247,6 +249,7 @@ const Preferences = Schema.Struct({
   lightThemeId: ThemeId,
   darkThemeId: ThemeId,
   darkSurfaceStyle: DarkSurfaceStyle,
+  accentColor: Schema.NullOr(AccentColor),
   toolCallVisibility: ToolCallVisibility,
   /** `null` follows the platform default (`system` on iOS, `dm-sans` on Android). */
   fontId: Schema.NullOr(MobileFontId),
@@ -326,6 +329,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   lightThemeId: "stork",
   darkThemeId: "stork",
   darkSurfaceStyle: DEFAULT_DARK_SURFACE_STYLE,
+  accentColor: DEFAULT_ACCENT_COLOR,
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",
@@ -463,6 +467,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
       DarkSurfaceStyle,
       record.darkSurfaceStyle,
       DEFAULT_PREFERENCES.darkSurfaceStyle,
+    ),
+    accentColor: fieldOr(
+      Schema.NullOr(AccentColor),
+      record.accentColor,
+      DEFAULT_PREFERENCES.accentColor,
     ),
     toolCallVisibility: fieldOr(
       ToolCallVisibility,

@@ -367,6 +367,10 @@ export const LoadBalancingWeights = Schema.Record(
 
 export const DiffColorScheme = Schema.Literals(["red-green", "blue-orange"]);
 
+export const AccentColor = Schema.String.check(Schema.isPattern(/^#[\da-fA-F]{6}$/));
+export type AccentColor = typeof AccentColor.Type;
+export const DEFAULT_ACCENT_COLOR: AccentColor | null = null;
+
 export const DarkSurfaceStyle = Schema.Literals(["charcoal", "black"]);
 export type DarkSurfaceStyle = typeof DarkSurfaceStyle.Type;
 export const DEFAULT_DARK_SURFACE_STYLE: DarkSurfaceStyle = "charcoal";
@@ -529,6 +533,9 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
+  ),
+  accentColor: Schema.NullOr(AccentColor).pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_ACCENT_COLOR)),
   ),
   darkSurfaceStyle: DarkSurfaceStyle.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_DARK_SURFACE_STYLE)),

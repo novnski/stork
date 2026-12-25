@@ -385,6 +385,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("oled true black charcoal dark mode surface background")],
   },
   {
+    id: "accent-color",
+    title: msg("Accent color"),
+    to: "/settings/appearance",
+    searchTerms: [msg("accent color purple bubble tint highlight links custom hex")],
+  },
+  {
     id: "titlebar-style",
     title: msg("Titlebar"),
     to: "/settings/appearance",

@@ -48,9 +48,10 @@ export function getMobileThemeRuntimeVariables(
   appearance: MobileThemeAppearance,
   platform: string,
   darkSurfaceStyle: DarkSurfaceStyle = "charcoal",
+  accentColor: string | null = null,
 ): MobileThemeVariables {
   return withVisibleSelection(
-    platformThemeVariables(themeId, appearance, platform, darkSurfaceStyle),
+    platformThemeVariables(themeId, appearance, platform, darkSurfaceStyle, accentColor),
   );
 }
 
@@ -59,16 +60,20 @@ function platformThemeVariables(
   appearance: MobileThemeAppearance,
   platform: string,
   darkSurfaceStyle: DarkSurfaceStyle,
+  accentColor: string | null,
 ): MobileThemeVariables {
   const usesDefaultPalette = themeId === DEFAULT_MOBILE_THEME_ID || themeId === "material-you";
   const variables =
-    usesDefaultPalette && (appearance === "light" || darkSurfaceStyle === "charcoal")
+    usesDefaultPalette &&
+    accentColor === null &&
+    (appearance === "light" || darkSurfaceStyle === "charcoal")
       ? defaults[appearance]
       : getMobileThemeVariables(
           themeId === "material-you" ? DEFAULT_MOBILE_THEME_ID : themeId,
           appearance,
           null,
           darkSurfaceStyle,
+          accentColor,
         );
   const frame = themeColorWithAlpha(
     variables[usesDefaultPalette ? "--color-row-hover" : "--color-drawer"],

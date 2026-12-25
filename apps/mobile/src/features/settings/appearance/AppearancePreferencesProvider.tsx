@@ -1,4 +1,9 @@
-import { DEFAULT_DARK_SURFACE_STYLE, type DarkSurfaceStyle } from "@novnski/contracts/settings";
+import {
+  DEFAULT_ACCENT_COLOR,
+  DEFAULT_DARK_SURFACE_STYLE,
+  type DarkSurfaceStyle,
+} from "@novnski/contracts/settings";
+import { normalizeAccentColor } from "@novnski/shared/accentColor";
 import { createContext, startTransition, use, useMemo, type ReactNode } from "react";
 import { AppState, Appearance, Platform, useColorScheme } from "react-native";
 
@@ -63,6 +68,8 @@ interface AppearancePreferencesContextValue {
   readonly themeMode: MobileThemeMode;
   readonly darkSurfaceStyle: DarkSurfaceStyle;
   readonly setDarkSurfaceStyle: (value: DarkSurfaceStyle) => void;
+  readonly accentColor: string | null;
+  readonly setAccentColor: (value: string | null) => void;
   readonly androidNavigationStyle: AndroidNavigationStyle;
   readonly setAndroidNavigationStyle: (value: AndroidNavigationStyle) => void;
   readonly themeAppearance: MobileThemeAppearance;
@@ -129,6 +136,7 @@ function resolveThemeVariablesByAppearance(
   themeIds: MobileThemeIds,
   palettes: MaterialYouPalettes | null,
   darkSurfaceStyle: DarkSurfaceStyle,
+  accentColor: string | null,
 ): Readonly<Record<MobileThemeAppearance, MobileThemeVariables>> {
   const resolve = (appearance: MobileThemeAppearance) => {
     const base = getMobileThemeRuntimeVariables(
@@ -136,6 +144,7 @@ function resolveThemeVariablesByAppearance(
       appearance,
       Platform.OS,
       darkSurfaceStyle,
+      accentColor,
     );
     return themeIds[appearance] === "material-you" && palettes
       ? materialYouPaletteToMobileThemeVariables(palettes[appearance], appearance, base)
@@ -234,6 +243,10 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
   const themeMode = normalizeMobileThemeMode(storedPreferences?.themeMode);
   const darkSurfaceStyle: DarkSurfaceStyle =
     storedPreferences?.darkSurfaceStyle === "black" ? "black" : DEFAULT_DARK_SURFACE_STYLE;
+  const accentColor: string | null =
+    storedPreferences?.accentColor === null
+      ? null
+      : (normalizeAccentColor(storedPreferences?.accentColor) ?? DEFAULT_ACCENT_COLOR);
   const themeAppearance = themeMode === "system" ? systemColorScheme : themeMode;
   const resolvedThemeIds = resolveMobileThemeIds(storedPreferences ?? {});
   const themeIds = useMemo<MobileThemeIds>(
@@ -247,6 +260,7 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
     themeIds,
     systemColorPalettes,
     darkSurfaceStyle,
+    accentColor,
   );
   const themeVariables = themeVariablesByAppearance[themeAppearance];
   const activeThemeName = getMobileUniwindThemeName(themeId, themeAppearance);
@@ -307,6 +321,9 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
   const setDarkSurfaceStyle = (value: DarkSurfaceStyle) =>
     updateThemePreferences({ darkSurfaceStyle: value });
 
+  const setAccentColor = (value: string | null) =>
+    updateThemePreferences({ accentColor: normalizeAccentColor(value) });
+
   const setAndroidNavigationStyle = (value: AndroidNavigationStyle) =>
     updatePreferences({ androidNavigationStyle: value });
 
@@ -351,6 +368,8 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       themeMode,
       darkSurfaceStyle,
       setDarkSurfaceStyle,
+      accentColor,
+      setAccentColor,
       androidNavigationStyle,
       setAndroidNavigationStyle,
       themeAppearance,
@@ -383,6 +402,8 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       themeMode,
       darkSurfaceStyle,
       setDarkSurfaceStyle,
+      accentColor,
+      setAccentColor,
       androidNavigationStyle,
       setAndroidNavigationStyle,
       themeAppearance,

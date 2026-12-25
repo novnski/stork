@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import * as Schema from "effect/Schema";
+import { AppearanceAccentColorPicker } from "./AppearanceAccentColorPicker";
 import {
   DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE,
   DEFAULT_UNIFIED_SETTINGS,
@@ -305,6 +306,26 @@ export function AppearanceSettingsPanel() {
                 </SelectPopup>
               </Select>
             </div>
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("accent-color")}
+          description={gt`Tint your messages, links, and controls with a custom accent color.`}
+          resetAction={
+            settings.accentColor !== DEFAULT_UNIFIED_SETTINGS.accentColor ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset accent color to default`}
+                onClick={() =>
+                  updateSettings({ accentColor: DEFAULT_UNIFIED_SETTINGS.accentColor })
+                }
+              />
+            ) : null
+          }
+          control={
+            <AppearanceAccentColorPicker
+              value={settings.accentColor}
+              onChange={(accentColor) => updateSettings({ accentColor })}
+            />
           }
         />
         <SettingsRow

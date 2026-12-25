@@ -403,3 +403,14 @@ it.each(["chatgpt", "openai"])(
     expect(settings.speechCorrectionWord).toBe("correct");
   },
 );
+
+describe("ClientSettings.accentColor", () => {
+  it("defaults to null, round-trips valid hex colors, and rejects invalid strings", () => {
+    expect(decodeClientSettings({}).accentColor).toBeNull();
+    const encoded = encodeClientSettings(decodeClientSettings({ accentColor: "#7c3aed" }));
+    expect(encoded.accentColor).toBe("#7c3aed");
+    expect(decodeClientSettings({ accentColor: null }).accentColor).toBeNull();
+    expect(() => decodeClientSettings({ accentColor: "purple" })).toThrow();
+    expect(() => decodeClientSettings({ accentColor: "#fff" })).toThrow();
+  });
+});

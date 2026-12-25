@@ -9,6 +9,7 @@ import {
   type SidebarProjectGroupingMode,
   ToolCallVisibility,
 } from "@novnski/contracts/settings";
+import { normalizeAccentColor } from "@novnski/shared/accentColor";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -152,6 +153,7 @@ export interface Preferences {
   readonly darkThemeId?: MobileThemeId;
   readonly themeMode?: MobileThemeMode;
   readonly darkSurfaceStyle?: DarkSurfaceStyle;
+  readonly accentColor?: string | null;
   readonly androidNavigationStyle?: AndroidNavigationStyle;
   readonly baseFontSize?: number;
   readonly fontId?: MobileFontId;
@@ -285,6 +287,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     darkThemeId?: MobileThemeId;
     themeMode?: MobileThemeMode;
     darkSurfaceStyle?: DarkSurfaceStyle;
+    accentColor?: string | null;
     androidNavigationStyle?: AndroidNavigationStyle;
     baseFontSize?: number;
     fontId?: MobileFontId;
@@ -410,6 +413,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (parsed.darkSurfaceStyle === "charcoal" || parsed.darkSurfaceStyle === "black") {
     preferences.darkSurfaceStyle = parsed.darkSurfaceStyle;
+  }
+  if (parsed.accentColor === null) {
+    preferences.accentColor = null;
+  } else {
+    const normalizedAccent = normalizeAccentColor(parsed.accentColor);
+    if (normalizedAccent !== null) preferences.accentColor = normalizedAccent;
   }
   if (parsed.androidNavigationStyle === "one-ui" || parsed.androidNavigationStyle === "material") {
     preferences.androidNavigationStyle = parsed.androidNavigationStyle;

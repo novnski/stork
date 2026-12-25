@@ -1678,6 +1678,21 @@ html[data-theme-id]:not([data-theme-id=""]) {
   --terminal-selection-background: var(--app-theme-terminal-selection-background);
 }
 
+/* Custom accent override; (0,2,1) beats root dark variant and named themes. */
+html[data-accent-color]:not([data-accent-color=""]) {
+  --primary: var(--app-accent-primary);
+  --primary-foreground: var(--app-accent-primary-foreground);
+  --ring: var(--app-accent-primary);
+  --message-surface: var(--app-accent-message-surface);
+  --message-foreground: var(--app-accent-message-foreground);
+  --message-action: var(--app-accent-primary);
+  --message-action-foreground: var(--app-accent-primary-foreground);
+  --message-action-hover: var(--app-accent-primary-hover);
+  --update: var(--app-accent-primary);
+  --update-foreground: var(--app-accent-link);
+  --chat-link-foreground: var(--app-accent-link);
+}
+
 /* Theme-token dependency probes are restored synchronously, before paint. Keep
    transitions from observing the temporary sentinel color in between. */
 html[data-theme-token-probe],
@@ -2451,7 +2466,7 @@ code {
 
 /* File links and context chips own their color and focus ring. */
 .chat-markdown a:not(.chat-markdown-file-link, :has([data-slot="context-chip-label"])) {
-  color: var(--info-foreground);
+  color: var(--chat-link-foreground, var(--info-foreground));
 }
 
 .chat-markdown

@@ -50,6 +50,7 @@ describe("decodePreferences", () => {
       lightThemeId: "grove",
       darkThemeId: "material-you",
       darkSurfaceStyle: "charcoal",
+      accentColor: "#7c3aed",
       toolCallVisibility: "hideSuccessful",
       fontId: "dm-sans",
       monoFontId: "meslo",

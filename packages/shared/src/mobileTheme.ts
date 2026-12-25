@@ -1,5 +1,6 @@
 import type { ProjectIconColor } from "@novnski/contracts/project";
 import type { DarkSurfaceStyle } from "@novnski/contracts/settings";
+import { deriveAccentPalette } from "./accentColor.ts";
 import {
   BUILT_IN_THEMES,
   STORK_CHAT_THEME,
@@ -656,17 +657,40 @@ export function getMobileThemeColors(
   themeId: SharedMobileThemeId,
   appearance: MobileThemeAppearance,
   darkSurfaceStyle: DarkSurfaceStyle = "charcoal",
+  accentColor: string | null = null,
 ): ThemeColors {
+  let base: ThemeColors;
   if (themeId === DEFAULT_MOBILE_THEME_ID) {
-    if (appearance === "dark") {
-      return darkSurfaceStyle === "black"
-        ? STORK_TRUE_BLACK_DARK_THEME_COLORS
-        : STORK_DARK_THEME_COLORS;
-    }
-    return STORK_LIGHT_THEME_COLORS;
+    base =
+      appearance === "dark"
+        ? darkSurfaceStyle === "black"
+          ? STORK_TRUE_BLACK_DARK_THEME_COLORS
+          : STORK_DARK_THEME_COLORS
+        : STORK_LIGHT_THEME_COLORS;
+  } else {
+    const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId) ?? STORK_CHAT_THEME;
+    base = getThemeColorsForAppearance(theme, appearance) ?? theme.colors;
   }
-  const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId) ?? STORK_CHAT_THEME;
-  return getThemeColorsForAppearance(theme, appearance) ?? theme.colors;
+  if (accentColor === null) return base;
+  const palette = deriveAccentPalette(
+    accentColor,
+    appearance,
+    themeColorToNativeColor(base.canvas),
+  );
+  if (palette === null) return base;
+  return {
+    ...base,
+    accent: palette.accent,
+    accentForeground: palette.primaryForeground,
+    focus: palette.primary,
+    messageSurface: palette.messageSurface,
+    messageForeground: palette.messageForeground,
+    messageAction: palette.primary,
+    messageActionForeground: palette.primaryForeground,
+    messageActionHover: palette.primaryHover,
+    update: palette.primary,
+    updateForeground: palette.linkForeground,
+  };
 }
 
 export function getMobileThemeVariables(
@@ -674,8 +698,9 @@ export function getMobileThemeVariables(
   appearance: MobileThemeAppearance,
   overrides: Partial<MobileThemeVariables> | null = null,
   darkSurfaceStyle: DarkSurfaceStyle = "charcoal",
+  accentColor: string | null = null,
 ): MobileThemeVariables {
-  const colors = getMobileThemeColors(themeId, appearance, darkSurfaceStyle);
+  const colors = getMobileThemeColors(themeId, appearance, darkSurfaceStyle, accentColor);
   const groupedCard =
     themeId === DEFAULT_MOBILE_THEME_ID
       ? appearance === "light"
@@ -687,7 +712,7 @@ export function getMobileThemeVariables(
           : colors.surface
         : colors.muted;
   const mobileColors =
-    themeId === DEFAULT_MOBILE_THEME_ID
+    themeId === DEFAULT_MOBILE_THEME_ID && accentColor === null
       ? {
           ...colors,
           messageSurface: flattenThemeColor(
@@ -699,15 +724,21 @@ export function getMobileThemeVariables(
           ),
         }
       : colors;
+  const accentPalette =
+    accentColor === null
+      ? null
+      : deriveAccentPalette(accentColor, appearance, themeColorToNativeColor(colors.canvas));
   const baseVariables = createMobileThemeVariables(
     mobileColors,
     appearance,
     groupedCard,
-    themeId === "stork-chat" && appearance === "dark"
-      ? [colors.messageActionForeground, colors.messageAction]
-      : themeId !== DEFAULT_MOBILE_THEME_ID && themeId !== "stork-chat"
-        ? [colors.messageAction, colors.messageActionForeground]
-        : undefined,
+    accentPalette !== null
+      ? [accentPalette.primary, accentPalette.primaryForeground]
+      : themeId === "stork-chat" && appearance === "dark"
+        ? [colors.messageActionForeground, colors.messageAction]
+        : themeId !== DEFAULT_MOBILE_THEME_ID && themeId !== "stork-chat"
+          ? [colors.messageAction, colors.messageActionForeground]
+          : undefined,
   );
 
   return overrides ? ({ ...baseVariables, ...overrides } as MobileThemeVariables) : baseVariables;

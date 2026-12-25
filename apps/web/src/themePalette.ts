@@ -6,6 +6,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-react";
 
 import type { MessageResolver } from "./i18n/messages";
+import { deriveAccentPalette, normalizeAccentColor } from "@novnski/shared/accentColor";
 import {
   canonicalizeThemeDefinition as canonicalizeSharedThemeDefinition,
   createVividThemeColors,
@@ -17,6 +18,7 @@ import {
   parseThemeColor,
   solveOklchLightness,
   themeContrastRatio,
+  themeColorToHex,
   themeOklchToRgb,
   themeRelativeLuminance,
   themeRgbToHexColor,
@@ -837,6 +839,62 @@ export function getThemeColorVariable(role: ThemeColorRole): string {
 export const THEME_PREVIEW_ID = "__preview";
 
 /** Callers must restore the stored theme with refreshTheme when the draft closes. */
+const APP_ACCENT_VARIABLES = {
+  primary: "--app-accent-primary",
+  primaryForeground: "--app-accent-primary-foreground",
+  primaryHover: "--app-accent-primary-hover",
+  messageSurface: "--app-accent-message-surface",
+  messageForeground: "--app-accent-message-foreground",
+  link: "--app-accent-link",
+} as const;
+
+const ACCENT_CHIP_KINDS = ["file", "pull-request", "citation", "mention"] as const;
+
+let activeAppearanceAccent: string | null = null;
+
+export function setActiveAppearanceAccent(accentColor: string | null): void {
+  activeAppearanceAccent = normalizeAccentColor(accentColor);
+}
+
+function applyAppearanceAccentVariables(
+  root: HTMLElement,
+  appearance: ThemeAppearance,
+  baseColors: ThemeColors,
+): void {
+  const palette =
+    activeAppearanceAccent === null
+      ? null
+      : deriveAccentPalette(
+          activeAppearanceAccent,
+          appearance,
+          themeColorToHex(baseColors.canvas) ?? undefined,
+        );
+  if (palette === null) {
+    delete root.dataset.accentColor;
+    for (const variable of Object.values(APP_ACCENT_VARIABLES)) {
+      root.style.removeProperty(variable);
+    }
+    applyContextChipVariables(root, baseColors);
+    return;
+  }
+
+  root.dataset.accentColor = palette.accent;
+  root.style.setProperty(APP_ACCENT_VARIABLES.primary, palette.primary);
+  root.style.setProperty(APP_ACCENT_VARIABLES.primaryForeground, palette.primaryForeground);
+  root.style.setProperty(APP_ACCENT_VARIABLES.primaryHover, palette.primaryHover);
+  root.style.setProperty(APP_ACCENT_VARIABLES.messageSurface, palette.messageSurface);
+  root.style.setProperty(APP_ACCENT_VARIABLES.messageForeground, palette.messageForeground);
+  root.style.setProperty(APP_ACCENT_VARIABLES.link, palette.linkForeground);
+  applyContextChipVariables(root, {
+    ...baseColors,
+    messageSurface: palette.messageSurface,
+    messageForeground: palette.messageForeground,
+  });
+  for (const kind of ACCENT_CHIP_KINDS) {
+    root.style.setProperty(contextChipColorVariable(kind), palette.linkForeground);
+  }
+}
+
 export function applyThemeColorPreview(
   colors: ThemeColors,
   appearance: ThemeAppearance,
@@ -852,7 +910,7 @@ export function applyThemeColorPreview(
   for (const [role, value] of Object.entries(colors) as Array<[ThemeColorRole, string]>) {
     if (isThemeColor(value)) root.style.setProperty(APP_THEME_VARIABLES[role], value);
   }
-  applyContextChipVariables(root, colors);
+  applyAppearanceAccentVariables(root, appearance, colors);
   applyThemeCss(css);
   // A draft has no published wallpaper, so the stored theme's must not show under it.
   applyThemeBackground(undefined);
@@ -879,7 +937,7 @@ export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppe
     for (const [role, value] of Object.entries(colors) as Array<[ThemeColorRole, string]>) {
       root.style.setProperty(APP_THEME_VARIABLES[role], value);
     }
-    applyContextChipVariables(root, colors);
+    applyAppearanceAccentVariables(root, mode, colors);
     return;
   }
 
@@ -887,7 +945,8 @@ export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppe
   for (const variable of Object.values(APP_THEME_VARIABLES)) {
     root.style.removeProperty(variable);
   }
-  applyContextChipVariables(root, getStandardPaintedThemeColors(appearance ?? "light"));
+  const mode = appearance ?? "light";
+  applyAppearanceAccentVariables(root, mode, getStandardPaintedThemeColors(mode));
 }
 
 export function resolveThemeAppearance(
