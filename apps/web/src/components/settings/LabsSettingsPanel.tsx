@@ -21,6 +21,11 @@ import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
 import { ScopedSwitch } from "./ScopedSwitch";
 import {
+  BroadcastModePreview,
+  SidebarFeedModePreview,
+  ThreadGroupTintPreview,
+} from "./LabsSettingsPreviews";
+import {
   SettingResetButton,
   SettingsPageContainer,
   SettingsRow,
@@ -127,6 +132,10 @@ function BoringSidebarRow() {
         />
       }
     >
+      <SidebarFeedModePreview
+        cardFeed={settings.cardFeedSidebarEnabled}
+        multiline={settings.boringSidebarMultilineRows}
+      />
       {!settings.cardFeedSidebarEnabled ? (
         <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
           <BoringSidebarMultilineRow />
@@ -178,7 +187,9 @@ function ThreadGroupTintRow() {
           aria-label={gt`Group color background`}
         />
       }
-    />
+    >
+      <ThreadGroupTintPreview tinted={settings.sidebarThreadGroupTint} />
+    </SettingsRow>
   );
 }
 
@@ -223,7 +234,9 @@ function BroadcastModeRow() {
           aria-label={searchableSetting("broadcast-mode").title}
         />
       }
-    />
+    >
+      <BroadcastModePreview />
+    </SettingsRow>
   );
 }
 

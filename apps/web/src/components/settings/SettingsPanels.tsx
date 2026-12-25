@@ -127,8 +127,11 @@ import { nativeLanguageName, SYSTEM_LANGUAGE } from "@novnski/client-runtime/loc
 import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
 import { AdvancedSettings } from "./AdvancedSettings";
+import { ToolCallVisibilityPreview } from "./ChatSettingsPreviews";
+import { DiffSettingsPreview } from "./DiffSettingsPreview";
 import { StorageCleanupSections } from "./StorageSettings";
 import { UpdateTrackSwitchDialog } from "./UpdateTrackSwitchDialog";
+import { formatTimeOfDay } from "../../timestampFormat";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { environmentSessionStatesAtom } from "~/state/session";
 import { useCheckProviderUpdates } from "../ProviderUpdatesAction";
@@ -1015,29 +1018,38 @@ export function GeneralSettingsPanel() {
             ) : null
           }
           control={
-            <Select
-              value={settings.timestampFormat}
-              onValueChange={(value) => {
-                if (value === "locale" || value === "12-hour" || value === "24-hour") {
-                  updateSettings({ timestampFormat: value });
-                }
-              }}
-            >
-              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`Timestamp format`}>
-                <SelectValue>{m(TIMESTAMP_FORMAT_LABELS[settings.timestampFormat])}</SelectValue>
-              </SelectTrigger>
-              <SelectPopup align="end" alignItemWithTrigger={false}>
-                <SelectItem hideIndicator value="locale">
-                  {m(TIMESTAMP_FORMAT_LABELS.locale)}
-                </SelectItem>
-                <SelectItem hideIndicator value="12-hour">
-                  {m(TIMESTAMP_FORMAT_LABELS["12-hour"])}
-                </SelectItem>
-                <SelectItem hideIndicator value="24-hour">
-                  {m(TIMESTAMP_FORMAT_LABELS["24-hour"])}
-                </SelectItem>
-              </SelectPopup>
-            </Select>
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <span className="shrink-0 rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground tabular-nums">
+                {formatTimeOfDay("14:35", settings.timestampFormat)}
+              </span>
+              <Select
+                value={settings.timestampFormat}
+                onValueChange={(value) => {
+                  if (value === "locale" || value === "12-hour" || value === "24-hour") {
+                    updateSettings({ timestampFormat: value });
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-full sm:w-40"
+                  aria-label={gt`Timestamp format`}
+                >
+                  <SelectValue>{m(TIMESTAMP_FORMAT_LABELS[settings.timestampFormat])}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  <SelectItem hideIndicator value="locale">
+                    {m(TIMESTAMP_FORMAT_LABELS.locale)}
+                  </SelectItem>
+                  <SelectItem hideIndicator value="12-hour">
+                    {m(TIMESTAMP_FORMAT_LABELS["12-hour"])}
+                  </SelectItem>
+                  <SelectItem hideIndicator value="24-hour">
+                    {m(TIMESTAMP_FORMAT_LABELS["24-hour"])}
+                  </SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
           }
         />
       </SettingsSection>
@@ -1596,7 +1608,9 @@ function ToolCallVisibilityRow() {
           </SelectPopup>
         </Select>
       }
-    />
+    >
+      <ToolCallVisibilityPreview visibility={settings.toolCallVisibility} />
+    </SettingsRow>
   );
 }
 
@@ -1658,7 +1672,9 @@ function ScreenReaderAnnouncementsRow() {
           </SelectPopup>
         </Select>
       }
-    />
+    >
+      <ToolCallVisibilityPreview visibility={settings.toolCallVisibility} />
+    </SettingsRow>
   );
 }
 
@@ -1763,6 +1779,12 @@ export function DiffViewerSettingsSection() {
 
   return (
     <SettingsSection id="diffs" title={gt`Diff viewer`}>
+      <DiffSettingsPreview
+        layout={settings.diffLayout}
+        ignoreWhitespace={settings.diffIgnoreWhitespace}
+        collapsed={settings.diffFilesCollapsed}
+        colorScheme={settings.diffColorScheme}
+      />
       <SettingsRow
         {...setting("diff-layout")}
         devicePreference
@@ -1979,7 +2001,9 @@ function ScopedCompactIdleThreadsRow() {
           </SelectPopup>
         </Select>
       }
-    />
+    >
+      <ToolCallVisibilityPreview visibility={settings.toolCallVisibility} />
+    </SettingsRow>
   );
 }
 
@@ -2540,7 +2564,9 @@ function AgentFeedbackRow() {
           </SelectPopup>
         </Select>
       }
-    />
+    >
+      <ToolCallVisibilityPreview visibility={settings.toolCallVisibility} />
+    </SettingsRow>
   );
 }
 

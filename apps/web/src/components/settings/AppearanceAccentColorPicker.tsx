@@ -1,8 +1,13 @@
-import { ACCENT_COLOR_PRESETS, normalizeAccentColor } from "@novnski/shared/accentColor";
+import {
+  ACCENT_COLOR_PRESETS,
+  deriveAccentPalette,
+  normalizeAccentColor,
+} from "@novnski/shared/accentColor";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
-import { CheckIcon, PlusIcon, RotateCcwIcon, SlashIcon } from "lucide-react";
+import { ArrowUpIcon, CheckIcon, PlusIcon, RotateCcwIcon, SlashIcon } from "lucide-react";
 import { useRef, useState, type PointerEvent } from "react";
 
+import { useRenderedAppearance } from "../../hooks/useTheme";
 import { hexToHsv, hsvToHex, type HsvColor } from "../../lib/color";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
@@ -127,9 +132,71 @@ function CustomAccentPopoverContent(props: {
   );
 }
 
+export function AppearanceAccentPreview(props: { readonly color: string | null }) {
+  const gt = useGT();
+  const resolvedTheme = useRenderedAppearance();
+  const normalized = normalizeAccentColor(props.color);
+  const palette = normalized ? deriveAccentPalette(normalized, resolvedTheme) : null;
+
+  return (
+    <div
+      aria-label={gt`Accent color preview`}
+      className="mt-2 mb-2 flex flex-col gap-2 rounded-xl border border-border/75 bg-background/70 p-3"
+    >
+      <div className="flex justify-end">
+        <span
+          style={
+            palette
+              ? {
+                  backgroundColor: palette.messageSurface,
+                  color: palette.messageForeground,
+                }
+              : undefined
+          }
+          className={cn(
+            "rounded-3xl px-3.5 py-1.5 text-xs ring-1 ring-inset ring-black/6 shadow-xs dark:ring-white/10 dark:shadow-sm",
+            !palette && "bg-message text-message-foreground",
+          )}
+        >
+          <T>Polish the sidebar curves and check contrast.</T>
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-xs text-foreground">
+          <T>Updated</T>{" "}
+          <span
+            style={palette ? { color: palette.linkForeground } : undefined}
+            className={cn("font-medium underline underline-offset-2", !palette && "text-primary")}
+          >
+            <T>ChatHeader.tsx</T>
+          </span>{" "}
+          <T>for both light and dark surfaces.</T>
+        </p>
+        <span
+          style={
+            palette
+              ? {
+                  backgroundColor: palette.primary,
+                  color: palette.primaryForeground,
+                }
+              : undefined
+          }
+          className={cn(
+            "flex size-6 shrink-0 items-center justify-center rounded-full",
+            !palette && "bg-primary text-primary-foreground",
+          )}
+        >
+          <ArrowUpIcon className="size-3.5" aria-hidden />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function AppearanceAccentColorPicker(props: {
   readonly value: string | null;
   readonly onChange: (value: string | null) => void;
+  readonly onPreviewColorChange?: ((value: string | null) => void) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -152,6 +219,7 @@ export function AppearanceAccentColorPicker(props: {
     } else {
       setDraft(null);
     }
+    props.onPreviewColorChange?.(normalized);
     props.onChange(normalized);
   };
 
@@ -246,6 +314,7 @@ export function AppearanceAccentColorPicker(props: {
               const normalized = normalizeAccentColor(color);
               if (normalized) {
                 setDraft({ color: normalized, base: value, previewing: true });
+                props.onPreviewColorChange?.(normalized);
               }
             }}
             onCommit={(color) => commit(color)}

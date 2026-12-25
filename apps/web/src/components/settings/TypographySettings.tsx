@@ -29,6 +29,7 @@ import {
   TYPOGRAPHY_ADVANCED_STORAGE_KEY,
 } from "../../appearanceFonts";
 import { AdvancedSettings } from "./AdvancedSettings";
+import { ChromeTypographyPreview, WordWrapPreview } from "./AppearanceSettingsPreviews";
 import { CodeFontPreview, PromptFontPreview, TerminalFontPreview } from "./SettingsFontPreviews";
 import { discoverInstalledFonts, FontFamilyPicker, useFontEnumeration } from "./FontFamilyPicker";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
@@ -282,7 +283,9 @@ function WordWrapRow() {
           aria-label={gt`Wrap code, diffs, and file previews by default`}
         />
       }
-    />
+    >
+      <WordWrapPreview wordWrap={settings.wordWrap} />
+    </SettingsRow>
   );
 }
 
@@ -398,7 +401,9 @@ function ChromeTypographyRow() {
           </Select>
         </div>
       }
-    />
+    >
+      <ChromeTypographyPreview chromeTypography={settings.chromeTypography} />
+    </SettingsRow>
   );
 }
 
