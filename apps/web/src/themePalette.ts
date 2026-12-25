@@ -472,7 +472,7 @@ const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>>
   dark: {
     canvas: "#212124",
     chrome: "#1a1a1c",
-    toolbar: "#1a1a1c",
+    toolbar: "#212124",
     surfaceRaised: "#2b2b2f",
     terminalBackground: "#19191c",
     messageSurface: "#2f2f35",

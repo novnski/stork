@@ -391,6 +391,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("accent color purple bubble tint highlight links custom hex")],
   },
   {
+    id: "sidebar-seam-style",
+    title: msg("Sidebar seam"),
+    to: "/settings/appearance",
+    searchTerms: [msg("curved rounded corner seam codex sidebar border")],
+  },
+  {
     id: "titlebar-style",
     title: msg("Titlebar"),
     to: "/settings/appearance",

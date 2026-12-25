@@ -117,6 +117,9 @@ function startClientAppearance(): void {
         syncBrowserChromeTheme();
       }
     }
+    if (previous?.sidebarSeamStyle !== settings.sidebarSeamStyle) {
+      root.dataset.sidebarSeam = settings.sidebarSeamStyle;
+    }
     if (previous?.titlebarStyle !== settings.titlebarStyle) {
       root.dataset.titlebarStyle = settings.titlebarStyle;
     }

@@ -375,6 +375,10 @@ export const DarkSurfaceStyle = Schema.Literals(["charcoal", "black"]);
 export type DarkSurfaceStyle = typeof DarkSurfaceStyle.Type;
 export const DEFAULT_DARK_SURFACE_STYLE: DarkSurfaceStyle = "charcoal";
 
+export const SidebarSeamStyle = Schema.Literals(["curved", "straight"]);
+export type SidebarSeamStyle = typeof SidebarSeamStyle.Type;
+const DEFAULT_SIDEBAR_SEAM_STYLE: SidebarSeamStyle = "curved";
+
 export const TitlebarStyle = Schema.Literals(["compact", "classic"]);
 export type TitlebarStyle = typeof TitlebarStyle.Type;
 export const DEFAULT_TITLEBAR_STYLE: TitlebarStyle = "compact";
@@ -395,6 +399,7 @@ export type InterfaceStylePreset = "modern" | "classic" | "custom";
 export const INTERFACE_STYLE_PRESETS = {
   modern: {
     darkSurfaceStyle: "charcoal" as const,
+    sidebarSeamStyle: "curved" as const,
     titlebarStyle: "compact" as const,
     rightPanelStyle: "card" as const,
     composerStyle: "balanced" as const,
@@ -402,6 +407,7 @@ export const INTERFACE_STYLE_PRESETS = {
   },
   classic: {
     darkSurfaceStyle: "black" as const,
+    sidebarSeamStyle: "straight" as const,
     titlebarStyle: "classic" as const,
     rightPanelStyle: "docked" as const,
     composerStyle: "classic" as const,
@@ -412,11 +418,17 @@ export const INTERFACE_STYLE_PRESETS = {
 export function resolveInterfaceStylePreset(
   settings: Pick<
     ClientSettings,
-    "darkSurfaceStyle" | "titlebarStyle" | "rightPanelStyle" | "composerStyle" | "chromeTypography"
+    | "darkSurfaceStyle"
+    | "sidebarSeamStyle"
+    | "titlebarStyle"
+    | "rightPanelStyle"
+    | "composerStyle"
+    | "chromeTypography"
   >,
 ): InterfaceStylePreset {
   const matches = (preset: (typeof INTERFACE_STYLE_PRESETS)["modern" | "classic"]) =>
     settings.darkSurfaceStyle === preset.darkSurfaceStyle &&
+    settings.sidebarSeamStyle === preset.sidebarSeamStyle &&
     settings.titlebarStyle === preset.titlebarStyle &&
     settings.rightPanelStyle === preset.rightPanelStyle &&
     settings.composerStyle === preset.composerStyle &&
@@ -539,6 +551,9 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   darkSurfaceStyle: DarkSurfaceStyle.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_DARK_SURFACE_STYLE)),
+  ),
+  sidebarSeamStyle: SidebarSeamStyle.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_SEAM_STYLE)),
   ),
   titlebarStyle: TitlebarStyle.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_TITLEBAR_STYLE)),

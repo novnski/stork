@@ -18,6 +18,7 @@ import {
   type InterfaceStylePreset,
   type RightPanelStyle,
   type SidebarProjectGroupingMode,
+  type SidebarSeamStyle,
   type TitlebarStyle,
   MAX_APPEARANCE_CONTRAST,
   MAX_GLASS_OPACITY,
@@ -127,6 +128,11 @@ const INTERFACE_STYLE_LABELS: Record<InterfaceStylePreset, string | Msg> = {
 const DARK_SURFACE_LABELS: Record<DarkSurfaceStyle, string | Msg> = {
   charcoal: msg({ context: "dark surface style" })`Charcoal`,
   black: msg({ context: "dark surface style" })`True black`,
+};
+
+const SIDEBAR_SEAM_STYLE_LABELS: Record<SidebarSeamStyle, string | Msg> = {
+  curved: msg({ context: "sidebar seam style" })`Curved`,
+  straight: msg({ context: "sidebar seam style" })`Straight`,
 };
 
 const TITLEBAR_STYLE_LABELS: Record<TitlebarStyle, string | Msg> = {
@@ -539,6 +545,43 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection id="appearance-layout" title={gt`Workspace layout`}>
+        <SettingsRow
+          {...searchableSetting("sidebar-seam-style")}
+          description={gt`Curve the corners where the sidebar meets the chat pane, or use a classic straight divider.`}
+          resetAction={
+            settings.sidebarSeamStyle !== DEFAULT_UNIFIED_SETTINGS.sidebarSeamStyle ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset sidebar seam style to default`}
+                onClick={() =>
+                  updateSettings({ sidebarSeamStyle: DEFAULT_UNIFIED_SETTINGS.sidebarSeamStyle })
+                }
+              />
+            ) : null
+          }
+          control={
+            <div className="w-full sm:w-44">
+              <Select
+                value={settings.sidebarSeamStyle}
+                onValueChange={(value) => {
+                  if (value === "curved" || value === "straight") {
+                    updateSettings({ sidebarSeamStyle: value });
+                  }
+                }}
+              >
+                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Sidebar seam`}>
+                  <SelectValue>
+                    {m(SIDEBAR_SEAM_STYLE_LABELS[settings.sidebarSeamStyle])}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  <SelectItem value="curved">{gt`Curved (default)`}</SelectItem>
+                  <SelectItem value="straight">{gt`Straight (classic)`}</SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+          }
+        />
+
         <SettingsRow
           {...searchableSetting("titlebar-style")}
           description={gt`Use a compact native-height titlebar or the taller classic header.`}

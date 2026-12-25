@@ -482,6 +482,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Dark surface`]
       : []),
     ...(settings.accentColor !== DEFAULT_UNIFIED_SETTINGS.accentColor ? [gt`Accent color`] : []),
+    ...(settings.sidebarSeamStyle !== DEFAULT_UNIFIED_SETTINGS.sidebarSeamStyle
+      ? [gt`Sidebar seam`]
+      : []),
     ...(settings.titlebarStyle !== DEFAULT_UNIFIED_SETTINGS.titlebarStyle ? [gt`Titlebar`] : []),
     ...(settings.rightPanelStyle !== DEFAULT_UNIFIED_SETTINGS.rightPanelStyle
       ? [gt`Right panel style`]
@@ -725,6 +728,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     updateSettings({
       darkSurfaceStyle: DEFAULT_UNIFIED_SETTINGS.darkSurfaceStyle,
       accentColor: DEFAULT_UNIFIED_SETTINGS.accentColor,
+      sidebarSeamStyle: DEFAULT_UNIFIED_SETTINGS.sidebarSeamStyle,
       titlebarStyle: DEFAULT_UNIFIED_SETTINGS.titlebarStyle,
       rightPanelStyle: DEFAULT_UNIFIED_SETTINGS.rightPanelStyle,
       composerStyle: DEFAULT_UNIFIED_SETTINGS.composerStyle,

@@ -213,6 +213,62 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
   --workspace-topbar-height: max(40px, env(titlebar-area-height, 52px));
 }
 
+[data-chat-column] {
+  --workspace-titlebar-scroll-fade-height: 2.25rem;
+}
+
+@media (width >= 48rem) {
+  html:not([data-sidebar-seam="straight"])
+    [data-slot="sidebar-wrapper"]:has(
+      > [data-slot="sidebar"][data-side="left"][data-state="expanded"]
+    ) {
+    background-color: var(--sidebar);
+    overflow: hidden;
+  }
+
+  html:not([data-sidebar-seam="straight"])
+    [data-slot="sidebar"][data-side="left"][data-state="expanded"]
+    > [data-slot="sidebar-container"] {
+    border-right-width: 0;
+  }
+
+  html:not([data-sidebar-seam="straight"])
+    [data-slot="sidebar"][data-side="left"][data-state="expanded"]
+    [data-slot="sidebar-rail"]:hover {
+    background-color: transparent;
+  }
+
+  html:not([data-sidebar-seam="straight"])
+    [data-slot="sidebar"][data-side="left"][data-state="expanded"]
+    [data-slot="sidebar-rail"]::after {
+    top: 14px;
+    bottom: 14px;
+  }
+
+  html:not([data-sidebar-seam="straight"])
+    [data-slot="sidebar"][data-side="left"][data-state="expanded"]
+    ~ [data-slot="sidebar-inset"] {
+    border-top-left-radius: 14px;
+    border-bottom-left-radius: 14px;
+    overflow: hidden;
+  }
+
+  html:not([data-sidebar-seam="straight"])
+    [data-slot="sidebar"][data-side="left"][data-state="expanded"]
+    ~ [data-slot="sidebar-inset"]::after {
+    content: "";
+    position: absolute;
+    inset: -1px -1px -1px 0;
+    border-top-left-radius: 14px;
+    border-bottom-left-radius: 14px;
+    border-top: 1px solid var(--sidebar-border);
+    border-left: 1px solid var(--sidebar-border);
+    border-bottom: 1px solid var(--sidebar-border);
+    pointer-events: none;
+    z-index: 30;
+  }
+}
+
 /* The font tokens are declared outside the inline theme so utilities reference
    the variables and Settings -> Appearance can override them at runtime. The
    default stacks are mirrored in `appearanceFonts.ts`. */
@@ -660,11 +716,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
     linear-gradient(
       to bottom,
       transparent 0%,
-      rgb(0 0 0 / 10%) 10%,
-      rgb(0 0 0 / 30%) 24%,
-      rgb(0 0 0 / 58%) 42%,
-      rgb(0 0 0 / 82%) 62%,
-      rgb(0 0 0 / 96%) 82%,
+      rgb(0 0 0 / 4%) 12%,
+      rgb(0 0 0 / 16%) 28%,
+      rgb(0 0 0 / 40%) 48%,
+      rgb(0 0 0 / 70%) 70%,
+      rgb(0 0 0 / 92%) 88%,
       black 100%
     ),
     linear-gradient(black, black), linear-gradient(black, black);
@@ -678,11 +734,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
     linear-gradient(
       to bottom,
       transparent 0%,
-      rgb(0 0 0 / 10%) 10%,
-      rgb(0 0 0 / 30%) 24%,
-      rgb(0 0 0 / 58%) 42%,
-      rgb(0 0 0 / 82%) 62%,
-      rgb(0 0 0 / 96%) 82%,
+      rgb(0 0 0 / 4%) 12%,
+      rgb(0 0 0 / 16%) 28%,
+      rgb(0 0 0 / 40%) 48%,
+      rgb(0 0 0 / 70%) 70%,
+      rgb(0 0 0 / 92%) 88%,
       black 100%
     ),
     linear-gradient(black, black), linear-gradient(black, black);
@@ -1404,7 +1460,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
        and elevated cards/composer (#27272b–#2b2b2f). Switch to True black in Settings. */
     --background: #212124;
     --app-chrome-background: #1a1a1c;
-    --toolbar-background: #1a1a1c;
+    --toolbar-background: var(--background);
     --surface-raised: #2b2b2f;
     --foreground: #f0f0f2;
     --card: #27272b;

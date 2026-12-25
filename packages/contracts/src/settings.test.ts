@@ -12,8 +12,10 @@ import {
   ClientSettingsSchema,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
+  INTERFACE_STYLE_PRESETS,
   requiredScopesForProjectMutation,
   resolveIdleCompaction,
+  resolveInterfaceStylePreset,
   resolveProjectProviderInstanceEnabled,
   resolveProviderInstanceEnabled,
   resolveReportedProviderEnabled,
@@ -412,5 +414,22 @@ describe("ClientSettings.accentColor", () => {
     expect(decodeClientSettings({ accentColor: null }).accentColor).toBeNull();
     expect(() => decodeClientSettings({ accentColor: "purple" })).toThrow();
     expect(() => decodeClientSettings({ accentColor: "#fff" })).toThrow();
+  });
+});
+
+describe("ClientSettings.sidebarSeamStyle", () => {
+  it("defaults to curved, round-trips straight, and participates in interface presets", () => {
+    expect(decodeClientSettings({}).sidebarSeamStyle).toBe("curved");
+    expect(
+      encodeClientSettings(decodeClientSettings({ sidebarSeamStyle: "straight" })).sidebarSeamStyle,
+    ).toBe("straight");
+    expect(resolveInterfaceStylePreset(INTERFACE_STYLE_PRESETS.modern)).toBe("modern");
+    expect(resolveInterfaceStylePreset(INTERFACE_STYLE_PRESETS.classic)).toBe("classic");
+    expect(
+      resolveInterfaceStylePreset({
+        ...INTERFACE_STYLE_PRESETS.modern,
+        sidebarSeamStyle: "straight",
+      }),
+    ).toBe("custom");
   });
 });
