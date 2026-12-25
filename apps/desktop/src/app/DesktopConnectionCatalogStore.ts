@@ -518,9 +518,6 @@ export const make = Effect.gen(function* () {
   );
 
   const migrateLegacyCatalog = Effect.gen(function* () {
-    if (!(yield* encryptionAvailable)) {
-      return Option.none<string>();
-    }
     const records = yield* savedEnvironments.getRegistry.pipe(
       Effect.mapError(
         (cause) =>
@@ -532,6 +529,11 @@ export const make = Effect.gen(function* () {
       ),
     );
     if (records.length === 0) {
+      return Option.none<string>();
+    }
+    // Check after confirming legacy records exist: on macOS, `isEncryptionAvailable()` synchronously
+    // queries the login keychain and blocks startup on a modal dialog for ad-hoc builds.
+    if (!(yield* encryptionAvailable)) {
       return Option.none<string>();
     }
     const catalog = yield* migrateSavedEnvironmentRecords(records, savedEnvironments, catalogPath);

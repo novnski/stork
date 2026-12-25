@@ -204,7 +204,7 @@ const SIDEBAR_SLIM_CONTAINER_LAYOUT = {
 };
 const FOLDER_ROW_LAYOUT = {
   ...SLIM_CONTAINER_LAYOUT,
-  minHeight: 38,
+  minHeight: 36,
   paddingTop: 6,
   paddingBottom: 6,
   paddingLeft: 48,
@@ -1674,6 +1674,10 @@ function ThreadListRowView(props: ThreadRowData) {
     variant !== "card" &&
     firstIssue !== undefined &&
     !context.rowLayout.hidden.some((token) => token.id === "issues");
+  const folderProvider =
+    inFolder && !context.rowLayout.hidden.some((token) => token.id === "agents")
+      ? threadCardProvider(thread, context)
+      : null;
   const showsSlimProjectIcon = !context.rowLayout.hidden.some(
     (token) => token.id === "projectIcon",
   );
@@ -1823,6 +1827,25 @@ function ThreadListRowView(props: ThreadRowData) {
         {item.hasQueuedMessages ? (
           <Icon name="tray.and.arrow.up" size={12} color={tone.muted} />
         ) : null}
+        {folderProvider === null ? null : (
+          <View layout={ROW_CENTER_LAYOUT}>
+            {folderProvider.historyDrivers.map((driver, index) => (
+              // oxlint-disable-next-line react/no-array-index-key -- positional history slots
+              <View key={index} layout={HISTORY_ICON_LAYOUT}>
+                <ProviderIcon driver={driver} size={12} opacity={0.25} />
+              </View>
+            ))}
+            <ProviderInstanceIcon
+              driver={folderProvider.instance.driverKind}
+              size={14}
+              iconUrl={folderProvider.iconUrl}
+              displayName={folderProvider.instance.displayName}
+              accentColor={folderProvider.instance.accentColor}
+              showBadge={folderProvider.instance.showBadge}
+              opacity={rowSelected ? 0.85 : 0.65}
+            />
+          </View>
+        )}
         {folderCard !== null ? (
           renderStatusControl({
             card: folderCard,

@@ -128,6 +128,7 @@ import type { Preferences } from "../../state/preferences.logic.ts";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
 import {
   environmentOperateScopesAtom,
+  environmentServerConfigsAtom,
   threadShellSyncAtom,
   threadListEnvironmentsAtom,
   useDeadlinePassed,
@@ -233,6 +234,7 @@ type Rows = {
     readonly collapsed: boolean;
     readonly hiddenCount: number;
     readonly dot: ProjectFolderDot | null;
+    readonly canPin: boolean;
     readonly newThreadProjectKey?: string;
     readonly sidebarPane: boolean;
     readonly onToggle: () => void;
@@ -418,11 +420,13 @@ const rowContent: NonNullable<ListDataSourceConfig<Rows>["isContentEqualByType"]
   projectFolder: (left, right) =>
     left.data.scope.key === right.data.scope.key &&
     left.data.scope.title === right.data.scope.title &&
+    left.data.scope.pinned === right.data.scope.pinned &&
     left.data.scope.representative === right.data.scope.representative &&
     sameProjects(left.data.scope.projects, right.data.scope.projects) &&
     left.data.collapsed === right.data.collapsed &&
     left.data.hiddenCount === right.data.hiddenCount &&
     left.data.dot === right.data.dot &&
+    left.data.canPin === right.data.canPin &&
     left.data.newThreadProjectKey === right.data.newThreadProjectKey &&
     left.data.sidebarPane === right.data.sidebarPane,
   projectFolderMore: (left, right) =>
@@ -679,6 +683,7 @@ function ChatsContent() {
   const environments = useAtomValueWhileVisible(workspaceConnections.environmentsAtom, focused);
   const listEnvironments = useAtomValueWhileVisible(threadListEnvironmentsAtom, focused);
   const operateScopes = useAtomValueWhileVisible(environmentOperateScopesAtom, focused);
+  const serverConfigs = useAtomValueWhileVisible(environmentServerConfigsAtom, focused);
   const preferences = useAtomValueWhileVisible(preferencesAtom, focused);
   const connectionStatus = useConnectionStatus();
   const changeQuery = useCallback((text: string) => {
@@ -1434,7 +1439,7 @@ function ChatsContent() {
     allPendingTasks.length > 0 ||
     layout.settledCount > 0 ||
     (boringSidebarEnabled &&
-      (projects.some((project) => project.pinnedAt != null && project.archivedAt == null) ||
+      (projects.some((project) => project.archivedAt == null) ||
         projectScope !== null ||
         (layout.projectFolders?.length ?? 0) > 0));
   const preferredFolderProjectRef = useMemo(() => {
@@ -1527,6 +1532,12 @@ function ChatsContent() {
           preferredProjectRef: preferredFolderProjectRef,
           canOperate: (environmentId) => operateScopes.get(environmentId)?.canOperate ?? false,
         });
+        const canPin = scope.projects.every(
+          (project) =>
+            (operateScopes.get(project.environmentId)?.canOperate ?? false) &&
+            serverConfigs.get(project.environmentId)?.environment.capabilities
+              .projectOrganization === true,
+        );
         listRows.push({
           type: "projectFolder",
           key: entry.key,
@@ -1535,6 +1546,7 @@ function ChatsContent() {
             collapsed: entry.collapsed,
             hiddenCount: entry.hiddenCount,
             dot: entry.dot,
+            canPin,
             sidebarPane: inSidebar,
             onToggle: () => toggleProjectFolder(entry.folderKey),
             ...(targetProject
@@ -1636,6 +1648,7 @@ function ChatsContent() {
     machineByEnvironmentId,
     projectIconFallbacksByKey,
     operateScopes,
+    serverConfigs,
     listEnvironments,
     settlementEnvironmentIds,
     snoozeEnvironmentIds,

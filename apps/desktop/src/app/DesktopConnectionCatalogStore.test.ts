@@ -30,12 +30,19 @@ const encodeLegacySavedEnvironments = Schema.encodeEffect(
   ),
 );
 // `key` models Electron's os_crypt key: replacing it orphans everything encrypted before.
-function layerSafeStorageFor(available: boolean, key: Ref.Ref<string> | null = null) {
+function layerSafeStorageFor(
+  available: boolean,
+  key: Ref.Ref<string> | null = null,
+  availabilityChecks: Ref.Ref<number> | null = null,
+) {
   const prefix = Effect.gen(function* () {
     return key === null ? "encrypted:" : `encrypted:${yield* Ref.get(key)}:`;
   });
   return Layer.succeed(ElectronSafeStorage.ElectronSafeStorage, {
-    isEncryptionAvailable: Effect.succeed(available),
+    isEncryptionAvailable:
+      availabilityChecks === null
+        ? Effect.succeed(available)
+        : Ref.update(availabilityChecks, (count) => count + 1).pipe(Effect.as(available)),
     encryptString: (value) =>
       prefix.pipe(Effect.map((current) => textEncoder.encode(`${current}${value}`))),
     decryptString: (value) => {
@@ -59,6 +66,7 @@ function layerFor(
   encryptionAvailable = true,
   key: Ref.Ref<string> | null = null,
   fileSystemLayer: Layer.Layer<FileSystem.FileSystem> = NodeServices.layer,
+  availabilityChecks: Ref.Ref<number> | null = null,
 ) {
   const layerEnvironment = DesktopEnvironment.layer({
     dirname: "/repo/apps/desktop/src",
@@ -75,7 +83,7 @@ function layerFor(
       Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ STORK_HOME: baseDir })),
     ),
   );
-  const layerSafeStorage = layerSafeStorageFor(encryptionAvailable, key);
+  const layerSafeStorage = layerSafeStorageFor(encryptionAvailable, key, availabilityChecks);
   const layerDependencies = Layer.mergeAll(
     layerEnvironment,
     layerSafeStorage,
@@ -121,11 +129,59 @@ describe("DesktopConnectionCatalogStore", () => {
     ),
   );
 
+  it.effect("does not query safeStorage on get when neither catalog nor legacy records exist", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-desktop-connection-catalog-test-",
+      });
+      const availabilityChecks = yield* Ref.make(0);
+      yield* Effect.gen(function* () {
+        const store = yield* DesktopConnectionCatalogStore.DesktopConnectionCatalogStore;
+        const environment = yield* DesktopEnvironment.DesktopEnvironment;
+
+        assert.deepStrictEqual(yield* store.get, Option.none());
+        assert.equal(yield* Ref.get(availabilityChecks), 0);
+
+        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
+        yield* fileSystem.writeFileString(
+          environment.savedEnvironmentRegistryPath,
+          '{"version":1,"records":[]}',
+        );
+        assert.deepStrictEqual(yield* store.get, Option.none());
+        assert.equal(yield* Ref.get(availabilityChecks), 0);
+      }).pipe(
+        Effect.provide(layerFor(baseDir, true, null, NodeServices.layer, availabilityChecks)),
+      );
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("does not persist when secure storage is unavailable", () =>
     withStore(
       Effect.gen(function* () {
         const store = yield* DesktopConnectionCatalogStore.DesktopConnectionCatalogStore;
+        const environment = yield* DesktopEnvironment.DesktopEnvironment;
+        const fileSystem = yield* FileSystem.FileSystem;
         assert.isFalse(yield* store.set("{}"));
+        assert.deepStrictEqual(yield* store.get, Option.none());
+
+        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
+        yield* fileSystem.writeFileString(
+          environment.savedEnvironmentRegistryPath,
+          yield* encodeLegacySavedEnvironments({
+            version: 1,
+            records: [
+              {
+                environmentId: EnvironmentId.make("bearer-environment"),
+                label: "Bearer",
+                httpBaseUrl: "https://bearer.example.com/",
+                wsBaseUrl: "wss://bearer.example.com/",
+                createdAt: "2026-06-03T00:00:00.000Z",
+                lastConnectedAt: null,
+              },
+            ],
+          }),
+        );
         assert.deepStrictEqual(yield* store.get, Option.none());
       }),
       false,

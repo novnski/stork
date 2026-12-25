@@ -21,6 +21,9 @@ import { RowPressable } from "../../components/ui/RowPressable";
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { appAtomRegistry } from "../../state/atom-registry";
+import { environmentPresentations } from "../../state/presentation";
+import { projectEnvironment } from "../../state/projects";
+import { readEnvironmentScope } from "../../state/session";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { staleThreadRowEnvironmentIdsAtom, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -36,6 +39,7 @@ import {
   resolveThreadWorkingStartedAt,
   workingDurationShownMs,
 } from "@novnski/client-runtime/state/models";
+import { AuthOrchestrationOperateScope } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@novnski/contracts/environment";
 import type { ThreadIssueLink } from "@novnski/contracts/issue";
@@ -607,11 +611,100 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
   readonly onNewThreadInProject?: ((project: EnvironmentProject) => void) | undefined;
 }) {
   const gt = useGT();
+  const m = useMessages();
+  const navigation = useNavigation();
+  const updateProject = useAtomCommand(projectEnvironment.update, { reportFailure: false });
+  const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const { scope, targetProject, onNewThreadInProject } = props;
   const project = scope.representative;
   const sidebarPane = props.pane === "sidebar";
   const mutedText = sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-muted";
   const mutedTint = sidebarPane ? "accent-drawer-foreground-muted" : "accent-foreground-muted";
+  const isScratch = project.isScratch === true;
+  const hasPath = !isScratch && project.workspaceRoot.trim().length > 0;
+  const canPin =
+    !isScratch &&
+    scope.projects.every(
+      (member) =>
+        readEnvironmentScope(member.environmentId, AuthOrchestrationOperateScope) &&
+        presentations.get(member.environmentId)?.serverConfig?.environment.capabilities
+          .projectOrganization === true,
+    );
+  const menuActions = useMemo<MenuAction[]>(
+    () => [
+      ...(targetProject && onNewThreadInProject
+        ? [{ id: "new-thread", title: gt`New thread`, image: "square.and.pencil" }]
+        : []),
+      ...(hasPath ? [{ id: "copy-path", title: gt`Copy path`, image: "doc.on.doc" }] : []),
+      ...(canPin
+        ? [
+            {
+              id: "pin",
+              title: scope.pinned ? gt`Unpin project` : gt`Pin project`,
+              image: scope.pinned ? "pin.slash" : "pin",
+            },
+          ]
+        : []),
+      ...(isScratch
+        ? []
+        : [{ id: "project-settings", title: gt`Project settings`, image: "gearshape" }]),
+    ],
+    [canPin, gt, hasPath, isScratch, onNewThreadInProject, scope.pinned, targetProject],
+  );
+  const handleMenuAction = useCallback(
+    ({ nativeEvent }: { nativeEvent: { event: string } }) => {
+      switch (nativeEvent.event) {
+        case "new-thread":
+          if (targetProject && onNewThreadInProject) onNewThreadInProject(targetProject);
+          return;
+        case "copy-path":
+          if (hasPath) void copyTextWithHaptic(project.workspaceRoot);
+          return;
+        case "pin": {
+          if (!canPin) return;
+          const pinned = !scope.pinned;
+          void (async () => {
+            for (const member of scope.projects) {
+              const result = await updateProject({
+                environmentId: member.environmentId,
+                input: { projectId: member.id, pinned },
+              });
+              if (result._tag === "Failure") {
+                const error = squashAtomCommandFailure(result);
+                Dialog.alert(
+                  gt`Failed to update "${{ project: member.title }}"`,
+                  error instanceof Error
+                    ? (errorDisplayMessage(error, m) ?? error.message)
+                    : gt`An error occurred.`,
+                );
+                break;
+              }
+            }
+          })();
+          return;
+        }
+        case "project-settings":
+          if (!isScratch) {
+            navigation.dispatch(StackActions.push("SettingsProjectOverview"));
+          }
+          return;
+      }
+    },
+    [
+      canPin,
+      gt,
+      hasPath,
+      isScratch,
+      m,
+      navigation,
+      onNewThreadInProject,
+      project.workspaceRoot,
+      scope.pinned,
+      scope.projects,
+      targetProject,
+      updateProject,
+    ],
+  );
   const folderLabel =
     props.dot === "attention"
       ? gt`${{ project: scope.title }}, needs you`
@@ -623,70 +716,86 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
             ? gt`${{ project: scope.title }}, working`
             : scope.title;
   return (
-    <View className={cn("mt-2 flex-row items-center", sidebarPane ? "pl-3 pr-1" : "pl-5 pr-3")}>
-      <Pressable
-        accessibilityLabel={folderLabel}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: props.disabled, expanded: !props.collapsed }}
-        className="min-h-10 flex-1 flex-row items-center gap-2 pr-2"
-        disabled={props.disabled}
-        onPress={() => props.onToggle(scope.key)}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+    <View className={cn("flex-row items-center", sidebarPane ? "pl-3 pr-1" : "pl-5 pr-3")}>
+      <Menu
+        actions={menuActions}
+        style={{ minWidth: 0, flex: 1 }}
+        onPressAction={handleMenuAction}
+        shouldOpenOnLongPress
       >
-        <ProjectFavicon
-          environmentId={project.environmentId}
-          faviconPath={project.faviconPath}
-          projectIcon={project.projectIcon}
-          size={20}
-          projectTitle={project.title}
-          workspaceRoot={project.workspaceRoot}
-          fallbackProjects={groupIconFallbacks(scope.projects, project)}
-        />
-        <Text
-          className={cn(
-            "min-w-0 flex-1 text-base font-stork-medium",
-            sidebarPane ? "text-drawer-foreground" : "text-foreground",
-          )}
-          numberOfLines={1}
+        <Pressable
+          accessibilityLabel={folderLabel}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: props.disabled, expanded: !props.collapsed }}
+          className="min-h-9 flex-1 flex-row items-center gap-2 pr-2"
+          disabled={props.disabled}
+          onPress={() => props.onToggle(scope.key)}
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
         >
-          {scope.title}
-        </Text>
-        {props.dot ? (
-          <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[props.dot])} />
-        ) : null}
-        {props.collapsed && props.hiddenCount > 0 ? (
-          <Text className={cn("shrink-0 text-xs tabular-nums", mutedText)}>
-            {props.hiddenCount}
+          <ProjectFavicon
+            environmentId={project.environmentId}
+            faviconPath={project.faviconPath}
+            projectIcon={project.projectIcon}
+            size={20}
+            projectTitle={project.title}
+            workspaceRoot={project.workspaceRoot}
+            fallbackProjects={groupIconFallbacks(scope.projects, project)}
+          />
+          <Text
+            className={cn(
+              "min-w-0 flex-1 text-base font-stork-medium",
+              sidebarPane ? "text-drawer-foreground" : "text-foreground",
+            )}
+            numberOfLines={1}
+          >
+            {scope.title}
           </Text>
-        ) : null}
-      </Pressable>
+          {scope.pinned ? (
+            <SymbolView name="pin" size={11} tintColorClassName={mutedTint} type="monochrome" />
+          ) : null}
+          {props.dot ? (
+            <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[props.dot])} />
+          ) : null}
+          {props.collapsed && props.hiddenCount > 0 ? (
+            <Text className={cn("shrink-0 text-xs tabular-nums", mutedText)}>
+              {props.hiddenCount}
+            </Text>
+          ) : null}
+        </Pressable>
+      </Menu>
+      {menuActions.length > 0 ? (
+        <Menu
+          accessible
+          accessibilityLabel={gt`Project actions for ${{ project: scope.title }}`}
+          accessibilityRole="button"
+          actions={menuActions}
+          onPressAction={handleMenuAction}
+        >
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="h-9 w-8 items-center justify-center"
+          >
+            <SymbolView
+              name="ellipsis"
+              size={14}
+              tintColorClassName={mutedTint}
+              type="monochrome"
+            />
+          </View>
+        </Menu>
+      ) : null}
       {targetProject && onNewThreadInProject ? (
         <Pressable
           accessibilityLabel={gt`New thread in ${{ project: scope.title }}`}
           accessibilityRole="button"
-          className="h-10 w-8 items-center justify-center"
+          className="h-9 w-8 items-center justify-center"
           onPress={() => onNewThreadInProject(targetProject)}
           style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
         >
           <SymbolView name="plus" size={14} tintColorClassName={mutedTint} type="monochrome" />
         </Pressable>
       ) : null}
-      <Pressable
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-        className="h-10 w-7 items-center justify-center"
-        disabled={props.disabled}
-        onPress={() => props.onToggle(scope.key)}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-      >
-        <SymbolView
-          name="chevron.down"
-          size={12}
-          tintColorClassName={mutedTint}
-          type="monochrome"
-          style={{ transform: [{ rotate: props.collapsed ? "-90deg" : "0deg" }] }}
-        />
-      </Pressable>
     </View>
   );
 });
@@ -1585,7 +1694,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const rowAppearance = getThreadListRowAppearance(theme, sidebarPane, selected);
 
   const swipeContainerStyle =
-    grouped && rowAppearance.swipeContainerStyle
+    (grouped || inFolder) && rowAppearance.swipeContainerStyle
       ? { ...rowAppearance.swipeContainerStyle, marginVertical: 0 }
       : rowAppearance.swipeContainerStyle;
 
@@ -2689,7 +2798,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
             "flex-row items-center gap-2",
             inFolder
               ? cn(
-                  "min-h-[38px] py-1.5",
+                  "min-h-9 py-1.5",
                   sidebarPane
                     ? THREAD_LIST_SIDEBAR_FOLDER_ROW_CONTENT_CLASS_NAME
                     : THREAD_LIST_FOLDER_ROW_CONTENT_CLASS_NAME,
@@ -2778,6 +2887,29 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
             ? threadRowItemNode({ id: "issues", form: null, key: "issues" }, rowItemContent, m)
             : null}
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
+          {inFolder &&
+          providerInstance &&
+          !rowLayout.hidden.some((token) => token.id === "agents") ? (
+            <View className={cn("flex-row items-center", selected ? "opacity-85" : "opacity-65")}>
+              {providerStack.slice(0, -1).map((provider) => (
+                <View
+                  key={provider.instanceId}
+                  className="mr-px w-[5px] overflow-hidden opacity-35"
+                >
+                  <ProviderIcon provider={provider.driver} iconUrl={provider.iconUrl} size={12} />
+                </View>
+              ))}
+              <ProviderInstanceIcon
+                iconUrl={providerIconUrl}
+                provider={providerInstance.driverKind}
+                size={14}
+                displayName={providerInstance.displayName}
+                accentColor={providerInstance.accentColor}
+                showBadge={providerInstance.showBadge}
+                surfaceColor={rowAppearance.providerIconSurfaceColor}
+              />
+            </View>
+          ) : null}
           {inFolder && statusNode ? (
             fadeCard ? (
               <View className="opacity-55">{statusNode}</View>

@@ -183,7 +183,7 @@ export function makeQuitShortcutHandler(
     if (holding || notified) release();
 
     generation += 1;
-    if (isDoublePress && previousMode === "double-click") {
+    if (isDoublePress && (previousMode === "double-click" || previousMode === "hold")) {
       quitNow();
       return;
     }
@@ -195,15 +195,11 @@ export function makeQuitShortcutHandler(
     void options.getMode().then(
       (resolvedMode) => {
         if (generation !== pressGeneration) return;
-        if (resolvedMode === "direct") {
+        if (resolvedMode === "direct" || isDoublePress) {
           quitNow();
           return;
         }
         if (resolvedMode === "double-click") {
-          if (isDoublePress) {
-            quitNow();
-            return;
-          }
           const remainingMs = QUIT_DOUBLE_PRESS_MS - (performance.now() - now);
           if (remainingMs <= 0) {
             release();

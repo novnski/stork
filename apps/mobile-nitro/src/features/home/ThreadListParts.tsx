@@ -1,5 +1,7 @@
 import type { HomeProjectScope } from "@novnski/client-runtime/state/home-project-scopes";
+import { errorDisplayMessage } from "@novnski/client-runtime/errors";
 import { groupIconFallbacks } from "@novnski/client-runtime/state/project-grouping";
+import { runAtomCommand, squashAtomCommandFailure } from "@novnski/client-runtime/state/runtime";
 import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
   resolveThreadListSnoozeMenuSelection,
@@ -18,6 +20,9 @@ import { useRef } from "react";
 import { Text, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
+import { openTabDetail } from "../../navigation/rootNavigation.ts";
+import { projectEnvironment } from "../../state/projects.ts";
+import { appAtomRegistry } from "../../state/registry.ts";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { ContextMenu, type MenuEntry } from "../../ui/ContextMenu.tsx";
 import { Icon } from "../../ui/Icon.tsx";
@@ -27,7 +32,7 @@ import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme, type Theme } from "../../ui/theme.ts";
-import { alert } from "../../ui/uikit.ts";
+import { alert, copyText } from "../../ui/uikit.ts";
 import { ThreadGroupIcon, ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
 import { runThreadGroupHeadingAction, ungroupThreadGroup } from "./threadGroupActions.ts";
 import { chooseCustomSnooze } from "./threadListActions.ts";
@@ -370,11 +375,26 @@ export function ThreadGroupHeader(props: {
   );
 }
 
+const FOLDER_MENU_ACTION_IDS = {
+  newThread: "folder:new-thread",
+  copyPath: "folder:copy-path",
+  pin: "folder:pin",
+  settings: "folder:settings",
+} as const;
+
+const FOLDER_ACTION_LAYOUT = {
+  width: 30,
+  height: 36,
+  alignItems: "center" as const,
+  justifyContent: "center" as const,
+};
+
 export function ProjectFolderHeader(props: {
   readonly scope: HomeProjectScope;
   readonly collapsed: boolean;
   readonly hiddenCount: number;
   readonly dot: ProjectFolderDot | null;
+  readonly canPin?: boolean;
   readonly onToggle: () => void;
   readonly onNewThread?: (() => void) | undefined;
   readonly sidebarPane?: boolean;
@@ -385,82 +405,168 @@ export function ProjectFolderHeader(props: {
   const sidebarPane = props.sidebarPane === true;
   const titleColor = sidebarPane ? theme.drawerForeground : theme.foreground;
   const mutedColor = sidebarPane ? theme.drawerForegroundMuted : theme.muted;
+  const isScratch = project.isScratch === true;
+  const hasPath = !isScratch && project.workspaceRoot.trim().length > 0;
+  const canPin = !isScratch && props.canPin === true;
+  const contextMenuItems: ReadonlyArray<MenuEntry> = [
+    ...(props.onNewThread === undefined
+      ? []
+      : [
+          {
+            id: FOLDER_MENU_ACTION_IDS.newThread,
+            title: m(msg("New thread")),
+            systemImage: "square.and.pencil",
+          },
+        ]),
+    ...(hasPath
+      ? [
+          {
+            id: FOLDER_MENU_ACTION_IDS.copyPath,
+            title: m(msg("Copy path")),
+            systemImage: "doc.on.doc",
+          },
+        ]
+      : []),
+    ...(canPin
+      ? [
+          {
+            id: FOLDER_MENU_ACTION_IDS.pin,
+            title: props.scope.pinned ? m(msg("Unpin project")) : m(msg("Pin project")),
+            systemImage: props.scope.pinned ? "pin.slash" : "pin",
+          },
+        ]
+      : []),
+    ...(isScratch
+      ? []
+      : [
+          {
+            id: FOLDER_MENU_ACTION_IDS.settings,
+            title: m(msg("Project settings")),
+            systemImage: "gearshape",
+          },
+        ]),
+  ];
+  const overflowMenuItems: ReadonlyArray<MenuItem> = contextMenuItems.map((entry) => ({
+    id: entry.id,
+    title: entry.title,
+    group: "",
+    on: false,
+    ...(entry.systemImage === undefined ? {} : { systemImage: entry.systemImage }),
+  }));
+  const handleMenuAction = (id: string) => {
+    if (id === FOLDER_MENU_ACTION_IDS.newThread) {
+      props.onNewThread?.();
+      return;
+    }
+    if (id === FOLDER_MENU_ACTION_IDS.copyPath) {
+      if (hasPath) copyText(project.workspaceRoot);
+      return;
+    }
+    if (id === FOLDER_MENU_ACTION_IDS.pin) {
+      if (!canPin) return;
+      const pinned = !props.scope.pinned;
+      void (async () => {
+        for (const member of props.scope.projects) {
+          const result = await runAtomCommand(
+            appAtomRegistry,
+            projectEnvironment.update,
+            {
+              environmentId: member.environmentId,
+              input: { projectId: member.id, pinned },
+            },
+            { reportFailure: false },
+          );
+          if (result._tag === "Failure") {
+            const error = squashAtomCommandFailure(result);
+            alert(
+              m(msg`Failed to update "${{ project: member.title }}"`),
+              error instanceof Error
+                ? (errorDisplayMessage(error, m) ?? error.message)
+                : m(msg("An error occurred.")),
+            );
+            break;
+          }
+        }
+      })();
+      return;
+    }
+    if (id === FOLDER_MENU_ACTION_IDS.settings && !isScratch) {
+      openTabDetail("SettingsTab", "Project", { groupKey: props.scope.key });
+    }
+  };
   return (
     <View
       layout={{
         flexDirection: "row",
         alignItems: "center",
-        marginTop: 8,
         paddingLeft: sidebarPane ? SIDEBAR_EDGE_INSET : 20,
         paddingRight: sidebarPane ? 10 : 12,
       }}
     >
-      <Pressable
-        onPress={props.onToggle}
-        layout={{
-          flex: 1,
-          minHeight: 40,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          paddingRight: 8,
-        }}
-      >
-        <ProjectFavicon
-          environmentId={project.environmentId}
-          projectTitle={project.title}
-          workspaceRoot={project.workspaceRoot}
-          faviconPath={project.faviconPath}
-          projectIcon={project.projectIcon}
-          size={20}
-          fallbackProjects={groupIconFallbacks(props.scope.projects, project)}
-        />
-        <Text
-          fontSize={16}
-          fontWeight="medium"
-          color={titleColor}
-          numberOfLines={1}
-          iosRenderer="label"
-          layout={{ flex: 1 }}
+      <ContextMenu items={contextMenuItems} onSelect={handleMenuAction} layout={GROUP_TITLE_LAYOUT}>
+        <Pressable
+          onPress={props.onToggle}
+          layout={{
+            flex: 1,
+            minHeight: 36,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            paddingRight: 8,
+          }}
         >
-          {props.scope.title}
-        </Text>
-        {props.dot !== null ? (
-          <View
-            layout={{ width: 6, height: 6 }}
-            style={{ background: FOLDER_DOT_COLOR[props.dot](theme), cornerRadius: 3 }}
+          <ProjectFavicon
+            environmentId={project.environmentId}
+            projectTitle={project.title}
+            workspaceRoot={project.workspaceRoot}
+            faviconPath={project.faviconPath}
+            projectIcon={project.projectIcon}
+            size={20}
+            fallbackProjects={groupIconFallbacks(props.scope.projects, project)}
           />
-        ) : null}
-        {props.collapsed && props.hiddenCount > 0 ? (
-          <Text fontSize={12} color={mutedColor}>
-            {String(props.hiddenCount)}
+          <Text
+            fontSize={16}
+            fontWeight="medium"
+            color={titleColor}
+            numberOfLines={1}
+            iosRenderer="label"
+            layout={{ flex: 1 }}
+          >
+            {props.scope.title}
           </Text>
-        ) : null}
-      </Pressable>
+          {props.scope.pinned ? <Icon name="pin" size={11} color={mutedColor} /> : null}
+          {props.dot !== null ? (
+            <View
+              layout={{ width: 6, height: 6 }}
+              style={{ background: FOLDER_DOT_COLOR[props.dot](theme), cornerRadius: 3 }}
+            />
+          ) : null}
+          {props.collapsed && props.hiddenCount > 0 ? (
+            <Text fontSize={12} color={mutedColor}>
+              {String(props.hiddenCount)}
+            </Text>
+          ) : null}
+        </Pressable>
+      </ContextMenu>
+      {overflowMenuItems.length === 0 ? null : (
+        <View layout={FOLDER_ACTION_LAYOUT}>
+          <Icon name="ellipsis" size={14} color={mutedColor} />
+          <MenuOverlay
+            items={overflowMenuItems}
+            onSelect={handleMenuAction}
+            accessibilityTitle={m(msg`Project actions for ${{ project: props.scope.title }}`)}
+          />
+        </View>
+      )}
       {props.onNewThread === undefined ? null : (
         <Pressable
           onPress={props.onNewThread}
           accessibilityTitle={m(msg`New thread in ${{ project: props.scope.title }}`)}
-          layout={{ width: 32, height: 40, alignItems: "center", justifyContent: "center" }}
+          layout={FOLDER_ACTION_LAYOUT}
         >
           <Icon name="plus" size={14} color={mutedColor} />
         </Pressable>
       )}
-      <Pressable
-        onPress={props.onToggle}
-        accessibilityTitle={
-          props.collapsed
-            ? m(msg`Open ${{ title: props.scope.title }}`)
-            : m(msg`Close ${{ title: props.scope.title }}`)
-        }
-        layout={{ width: 28, height: 40, alignItems: "center", justifyContent: "center" }}
-      >
-        <Icon
-          name={props.collapsed ? "chevron.right" : "chevron.down"}
-          size={12}
-          color={mutedColor}
-        />
-      </Pressable>
     </View>
   );
 }
