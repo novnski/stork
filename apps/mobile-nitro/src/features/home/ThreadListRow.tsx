@@ -1,4 +1,5 @@
 import { ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
+import { formatModelSlugName } from "@novnski/shared/model";
 import { toServerClock } from "@novnski/client-runtime/clock";
 import { issueChoiceLabels } from "@novnski/client-runtime/issue-presentation";
 import { offersLinkedEnvironments } from "@novnski/client-runtime/link-request";
@@ -888,6 +889,7 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
         environmentLabel: context.environmentLabel,
         environmentMachine: context.machine,
         agents: provider,
+        modelLabel: formatModelSlugName(thread.modelSelection.model),
         subagents: thread.runningSubagentCount ?? 0,
         timeLabel: props.timeLabel,
       }}

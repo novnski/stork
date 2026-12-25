@@ -217,7 +217,7 @@ function UserFileCard({
     <div
       data-markdown-copy={copyMarkdown}
       className={cn(
-        "flex w-64 max-w-full items-center gap-1 rounded-2xl bg-message py-2 ps-2 pe-1 text-message-foreground",
+        "flex w-64 max-w-full items-center gap-1 rounded-3xl bg-message py-2 ps-2 pe-1 text-message-foreground ring-1 ring-inset ring-black/6 dark:ring-white/10",
         className,
       )}
     >
@@ -505,7 +505,7 @@ function AutomationMessageRow({
       <UserMessageDeliveryMarker row={row} />
       <div
         className={cn(
-          "min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground",
+          "min-w-0 max-w-[80%] rounded-3xl bg-message text-message-foreground ring-1 ring-inset ring-black/6 dark:ring-white/10",
           BUBBLE_CHIP_CLASS_NAME,
           expanded && "w-full",
         )}
@@ -1177,20 +1177,23 @@ function UserTimelineRow({
           <UserFileCards
             files={otherUserFiles}
             copyMarkdownFor={fileCopyMarkdown}
-            lastCardClassName="rounded-br-md"
+            lastCardClassName="rounded-br-lg"
           />
         </div>
       ) : null}
       <div
         className={cn(
-          "relative min-w-0 max-w-[80%] rounded-2xl text-message-foreground",
-          (mediaAboveText || filesAboveText || row.groupedWithPrevious) && "rounded-tr-md",
-          row.groupedWithNext && "rounded-br-md",
+          "relative min-w-0 max-w-[80%] rounded-3xl text-message-foreground",
+          (mediaAboveText || filesAboveText || row.groupedWithPrevious) && "rounded-tr-lg",
+          row.groupedWithNext && "rounded-br-lg",
           BUBBLE_CHIP_CLASS_NAME,
           userMessage.attribution === "guest"
             ? guestBubbleClassName(false)
-            : !mediaOnly && !fileCardsOnly && !audioOnly && "bg-message",
-          !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "p-3",
+            : !mediaOnly &&
+                !fileCardsOnly &&
+                !audioOnly &&
+                "bg-message ring-1 ring-inset ring-black/6 shadow-xs dark:ring-white/10 dark:shadow-sm",
+          !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "px-4 py-2.5",
           folded && expanded && "w-full",
         )}
         data-user-message-bubble=""

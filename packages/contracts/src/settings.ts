@@ -395,6 +395,31 @@ export const ChromeTypography = Schema.Literals(["refined", "classic"]);
 export type ChromeTypography = typeof ChromeTypography.Type;
 const DEFAULT_CHROME_TYPOGRAPHY: ChromeTypography = "refined";
 
+export const SidebarStatusDisplay = Schema.Literals([
+  "icon-and-text",
+  "icon",
+  "text",
+  "dot",
+  "hidden",
+]);
+export type SidebarStatusDisplay = typeof SidebarStatusDisplay.Type;
+export const DEFAULT_SIDEBAR_STATUS_DISPLAY: SidebarStatusDisplay = "icon-and-text";
+
+export const SidebarWorkingAnimation = Schema.Literals([
+  "spin",
+  "orbit",
+  "dots",
+  "bars",
+  "pulse",
+  "none",
+]);
+export type SidebarWorkingAnimation = typeof SidebarWorkingAnimation.Type;
+export const DEFAULT_SIDEBAR_WORKING_ANIMATION: SidebarWorkingAnimation = "spin";
+
+export const SidebarDoneStyle = Schema.Literals(["badge", "dot", "hidden"]);
+export type SidebarDoneStyle = typeof SidebarDoneStyle.Type;
+export const DEFAULT_SIDEBAR_DONE_STYLE: SidebarDoneStyle = "badge";
+
 export type InterfaceStylePreset = "modern" | "classic" | "custom";
 export const INTERFACE_STYLE_PRESETS = {
   modern: {
@@ -734,6 +759,15 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // When `sidebarRowLayout` last changed here or by an agent; only newer agent sets apply.
   sidebarRowLayoutSetAt: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  sidebarStatusDisplay: SidebarStatusDisplay.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_STATUS_DISPLAY)),
+  ),
+  sidebarWorkingAnimation: SidebarWorkingAnimation.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_WORKING_ANIMATION)),
+  ),
+  sidebarDoneStyle: SidebarDoneStyle.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_DONE_STYLE)),
+  ),
   sidebarWorkingShelfEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   sidebarThreadGroupTint: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(

@@ -72,6 +72,15 @@ const BRANCHES = [
   "fix/sidebar-jumps-when-the-window-is-resized-in-split-view",
 ] as const;
 
+const PREVIEW_MODELS = [
+  "claude-opus-4-6",
+  "gpt-5.4",
+  "gemini-3-pro",
+  "claude-sonnet-4-6",
+  "gpt-5.4-mini",
+  "claude-haiku-4-5",
+] as const;
+
 /** A fixed set covering every status, so the first look at the preview shows each one. */
 const EXAMPLES: ReadonlyArray<PreviewSpec> = [
   {
@@ -278,7 +287,10 @@ function previewThread(
     projectId: project.id,
     title: title,
     providerInstanceId,
-    modelSelection: { instanceId: providerInstanceId, model: "preview" },
+    modelSelection: {
+      instanceId: providerInstanceId,
+      model: PREVIEW_MODELS[index % PREVIEW_MODELS.length] ?? "preview",
+    },
     runtimeMode: "full-access",
     interactionMode: "default",
     branch: spec.branch,

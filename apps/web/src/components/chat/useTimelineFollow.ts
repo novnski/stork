@@ -62,6 +62,8 @@ interface TimelineFollowVisit {
  * current visit, so a thread switch leaves the old one behind instead of
  * resetting it.
  */
+const SCROLL_TO_END_REAPPEAR_DELTA_PX = 120;
+
 function createVisitScrollState(
   visit: TimelineFollowVisit,
   showScrollToBottom: (visit: TimelineFollowVisit) => void,
@@ -72,6 +74,7 @@ function createVisitScrollState(
     // thread switches. LegendList fires scroll events with isAtEnd=false while
     // initialScrollAtEnd is settling; hiding is always immediate.
     showScrollDebouncer: new Debouncer(() => showScrollToBottom(visit), { wait: 150 }),
+    dismissedScrollTop: null as number | null,
     positionedAnchor: null as MessageId | null,
     settledAnchor: null as MessageId | null,
     releaseAnchorScrollHold: null as (() => void) | null,
@@ -242,16 +245,30 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   }
   // Keyed by visit, so a pill decision from the previous thread (a pending
   // debounce) never shows here.
-  const [pill, setPill] = useState<{ readonly visit: TimelineFollowVisit; readonly show: boolean }>(
-    () => ({ visit, show: !visit.followEnd }),
-  );
-  const showScrollToBottom = pill.visit === visit ? pill.show : !visit.followEnd;
+  const [pill, setPill] = useState<{
+    readonly visit: TimelineFollowVisit;
+    readonly show: boolean;
+    readonly dismissed: boolean;
+  }>(() => ({ visit, show: !visit.followEnd, dismissed: false }));
+  const showScrollToBottom = pill.visit === visit ? pill.show && !pill.dismissed : !visit.followEnd;
   // Called on every streamed chunk while following; an unchanged pill must
   // bail out instead of re-rendering ChatView.
-  const setShowScrollToBottom = (show: boolean) =>
-    setPill((current) =>
-      current.visit === visit && current.show === show ? current : { visit, show },
-    );
+  const setShowScrollToBottom = (show: boolean) => {
+    if (!show) {
+      setPill((current) =>
+        current.visit === visit && !current.show && !current.dismissed
+          ? current
+          : { visit, show: false, dismissed: false },
+      );
+      return;
+    }
+    setPill((current) => {
+      if (current.visit === visit && current.dismissed) return current;
+      return current.visit === visit && current.show
+        ? current
+        : { visit, show: true, dismissed: false };
+    });
+  };
   const [followStore] = useState(createTimelineFollowStore);
   // Only the mode is rendered; the whole state would re-render ChatView on every atEnd flip while scrolling.
   const timelineLiveFollowEnabled = useSyncExternalStore(
@@ -275,8 +292,12 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     if (visitScrollRef.current?.visit !== visit) {
       visitScrollRef.current = createVisitScrollState(visit, (shownVisit) => {
         // A debounce that outlived its visit must not overwrite the current one's pill.
-        if (visitScrollRef.current?.visit === shownVisit)
-          setPill({ visit: shownVisit, show: true });
+        if (
+          visitScrollRef.current?.visit === shownVisit &&
+          visitScrollRef.current.dismissedScrollTop === null
+        ) {
+          setPill({ visit: shownVisit, show: true, dismissed: false });
+        }
       });
     }
     return visitScrollRef.current;
@@ -350,11 +371,20 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     pageScrollControllerRef.current?.releaseActiveKey();
   };
   const onComposerPageScrollReleaseStable = useStableCallback(onComposerPageScrollRelease);
+  const dismissScrollToBottom = () => {
+    const scroll = visitScroll();
+    scroll.showScrollDebouncer.cancel();
+    scroll.dismissedScrollTop = viewportRef.current?.scrollNode.scrollTop ?? null;
+    setPill({ visit, show: false, dismissed: true });
+  };
+  const dismissScrollToBottomStable = useStableCallback(dismissScrollToBottom);
   const followEnd = () => {
     // Stops a running position restore; follow itself is re-armed below.
     viewportRef.current?.navigate({ releasesFollow: false });
     followStore.dispatch(visit, { type: "followEnd" });
-    visitScroll().showScrollDebouncer.cancel();
+    const scroll = visitScroll();
+    scroll.showScrollDebouncer.cancel();
+    scroll.dismissedScrollTop = null;
     setShowScrollToBottom(false);
     setTimelineAnchor(releaseChatTimelineAnchor);
   };
@@ -460,6 +490,25 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const attachTimelineViewport = (viewport: TimelineViewport) => {
     viewportRef.current = viewport;
     const unsubscribe = viewport.subscribe(handleNavigationStable);
+    const onScrollCheckDismissed = () => {
+      const scroll = visitScrollRef.current;
+      const currentVisit = readCurrentVisit();
+      if (!scroll || scroll.visit !== currentVisit || scroll.dismissedScrollTop === null) return;
+      if (
+        Math.abs(viewport.scrollNode.scrollTop - scroll.dismissedScrollTop) <
+        SCROLL_TO_END_REAPPEAR_DELTA_PX
+      ) {
+        return;
+      }
+      scroll.dismissedScrollTop = null;
+      if (
+        readCurrentFollow().mode !== "following" &&
+        resolveTimelineIsAtEnd(legendListRef.current?.getState()) !== true
+      ) {
+        setPill({ visit: currentVisit, show: true, dismissed: false });
+      }
+    };
+    viewport.scrollNode.addEventListener("scroll", onScrollCheckDismissed, { passive: true });
     const controller = createPageScrollController({
       getContainer: () => viewport.scrollNode,
       getScrollPaddingBottomPx: followStore.readComposerOverlayHeight,
@@ -467,6 +516,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     });
     pageScrollControllerRef.current = controller;
     return () => {
+      viewport.scrollNode.removeEventListener("scroll", onScrollCheckDismissed);
       unsubscribe();
       controller.dispose();
       cancelBoundaryScroll();
@@ -585,8 +635,9 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     if (after.mode === "following") {
       setTimelineAnchor(releaseChatTimelineAnchor);
       scroll.showScrollDebouncer.cancel();
+      scroll.dismissedScrollTop = null;
       setShowScrollToBottom(false);
-    } else {
+    } else if (scroll.dismissedScrollTop === null) {
       scroll.showScrollDebouncer.maybeExecute();
     }
   };
@@ -628,13 +679,16 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const anchorNewTurn = (threadKey: string, messageId: MessageId) => {
     if (boundaryScrollRef.current?.visit === visit) cancelBoundaryScroll();
     followStore.dispatch(visit, { type: "followEnd" });
-    visitScroll().showScrollDebouncer.cancel();
+    const scroll = visitScroll();
+    scroll.showScrollDebouncer.cancel();
+    scroll.dismissedScrollTop = null;
     setShowScrollToBottom(false);
     setTimelineAnchor({ threadKey, messageId });
   };
 
   return {
     showScrollToBottom,
+    dismissScrollToBottom: dismissScrollToBottomStable,
     timelineLiveFollowEnabled,
     onComposerPageScrollKeyDownStable,
     onComposerPageScrollKeyUpStable,

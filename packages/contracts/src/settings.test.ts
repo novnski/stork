@@ -433,3 +433,28 @@ describe("ClientSettings.sidebarSeamStyle", () => {
     ).toBe("custom");
   });
 });
+
+describe("ClientSettings sidebar status customization", () => {
+  it("uses sensible defaults and round-trips status display, animation, and done style", () => {
+    expect(decodeClientSettings({})).toMatchObject({
+      sidebarStatusDisplay: "icon-and-text",
+      sidebarWorkingAnimation: "spin",
+      sidebarDoneStyle: "badge",
+    });
+    const encoded = encodeClientSettings(
+      decodeClientSettings({
+        sidebarStatusDisplay: "icon",
+        sidebarWorkingAnimation: "orbit",
+        sidebarDoneStyle: "dot",
+      }),
+    );
+    expect(encoded).toMatchObject({
+      sidebarStatusDisplay: "icon",
+      sidebarWorkingAnimation: "orbit",
+      sidebarDoneStyle: "dot",
+    });
+    expect(() => decodeClientSettings({ sidebarWorkingAnimation: "bounce" })).toThrow();
+    expect(() => decodeClientSettings({ sidebarStatusDisplay: "pill" })).toThrow();
+    expect(() => decodeClientSettings({ sidebarDoneStyle: "flash" })).toThrow();
+  });
+});

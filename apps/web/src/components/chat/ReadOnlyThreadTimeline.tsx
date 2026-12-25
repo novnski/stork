@@ -151,7 +151,12 @@ export function ReadOnlyThreadTimeline(props: {
           />
         </SideThreadsOpenContext>
         {follow.showScrollToBottom ? (
-          <ScrollToEndButton summary={null} bottom={4} onScrollToEnd={scrollToEnd} />
+          <ScrollToEndButton
+            summary={null}
+            bottom={4}
+            onScrollToEnd={scrollToEnd}
+            onDismiss={follow.dismissScrollToBottom}
+          />
         ) : null}
       </div>
       <div ref={composerSlotRef} className={cn("contents", TIMELINE_SELECTION_DRAG_LOCK_CLASS)}>

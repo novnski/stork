@@ -1,3 +1,4 @@
+import { formatModelSlugName } from "@novnski/shared/model";
 import {
   changeThreadSwipe,
   hasDefaultThreadSwipes,
@@ -121,6 +122,7 @@ function useSampleChipContent(): ThreadRowItemContent {
       iconUrl: null,
       nameLabel: null,
     },
+    modelLabel: formatModelSlugName("claude-opus-4-6"),
     subagents: 2,
     timeLabel: formatCompactRelativeTime(
       new Date(SAMPLE_NOW - 3 * HOUR).toISOString(),

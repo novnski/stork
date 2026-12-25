@@ -38,7 +38,13 @@ import type { EnvironmentMachineKind, ScopedThreadRef } from "@novnski/contracts
 import type { ContextMenuSource } from "@novnski/contracts/ipc";
 import type { ProjectIconColor } from "@novnski/contracts/project";
 
-import type { TimestampFormat } from "@novnski/contracts/settings";
+import type {
+  SidebarDoneStyle,
+  SidebarStatusDisplay,
+  SidebarWorkingAnimation,
+  TimestampFormat,
+} from "@novnski/contracts/settings";
+import { useClientSettings } from "../../hooks/useSettings";
 import {
   AlarmClockIcon,
   AlarmClockOffIcon,
@@ -718,10 +724,203 @@ const TOP_STATUS_ICONS = {
   woke: AlarmClockFilledIcon,
 } as const;
 
+export function SidebarWorkingGlyph(props: {
+  readonly animation: SidebarWorkingAnimation;
+  readonly dotOnly?: boolean | undefined;
+  readonly className?: string | undefined;
+  /** Always animate (used inside the compact Settings picker preview). */
+  readonly alwaysAnimate?: boolean | undefined;
+}) {
+  const { animation, dotOnly = false, className, alwaysAnimate = false } = props;
+  const animStyle = alwaysAnimate
+    ? ({ "--visible-animation-state": "running" } as CSSProperties)
+    : undefined;
+  const ref = animation !== "none" && !alwaysAnimate ? observeVisibleAnimation : undefined;
+  if (animation === "none") {
+    return dotOnly ? (
+      <span
+        aria-hidden
+        className={cn("inline-block size-2 shrink-0 rounded-full bg-current", className)}
+      />
+    ) : (
+      <CircleDashedIcon
+        aria-hidden
+        className={cn("size-3.5 shrink-0 -translate-y-[0.5px]", className)}
+      />
+    );
+  }
+  if (animation === "orbit") {
+    return (
+      <span
+        ref={ref}
+        style={animStyle}
+        aria-hidden
+        className={cn(
+          "relative inline-flex size-3.5 shrink-0 -translate-y-[0.5px] items-center justify-center",
+          className,
+        )}
+      >
+        <span className="absolute inset-[1px] rounded-full border border-current/25" />
+        <span className="absolute inset-0 visible-animate-working-orbit motion-reduce:animate-none">
+          <span className="absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-current" />
+        </span>
+      </span>
+    );
+  }
+  if (animation === "dots") {
+    return (
+      <span
+        ref={ref}
+        style={animStyle}
+        aria-hidden
+        className={cn(
+          "inline-flex h-3.5 shrink-0 -translate-y-[0.5px] items-center gap-0.5",
+          className,
+        )}
+      >
+        {[0, 1, 2].map((index) => (
+          <span
+            key={index}
+            style={{
+              animationDelay: `${index * 160}ms`,
+              ...(alwaysAnimate ? { animationPlayState: "running" } : undefined),
+            }}
+            className="size-[3px] rounded-full bg-current visible-animate-working-dot motion-reduce:animate-none"
+          />
+        ))}
+      </span>
+    );
+  }
+  if (animation === "bars") {
+    return (
+      <span
+        ref={ref}
+        style={animStyle}
+        aria-hidden
+        className={cn("inline-flex h-3 shrink-0 -translate-y-[0.5px] items-end gap-0.5", className)}
+      >
+        {[0, 1, 2].map((index) => (
+          <span
+            key={index}
+            style={{
+              animationDelay: `${index * 140}ms`,
+              ...(alwaysAnimate ? { animationPlayState: "running" } : undefined),
+            }}
+            className="h-3 w-[2px] origin-bottom rounded-full bg-current visible-animate-working-bar motion-reduce:animate-none"
+          />
+        ))}
+      </span>
+    );
+  }
+  if (animation === "pulse") {
+    return (
+      <span
+        ref={ref}
+        style={animStyle}
+        aria-hidden
+        className={cn(
+          "inline-flex size-3.5 shrink-0 -translate-y-[0.5px] items-center justify-center",
+          className,
+        )}
+      >
+        <span
+          style={alwaysAnimate ? { animationPlayState: "running" } : undefined}
+          className={cn(
+            "rounded-full bg-current visible-animate-working-pulse motion-reduce:animate-none",
+            dotOnly ? "size-2" : "size-2.5",
+          )}
+        />
+      </span>
+    );
+  }
+  if (dotOnly) {
+    return (
+      <svg
+        ref={ref}
+        style={animStyle}
+        viewBox="0 0 16 16"
+        aria-hidden
+        className={cn(
+          "size-3 shrink-0 -translate-y-[0.5px] visible-animate-working-spin motion-reduce:animate-none",
+          className,
+        )}
+      >
+        <circle
+          cx="8"
+          cy="8"
+          r="5.5"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.25"
+          strokeWidth="2.2"
+        />
+        <path
+          d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2.2"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      ref={ref}
+      style={animStyle}
+      viewBox="0 0 16 16"
+      aria-hidden
+      className={cn(
+        "size-3.5 shrink-0 -translate-y-[0.5px] visible-animate-working-spin motion-reduce:animate-none",
+        className,
+      )}
+    >
+      <circle
+        cx="8"
+        cy="8"
+        r="5.75"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.25"
+        strokeWidth="1.9"
+      />
+      <path
+        d="M8 2.25a5.75 5.75 0 0 1 5.75 5.75"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.9"
+      />
+    </svg>
+  );
+}
+
+const STATUS_DOT_COLOR: Record<keyof typeof TOP_STATUS_ICONS, string> = {
+  connection: "bg-muted-foreground",
+  working: "bg-info-foreground",
+  waiting: "bg-muted-foreground",
+  input: "bg-indigo-500 dark:bg-indigo-300",
+  action: "bg-indigo-500 dark:bg-indigo-300",
+  request: "bg-guest-foreground",
+  approval: "bg-warning-foreground",
+  failed: "bg-error-foreground",
+  done: "bg-success",
+  woke: "bg-info-foreground",
+};
+
 export function TopStatusIcon(props: {
   icon: keyof typeof TOP_STATUS_ICONS;
+  workingAnimation?: SidebarWorkingAnimation | undefined;
   className?: string | undefined;
 }) {
+  if (props.icon === "working") {
+    return (
+      <SidebarWorkingGlyph
+        animation={props.workingAnimation ?? "spin"}
+        className={props.className}
+      />
+    );
+  }
   const Icon = TOP_STATUS_ICONS[props.icon];
   // Icons center on the line box; Inter's caps sit half a pixel above its middle.
   return (
@@ -851,26 +1050,111 @@ export function ThreadTopStatusLabel(props: {
   topStatus: NonNullable<ReturnType<typeof resolveSidebarThreadStatus>["topStatus"]>;
   status: ThreadListStatus;
   thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime">;
+  statusDisplay?: SidebarStatusDisplay | undefined;
+  workingAnimation?: SidebarWorkingAnimation | undefined;
+  doneStyle?: SidebarDoneStyle | undefined;
+  compact?: boolean | undefined;
+  showDuration?: boolean | undefined;
+  fallbackTime?: ReactNode | undefined;
 }) {
-  const { topStatus, status, thread } = props;
-  const durationStart =
-    status === "preparing" || status === "working"
+  const { topStatus, status, thread, fallbackTime = null } = props;
+  const display = props.statusDisplay ?? "icon-and-text";
+  const workingAnimation = props.workingAnimation ?? "spin";
+  const doneStyle = props.doneStyle ?? "badge";
+  const showDuration = props.showDuration ?? true;
+  if (display === "hidden") return fallbackTime;
+  if (topStatus.icon === "done") {
+    if (doneStyle === "hidden") return fallbackTime;
+    if (doneStyle === "dot") {
+      return (
+        <SharedTooltipTrigger
+          side="top"
+          label={topStatus.label}
+          render={
+            <span className="inline-flex items-center gap-1.5 text-xs text-secondary-label" />
+          }
+        >
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
+          {fallbackTime}
+        </SharedTooltipTrigger>
+      );
+    }
+  }
+  const durationStart = showDuration
+    ? status === "preparing" || status === "working"
       ? resolveWorkingStartedAt(thread)
       : status === "waiting"
         ? (thread.latestRun?.completedAt ?? null)
-        : null;
-  return (
-    <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
-      <TopStatusIcon icon={topStatus.icon} />
-      {/* Not a live region: a collapsed sidebar is inert, so
-          BackgroundThreadAnnouncer and the open thread's
-          timeline speak status changes instead. */}
+        : null
+    : null;
+  const labelText = (
+    <>
       {topStatus.label}
       {durationStart !== null ? (
         <span aria-hidden>
           <WorkingDuration environmentId={thread.environmentId} startedAt={durationStart} />
         </span>
       ) : null}
+    </>
+  );
+  if (display === "dot") {
+    const isWorking = topStatus.icon === "working";
+    return (
+      <SharedTooltipTrigger
+        side="top"
+        label={labelText}
+        render={
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 text-xs font-medium",
+              topStatus.className,
+            )}
+          />
+        }
+      >
+        {isWorking && workingAnimation !== "none" ? (
+          <SidebarWorkingGlyph animation={workingAnimation} dotOnly />
+        ) : (
+          <span
+            aria-hidden
+            className={cn("size-2 shrink-0 rounded-full", STATUS_DOT_COLOR[topStatus.icon])}
+          />
+        )}
+        {fallbackTime ? (
+          <span className="text-secondary-label font-normal">{fallbackTime}</span>
+        ) : null}
+      </SharedTooltipTrigger>
+    );
+  }
+  if (display === "icon" || props.compact) {
+    return (
+      <SharedTooltipTrigger
+        side="top"
+        label={labelText}
+        render={
+          <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)} />
+        }
+      >
+        <TopStatusIcon icon={topStatus.icon} workingAnimation={workingAnimation} />
+      </SharedTooltipTrigger>
+    );
+  }
+  if (display === "text") {
+    return (
+      <span
+        className={cn("inline-flex items-center gap-1 text-xs font-medium", topStatus.className)}
+      >
+        {labelText}
+      </span>
+    );
+  }
+  return (
+    <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
+      <TopStatusIcon icon={topStatus.icon} workingAnimation={workingAnimation} />
+      {/* Not a live region: a collapsed sidebar is inert, so
+          BackgroundThreadAnnouncer and the open thread's
+          timeline speak status changes instead. */}
+      {labelText}
     </span>
   );
 }
@@ -951,6 +1235,9 @@ type SidebarThreadRowProps = {
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
   /** A sample row in the layout editor: no live git, pull request or issue lookups, no hover card. */
   preview?: boolean | undefined;
+  statusDisplay?: SidebarStatusDisplay | undefined;
+  workingAnimation?: SidebarWorkingAnimation | undefined;
+  doneStyle?: SidebarDoneStyle | undefined;
 };
 
 // Mounted only while renaming, so each rename starts uncommitted.
@@ -1127,6 +1414,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     props.wokeAt,
     gt,
   );
+  const storedStatusDisplay = useClientSettings((settings) => settings.sidebarStatusDisplay);
+  const storedWorkingAnimation = useClientSettings((settings) => settings.sidebarWorkingAnimation);
+  const storedDoneStyle = useClientSettings((settings) => settings.sidebarDoneStyle);
+  const statusDisplay = props.statusDisplay ?? storedStatusDisplay;
+  const workingAnimation = props.workingAnimation ?? storedWorkingAnimation;
+  const doneStyle = props.doneStyle ?? storedDoneStyle;
   const shouldRecede = shouldRecedeThreadListRow({
     status,
     isUnread,
@@ -1659,11 +1952,25 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {runningSubagents}
       </SharedTooltipTrigger>
     ) : null;
+  const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
+  const modelBadge = modelLabel ? (
+    <span className="max-w-28 shrink-0 truncate rounded bg-sidebar-control-surface/70 px-1.5 py-0.5 text-2xs font-medium text-secondary-label">
+      {modelLabel}
+    </span>
+  ) : null;
   // The status takes the time's place, wherever the layout puts the time.
   const statusNode = pendingSync ? (
     <PendingSyncLabel />
   ) : topStatus ? (
-    <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
+    <ThreadTopStatusLabel
+      topStatus={topStatus}
+      status={status}
+      thread={thread}
+      statusDisplay={statusDisplay}
+      workingAnimation={workingAnimation}
+      doneStyle={doneStyle}
+      fallbackTime={shows("time") ? activityTime : null}
+    />
   ) : null;
   const itemNode = (token: SidebarRowToken): ReactNode => {
     switch (token.id) {
@@ -1727,6 +2034,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {providerIcon}
           </span>
         );
+      case "model":
+        return modelBadge;
       case "spacer":
         return (
           <span
@@ -1892,7 +2201,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     titleLine,
     reservesWrappedTitle: titleWraps && !titleGrows,
   })}rem`;
-  const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
   if (variant !== "card") {
     const outline = variant === "outline";
@@ -1987,9 +2295,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   : multiline
                     ? "flex flex-col justify-center px-2 py-1 ps-8"
                     : cn(
-                        "flex h-8 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 items-center gap-2 px-2",
+                        "flex h-8 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 items-center gap-1.5 px-2",
                         // Lines titles up with the folder name, past its icon.
-                        inFolder && "ps-8",
+                        inFolder && "ps-7",
                       ),
               )}
               onClick={handleClick}
@@ -2042,18 +2350,32 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : null}
             {pinIndicator}
             {hostPressureIcon}
-            {multiline || !shows("terminals") ? null : terminalStatusIcon}
-            {multiline || !shows("subagents") ? null : subagentsBadge}
-            {multiline || !shows("pullRequest") ? null : prBadge}
-            {multiline || !shows("issues") ? null : issueBadge}
-            {inFolder && !multiline && shows("agents") ? (
-              <span
-                aria-hidden
-                className="pointer-events-none inline-flex shrink-0 items-center gap-1"
-              >
-                {providerIcon}
+            {inFolder && !multiline ? (
+              <span className="flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
+                {shows("environment") ? compactEnvironment : null}
+                {shows("branch") ? compactBranch : null}
+                {shows("model") ? modelBadge : null}
+                {shows("terminals") ? terminalStatusIcon : null}
+                {shows("subagents") ? subagentsBadge : null}
+                {shows("pullRequest") ? prBadge : null}
+                {shows("issues") ? issueBadge : null}
+                {shows("agents") ? (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none inline-flex shrink-0 items-center gap-1"
+                  >
+                    {providerIcon}
+                  </span>
+                ) : null}
               </span>
-            ) : null}
+            ) : (
+              <>
+                {multiline || !shows("terminals") ? null : terminalStatusIcon}
+                {multiline || !shows("subagents") ? null : subagentsBadge}
+                {multiline || !shows("pullRequest") ? null : prBadge}
+                {multiline || !shows("issues") ? null : issueBadge}
+              </>
+            )}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2097,16 +2419,30 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   ) : (inFolder || isWokeStatus) && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.
                     // Outline rows keep the room for the title and show the icon alone.
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 text-xs font-medium",
-                        topStatus.className,
-                      )}
-                    >
-                      <TopStatusIcon icon={topStatus.icon} />
-                      {outline ? null : topStatus.label}
-                    </span>
-                  ) : outline ? null : (
+                    <ThreadTopStatusLabel
+                      topStatus={topStatus}
+                      status={status}
+                      thread={thread}
+                      statusDisplay={statusDisplay}
+                      workingAnimation={workingAnimation}
+                      doneStyle={doneStyle}
+                      compact={outline}
+                      showDuration={false}
+                      fallbackTime={
+                        outline || !shows("time") ? null : (
+                          <span className="text-xs">
+                            <RelativeTimeLabel
+                              timestamp={
+                                variantAction === "unsettle"
+                                  ? resolveSettledThreadTimestamp(thread)
+                                  : resolveThreadActivityTimestamp(thread)
+                              }
+                            />
+                          </span>
+                        )
+                      }
+                    />
+                  ) : outline || !shows("time") ? null : (
                     <span className="text-xs">
                       <RelativeTimeLabel
                         timestamp={

@@ -10,12 +10,14 @@ import {
 import { T, useGT, useMessages } from "gt-react";
 import {
   BotIcon,
+  CheckIcon,
   ChevronDownIcon,
   ClockIcon,
   FolderIcon,
   GitBranchIcon,
   GripVerticalIcon,
   LaptopIcon,
+  LayersIcon,
   PlusIcon,
   ShuffleIcon,
   CpuIcon,
@@ -33,7 +35,15 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useAtomValue } from "@effect/atom-react";
+import { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { ProviderInstanceId } from "@novnski/contracts/providerInstance";
+import {
+  DEFAULT_UNIFIED_SETTINGS,
+  type SidebarDoneStyle,
+  type SidebarStatusDisplay,
+  type SidebarWorkingAnimation,
+} from "@novnski/contracts/settings";
+import { msg, type Msg } from "gt-react";
 
 import * as Schema from "effect/Schema";
 
@@ -52,7 +62,7 @@ import {
 import { projectGroupsSpanEnvironments } from "../../sidebarProjectGrouping";
 import { sidebarProviderEntriesAtom } from "../Sidebar";
 import { SidebarPointerSensor } from "../Sidebar.pointer";
-import { SidebarThreadRow } from "../sidebar/SidebarThreadRow";
+import { SidebarThreadRow, SidebarWorkingGlyph } from "../sidebar/SidebarThreadRow";
 import {
   previewThreads,
   seededPreviewRandom,
@@ -105,7 +115,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
-import { SettingResetButton, SettingsRow } from "./settingsLayout";
+import { SettingResetButton } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
 function saveLayout(layout: SidebarRowLayout) {
@@ -121,38 +131,173 @@ function useItemLabel() {
     m(SIDEBAR_ROW_ITEMS.find((item) => item.id === id)?.label ?? SIDEBAR_ROW_ITEMS[0].label);
 }
 
+const PREVIEW_FALLBACK_ENVIRONMENT_ID = EnvironmentId.make("preview");
+
+const TOGGLEABLE_ROW_ITEMS: ReadonlyArray<Exclude<SidebarRowItemId, "title" | "spacer">> = [
+  "agents",
+  "model",
+  "pullRequest",
+  "issues",
+  "branch",
+  "terminals",
+  "subagents",
+  "time",
+  "environment",
+  "projectIcon",
+];
+
+const TOGGLE_ITEM_SHORT_LABELS: Readonly<
+  Record<Exclude<SidebarRowItemId, "title" | "spacer">, string | Msg>
+> = {
+  agents: msg({ context: "short toggle label for provider logo" })`Provider`,
+  model: msg("Model"),
+  pullRequest: msg("Pull request"),
+  issues: msg("Issues"),
+  branch: msg("Branch"),
+  terminals: msg("Terminals"),
+  subagents: msg("Subagents"),
+  time: msg("Time"),
+  environment: msg("Environment"),
+  projectIcon: msg("Project icon"),
+  projectName: msg("Project name"),
+};
+
+const STATUS_DISPLAY_OPTIONS: ReadonlyArray<{
+  readonly value: SidebarStatusDisplay;
+  readonly label: string | Msg;
+}> = [
+  { value: "icon-and-text", label: msg("Icon & text") },
+  { value: "icon", label: msg("Icon only") },
+  { value: "text", label: msg("Text only") },
+  { value: "dot", label: msg("Dot") },
+  { value: "hidden", label: msg("Hidden") },
+];
+
+const WORKING_ANIMATION_OPTIONS: ReadonlyArray<{
+  readonly value: SidebarWorkingAnimation;
+  readonly label: string | Msg;
+}> = [
+  { value: "spin", label: msg("Spin") },
+  { value: "orbit", label: msg("Orbit") },
+  { value: "dots", label: msg("Dots") },
+  { value: "bars", label: msg("Bars") },
+  { value: "pulse", label: msg("Pulse") },
+  { value: "none", label: msg("Static") },
+];
+
+const DONE_STYLE_OPTIONS: ReadonlyArray<{
+  readonly value: SidebarDoneStyle;
+  readonly label: string | Msg;
+}> = [
+  { value: "badge", label: msg("Check & Done") },
+  { value: "dot", label: msg("Quiet dot") },
+  { value: "hidden", label: msg("Hidden") },
+];
+
+function toggleSidebarRowItem(
+  layout: SidebarRowLayout,
+  id: Exclude<SidebarRowItemId, "title" | "spacer">,
+): SidebarRowLayout {
+  const found = findSidebarRowToken(layout, id);
+  if (!found) return layout;
+  if (found.line !== "hidden") {
+    return moveSidebarRowToken(layout, id, "hidden", Number.POSITIVE_INFINITY);
+  }
+  const defaultLocation = findSidebarRowToken(DEFAULT_SIDEBAR_ROW_LAYOUT, id);
+  const targetLine =
+    defaultLocation && defaultLocation.line !== "hidden" ? defaultLocation.line : "bottom";
+  const targetIndex =
+    targetLine === "bottom" && defaultLocation?.line === "hidden"
+      ? layout.bottom.length
+      : (defaultLocation?.index ?? layout[targetLine].length);
+  return moveSidebarRowToken(layout, id, targetLine, targetIndex);
+}
+
+function resetAllSidebarRowSettings() {
+  updateClientSettings({
+    sidebarRowLayout: storedSidebarRowLayout(DEFAULT_SIDEBAR_ROW_LAYOUT),
+    sidebarRowLayoutSetAt: localSidebarRowLayoutSetAt(),
+    sidebarStatusDisplay: DEFAULT_UNIFIED_SETTINGS.sidebarStatusDisplay,
+    sidebarWorkingAnimation: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingAnimation,
+    sidebarDoneStyle: DEFAULT_UNIFIED_SETTINGS.sidebarDoneStyle,
+  });
+}
+
+function SidebarOptionPill(props: {
+  readonly active: boolean;
+  readonly disabled?: boolean | undefined;
+  readonly onClick: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={props.active}
+      disabled={props.disabled}
+      onClick={props.onClick}
+      className={cn(
+        "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45",
+        props.active
+          ? "border-primary/45 bg-primary/12 text-foreground"
+          : "border-border/80 bg-background/60 text-muted-foreground hover:border-border hover:text-foreground",
+      )}
+    >
+      {props.children}
+    </button>
+  );
+}
+
 export function SidebarRowLayoutRow() {
   const gt = useGT();
+  const m = useMessages();
   const searchableSetting = useSearchableSetting();
-  const isDefault = isDefaultSidebarRowLayout(
-    resolveSidebarRowLayout(useClientSettings((settings) => settings.sidebarRowLayout)),
+  const layout = resolveSidebarRowLayout(
+    useClientSettings((settings) => settings.sidebarRowLayout),
   );
-  const reset = () => saveLayout(DEFAULT_SIDEBAR_ROW_LAYOUT);
+  const statusDisplay = useClientSettings((settings) => settings.sidebarStatusDisplay);
+  const workingAnimation = useClientSettings((settings) => settings.sidebarWorkingAnimation);
+  const doneStyle = useClientSettings((settings) => settings.sidebarDoneStyle);
+  const isLayoutDefault = isDefaultSidebarRowLayout(layout);
+  const isDefault =
+    isLayoutDefault &&
+    statusDisplay === DEFAULT_UNIFIED_SETTINGS.sidebarStatusDisplay &&
+    workingAnimation === DEFAULT_UNIFIED_SETTINGS.sidebarWorkingAnimation &&
+    doneStyle === DEFAULT_UNIFIED_SETTINGS.sidebarDoneStyle;
+  const reset = () => resetAllSidebarRowSettings();
   const doneRef = useRef<HTMLButtonElement>(null);
   const sensorRef = useRef<SidebarPointerSensor | null>(null);
+  const animationDisabled = statusDisplay === "text" || statusDisplay === "hidden";
+
   return (
-    <SettingsRow
-      {...searchableSetting("sidebar-row-layout")}
-      description={gt`Choose what sidebar thread cards show, and where.`}
-      resetAction={
-        isDefault ? null : (
-          <SettingResetButton
-            ariaLabel={gt`Reset sidebar thread rows to default`}
-            onClick={reset}
-          />
-        )
-      }
-      control={
+    <div
+      id={searchableSetting("sidebar-row-layout").id}
+      className="flex flex-col gap-3.5 px-4 py-3.5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex items-center gap-1.5">
+            <span className="text-sm font-medium text-foreground">
+              {searchableSetting("sidebar-row-layout").title}
+            </span>
+            {isDefault ? null : (
+              <SettingResetButton
+                ariaLabel={gt`Reset sidebar thread rows to default`}
+                onClick={reset}
+              />
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {gt`Choose what each thread row shows and how active or completed statuses appear.`}
+          </p>
+        </div>
         <Dialog
           onOpenChange={(open) => {
             // The editor stays mounted during the exit transition.
             if (!open) sensorRef.current?.cancel();
           }}
         >
-          <DialogTrigger
-            render={<Button type="button" variant="outline" size="sm" className="w-full sm:w-40" />}
-          >
-            <T>Customize</T>
+          <DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
+            <T>Arrange lines</T>
           </DialogTrigger>
           <DialogPopup className="max-w-3xl">
             <DialogHeader>
@@ -170,9 +315,9 @@ export function SidebarRowLayoutRow() {
               <Button
                 type="button"
                 variant="ghost"
-                disabled={isDefault}
+                disabled={isLayoutDefault}
                 onClick={() => {
-                  reset();
+                  saveLayout(DEFAULT_SIDEBAR_ROW_LAYOUT);
                   // Reset disables itself, which would drop focus out of the dialog.
                   doneRef.current?.focus();
                 }}
@@ -185,8 +330,103 @@ export function SidebarRowLayoutRow() {
             </DialogFooter>
           </DialogPopup>
         </Dialog>
-      }
-    />
+      </div>
+
+      <InlineSidebarPreview
+        layout={layout}
+        statusDisplay={statusDisplay}
+        workingAnimation={workingAnimation}
+        doneStyle={doneStyle}
+      />
+
+      <div className="flex flex-col gap-3 pt-0.5">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            <T>Show in rows</T>
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {TOGGLEABLE_ROW_ITEMS.map((itemId) => {
+              const visible = !layout.hidden.some((token) => token.id === itemId);
+              return (
+                <SidebarOptionPill
+                  key={itemId}
+                  active={visible}
+                  onClick={() => saveLayout(toggleSidebarRowItem(layout, itemId))}
+                >
+                  {visible ? (
+                    <CheckIcon aria-hidden className="size-3 shrink-0 text-primary" />
+                  ) : null}
+                  <span>{m(TOGGLE_ITEM_SHORT_LABELS[itemId])}</span>
+                </SidebarOptionPill>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            <T>Status display</T>
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {STATUS_DISPLAY_OPTIONS.map((option) => (
+              <SidebarOptionPill
+                key={option.value}
+                active={statusDisplay === option.value}
+                onClick={() => updateClientSettings({ sidebarStatusDisplay: option.value })}
+              >
+                {m(option.label)}
+              </SidebarOptionPill>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            <T>Working animation</T>
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {WORKING_ANIMATION_OPTIONS.map((option) => {
+              const active = workingAnimation === option.value;
+              return (
+                <SidebarOptionPill
+                  key={option.value}
+                  active={active}
+                  disabled={animationDisabled}
+                  onClick={() => updateClientSettings({ sidebarWorkingAnimation: option.value })}
+                >
+                  <SidebarWorkingGlyph
+                    animation={option.value}
+                    alwaysAnimate
+                    className={active ? "text-primary" : "text-info-foreground"}
+                  />
+                  <span>{m(option.label)}</span>
+                </SidebarOptionPill>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            <T>Done indicator</T>
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {DONE_STYLE_OPTIONS.map((option) => (
+              <SidebarOptionPill
+                key={option.value}
+                active={doneStyle === option.value}
+                onClick={() => updateClientSettings({ sidebarDoneStyle: option.value })}
+              >
+                {option.value === "dot" ? (
+                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
+                ) : null}
+                <span>{m(option.label)}</span>
+              </SidebarOptionPill>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -694,6 +934,166 @@ function PreviewWidthHandle(props: {
   );
 }
 
+function InlineSidebarPreview(props: {
+  readonly layout: SidebarRowLayout;
+  readonly statusDisplay: SidebarStatusDisplay;
+  readonly workingAnimation: SidebarWorkingAnimation;
+  readonly doneStyle: SidebarDoneStyle;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const environmentId = primaryEnvironmentId ?? PREVIEW_FALLBACK_ENVIRONMENT_ID;
+  const multiplePullRequestsSupported = useSupportsMultiplePullRequests(primaryEnvironmentId);
+  const environments = useEnvironmentIdentities();
+  const machines = useEnvironmentMachines();
+  const providerEntries = useAtomValue(sidebarProviderEntriesAtom);
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  const [viewMode, setViewMode] = useState<"folder" | "card">("folder");
+  const [seed, setSeed] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [width, setWidth] = useState(() => Math.max(360, Math.min(440, readSidebarWidth() + 120)));
+  const [now] = useState(() => Date.now());
+  const entries = providerEntries.get(environmentId) ?? EMPTY_PROVIDER_ENTRIES;
+  const allThreads = previewThreads({
+    environmentId,
+    providerInstanceId: ProviderInstanceId.make(entries.keys().next().value ?? "codex"),
+    resolve: m,
+    now,
+    random: seed === null ? null : seededPreviewRandom(seed),
+  });
+  const sampleThreads =
+    seed === null
+      ? [allThreads[0], allThreads[2], allThreads[3], allThreads[7]].filter(
+          (item): item is NonNullable<typeof item> => item !== undefined,
+        )
+      : allThreads.slice(0, 4);
+  const localLabel =
+    environments.find((environment) => environment.environmentId === environmentId)?.label ??
+    "Local Mac";
+  const activeSelectedId = selectedId ?? sampleThreads[0]?.thread.id ?? null;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          <T>Live preview</T>
+        </span>
+        <span className="flex flex-wrap items-center gap-1">
+          {(["folder", "card"] as const).map((mode) => (
+            <Button
+              key={mode}
+              type="button"
+              size="xs"
+              variant={viewMode === mode ? "secondary" : "ghost-muted"}
+              aria-pressed={viewMode === mode}
+              onClick={() => setViewMode(mode)}
+            >
+              {mode === "folder" ? gt`Folder view` : gt`Card view`}
+            </Button>
+          ))}
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost-muted"
+            onClick={() => setSeed(Math.floor(Math.random() * 2 ** 32))}
+          >
+            <ShuffleIcon aria-hidden />
+            <T context="make a new random set of sample threads">Randomize</T>
+          </Button>
+        </span>
+      </div>
+      <div className="flex justify-center rounded-lg border border-border/60 bg-muted/50 px-3 py-3">
+        <div
+          className="relative max-w-full shrink-0 rounded-xl border border-border/70 bg-sidebar p-2 text-sidebar-foreground shadow-xs"
+          style={{ width }}
+        >
+          {viewMode === "folder" ? (
+            <div className="mb-1 flex items-center gap-2 px-2 py-1 text-xs font-medium text-sidebar-foreground/85">
+              <FolderIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+              <span className="truncate">workspace</span>
+            </div>
+          ) : null}
+          <ul
+            role="presentation"
+            className={cn("flex flex-col", viewMode === "folder" ? "gap-0.5" : "gap-1")}
+            onClickCapture={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              const row = (event.target as Element).closest<HTMLElement>("[data-thread-item]");
+              const id = row?.dataset.threadItem?.split(":").at(-1) ?? null;
+              setSelectedId((current) => (current === id ? null : id));
+            }}
+            onContextMenuCapture={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+            onDoubleClickCapture={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+          >
+            {sampleThreads.map((sample) => (
+              <SidebarThreadRow
+                key={sample.thread.id}
+                preview
+                thread={sample.thread}
+                variant={viewMode}
+                layout={props.layout}
+                statusDisplay={props.statusDisplay}
+                workingAnimation={props.workingAnimation}
+                doneStyle={props.doneStyle}
+                variantAction="settle"
+                settlementSupported
+                snoozeSupported
+                pinningSupported
+                multiplePullRequestsSupported={multiplePullRequestsSupported}
+                isPinned={false}
+                dropVerb={null}
+                dragOverPinned={false}
+                sweepAction={null}
+                snoozedUntil={null}
+                wokeAt={sample.wokeAt}
+                isActive={sample.thread.id === activeSelectedId}
+                isRouteThread={false}
+                readOpensPullRequestsInRightPanel={() => false}
+                jumpLabel={null}
+                environmentLabel={localLabel}
+                environmentMachine={machines.get(environmentId) ?? "server"}
+                project={sample.project}
+                projectDisplayName={sample.project.title}
+                providerEntryByInstanceId={entries}
+                timestampFormat={timestampFormat}
+                onThreadClick={noop}
+                onThreadActivate={noop}
+                onStartRename={noop}
+                onRenameTitleChange={noop}
+                onCommitRename={noop}
+                onCancelRename={noop}
+                isRenaming={false}
+                renamingTitle=""
+                onContextMenu={noop}
+                onSettle={noop}
+                onActionSweepStart={noop}
+                onUnsettle={noop}
+                onSnooze={noop}
+                onUnsnooze={noop}
+                onUnpin={noop}
+                onAcknowledgeWoke={noop}
+              />
+            ))}
+          </ul>
+          <PreviewWidthHandle
+            width={width}
+            onWidthChange={(next) => setWidth(Math.max(PREVIEW_MIN_WIDTH, Math.round(next)))}
+            onReset={() => setWidth(Math.max(360, Math.min(440, readSidebarWidth() + 120)))}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Sample threads drawn by the sidebar's own row, so the preview cannot drift from the sidebar. */
 function PreviewSidebar(props: { layout: SidebarRowLayout }) {
   const gt = useGT();
@@ -859,6 +1259,7 @@ const ITEM_ICONS: Record<Exclude<SidebarRowItemId, "spacer">, typeof TypeIcon> =
   pullRequest: PullRequestGlyph.pullRequest,
   issues: IssueGlyph.issue,
   agents: CpuIcon,
+  model: LayersIcon,
   time: ClockIcon,
 };
 

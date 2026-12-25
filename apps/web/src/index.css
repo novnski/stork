@@ -799,6 +799,85 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
   will-change: var(--visible-animation-will-change, auto);
 }
 
+@keyframes sidebar-working-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sidebar-working-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sidebar-working-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.32;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes sidebar-working-bar {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scaleY(0.38);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sidebar-working-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.84);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@utility visible-animate-working-spin {
+  animation: sidebar-working-spin 1.4s linear infinite;
+  animation-play-state: var(--visible-animation-state, paused);
+  will-change: var(--visible-animation-will-change, auto);
+}
+
+@utility visible-animate-working-orbit {
+  animation: sidebar-working-orbit 1.3s linear infinite;
+  animation-play-state: var(--visible-animation-state, paused);
+  will-change: var(--visible-animation-will-change, auto);
+}
+
+@utility visible-animate-working-dot {
+  animation: sidebar-working-dot 1.15s ease-in-out infinite;
+  animation-play-state: var(--visible-animation-state, paused);
+  will-change: var(--visible-animation-will-change, auto);
+}
+
+@utility visible-animate-working-bar {
+  animation: sidebar-working-bar 1.05s ease-in-out infinite;
+  animation-play-state: var(--visible-animation-state, paused);
+  will-change: var(--visible-animation-will-change, auto);
+}
+
+@utility visible-animate-working-pulse {
+  animation: sidebar-working-pulse 1.6s ease-in-out infinite;
+  animation-play-state: var(--visible-animation-state, paused);
+  will-change: var(--visible-animation-will-change, auto);
+}
+
 @keyframes live-activity-focus {
   from {
     transform: translateX(0);

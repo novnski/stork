@@ -33,6 +33,7 @@ export const SIDEBAR_ROW_ITEMS = [
     id: "agents",
     label: msg({ context: "the AI provider running a thread, shown as its logo" })`Provider`,
   },
+  { id: "model", label: msg("Model") },
   { id: "subagents", label: msg("Running subagents") },
   // A thread's status, such as Working or Done, shows in the time's place.
   {
@@ -82,7 +83,7 @@ export const MOBILE_DEFAULT_STORED_LAYOUT: DefaultStoredSidebarRowLayout = {
   top: ["projectIcon", "title:wrap", "time"],
   middle: [],
   bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
-  hidden: ["projectName", "branch:wide", "terminals", "subagents", "issues"],
+  hidden: ["projectName", "branch:wide", "model", "terminals", "subagents", "issues"],
   keep: ["middle", "bottom"],
 };
 

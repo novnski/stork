@@ -2608,6 +2608,7 @@ export default function ChatView(props: ChatViewProps) {
 
   const {
     showScrollToBottom,
+    dismissScrollToBottom,
     timelineLiveFollowEnabled,
     onComposerPageScrollKeyDownStable,
     onComposerPageScrollKeyUpStable,
@@ -4435,6 +4436,7 @@ export default function ChatView(props: ChatViewProps) {
                   bottom={scrollToEndClearance + 4}
                   summary={scrollToEndSummary}
                   onScrollToEnd={() => scrollToEnd(true)}
+                  onDismiss={dismissScrollToBottom}
                 />
               )}
             </div>

@@ -221,6 +221,7 @@ export interface ThreadRowItemContent {
     readonly iconUrl: string | undefined;
     readonly nameLabel: string | null;
   } | null;
+  readonly modelLabel?: string | null;
   readonly subagents: number;
   readonly timeLabel: string;
 }
@@ -452,6 +453,23 @@ export function renderThreadRowToken(
             </Text>
           )}
         </View>
+      );
+    }
+    case "model": {
+      if (!content.modelLabel) return null;
+      return (
+        <Text
+          fontSize={12}
+          lineHeight={METADATA_LINE_HEIGHT}
+          color={tertiary}
+          numberOfLines={1}
+          iosRenderer="core-text"
+          ellipsizeMode="tail"
+          layout={PROVIDER_NAME_LAYOUT}
+          style={dimStyle}
+        >
+          {content.modelLabel}
+        </Text>
       );
     }
     case "subagents": {

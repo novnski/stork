@@ -574,7 +574,10 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Sync right panel width`]
       : []),
     ...getChangedTypographySettingLabels(settings, messages),
-    ...(!isDefaultSidebarRowLayout(resolveSidebarRowLayout(settings.sidebarRowLayout))
+    ...(!isDefaultSidebarRowLayout(resolveSidebarRowLayout(settings.sidebarRowLayout)) ||
+    settings.sidebarStatusDisplay !== DEFAULT_UNIFIED_SETTINGS.sidebarStatusDisplay ||
+    settings.sidebarWorkingAnimation !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingAnimation ||
+    settings.sidebarDoneStyle !== DEFAULT_UNIFIED_SETTINGS.sidebarDoneStyle
       ? [gt`Sidebar thread rows`]
       : []),
     ...(!isDefaultThreadDetailsVisibility(resolveThreadDetailsVisibility(settings)) ||
@@ -796,6 +799,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       threadTitleInstructions: DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions,
       sidebarRowLayout: DEFAULT_UNIFIED_SETTINGS.sidebarRowLayout,
       sidebarRowLayoutSetAt: localSidebarRowLayoutSetAt(),
+      sidebarStatusDisplay: DEFAULT_UNIFIED_SETTINGS.sidebarStatusDisplay,
+      sidebarWorkingAnimation: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingAnimation,
+      sidebarDoneStyle: DEFAULT_UNIFIED_SETTINGS.sidebarDoneStyle,
       ...RESET_THREAD_DETAILS_ITEMS,
       fontFamilySans: DEFAULT_UNIFIED_SETTINGS.fontFamilySans,
       fontFamilyComposer: DEFAULT_UNIFIED_SETTINGS.fontFamilyComposer,

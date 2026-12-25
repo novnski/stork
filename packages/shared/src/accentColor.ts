@@ -236,12 +236,12 @@ export function deriveAccentPalette(
     messageOklch = solveLightness(start, messageInkRgb, 6.5, "lighter");
   } else {
     const start = {
-      L: Math.min(0.5, Math.max(0.42, base.L)),
-      C: Math.min(base.C, 0.19),
+      L: 0.935,
+      C: Math.min(base.C * 0.24, 0.055),
       h: base.h,
     };
-    messageInkRgb = WHITE_RGB;
-    messageOklch = solveLightness(start, messageInkRgb, 5.2, "darker");
+    messageInkRgb = LIGHT_NEUTRAL_MESSAGE_INK_RGB;
+    messageOklch = solveLightness(start, messageInkRgb, 7.0, "lighter");
   }
 
   const linkStart: OklchColor =

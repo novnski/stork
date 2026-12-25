@@ -2,6 +2,7 @@ import {
   threadGroupRowLayout,
   type ThreadGroupRow,
 } from "@novnski/client-runtime/state/thread-groups";
+import { formatModelSlugName } from "@novnski/shared/model";
 import { useAtomValue } from "@effect/atom-react";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
@@ -1409,6 +1410,7 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
     environmentLabel: props.environmentLabel,
     environmentMachine: props.environmentMachine,
     agents: null,
+    modelLabel: null,
     subagents: 0,
     timeLabel: "",
     metrics,
@@ -2476,6 +2478,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           earlier: providerStack.slice(0, -1),
         }
       : null,
+    modelLabel: formatModelSlugName(thread.modelSelection.model),
     subagents: thread.runningSubagentCount ?? 0,
     timeLabel,
     metrics,
@@ -3069,6 +3072,7 @@ export interface ThreadRowItemContent {
     /** Providers the thread was handed off from, oldest first. */
     readonly earlier?: ReadonlyArray<ThreadListProvider>;
   } | null;
+  readonly modelLabel?: string | null;
   /** Subagents the thread is running. */
   readonly subagents: number;
   readonly timeLabel: string;
@@ -3292,6 +3296,14 @@ export function threadRowItemNode(
               {agents.nameLabel}
             </Text>
           ) : null}
+        </View>
+      ) : null;
+    case "model":
+      return content.modelLabel ? (
+        <View className="shrink-0 rounded bg-secondary px-1.5 py-0.5">
+          <Text className={cn("text-2xs", tone.text)} numberOfLines={1} style={{ maxWidth: 112 }}>
+            {content.modelLabel}
+          </Text>
         </View>
       ) : null;
     case "subagents":
