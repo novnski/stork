@@ -165,7 +165,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       id: "clone",
       createdAt: "2026-09-19T00:00:00.000Z",
       tone: "tool",
-      label: "Stork.stork_project_clone",
+      label: "Acvila.acvila_project_clone",
       toolLifecycleStatus: "inProgress",
       itemType: "dynamic_tool",
       toolData: { output: { isError: true } },
@@ -176,13 +176,13 @@ describe("resolveWorkEntryToolPresentation", () => {
     expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(true);
     const childFailure = {
       ...entry,
-      label: "Stork.task_status",
+      label: "Acvila.task_status",
       toolLifecycleStatus: "completed" as const,
       toolData: { output: { taskId: "child", status: "failed", summary: "command not found" } },
     };
     expect(workEntryDisplayIndicatesToolFailure(childFailure)).toBe(false);
   });
-  it.each(["mcp__stork__preview_click", "Stork.preview_click"])(
+  it.each(["mcp__acvila__preview_click", "Acvila.preview_click"])(
     "recognizes browser tool names across providers: %s",
     (label) => {
       expect(resolveWorkEntryToolPresentation({ label })).toEqual({

@@ -38,7 +38,7 @@ class AuthTestApi extends HttpApi.make("environment")
   .add(EnvironmentHttpApi.groups.auth)
   .add(EnvironmentHttpApi.groups.mcpOAuth) {}
 
-const layerConfig = ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-oauth-test-" });
+const layerConfig = ServerConfig.layerTest(process.cwd(), { prefix: "acvila-mcp-oauth-test-" });
 const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
   Layer.provide(ManagedPolicy.layerTest()),
   Layer.provide(Sqlite.layerMemory),
@@ -53,6 +53,7 @@ const notLinked: McpOAuthHttp.McpOAuthCloudLinkState = {
 const makeLayerRoutes = (
   capture: (auth: EnvironmentAuth.EnvironmentAuth["Service"]) => void,
   linkState: McpOAuthHttp.McpOAuthCloudLinkState,
+  hostedAppUrl?: string,
 ) =>
   Layer.mergeAll(
     Layer.effectDiscard(
@@ -61,7 +62,7 @@ const makeLayerRoutes = (
     HttpApiBuilder.layer(AuthTestApi).pipe(
       Layer.provide(AuthHttp.layer),
       Layer.provide(
-        McpOAuthHttp.layerWithLinkState(() => Effect.succeed(linkState)).pipe(
+        McpOAuthHttp.layerWithLinkState(() => Effect.succeed(linkState), hostedAppUrl).pipe(
           Layer.provide(McpOAuth.layer),
           Layer.provide(ServerSettings.layerTest()),
         ),
@@ -102,13 +103,18 @@ type Handler = (request: Request) => Effect.Effect<Response>;
 const withRoutes = <A, E>(
   use: (handler: Handler, auth: EnvironmentAuth.EnvironmentAuth["Service"]) => Effect.Effect<A, E>,
   linkState = notLinked,
+  hostedAppUrl?: string,
 ) =>
   Effect.gen(function* () {
     const clock = yield* Clock.Clock;
     let routerAuth: EnvironmentAuth.EnvironmentAuth["Service"] | undefined;
-    const layerRoutes = makeLayerRoutes((auth) => {
-      routerAuth = auth;
-    }, linkState).pipe(Layer.provideMerge(Layer.succeed(Clock.Clock, clock)));
+    const layerRoutes = makeLayerRoutes(
+      (auth) => {
+        routerAuth = auth;
+      },
+      linkState,
+      hostedAppUrl,
+    ).pipe(Layer.provideMerge(Layer.succeed(Clock.Clock, clock)));
     return yield* Effect.acquireUseRelease(
       Effect.sync(() => HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
       (web) =>
@@ -726,7 +732,7 @@ it.effect(
   "sends an app sign-in on the linked tunnel to the hosted app, and a link to its own page",
   () =>
     Effect.gen(function* () {
-      const handoff = (tunnelHostname: string, peerLink = false) =>
+      const handoff = (tunnelHostname: string, peerLink = false, hostedAppUrl?: string) =>
         withRoutes(
           (handler) =>
             Effect.gen(function* () {
@@ -749,18 +755,21 @@ it.effect(
               return { location: response.headers.get("location")!, query: query.toString() };
             }),
           { ...notLinked, linked: true, tunnelHostname },
+          hostedAppUrl,
         );
 
-      const onTunnel = yield* handoff("box.example.ts.net");
+      const onTunnel = yield* handoff("box.example.ts.net", false, "https://app.acvila.example");
       const hosted = new URL(onTunnel.location);
-      expect(`${hosted.origin}${hosted.pathname}`).toBe("https://app.stork.codes/approve-agent");
+      expect(`${hosted.origin}${hosted.pathname}`).toBe("https://app.acvila.example/approve-agent");
       expect(hosted.searchParams.get("environment")).toEqual(expect.any(String));
       hosted.searchParams.delete("environment");
       expect(hosted.searchParams.toString()).toBe(onTunnel.query);
 
-      const elsewhere = yield* handoff("other.storkrelay.com");
+      const withoutHosted = yield* handoff("box.example.ts.net");
+      expect(withoutHosted.location).toBe(`/connect-agent?${withoutHosted.query}`);
+      const elsewhere = yield* handoff("other.relay.example", false, "https://app.acvila.example");
       expect(elsewhere.location).toBe(`/connect-agent?${elsewhere.query}`);
-      const peerLink = yield* handoff("box.example.ts.net", true);
+      const peerLink = yield* handoff("box.example.ts.net", true, "https://app.acvila.example");
       expect(peerLink.location).toBe(`/connect-agent?${peerLink.query}`);
     }),
 );
@@ -835,7 +844,7 @@ it.effect("one-click approves only access the browser session holds the scopes f
       );
       expect(new URL(readOnly.redirectTo!).searchParams.get("code")).toEqual(expect.any(String));
 
-      // The hosted app approves with the owner's Stork Connect session, which sends no cookie.
+      // The hosted app approves with the owner's Acvila Connect session, which sends no cookie.
       const connect = `Bearer ${(yield* auth.issueSession({ scopes: [...AuthStandardClientScopes] })).token}`;
       const connectDetails = yield* details(connect);
       expect(connectDetails.oneClickAccess).toContain("full-access");
@@ -907,7 +916,7 @@ it("matches loopback redirects on everything but the port, and https redirects e
 });
 
 it.effect(
-  "gives outside clients thread links that do not need Stork Connect when a policy turns it off",
+  "gives outside clients thread links that do not need Acvila Connect when a policy turns it off",
   () => {
     const layerPolicy = ManagedPolicy.layerTest({
       schemaVersion: 1,
@@ -944,7 +953,7 @@ it.effect(
       );
       expect(scope).toBeDefined();
       const link = McpInvocationContext.threadLinkFor(scope!, ThreadId.make("thread-1"));
-      expect(link.startsWith("https://app.stork.codes/")).toBe(false);
+      expect(link).toBe("http://localhost/threads/environment-1/thread-1");
     }).pipe(
       Effect.provide(
         McpOAuth.layerMcpClientAuthenticator.pipe(

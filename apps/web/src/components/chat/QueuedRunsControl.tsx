@@ -654,7 +654,7 @@ function QueuedMessage(props: {
 
   return (
     <>
-      {attribution === "stork" ? (
+      {attribution === "acvila" ? (
         <p className="me-1 text-2xs text-muted-foreground/70">
           <T>Sent by Acvila</T>
         </p>

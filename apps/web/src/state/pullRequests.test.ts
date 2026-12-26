@@ -192,11 +192,11 @@ describe("pull request list answers across a reload", () => {
       provider: SourceControlProviderKind.make("github"),
       host: "github.com",
       projectId: ProjectId.make("project-1"),
-      projectTitle: "stork",
-      repository: "novnski/stork",
+      projectTitle: "acvila",
+      repository: "novnski/acvila",
       number,
       title: `Pull request ${number}`,
-      url: `https://github.com/novnski/stork/pull/${number}`,
+      url: `https://github.com/novnski/acvila/pull/${number}`,
       author: { login: "octocat", name: null, avatarUrl: null },
       headBranch: `feat/branch-${number}`,
       baseBranch: "main",
@@ -224,9 +224,9 @@ describe("pull request list answers across a reload", () => {
           detail: null,
         },
       ],
-      errors: [{ projectId: ProjectId.make("project-1"), projectTitle: "stork", message: "boom" }],
+      errors: [{ projectId: ProjectId.make("project-1"), projectTitle: "acvila", message: "boom" }],
       truncated: true,
-      nextCursors: { "novnski/stork": "cursor-1" },
+      nextCursors: { "novnski/acvila": "cursor-1" },
     }) as PullRequestListResult;
   const local = EnvironmentId.make("env-local");
   const remote = EnvironmentId.make("env-remote");
@@ -237,7 +237,7 @@ describe("pull request list answers across a reload", () => {
     ...listEntry(7),
     provider: SourceControlProviderKind.make("gitlab"),
     host: "gitlab.com",
-    url: "https://gitlab.com/novnski/stork/-/merge_requests/7",
+    url: "https://gitlab.com/novnski/acvila/-/merge_requests/7",
     workspaceRoot: "/repo",
     body: "",
     changedFiles: 1,
@@ -280,14 +280,14 @@ describe("pull request list answers across a reload", () => {
   const project: EnvironmentProject = {
     id: checkout.projectId,
     environmentId: gitlabEnvironment,
-    title: "stork",
+    title: "acvila",
     workspaceRoot: "/repo",
     repositoryIdentity: {
-      canonicalKey: "gitlab.com/novnski/stork",
+      canonicalKey: "gitlab.com/novnski/acvila",
       locator: {
         source: "git-remote",
         remoteName: "origin",
-        remoteUrl: "https://gitlab.com/novnski/stork.git",
+        remoteUrl: "https://gitlab.com/novnski/acvila.git",
       },
       provider: openMergeRequest.provider,
     },

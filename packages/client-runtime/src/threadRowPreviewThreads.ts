@@ -65,7 +65,7 @@ const TITLES = [
 ] as const;
 
 const BRANCHES = [
-  "t3/mobile-workflows",
+  "acvila/mobile-workflows",
   "fix/deploy-check",
   "feature/settings-rename",
   "perf/build-cache",
@@ -253,7 +253,7 @@ function previewProjects(
       updatedAt: "2026-01-01T00:00:00.000Z",
     }) satisfies EnvironmentProject;
   return [
-    project("preview-project-app", "stork", "T3", "blue"),
+    project("preview-project-app", "acvila", "Acvila", "blue"),
     project("preview-project-site", "website", "WS", "emerald"),
   ];
 }
@@ -337,9 +337,9 @@ function previewThread(
       ? [
           {
             host: "github.com",
-            repository: "novnski/stork",
+            repository: "novnski/acvila",
             number: spec.pullRequest.number,
-            url: `https://github.com/novnski/stork/pull/${spec.pullRequest.number}`,
+            url: `https://github.com/novnski/acvila/pull/${spec.pullRequest.number}`,
             source: "manual",
             linkedAt: iso(now, spec.minutesAgo),
             snapshot: {
@@ -358,10 +358,10 @@ function previewThread(
     issues: Array.from({ length: spec.issues }, (_, issue) => ({
       tracker: IssueTrackerKind.make("github"),
       host: "github.com",
-      scope: "novnski/stork",
+      scope: "novnski/acvila",
       key: String(41 + issue),
       projectId: project.id,
-      url: `https://github.com/novnski/stork/issues/${41 + issue}`,
+      url: `https://github.com/novnski/acvila/issues/${41 + issue}`,
       source: "manual" as const,
       linkedAt: iso(now, spec.minutesAgo),
       displayKey: `#${41 + issue}`,

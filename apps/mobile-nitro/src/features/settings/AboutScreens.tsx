@@ -13,7 +13,7 @@ import { Text, View } from "nitro-ui-renderer";
 import type { SettingsRoutes } from "../../routes.ts";
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { environmentCacheSize } from "../../connection/cache.ts";
-import { openUrl, t3Platform } from "../../platform/native.ts";
+import { openUrl, acvilaPlatform } from "../../platform/native.ts";
 import { clearEnvironmentCaches } from "../../state/clientCache.ts";
 import { environmentCatalog, environmentPresentations } from "../../state/environments.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -57,7 +57,7 @@ export function AboutScreen() {
         <GroupedRow
           icon="info.circle"
           title={m(msg("Version"))}
-          detail={t3Platform().appVersion()}
+          detail={acvilaPlatform().appVersion()}
         />
         {storeUpdate === null ? null : (
           <GroupedRow
@@ -76,13 +76,13 @@ export function AboutScreen() {
         <GroupedRow
           icon="atom"
           title={m(msg("Renderer"))}
-          // oxlint-disable-next-line stork/no-untranslated-copy -- framework name and version
+          // oxlint-disable-next-line acvila/no-untranslated-copy -- framework name and version
           detail="Nitro UI 0.6.1"
         />
         <GroupedRow
           icon="cpu"
           title={m(msg("JavaScript engine"))}
-          // oxlint-disable-next-line stork/no-untranslated-copy -- engine name
+          // oxlint-disable-next-line acvila/no-untranslated-copy -- engine name
           detail="Hermes"
         />
         <GroupedRow
@@ -193,7 +193,7 @@ export function ClientStorageScreen() {
               ),
             )
           : m(
-              msg`This device caches each environment's thread list, opened threads, their images and server config under ${{ path: "Library/Caches/stork" }} so threads paint before they load. Clearing it keeps your environments, sign-ins and settings; the cache refills as you use the app. iOS may also clear it when storage runs low.`,
+              msg`This device caches each environment's thread list, opened threads, their images and server config under ${{ path: "Library/Caches/acvila" }} so threads paint before they load. Clearing it keeps your environments, sign-ins and settings; the cache refills as you use the app. iOS may also clear it when storage runs low.`,
             )}
       </Note>
       <GroupedSection title={m(msg("Cached environments"))}>
@@ -368,14 +368,13 @@ export function LicenseDetailScreen() {
   );
 }
 
-const LEGAL_URL = "https://stork.codes/legal";
+const LEGAL_URL = "https://github.com/novnski/acvila";
 
-// apps/mobile's legal-document-url allow list: the legal index and the pages it links to.
+// apps/mobile's legal-document-url allow list: repository legal and security docs.
 const LEGAL_DOCUMENT_URLS = [
   LEGAL_URL,
-  "https://stork.codes/privacy-policy",
-  "https://stork.codes/terms-of-service",
-  "https://stork.codes/security-policy",
+  "https://github.com/novnski/acvila/blob/main/LICENSE",
+  "https://github.com/novnski/acvila/blob/main/SECURITY.md",
 ];
 
 function isLegalDocumentUrl(value: string): boolean {
@@ -491,7 +490,7 @@ export function LegalScreen() {
 }
 
 function appIdentity() {
-  const version = t3Platform().appVersion();
+  const version = acvilaPlatform().appVersion();
   const match = version.match(/^([^(]+?)(?:\s*\(([^)]+)\))?$/);
   return {
     version: match?.[1]?.trim() || version || "0.0.0",
@@ -624,7 +623,7 @@ export function DiagnosticsScreen() {
           onPress={() => {
             setSharingCrash(true);
             const bytes = new TextEncoder().encode(crashReportText());
-            void shareFile(bytes, "stork-crash-report.txt").finally(() => setSharingCrash(false));
+            void shareFile(bytes, "acvila-crash-report.txt").finally(() => setSharingCrash(false));
           }}
         />
         {records.length > 0 ? (

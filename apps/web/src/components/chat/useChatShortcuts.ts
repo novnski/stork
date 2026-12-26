@@ -345,7 +345,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     event.preventDefault();
     event.stopPropagation();
   });
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- attaches window capture shortcut/popup-owner listeners and pane/window bubble find-dismissal listeners
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- attaches window capture shortcut/popup-owner listeners and pane/window bubble find-dismissal listeners
   useEffect(() => {
     const pane = embedded
       ? (composerElement?.closest<HTMLElement>("[data-side-chat-pane]") ?? null)

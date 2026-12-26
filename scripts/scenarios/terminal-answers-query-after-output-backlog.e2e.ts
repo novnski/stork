@@ -7,8 +7,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Stream from "effect/Stream";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ACVILA_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./acvila.ts";
 
 const PROBE = String.raw`import { writeFileSync } from "node:fs";
 const block = "Build output ".padEnd(72, ".").concat("\n").repeat(2048);
@@ -44,11 +44,15 @@ process.stdout.write("Press b to run the build\r\n");
 test(
   "A terminal program gets its cursor reply after a stalled connection catches up",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const cwd = await t3.project("demo", { "probe.mjs": PROBE });
-    const thread = await t3.thread({ project: cwd, title: "Terminal output", messages: ["hello"] });
+  async ({ acvila, app, browser, screen }) => {
+    const cwd = await acvila.project("demo", { "probe.mjs": PROBE });
+    const thread = await acvila.thread({
+      project: cwd,
+      title: "Terminal output",
+      messages: ["hello"],
+    });
     const terminal = { threadId: ThreadId.make(thread.threadId), terminalId: DEFAULT_TERMINAL_ID };
-    const connect = rpcClient(T3_HOME, app.baseUrl ?? "");
+    const connect = rpcClient(ACVILA_HOME, app.baseUrl ?? "");
     await runPromise(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -59,7 +63,7 @@ test(
         );
         yield* fs.chmod(shell, 0o755);
         const client = yield* connect;
-        yield* client["terminal.open"]({ ...terminal, cwd, env: { STORK_TERMINAL_SHELL: shell } });
+        yield* client["terminal.open"]({ ...terminal, cwd, env: { ACVILA_TERMINAL_SHELL: shell } });
       }).pipe(Effect.scoped),
     );
 
@@ -95,7 +99,7 @@ test(
       };
     });
 
-    await t3.open(thread);
+    await acvila.open(thread);
     // Opens the probe's terminal; the drawer toggle can race the terminal list and start a shell.
     await screen.getByRole("button", "1 terminal process running. Open terminal").tap();
     const input = screen.getByLabel("Terminal input");

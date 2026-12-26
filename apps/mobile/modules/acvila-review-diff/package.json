@@ -1,0 +1,17 @@
+{
+  "name": "@novnski/mobile-review-diff-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "AcvilaReviewDiffModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.acvilareviewdiff.AcvilaReviewDiffModule"
+      ]
+    }
+  }
+}

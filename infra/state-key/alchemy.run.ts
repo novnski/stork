@@ -6,9 +6,9 @@ import * as RemovalPolicy from "alchemy/RemovalPolicy";
 import * as Effect from "effect/Effect";
 
 /** The KMS alias the relay and task-cache stacks pass to `AWS.stateEncryption`. */
-export const STATE_KEY_ALIAS = "alias/stork-alchemy-state";
+export const STATE_KEY_ALIAS = "alias/acvila-alchemy-state";
 
-const REPOSITORY = "novnski/stork";
+const REPOSITORY = "novnski/acvila";
 const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com";
 
 /**
@@ -16,14 +16,14 @@ const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com";
  * Each gets its own role so a preview job can never unwrap a production data key.
  */
 const DEPLOY_ENVIRONMENTS = {
-  production: { stack: "StorkRelay", stage: "prod" },
-  "relay-staging": { stack: "StorkRelay", stage: "staging" },
-  "relay-preview": { stack: "StorkRelay", stage: "pr-*" },
-  "relay-preview-cleanup": { stack: "StorkRelay", stage: "pr-*" },
+  production: { stack: "AcvilaRelay", stage: "prod" },
+  "relay-staging": { stack: "AcvilaRelay", stage: "staging" },
+  "relay-preview": { stack: "AcvilaRelay", stage: "pr-*" },
+  "relay-preview-cleanup": { stack: "AcvilaRelay", stage: "pr-*" },
 } as const;
 
 export default Alchemy.Stack(
-  "T3StateKey",
+  "AcvilaStateKey",
   {
     providers: AWS.providers(),
     // Holds only ARNs and role names, so it needs no encryption of its own.
@@ -32,7 +32,7 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     // Losing the key loses every sealed secret, so it can never be planned away.
     const key = yield* AWS.KMS.Key("StateKey", {
-      description: "Encrypts secrets in Stork's Alchemy state (client-side, per-stage data keys)",
+      description: "Encrypts secrets in Acvila's Alchemy state (client-side, per-stage data keys)",
       enableKeyRotation: true,
       deletionWindow: "30 days",
     }).pipe(RemovalPolicy.protect());
@@ -51,7 +51,7 @@ export default Alchemy.Stack(
       Object.entries(DEPLOY_ENVIRONMENTS),
       ([environment, { stack, stage }]) =>
         AWS.IAM.Role(`StateRole-${environment}`, {
-          roleName: `stork-alchemy-state-${environment}`,
+          roleName: `acvila-alchemy-state-${environment}`,
           description: `Opens Alchemy state for ${stack}/${stage} from the ${environment} GitHub environment`,
           maxSessionDuration: "1 hour",
           assumeRolePolicyDocument: {

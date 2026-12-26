@@ -638,6 +638,6 @@ type AgentSessionImporterShape = Effect.Success<typeof make>;
 export class AgentSessionImporter extends Context.Service<
   AgentSessionImporter,
   AgentSessionImporterShape
->()("stork/project/AgentSessionImporter") {}
+>()("acvila/project/AgentSessionImporter") {}
 
 export const layer = Layer.effect(AgentSessionImporter, make);

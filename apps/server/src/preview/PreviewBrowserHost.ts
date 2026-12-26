@@ -12,21 +12,21 @@ export const NO_SANDBOX_SIGNATURE = "No usable sandbox";
 const ROOT_SANDBOX_SIGNATURE = "Running as root without --no-sandbox";
 
 export const sandboxDisabled = (env: Readonly<Record<string, string | undefined>>) =>
-  env.STORK_SERVER_BROWSER_SANDBOX === "0";
+  env.ACVILA_SERVER_BROWSER_SANDBOX === "0";
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/t3-chrome-headless-shell";
+export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/acvila-chrome-headless-shell";
 
 /** Match Ubuntu's Chrome profile; unconfined adds nothing beyond userns. */
-export const APPARMOR_PROFILE = `# Written by \`t3 browser setup\`: lets Stork's headless browser use Chrome's sandbox.
+export const APPARMOR_PROFILE = `# Written by \`acvila browser setup\`: lets Acvila's headless browser use Chrome's sandbox.
 abi <abi/4.0>,
 include <tunables/global>
 
-profile t3-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
+profile acvila-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
   userns,
 
-  include if exists <local/t3-chrome-headless-shell>
+  include if exists <local/acvila-chrome-headless-shell>
 }
 `;
 
@@ -56,7 +56,7 @@ export class PreviewBrowserSandboxError extends Schema.TaggedError<PreviewBrowse
   { setupCommand: Schema.String },
 ) {
   override get message(): string {
-    return `This host blocks the sandbox Stork's browser runs in (AppArmor on Ubuntu 23.10+). Run \`${this.setupCommand}\` on the host once to allow it, then try again.`;
+    return `This host blocks the sandbox Acvila's browser runs in (AppArmor on Ubuntu 23.10+). Run \`${this.setupCommand}\` on the host once to allow it, then try again.`;
   }
 }
 
@@ -65,7 +65,7 @@ export class PreviewBrowserLibrariesError extends Schema.TaggedError<PreviewBrow
   { setupCommand: Schema.String, libraries: Schema.Array(Schema.String) },
 ) {
   override get message(): string {
-    return `This host is missing libraries Stork's browser needs (${this.libraries.join(", ")}). Run \`${this.setupCommand}\` on the host to install them, then try again.`;
+    return `This host is missing libraries Acvila's browser needs (${this.libraries.join(", ")}). Run \`${this.setupCommand}\` on the host to install them, then try again.`;
   }
 }
 
@@ -75,7 +75,7 @@ export class PreviewBrowserRootError extends Schema.TaggedError<PreviewBrowserRo
   {},
 ) {
   override get message(): string {
-    return "Stork server is running as root; Chrome's sandbox cannot start. Run Stork as a nonroot user. Otherwise set `STORK_SERVER_BROWSER_SANDBOX=0` in the Stork server's environment and restart the server; this disables Chrome's sandbox. Manual: `STORK_SERVER_BROWSER_SANDBOX=0 stork serve`. Systemd: add `Environment=STORK_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `stork browser setup` cannot fix root sandboxing.";
+    return "Acvila server is running as root; Chrome's sandbox cannot start. Run Acvila as a nonroot user. Otherwise set `ACVILA_SERVER_BROWSER_SANDBOX=0` in the Acvila server's environment and restart the server; this disables Chrome's sandbox. Manual: `ACVILA_SERVER_BROWSER_SANDBOX=0 acvila serve`. Systemd: add `Environment=ACVILA_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `acvila browser setup` cannot fix root sandboxing.";
   }
 }
 

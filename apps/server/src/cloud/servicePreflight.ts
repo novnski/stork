@@ -64,9 +64,9 @@ export type ServicePreflightResult =
     };
 
 /** What a trial risks under a launcher that may have a fixed deadline. Absent for a local
-    `t3 update` and under a launcher that says it waits for migrations. */
+    `acvila update` and under a launcher that says it waits for migrations. */
 export interface ServicePreflightTrial {
-  /** Updates the same T3 home from a shell on the host. */
+  /** Updates the same Acvila home from a shell on the host. */
   readonly updateCommand: string;
   readonly platform?: NodeJS.Platform | undefined;
   /** The Task Scheduler name of this account's service on Windows. */
@@ -102,13 +102,13 @@ export function runServicePreflight(input: {
     return {
       status: "blocked",
       version,
-      // A stale `t3` earlier on PATH (an old npm/nvm global) makes `t3 service install`
+      // A stale `acvila` earlier on PATH (an old npm/nvm global) makes `acvila service install`
       // reinstall itself and report success, so name the exact install and the path check.
       reason: [
-        `The installed service launcher speaks protocol ${launcherProtocol}, but t3@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
-        `On the server machine, install this exact CLI: \`curl -fsSL https://stork.codes/install.sh | STORK_VERSION=${version} sh\`.`,
-        `Check that \`t3 --version\` prints ${version} and that \`which -a t3\` lists no older t3 (such as an npm or nvm install) first, then run \`~/.local/bin/t3 service install\` (the installer's default path).`,
-        "Updating the desktop app does not update this CLI, and `t3 service update` only repairs the service with whichever CLI runs it.",
+        `The installed service launcher speaks protocol ${launcherProtocol}, but acvila@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
+        `On the server machine, install this exact CLI: \`curl -fsSL https://raw.githubusercontent.com/novnski/acvila/main/scripts/install.sh | ACVILA_VERSION=${version} sh\`.`,
+        `Check that \`acvila --version\` prints ${version} and that \`which -a acvila\` lists no older acvila (such as an npm or nvm install) first, then run \`~/.local/bin/acvila service install\` (the installer's default path).`,
+        "Updating the desktop app does not update this CLI, and `acvila service update` only repairs the service with whichever CLI runs it.",
       ].join(" "),
     };
   }
@@ -126,18 +126,18 @@ export function runServicePreflight(input: {
       reason: [
         running === null
           ? "Could not verify that the running service launcher can safely roll back this update."
-          : `The running t3@${running} service launcher can damage the database if an update rolls back.`,
+          : `The running acvila@${running} service launcher can damage the database if an update rolls back.`,
         "Nothing was stopped or changed.",
-        "Before stopping the service, disconnect all Stork SSH environments for this home. Keep them disconnected on every desktop until recovery is complete. Regular SSH terminals can stay open.",
+        "Before stopping the service, disconnect all Acvila SSH environments for this home. Keep them disconnected on every desktop until recovery is complete. Regular SSH terminals can stay open.",
         "On the server, if you started `__service-launcher` in the foreground, press Ctrl-C in its terminal. Otherwise,",
         trial.platform === "darwin"
-          ? "run `launchctl bootout gui/$(id -u)/com.novnski.stork.service`. Keep the plist."
+          ? "run `launchctl bootout gui/$(id -u)/com.novnski.acvila.service`. Keep the plist."
           : trial.platform === "win32"
             ? `disable the \`${trial.windowsTask}\` task in Task Scheduler, then end it. Keep the task.`
-            : "run `systemctl --user stop stork.service`. Keep the unit installed.",
+            : "run `systemctl --user stop acvila.service`. Keep the unit installed.",
         `Wait for the launcher and server to exit, then copy ${input.databasePath} and any -wal and -shm files beside it (this way makes no backup).`,
-        `In a fresh ${trial.platform === "win32" ? "PowerShell window" : "terminal"} outside Stork, run \`${trial.updateCommand}\`.`,
-        "With the updated CLI and the same `--base-dir`, check `t3 service status` and run `t3 service install` if stopped, disabled or missing.",
+        `In a fresh ${trial.platform === "win32" ? "PowerShell window" : "terminal"} outside Acvila, run \`${trial.updateCommand}\`.`,
+        "With the updated CLI and the same `--base-dir`, check `acvila service status` and run `acvila service install` if stopped, disabled or missing.",
       ].join(" "),
     };
   }
@@ -147,7 +147,7 @@ export function runServicePreflight(input: {
     return {
       status: "blocked",
       version,
-      reason: `Could not read this database to confirm t3@${version} supports it.`,
+      reason: `Could not read this database to confirm acvila@${version} supports it.`,
     };
   }
   if ("message" in recorded) return { status: "blocked", version, reason: recorded.message };
@@ -160,7 +160,7 @@ export function runServicePreflight(input: {
   const { launcherVersion, lastUpdate, liveBytes } = trial;
   const runLocally = [
     "Nothing was stopped or changed.",
-    `On the server machine, in a terminal outside Stork, stop the service, copy ${input.databasePath} and any -wal and -shm files beside it (this way makes no backup), then run \`${trial.updateCommand}\`.`,
+    `On the server machine, in a terminal outside Acvila, stop the service, copy ${input.databasePath} and any -wal and -shm files beside it (this way makes no backup), then run \`${trial.updateCommand}\`.`,
     "It has no time limit, and the server is down until the upgrade ends.",
     "It also starts a current launcher, which waits while the database upgrades, so later updates can run from the app.",
   ];
@@ -174,8 +174,8 @@ export function runServicePreflight(input: {
       status: "blocked",
       version,
       reason: [
-        `The background service still runs the service launcher from t3@${launcherVersion}, which rolls an update back if it is not ready within 2 minutes.`,
-        `t3@${version} has database migrations to run, and they can take longer than that.`,
+        `The background service still runs the service launcher from acvila@${launcherVersion}, which rolls an update back if it is not ready within 2 minutes.`,
+        `acvila@${version} has database migrations to run, and they can take longer than that.`,
         ...runLocally,
       ].join(" "),
     };
@@ -186,7 +186,7 @@ export function runServicePreflight(input: {
       version,
       reason: [
         "The last update from the app was rolled back because the server was not ready in time.",
-        `The background service's launcher does not confirm that it waits for a long database upgrade, so t3@${version} could be rolled back the same way.`,
+        `The background service's launcher does not confirm that it waits for a long database upgrade, so acvila@${version} could be rolled back the same way.`,
         ...runLocally,
       ].join(" "),
     };
@@ -201,7 +201,7 @@ export function runServicePreflight(input: {
       status: "blocked",
       version,
       reason: [
-        `Upgrading this ${Math.round(liveBytes / 1024 ** 3)} GiB database to t3@${version} is likely to take more than 30 minutes.`,
+        `Upgrading this ${Math.round(liveBytes / 1024 ** 3)} GiB database to acvila@${version} is likely to take more than 30 minutes.`,
         "The background service's launcher does not confirm that it waits that long, so the update could be rolled back.",
         ...runLocally,
       ].join(" "),
@@ -212,14 +212,15 @@ export function runServicePreflight(input: {
 }
 
 /** The version of the launcher process whose server runs this command: undefined when the caller is
-    not a server, as for a local `t3 update`, and null when it is one whose launcher cannot be told.
+    not a server, as for a local `acvila update`, and null when it is one whose launcher cannot be told.
     A committed update repoints the unit while the old launcher keeps running. */
 export const runningLauncherVersion = Effect.gen(function* () {
   const env = yield* HostProcess.Environment;
   const platform = yield* HostProcess.Platform;
   const fs = yield* FileSystem.FileSystem;
   const versionOf = (program: string | undefined) =>
-    program?.match(/[\\/]versions[\\/]([^\\/]+)[\\/]t3(?:\.exe)?(?: \(deleted\))?$/i)?.[1] ?? null;
+    program?.match(/[\\/]versions[\\/]([^\\/]+)[\\/]acvila(?:\.exe)?(?: \(deleted\))?$/i)?.[1] ??
+    null;
   const parentPid = process.ppid;
   if (platform === "linux") {
     // Linux servers can spawn preflight through their long-lived process launcher.
@@ -276,9 +277,9 @@ export const runningLauncherVersion = Effect.gen(function* () {
   const image = images.stdout
     .split(/^f/m)
     .map((file) => ({ ino: /^i(\d+)$/m.exec(file)?.[1], name: /^n(.*)$/m.exec(file)?.[1] }))
-    .find(({ name }) => name && /\/runtime\/(?:versions\/[^/]+|launcher)\/t3$/.test(name));
+    .find(({ name }) => name && /\/runtime\/(?:versions\/[^/]+|launcher)\/acvila$/.test(name));
   const program = image?.name ?? launchedAs;
-  if (!program.endsWith("/runtime/launcher/t3")) return versionOf(program);
+  if (!program.endsWith("/runtime/launcher/acvila")) return versionOf(program);
 
   const probe = yield* runner.run({
     command: program,
@@ -288,7 +289,7 @@ export const runningLauncherVersion = Effect.gen(function* () {
   });
   const { ino } = yield* fs.stat(program);
   if (probe.code === 0 && Option.isSome(ino) && image?.ino === String(ino.value)) {
-    return probe.stdout.trim().replace(/^t3 v/, "");
+    return probe.stdout.trim().replace(/^acvila v/, "");
   }
   // An update replaced the file under the running launcher, as every remote update does. Its own
   // PATH normally names the runtime it was installed from, and remote updates only move forward.
@@ -296,7 +297,7 @@ export const runningLauncherVersion = Effect.gen(function* () {
   // but refusing here would also refuse the next remote update of a normal service.
   const launched = yield* ps("-E", "-ww", "-o", "command=", "-p", pid);
   const path = / PATH=(.*?)(?= [A-Za-z_][A-Za-z0-9_]*=|$)/.exec(launched)?.[1]?.split(":") ?? [];
-  const versions = yield* fs.realPath(program.replace(/launcher\/t3$/, "versions"));
+  const versions = yield* fs.realPath(program.replace(/launcher\/acvila$/, "versions"));
   const installed = new Set<string>();
   for (const directory of path) {
     const [, parent, version] = /^(.*\/versions)\/([^/]+)\/?$/.exec(directory) ?? [];

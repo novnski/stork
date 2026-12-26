@@ -220,7 +220,7 @@ export class DesktopTelemetryReceiver extends Context.Service<
     /** The reason each time the desktop app's main window renderer process dies. */
     readonly rendererGone: Stream.Stream<DesktopRendererGoneReport["reason"]>;
   }
->()("stork/resourceTelemetry/DesktopTelemetryReceiver") {}
+>()("acvila/resourceTelemetry/DesktopTelemetryReceiver") {}
 
 class DesktopShellCertificatesUpdateFailed extends Schema.TaggedError<DesktopShellCertificatesUpdateFailed>()(
   "DesktopShellCertificatesUpdateFailed",
@@ -283,7 +283,7 @@ export function makeApplyDesktopShellEnvironmentSnapshot(
       );
     }
     // Only the user's own login shell rules out a profile opt-out. A cache or a fallback cannot.
-    if (message.profileKnown) delete environment.STORK_DESKTOP_SHELL_DISCOVERY_PENDING;
+    if (message.profileKnown) delete environment.ACVILA_DESKTOP_SHELL_DISCOVERY_PENDING;
   });
 }
 

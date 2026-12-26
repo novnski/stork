@@ -13,7 +13,7 @@ import { Platform } from "nitro-ui-core";
 
 import { m } from "../../i18n/messages.ts";
 import { openAppLink } from "../../navigation/rootNavigation.ts";
-import { randomUUID, t3Platform } from "../../platform/native.ts";
+import { randomUUID, acvilaPlatform } from "../../platform/native.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { startNewChat } from "../../state/newChat.ts";
 import { readThreadCanSteer } from "../../state/threadRun.ts";
@@ -227,7 +227,7 @@ async function perform(request: IntentRequest, expiresAt: number | undefined): P
  * iOS intent pickers' catalog.
  */
 export function installAppIntents(): () => void {
-  const platform = t3Platform();
+  const platform = acvilaPlatform();
   platform.setIntentListener((envelopeJson) => {
     const envelope = decodeEnvelope(envelopeJson);
     if (envelope._tag === "None") return;

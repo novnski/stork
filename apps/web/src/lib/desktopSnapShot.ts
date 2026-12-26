@@ -1,6 +1,6 @@
 import type { DesktopBridge } from "@novnski/contracts/ipc";
 
-const SNAP_SHOT_FOCUS_EVENT = "stork:focus-composer";
+const SNAP_SHOT_FOCUS_EVENT = "acvila:focus-composer";
 
 export function dispatchSnapShotComposerFocus(): void {
   if (typeof window === "undefined") return;

@@ -36,7 +36,7 @@ const environment = {
 
 const device = {
   deviceId: "device-1",
-  label: "Julius iPhone",
+  label: "Alex iPhone",
   platform: "ios",
   iosMajorVersion: 18,
   appVersion: null,
@@ -66,9 +66,6 @@ function createClient(overrides?: Partial<ManagedRelay.ManagedRelayClient["Servi
     createEnvironmentLinkChallenge: () => Effect.die("unused"),
     linkEnvironment: () => Effect.die("unused"),
     unlinkEnvironment: () => Effect.die("unused"),
-    getStorkChatLink: () => Effect.die("unused"),
-    createStorkChatLinkRequest: () => Effect.die("unused"),
-    unlinkStorkChat: () => Effect.die("unused"),
     listHostRequests: () => Effect.die("unused"),
     approveHostRequest: () => Effect.die("unused"),
     rejectHostRequest: () => Effect.die("unused"),

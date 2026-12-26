@@ -18,22 +18,22 @@ const listedPaths = (command: Command.Command.Any, prefix: string): ReadonlyArra
 };
 
 describe("resolveFeedbackSubject", () => {
-  it.effect("keeps every listed t3 command as the subject", () =>
+  it.effect("keeps every listed acvila command as the subject", () =>
     Effect.gen(function* () {
       const paths = listedPaths(yield* makeCli({ cloudEnabled: true }), "");
-      expect(paths).toContain("t3 thread send");
+      expect(paths).toContain("acvila thread send");
       expect(paths.filter((path) => resolveFeedbackSubject(path, []) !== path)).toEqual([]);
     }),
   );
 
-  it("resolves an unlisted T3 tool under single- or double-underscore prefixes", () => {
-    const tools = ["stork_feedback", "tool_search", "tool_call"];
+  it("resolves an unlisted Acvila tool under single- or double-underscore prefixes", () => {
+    const tools = ["acvila_feedback", "tool_search", "tool_call"];
     for (const [name, subject] of [
-      ["mcp_stork_tool_search", "tool_search"],
-      ["stork_t3_feedback", "stork_feedback"],
-      ["stork-direct.tool_call", "tool_call"],
-      ["mcp_stork_not_a_tool", "general"],
-      ["stork-thread_1_not_a_tool", "general"],
+      ["mcp_acvila_tool_search", "tool_search"],
+      ["mcp_acvila_acvila_feedback", "acvila_feedback"],
+      ["acvila-direct.tool_call", "tool_call"],
+      ["mcp_acvila_not_a_tool", "general"],
+      ["acvila-thread_1_not_a_tool", "general"],
     ] as const) {
       expect(resolveFeedbackSubject(name, tools), name).toBe(subject);
     }

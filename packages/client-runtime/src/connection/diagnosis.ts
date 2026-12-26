@@ -1,6 +1,6 @@
 import {
-  storkConnectTroubleshootingUrl,
-  type StorkConnectTroubleshootingSection,
+  acvilaConnectTroubleshootingUrl,
+  type AcvilaConnectTroubleshootingSection,
 } from "@novnski/contracts/environmentHttp";
 import type { RelayEnvironmentStatusResponse } from "@novnski/contracts/relay";
 import * as DateTime from "effect/DateTime";
@@ -30,7 +30,7 @@ export interface ConnectionDiagnosis {
   readonly hops: ReadonlyArray<ConnectionDiagnosisHop>;
   readonly steps: ReadonlyArray<string>;
   readonly facts: ReadonlyArray<readonly [label: string, value: string]>;
-  /** The troubleshooting guide section for this failure. Null for direct routes, except a missing Stork Connect sign-in. */
+  /** The troubleshooting guide section for this failure. Null for direct routes, except a missing Acvila Connect sign-in. */
   readonly moreInfoUrl: string | null;
 }
 
@@ -109,13 +109,13 @@ function headline(
     case "offline":
       return resolve(msg("This device is offline"));
     case "session_pending":
-      return resolve(msg("This device is still loading its Stork Connect sign-in"));
+      return resolve(msg("This device is still loading its Acvila Connect sign-in"));
     case "sign_in_missing":
-      return resolve(msg("This device's Stork Connect sign-in did not load"));
+      return resolve(msg("This device's Acvila Connect sign-in did not load"));
     case "approval_pending":
       return resolve(msg`${{ host }} is waiting for someone to approve this device`);
     case "outdated":
-      return resolve(msg`${{ host }} runs an older Stork`);
+      return resolve(msg`${{ host }} runs an older Acvila`);
     case "clock_skew":
       return resolve(msg("This device's clock is off"));
     case "session_expired":
@@ -123,28 +123,28 @@ function headline(
     case "session_revoked":
       return resolve(msg`This device's access to ${{ host }} was revoked`);
     case "missing_credential":
-      return resolve(msg`Stork on ${{ host }} did not receive this device's sign-in`);
+      return resolve(msg`Acvila on ${{ host }} did not receive this device's sign-in`);
     case "dpop_proof_rejected":
       return located.hop === "relay"
-        ? resolve(msg("Stork Connect rejected this device's sign-in proof"))
-        : resolve(msg`Stork on ${{ host }} rejected this device's sign-in proof`);
+        ? resolve(msg("Acvila Connect rejected this device's sign-in proof"))
+        : resolve(msg`Acvila on ${{ host }} rejected this device's sign-in proof`);
     case "not_linked":
-      return resolve(msg`${{ host }} is not linked to your Stork Connect account`);
+      return resolve(msg`${{ host }} is not linked to your Acvila Connect account`);
     case "relay_error":
-      return resolve(msg("Stork Connect returned an error"));
+      return resolve(msg("Acvila Connect returned an error"));
     case "server_error":
-      return resolve(msg`Stork on ${{ host }} returned an error`);
+      return resolve(msg`Acvila on ${{ host }} returned an error`);
     case "tunnel_pending":
       return resolve(msg`${{ host }}'s tunnel is still being set up`);
     case "tunnel_not_enabled":
-      return resolve(msg`Stork Connect is not turned on for ${{ host }}`);
+      return resolve(msg`Acvila Connect is not turned on for ${{ host }}`);
     case "released":
     case "tunnel_down":
       return resolve(msg`${{ host }}'s tunnel is offline`);
     case "origin_unreachable":
-      return resolve(msg`Tunnel works, but Stork on ${{ host }} did not answer`);
+      return resolve(msg`Tunnel works, but Acvila on ${{ host }} did not answer`);
     case "invalid_response":
-      return resolve(msg`Stork on ${{ host }} sent an unexpected answer`);
+      return resolve(msg`Acvila on ${{ host }} sent an unexpected answer`);
     case "dns":
       return resolve(msg`${{ host }}'s tunnel address did not resolve`);
     case "tls":
@@ -162,22 +162,22 @@ function headline(
       return resolve(msg("This device could not prepare the connection"));
     case "relay":
       return failure?.reason === "authentication"
-        ? resolve(msg("Stork Connect did not accept this device's sign-in"))
-        : resolve(msg("This device can't reach Stork Connect"));
+        ? resolve(msg("Acvila Connect did not accept this device's sign-in"))
+        : resolve(msg("This device can't reach Acvila Connect"));
     case "tunnel":
       // The relay already reached the host when this device fails on its own.
       return failure?.reason === "network" ||
         failure?.reason === "transport" ||
         failure?.reason === "timeout"
         ? resolve(msg`This device can't reach ${{ host }}'s tunnel`)
-        : resolve(msg`Stork Connect could not reach ${{ host }}'s tunnel`);
+        : resolve(msg`Acvila Connect could not reach ${{ host }}'s tunnel`);
     case "server":
       if (failure?.reason === "permission") {
         return resolve(msg`This device does not have permission to access ${{ host }}`);
       }
       return failure?.reason === "authentication"
-        ? resolve(msg`Stork on ${{ host }} did not accept this device`)
-        : resolve(msg`Stork on ${{ host }} did not answer`);
+        ? resolve(msg`Acvila on ${{ host }} did not accept this device`)
+        : resolve(msg`Acvila on ${{ host }} did not answer`);
   }
 }
 
@@ -189,20 +189,20 @@ function steps(
   resolve: M,
 ): string[] {
   const checkHost = resolve(
-    msg`On ${{ host }}, check Settings > Sharing & access or run \`t3 connect status\`.`,
+    msg`On ${{ host }}, check Settings > Sharing & access or run \`acvila connect status\`.`,
   );
   switch (located.cause) {
     case "offline":
-      return [resolve(msg("Connect this device to the internet. Stork reconnects on its own."))];
+      return [resolve(msg("Connect this device to the internet. Acvila reconnects on its own."))];
     case "session_pending":
       return [
-        resolve(msg("Wait a moment. Stork retries on its own.")),
-        resolve(msg("If it keeps waiting, reload or restart Stork on this device.")),
+        resolve(msg("Wait a moment. Acvila retries on its own.")),
+        resolve(msg("If it keeps waiting, reload or restart Acvila on this device.")),
       ];
     case "sign_in_missing":
       return [
-        resolve(msg("Reload or restart Stork on this device.")),
-        resolve(msg("If it still does not load, sign in to Stork Connect again in Settings.")),
+        resolve(msg("Reload or restart Acvila on this device.")),
+        resolve(msg("If it still does not load, sign in to Acvila Connect again in Settings.")),
       ];
     case "approval_pending": {
       const code =
@@ -216,12 +216,12 @@ function steps(
               msg`On a device already connected to ${{ host }}, open Settings > Sharing & access and approve this device.`,
             ),
         resolve(
-          msg`Or run \`t3 auth connect-device approve ${{ code: code ?? "<code>" }}\` on ${{ host }}.`,
+          msg`Or run \`acvila auth connect-device approve ${{ code: code ?? "<code>" }}\` on ${{ host }}.`,
         ),
       ];
     }
     case "outdated":
-      return [resolve(msg`Update Stork on ${{ host }}.`)];
+      return [resolve(msg`Update Acvila on ${{ host }}.`)];
     case "clock_skew":
       return [
         resolve(
@@ -232,7 +232,7 @@ function steps(
       return [
         relayPath
           ? resolve(
-              msg`This device's session on ${{ host }} expired. Retry, or sign out of Stork Connect and sign in again.`,
+              msg`This device's session on ${{ host }} expired. Retry, or sign out of Acvila Connect and sign in again.`,
             )
           : resolve(
               msg`This device's session on ${{ host }} expired. Pair it again with a new pairing link from ${{ host }}.`,
@@ -251,7 +251,9 @@ function steps(
     case "missing_credential":
       return [
         relayPath
-          ? resolve(msg("Retry. If it keeps failing, sign out of Stork Connect and sign in again."))
+          ? resolve(
+              msg("Retry. If it keeps failing, sign out of Acvila Connect and sign in again."),
+            )
           : resolve(
               msg`Check whether a reverse proxy in front of ${{ host }} is stripping the Authorization header, or pair this device again with a new pairing link from ${{ host }}.`,
             ),
@@ -259,7 +261,9 @@ function steps(
     case "dpop_proof_rejected":
       return [
         relayPath
-          ? resolve(msg("Retry. If it keeps failing, sign out of Stork Connect and sign in again."))
+          ? resolve(
+              msg("Retry. If it keeps failing, sign out of Acvila Connect and sign in again."),
+            )
           : resolve(
               msg`Retry. If it keeps failing, check any proxy between this device and ${{ host }}, or pair this device again.`,
             ),
@@ -267,32 +271,34 @@ function steps(
     case "not_linked":
       return [
         resolve(
-          msg("Check that this device is signed in to the same Stork Connect account as the host."),
+          msg(
+            "Check that this device is signed in to the same Acvila Connect account as the host.",
+          ),
         ),
-        resolve(msg`On ${{ host }}, open Settings > Sharing & access and turn Stork Connect on.`),
+        resolve(msg`On ${{ host }}, open Settings > Sharing & access and turn Acvila Connect on.`),
       ];
     case "tunnel_pending":
-      return [resolve(msg("Wait a minute. Stork retries on its own.")), checkHost];
+      return [resolve(msg("Wait a minute. Acvila retries on its own.")), checkHost];
     case "relay_error":
       return [
-        resolve(msg("Wait a few minutes. Stork retries on its own.")),
+        resolve(msg("Wait a few minutes. Acvila retries on its own.")),
         resolve(msg("If it keeps failing, copy the diagnostics and report it.")),
       ];
     case "server_error":
       return [
-        resolve(msg`Retry. If it keeps failing, restart Stork on ${{ host }}.`),
+        resolve(msg`Retry. If it keeps failing, restart Acvila on ${{ host }}.`),
         resolve(
-          msg`If that doesn't help, copy the diagnostics and check Stork's log on ${{ host }} for the trace ID.`,
+          msg`If that doesn't help, copy the diagnostics and check Acvila's log on ${{ host }} for the trace ID.`,
         ),
       ];
     case "tunnel_not_enabled":
       return [
-        resolve(msg`On ${{ host }}, open Settings > Sharing & access and turn Stork Connect on.`),
+        resolve(msg`On ${{ host }}, open Settings > Sharing & access and turn Acvila Connect on.`),
       ];
     case "released":
     case "tunnel_down":
       return [
-        resolve(msg`Make sure ${{ host }} is awake and Stork is running on it.`),
+        resolve(msg`Make sure ${{ host }} is awake and Acvila is running on it.`),
         checkHost,
         resolve(
           msg`A VPN or Tailscale exit node on ${{ host }} can block the tunnel (port 7844). Turn it off or allow the tunnel.`,
@@ -300,7 +306,7 @@ function steps(
       ];
     case "origin_unreachable":
     case "invalid_response":
-      return [resolve(msg`Open or restart Stork on ${{ host }}.`), checkHost];
+      return [resolve(msg`Open or restart Acvila on ${{ host }}.`), checkHost];
     // The relay saw these on its way to the host, so the fix is on the host.
     case "dns":
     case "tls":
@@ -314,15 +320,15 @@ function steps(
   switch (located.hop) {
     case "device":
       return [
-        resolve(msg("Restart Stork on this device.")),
+        resolve(msg("Restart Acvila on this device.")),
         resolve(msg`If it keeps failing, remove ${{ host }} from this device and add it again.`),
       ];
     case "relay":
       return failure?.reason === "authentication"
-        ? [resolve(msg("Sign out of Stork Connect and sign in again."))]
+        ? [resolve(msg("Sign out of Acvila Connect and sign in again."))]
         : [
             resolve(msg("Check this device's internet connection.")),
-            resolve(msg("A VPN, firewall, or ad blocker on this device can block Stork Connect.")),
+            resolve(msg("A VPN, firewall, or ad blocker on this device can block Acvila Connect.")),
           ];
     case "tunnel":
       return failure?.reason === "network" ||
@@ -338,7 +344,7 @@ function steps(
         return [
           relayPath
             ? resolve(
-                msg`This device's sign-in to ${{ host }} does not grant the required access. Retry, or sign out of Stork Connect and sign in again.`,
+                msg`This device's sign-in to ${{ host }} does not grant the required access. Retry, or sign out of Acvila Connect and sign in again.`,
               )
             : resolve(
                 msg`This device's sign-in to ${{ host }} does not grant the required access. Pair it again with a pairing link from ${{ host }} that grants the needed permissions.`,
@@ -349,14 +355,14 @@ function steps(
         ? [
             relayPath
               ? resolve(
-                  msg`Stork on ${{ host }} did not accept this device's sign-in. Retry, or sign out of Stork Connect and sign in again.`,
+                  msg`Acvila on ${{ host }} did not accept this device's sign-in. Retry, or sign out of Acvila Connect and sign in again.`,
                 )
               : resolve(
                   msg`This device's sign-in to ${{ host }} expired or was revoked. Pair it again with a new pairing link from ${{ host }}.`,
                 ),
           ]
         : [
-            resolve(msg`Make sure Stork is running on ${{ host }}.`),
+            resolve(msg`Make sure Acvila is running on ${{ host }}.`),
             resolve(msg("Retry. If it keeps failing, copy the diagnostics.")),
           ];
   }
@@ -365,12 +371,12 @@ function steps(
 function helpSection(
   located: Located,
   failure: ConnectionAttemptError | null,
-): StorkConnectTroubleshootingSection {
+): AcvilaConnectTroubleshootingSection {
   switch (located.cause) {
     case "offline":
-      return "this-device-cant-reach-stork-connect";
+      return "this-device-cant-reach-acvila-connect";
     case "outdated":
-      return "the-host-runs-an-older-stork";
+      return "the-host-runs-an-older-acvila";
     case "clock_skew":
       return "the-clock-is-off";
     case "session_pending":
@@ -384,22 +390,22 @@ function helpSection(
     case "tunnel_not_enabled":
       return "sign-in-account-or-link-problems";
     case "relay_error":
-      return "stork-connect-returned-an-error";
+      return "acvila-connect-returned-an-error";
     case "released":
     case "tunnel_down":
     case "tunnel_pending":
       return "the-hosts-tunnel-is-offline";
     case "server_error":
-      return "stork-on-the-host-returned-an-error";
+      return "acvila-on-the-host-returned-an-error";
     case "origin_unreachable":
     case "invalid_response":
-      return "the-tunnel-works-but-stork-does-not-answer";
+      return "the-tunnel-works-but-acvila-does-not-answer";
     case "dns":
     case "tls":
     case "refused":
     case "timeout":
     case "unknown":
-      return "the-stork-connect-address-does-not-resolve-or-answer";
+      return "the-acvila-connect-address-does-not-resolve-or-answer";
     case null:
       break;
   }
@@ -409,21 +415,21 @@ function helpSection(
     failure?.reason === "timeout";
   switch (located.hop) {
     case "device":
-      return "this-device-cant-reach-stork-connect";
+      return "this-device-cant-reach-acvila-connect";
     case "relay":
       return failure?.reason === "authentication"
         ? "sign-in-account-or-link-problems"
-        : "this-device-cant-reach-stork-connect";
+        : "this-device-cant-reach-acvila-connect";
     case "tunnel":
-      return onThisDevice ? "this-device-cant-reach-stork-connect" : "the-hosts-tunnel-is-offline";
+      return onThisDevice ? "this-device-cant-reach-acvila-connect" : "the-hosts-tunnel-is-offline";
     case "server":
       return failure?.reason === "authentication" || failure?.reason === "permission"
         ? "sign-in-account-or-link-problems"
-        : "the-tunnel-works-but-stork-does-not-answer";
+        : "the-tunnel-works-but-acvila-does-not-answer";
   }
 }
 
-const STORK_CONNECT_NAME = "Stork Connect";
+const ACVILA_CONNECT_NAME = "Acvila Connect";
 
 const HOP_ORDER = {
   relay: ["device", "relay", "tunnel", "server"],
@@ -435,11 +441,11 @@ function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
     case "device":
       return resolve(msg("This device"));
     case "relay":
-      return STORK_CONNECT_NAME;
+      return ACVILA_CONNECT_NAME;
     case "tunnel":
       return resolve(msg`${{ host }} tunnel`);
     case "server":
-      return resolve(msg`Stork on ${{ host }}`);
+      return resolve(msg`Acvila on ${{ host }}`);
   }
 }
 
@@ -496,7 +502,7 @@ export function presentConnectionDiagnosis(
   );
   add(
     resolve(msg({ context: "diagnostics field label" })`Route`),
-    relayPath ? "Stork Connect" : resolve(msg({ context: "connection route" })`Direct`),
+    relayPath ? "Acvila Connect" : resolve(msg({ context: "connection route" })`Direct`),
   );
   add(resolve(msg("App version")), input.clientVersion);
   add(resolve(msg("Host version")), input.serverVersion);
@@ -512,7 +518,7 @@ export function presentConnectionDiagnosis(
     facts,
     moreInfoUrl:
       relayPath || located.cause === "session_pending" || located.cause === "sign_in_missing"
-        ? storkConnectTroubleshootingUrl(helpSection(located, failure))
+        ? acvilaConnectTroubleshootingUrl(helpSection(located, failure))
         : null,
   };
 }
@@ -522,7 +528,7 @@ const HOP_MARK = { ok: "ok", failed: "FAILED", unchecked: "not checked" } as con
 /** One plain-text block for bug reports. */
 export function connectionDiagnosisText(hostLabel: string, diagnosis: ConnectionDiagnosis): string {
   return [
-    `Stork connection to ${hostLabel}: ${diagnosis.headline}`,
+    `Acvila connection to ${hostLabel}: ${diagnosis.headline}`,
     "",
     ...diagnosis.hops.map((hop) => `${hop.label}: ${HOP_MARK[hop.result]}`),
     "",

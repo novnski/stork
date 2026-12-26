@@ -9,7 +9,7 @@ import * as GitHubRest from "./GitHubRest.ts";
 describe("starred", () => {
   it.effect("checks and stars only a valid repository, true only on 204", () => {
     const paths: Array<string> = [];
-    const starred = new Set(["user/starred/novnski/stork"]);
+    const starred = new Set(["user/starred/novnski/acvila"]);
     const api = Layer.mock(GitHubRest.GitHubRest)({
       rest: (input) => {
         paths.push(`${input.method ?? "GET"} ${input.path}`);
@@ -32,19 +32,19 @@ describe("starred", () => {
     return Effect.gen(function* () {
       const isStarred = yield* makeIsRepositoryStarred;
       const star = yield* makeStarRepository;
-      assert.isTrue(yield* isStarred("github.com", "novnski/stork"));
-      assert.isFalse(yield* isStarred("github.com", "novnski/uploadthing"));
-      assert.isFalse(yield* isStarred("github.com", "novnski/stork/../../user"));
+      assert.isTrue(yield* isStarred("github.com", "novnski/acvila"));
+      assert.isFalse(yield* isStarred("github.com", "novnski/demo-app"));
+      assert.isFalse(yield* isStarred("github.com", "novnski/acvila/../../user"));
       assert.isFalse(yield* isStarred("github.com", "../repos"));
-      assert.isTrue(yield* star("github.com", "novnski/stork"));
-      assert.isFalse(yield* star("github.com", "novnski/uploadthing"));
-      assert.isFalse(yield* star("github.com", "novnski/stork/../../user"));
+      assert.isTrue(yield* star("github.com", "novnski/acvila"));
+      assert.isFalse(yield* star("github.com", "novnski/demo-app"));
+      assert.isFalse(yield* star("github.com", "novnski/acvila/../../user"));
       assert.isFalse(yield* star("github.com", "../repos"));
       assert.deepStrictEqual(paths, [
-        "GET user/starred/novnski/stork",
-        "GET user/starred/novnski/uploadthing",
-        "PUT user/starred/novnski/stork",
-        "PUT user/starred/novnski/uploadthing",
+        "GET user/starred/novnski/acvila",
+        "GET user/starred/novnski/demo-app",
+        "PUT user/starred/novnski/acvila",
+        "PUT user/starred/novnski/demo-app",
       ]);
     }).pipe(Effect.provide(api));
   });

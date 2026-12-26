@@ -57,11 +57,11 @@ import {
 } from "./presentation.ts";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
 import {
-  resolveT3McpToolDefinition,
-  type T3McpToolLogo,
-  type T3McpToolPresentation,
-} from "@novnski/shared/t3McpToolPresentation";
-import { resolveT3McpToolPresentation } from "@novnski/shared/t3McpToolPresentationCopy";
+  resolveAcvilaMcpToolDefinition,
+  type AcvilaMcpToolLogo,
+  type AcvilaMcpToolPresentation,
+} from "@novnski/shared/acvilaMcpToolPresentation";
+import { resolveAcvilaMcpToolPresentation } from "@novnski/shared/acvilaMcpToolPresentationCopy";
 import {
   type EnvironmentId,
   type MessageId,
@@ -160,7 +160,7 @@ export interface ThreadFeedActivity {
     | "warning"
     | "wrench"
     | "zap";
-  readonly logo: T3McpToolLogo | null;
+  readonly logo: AcvilaMcpToolLogo | null;
   readonly toolLike: boolean;
   readonly prominent: boolean;
   readonly status: "success" | "failure" | "neutral" | null;
@@ -311,7 +311,7 @@ type ThreadFeedEntryContent =
       readonly toolIcon?: WorkLogPresentationEntry["toolIcon"];
       /** The group's tool source, so a client can show an icon the provider didn't send. */
       readonly toolSourceKey?: string;
-      readonly summaryToolIcon?: "browser" | "device" | "stork" | "pull-request";
+      readonly summaryToolIcon?: "browser" | "device" | "acvila" | "pull-request";
       readonly hasFailure: boolean;
       readonly live: boolean;
       readonly shimmer: boolean;
@@ -749,19 +749,19 @@ function itemIcon(
 function itemToolPresentation(
   item: OrchestrationV2TurnItem,
   resolve: M,
-): T3McpToolPresentation | null {
+): AcvilaMcpToolPresentation | null {
   if (item.type !== "dynamic_tool") {
     return null;
   }
   return (
-    resolveT3McpToolPresentation(item.toolName, item.input, resolve) ??
-    resolveT3McpToolPresentation(item.title, item.input, resolve)
+    resolveAcvilaMcpToolPresentation(item.toolName, item.input, resolve) ??
+    resolveAcvilaMcpToolPresentation(item.title, item.input, resolve)
   );
 }
 
 function itemSummary(
   item: OrchestrationV2TurnItem,
-  toolPresentation: T3McpToolPresentation | null,
+  toolPresentation: AcvilaMcpToolPresentation | null,
   resolve: M,
   locale?: string,
 ): string {
@@ -818,7 +818,7 @@ function itemSummary(
     case "secret_request":
       return item.label;
     case "feedback_request":
-      return resolve(msg("Feedback for the T3 team"));
+      return resolve(msg("Feedback for the Acvila team"));
     case "handoff_request":
       return resolve(msg("Move this thread"));
     case "link_request":
@@ -1325,7 +1325,7 @@ function groupAdjacentActivities(
         item.type === "dynamic_tool" &&
         item.runId !== null &&
         (item.status === "running" || item.status === "completed") &&
-        resolveT3McpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
+        resolveAcvilaMcpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
         !workEntryDisplayIndicatesToolFailure(entry.activity.workEntry)
       ) {
         const output = compactDynamicToolOutput(item.output);

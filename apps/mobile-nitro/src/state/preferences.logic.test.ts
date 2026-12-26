@@ -63,7 +63,7 @@ describe("decodePreferences", () => {
       composerEnterBehavior: "newline",
       projectGroupingMode: "repository_path",
       sidebarThreadGroupTint: true,
-      threadListFilters: { environmentId: null, projectKey: "repo:github.com/t3/code" },
+      threadListFilters: { environmentId: null, projectKey: "repo:github.com/novnski/acvila" },
       threadSearchHistory: ["flaky deploy", "sidebar"],
       pullRequestListFilters: {
         environmentId: null,
@@ -122,7 +122,7 @@ describe("decodePreferences", () => {
       threadRowLayoutSetAt: "2026-11-30T10:00:00.000Z",
       connectionTracesEnabled: false,
       threadListWorkingShelfExpanded: true,
-      threadListCollapsedProjectFolders: ["repo:github.com/t3/code"],
+      threadListCollapsedProjectFolders: ["repo:github.com/novnski/acvila"],
       threadListToggledGroups: ["group-1", "settled:group-2"],
       threadListSnoozedShelfExpanded: true,
       threadListSettledShelfExpanded: false,

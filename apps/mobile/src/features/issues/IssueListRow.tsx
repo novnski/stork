@@ -88,7 +88,7 @@ export const IssueListRow = memo(function IssueListRow(props: {
             </Text>
           </View>
           <Text
-            className={cn("text-base leading-5 font-stork-medium", foreground)}
+            className={cn("text-base leading-5 font-acvila-medium", foreground)}
             numberOfLines={2}
             ellipsizeMode="tail"
           >

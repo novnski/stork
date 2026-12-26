@@ -204,7 +204,7 @@ function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }
   );
 }
 
-const STORK_CONNECT_NAME = "Acvila Connect";
+const ACVILA_CONNECT_NAME = "Acvila Connect";
 
 function providerEnvironmentDetail(
   environment: EnvironmentPresentation,
@@ -212,7 +212,7 @@ function providerEnvironmentDetail(
 ): string {
   if (environment.entry.target._tag === "PrimaryConnectionTarget")
     return resolve(msg("Primary device"));
-  if (environment.relayManaged) return STORK_CONNECT_NAME;
+  if (environment.relayManaged) return ACVILA_CONNECT_NAME;
   if (environment.entry.target._tag === "SshConnectionTarget") return "SSH";
   if (isDesktopLocalConnectionTarget(environment.entry.target)) return resolve(msg("Local device"));
   return environment.displayUrl ?? resolve(msg("Remote device"));

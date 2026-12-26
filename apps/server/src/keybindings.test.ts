@@ -24,7 +24,7 @@ const layerKeybindings = () => {
     Layer.provideMerge(
       Layer.fresh(
         ServerConfig.layerTest(process.cwd(), {
-          prefix: "stork-keybindings-test-",
+          prefix: "acvila-keybindings-test-",
         }),
       ),
     ),

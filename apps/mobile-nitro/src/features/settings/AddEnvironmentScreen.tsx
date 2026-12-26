@@ -7,7 +7,7 @@ import type { StackNavigationProp } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
-import { t3Platform } from "../../platform/native.ts";
+import { acvilaPlatform } from "../../platform/native.ts";
 import type { SettingsRoutes } from "../../routes.ts";
 import { connectPairingUrl } from "../../state/environments.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -42,7 +42,7 @@ export function AddEnvironmentScreen() {
       mountedRef.current = false;
     };
   }, []);
-  // A pairing link (`storknitro://connections/new?pairingUrl=…`) fills the form; it never connects.
+  // A pairing link (`acvilanitro://connections/new?pairingUrl=…`) fills the form; it never connects.
   const params = useRoute().params as SettingsRoutes["AddEnvironment"];
   const linkedPairingUrl = params?.pairingUrl ?? "";
   const [prefilledFrom, setPrefilledFrom] = useState(linkedPairingUrl);
@@ -91,7 +91,7 @@ export function AddEnvironmentScreen() {
       mNow(msg("Camera access was denied for this app. Open Settings to enable it.")),
       [{ title: mNow(msg("Cancel")), style: "cancel" }, { title: mNow(msg("Open Settings")) }],
     );
-    if (choice === 1) t3Platform().openAppSettings();
+    if (choice === 1) acvilaPlatform().openAppSettings();
   };
 
   const onScan = (data: string) => {
@@ -134,7 +134,7 @@ export function AddEnvironmentScreen() {
   const light = theme.appearance === "light";
   const overlay = light ? "rgba(0, 0, 0, 0.7)" : "rgba(255, 255, 255, 0.8)";
 
-  const scanHint = m(msg`On desktop, open Sharing & access or run ${{ command: "stork pair" }}.`);
+  const scanHint = m(msg`On desktop, open Sharing & access or run ${{ command: "acvila pair" }}.`);
 
   return (
     <View layout={{ flex: 1 }}>

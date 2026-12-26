@@ -1,7 +1,7 @@
 # AUR packaging
 
-This directory maintains the [`stork-bin`](https://aur.archlinux.org/packages/stork-bin) and
-[`stork-nightly-bin`](https://aur.archlinux.org/packages/stork-nightly-bin) packages. Both
+This directory maintains the [`acvila-bin`](https://aur.archlinux.org/packages/acvila-bin) and
+[`acvila-nightly-bin`](https://aur.archlinux.org/packages/acvila-nightly-bin) packages. Both
 repackage the official x86_64 and ARM64 AppImages from GitHub Releases.
 
 ## Publishing

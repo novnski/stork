@@ -1,4 +1,4 @@
-const REPO = "novnski/stork";
+const REPO = "novnski/acvila";
 
 export const RELEASES_URL = `https://github.com/${REPO}/releases`;
 export const NIGHTLY_RELEASES_URL = `${RELEASES_URL}?q=nightly&expanded=true`;
@@ -10,7 +10,7 @@ const LIST_API_URL = `https://api.github.com/repos/${REPO}/releases?per_page=10`
 export type ReleaseChannel = "stable" | "nightly";
 
 export function withChannel(href: string, channel: ReleaseChannel): string {
-  const url = new URL(href, "https://stork.codes");
+  const url = new URL(href, "https://acvila.invalid");
   if (channel === "nightly") url.searchParams.set("channel", "nightly");
   else url.searchParams.delete("channel");
   return `${url.pathname}${url.search}${url.hash}`;
@@ -29,7 +29,7 @@ export interface Release {
 }
 
 function cacheKey(channel: ReleaseChannel) {
-  return `stork-${channel}-release`;
+  return `acvila-${channel}-release`;
 }
 
 async function fetchJson<T>(url: string): Promise<T> {

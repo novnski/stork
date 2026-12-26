@@ -184,7 +184,7 @@ import {
   withVendorCliInstallPath,
 } from "@novnski/provider-core/server/instanceEnvironment";
 import * as McpProviderSession from "@novnski/provider-core/server/mcpSession";
-import { resolveT3McpToolId } from "@novnski/shared/t3McpToolPresentation";
+import { resolveAcvilaMcpToolId } from "@novnski/shared/acvilaMcpToolPresentation";
 import * as McpProviderSessions from "@novnski/provider-core/server/McpProviderSessions";
 import {
   MCP_APP_EXTENSION_ID,
@@ -979,7 +979,7 @@ function codexTurnTrigger(
   if (createdBy === "agent" && (senderThreadId !== undefined || creationSource === "mcp")) {
     return "agent";
   }
-  // T3's own notifications, such as pull request watch updates and delegated task results.
+  // Acvila's own notifications, such as pull request watch updates and delegated task results.
   if (createdBy === "agent" && creationSource === "server") return "automation";
   if (createdBy === "user" && (creationSource === "web" || creationSource === "mobile")) {
     return "user";
@@ -994,7 +994,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
     readonly runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy;
     readonly modelSelection: ModelSelection;
     readonly models?: ReadonlyArray<ServerProviderModel>;
-    readonly hasT3Mcp?: boolean;
+    readonly hasAcvilaMcp?: boolean;
     readonly agentFeedback?: AgentFeedbackMode;
     readonly browserToolsAvailable?: boolean;
     readonly deviceToolsAvailable?: boolean;
@@ -1033,8 +1033,8 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
         { kind: "untrusted" as const, value: entry.text },
       ]),
     );
-    const t3Context =
-      input.hasT3Mcp === true
+    const acvilaContext =
+      input.hasAcvilaMcp === true
         ? buildCodexAdditionalContext(
             {
               model: input.modelSelection.model,
@@ -1050,18 +1050,18 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
             },
           )
         : undefined;
-    // Its own entry, so the folder list reaches the model without Stork's MCP tools too.
+    // Its own entry, so the folder list reaches the model without Acvila's MCP tools too.
     const workspaceInstructions = buildWorkspaceInstructions(input.runtimePolicy);
     const workspaceContext =
       workspaceInstructions === ""
         ? undefined
-        : { stork_workspace: { kind: "application" as const, value: workspaceInstructions } };
+        : { acvila_workspace: { kind: "application" as const, value: workspaceInstructions } };
     const additionalContext =
-      t3Context === undefined &&
+      acvilaContext === undefined &&
       workspaceContext === undefined &&
       Object.keys(appContext).length === 0
         ? undefined
-        : { ...t3Context, ...workspaceContext, ...appContext };
+        : { ...acvilaContext, ...workspaceContext, ...appContext };
     return yield* decodeCodexTurnStartParams({
       threadId: input.nativeThreadId,
       input: input.codexInput,
@@ -1822,17 +1822,17 @@ const CODEX_LATE_BACKGROUND_COMPACTION_CONFIG = {
 } as const;
 
 // request_secret can wait an hour; keep Codex's MCP timeout above that.
-const CODEX_T3_MCP_TOOL_TIMEOUT_SEC = 65 * 60;
-const CODEX_T3_MCP_SERVER = "stork";
-// Holds Stork tools Codex must call directly, never from Code Mode. Calls arrive as
-// `stork-direct.<tool>`; t3McpToolPresentation.ts must keep resolving that form.
-const CODEX_T3_DIRECT_MCP_SERVER = "stork-direct";
-// The names this adapter registers T3's MCP server under, and so the ones Codex gives for it.
-const CODEX_T3_MCP_SERVERS: ReadonlySet<string> = new Set([
-  CODEX_T3_MCP_SERVER,
-  CODEX_T3_DIRECT_MCP_SERVER,
+const CODEX_ACVILA_MCP_TOOL_TIMEOUT_SEC = 65 * 60;
+const CODEX_ACVILA_MCP_SERVER = "acvila";
+// Holds Acvila tools Codex must call directly, never from Code Mode. Calls arrive as
+// `acvila-direct.<tool>`; acvilaMcpToolPresentation.ts must keep resolving that form.
+const CODEX_ACVILA_DIRECT_MCP_SERVER = "acvila-direct";
+// The names this adapter registers Acvila's MCP server under, and so the ones Codex gives for it.
+const CODEX_ACVILA_MCP_SERVERS: ReadonlySet<string> = new Set([
+  CODEX_ACVILA_MCP_SERVER,
+  CODEX_ACVILA_DIRECT_MCP_SERVER,
 ]);
-const CODEX_DIRECT_ONLY_STORK_TOOLS = [...McpProviderSession.CODEX_DIRECT_ONLY_STORK_TOOLS];
+const CODEX_DIRECT_ONLY_ACVILA_TOOLS = [...McpProviderSession.CODEX_DIRECT_ONLY_ACVILA_TOOLS];
 
 /**
  * A command and its arguments, one per line, where a package runner starts the Playwright or Chrome
@@ -1844,7 +1844,7 @@ const BROWSER_MCP_START =
 /**
  * Codex saves a server's tool list under its env and then starts it only when an agent calls it,
  * but a thread's id in the env hides that list from every other thread. These two never read the
- * id. All others keep it: servers made for Stork read it, and it ties a dev server that one of
+ * id. All others keep it: servers made for Acvila read it, and it ties a dev server that one of
  * them starts to its thread.
  */
 const isBrowserMcpServer = (server: { readonly command?: unknown; readonly args?: unknown }) =>
@@ -1948,39 +1948,39 @@ function codexThreadRuntimeParams(input: {
   readonly mcpServerAliases: ReadonlyMap<string, string>;
 } {
   const { mcpSession, threadId } = input;
-  const t3Server =
+  const acvilaServer =
     mcpSession === undefined
       ? undefined
       : {
           url: mcpSession.endpoint,
-          tool_timeout_sec: CODEX_T3_MCP_TOOL_TIMEOUT_SEC,
+          tool_timeout_sec: CODEX_ACVILA_MCP_TOOL_TIMEOUT_SEC,
           http_headers: { Authorization: mcpSession.authorizationHeader },
         };
   const tools = mcpSession?.tools ?? McpProviderSession.EMPTY_MCP_PROVIDER_SESSION_TOOLS;
   const userMcpServers =
-    t3Server === undefined
+    acvilaServer === undefined
       ? { config: {}, aliases: new Map<string, string>() }
       : codexUserMcpServers(tools.servers, threadId, input.mcpServerNames);
   const mcpServerConfig: Record<string, Schema.Json> =
-    t3Server === undefined
+    acvilaServer === undefined
       ? {}
       : {
-          // Override only T3's servers so launch-argument MCP servers survive;
+          // Override only Acvila's servers so launch-argument MCP servers survive;
           // the user's servers go in the same way, one key each.
           ...userMcpServers.config,
-          [`mcp_servers.${CODEX_T3_MCP_SERVER}`]: {
-            ...t3Server,
-            disabled_tools: CODEX_DIRECT_ONLY_STORK_TOOLS,
+          [`mcp_servers.${CODEX_ACVILA_MCP_SERVER}`]: {
+            ...acvilaServer,
+            disabled_tools: CODEX_DIRECT_ONLY_ACVILA_TOOLS,
           },
           // Code Mode runs a blocking wait or delegate wait as a nested call, and the model
           // keeps polling it. A second, direct-only registration makes it a plain tool call.
-          [`mcp_servers.${CODEX_T3_DIRECT_MCP_SERVER}`]: {
-            ...t3Server,
+          [`mcp_servers.${CODEX_ACVILA_DIRECT_MCP_SERVER}`]: {
+            ...acvilaServer,
             http_headers: {
-              ...t3Server.http_headers,
+              ...acvilaServer.http_headers,
               [McpProviderSession.MCP_DIRECT_TOOLS_HEADER]: "1",
             },
-            enabled_tools: CODEX_DIRECT_ONLY_STORK_TOOLS,
+            enabled_tools: CODEX_DIRECT_ONLY_ACVILA_TOOLS,
             omit_tools_from: ["code_mode", "deferred"],
           },
         };
@@ -2069,9 +2069,9 @@ const codexMcpServerEnvironment = (environment: NodeJS.ProcessEnv): NodeJS.Proce
   );
 
 function uniqueCodexMcpServerName(base: string, used: Set<string>): string {
-  let candidate = `${base}-stork`;
+  let candidate = `${base}-acvila`;
   for (let index = 2; used.has(candidate); index += 1) {
-    candidate = `${base}-stork-${index}`;
+    candidate = `${base}-acvila-${index}`;
   }
   used.add(candidate);
   return candidate;
@@ -2092,8 +2092,8 @@ function codexUserMcpServers(
   const usedNames = new Set<string>([
     ...(mcpServerNames?.all ?? []),
     ...servers.map((server) => server.name),
-    CODEX_T3_MCP_SERVER,
-    CODEX_T3_DIRECT_MCP_SERVER,
+    CODEX_ACVILA_MCP_SERVER,
+    CODEX_ACVILA_DIRECT_MCP_SERVER,
   ]);
   const config: Record<string, Schema.Json> = {};
   const aliases = new Map<string, string>();
@@ -2222,7 +2222,7 @@ const CODEX_THREAD_ENV_CONFIG_KEY = `shell_environment_policy.set.${PortScanner.
 
 /**
  * One app-server serves every Codex thread on an instance, so each frame is routed to the
- * T3 thread it belongs to. Frames tied to no thread, such as `initialize`, go to the global log.
+ * Acvila thread it belongs to. Frames tied to no thread, such as `initialize`, go to the global log.
  */
 function makeCodexProtocolThreadRouter() {
   const threadIdsByNativeId = new Map<string, ThreadId>();
@@ -2496,7 +2496,7 @@ export const openCodexAppServerClient: (
   );
   yield* trackAgentProcess(agentScope, scope, handle.pid, "codex");
   if (unit !== undefined) yield* agentScope.hold(unit, handle.pid);
-  // Its shells carry each thread's STORK_THREAD_ID, so port discovery reads listeners' threads.
+  // Its shells carry each thread's ACVILA_THREAD_ID, so port discovery reads listeners' threads.
   yield* Effect.acquireRelease(Effect.sync(portDiscovery.trackAgent), (release) =>
     Effect.sync(release),
   );
@@ -2524,7 +2524,7 @@ export const openCodexAppServerClient: (
     windowsShellThreads: Effect.gen(function* () {
       const binding = yield* WindowsProcessEnvironment.NativeBinding;
       if (binding === null) return [];
-      // MCP servers also inherit STORK_THREAD_ID. Codex stamps CODEX_THREAD_ID on its shells.
+      // MCP servers also inherit ACVILA_THREAD_ID. Codex stamps CODEX_THREAD_ID on its shells.
       const processes = WindowsProcessEnvironment.readNativeWindowsProcessEnvironments(
         binding,
         jobPids(unit),
@@ -2646,7 +2646,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
 ) {
   const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
-  // The elicitation handler shows Stork's own requests and passes on the person's answer to each.
+  // The elicitation handler shows Acvila's own requests and passes on the person's answer to each.
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const gatewaySignInRequired = (threadId: ThreadId, server: string) =>
     mcpSessions
@@ -3078,9 +3078,9 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           {
             servers: ReadonlySet<string>;
             backgroundCompaction: boolean;
-            hasT3Mcp: boolean;
+            hasAcvilaMcp: boolean;
             mcpServerCodexNames: ReadonlyMap<string, string>;
-            mcpServerStorkNames: ReadonlyMap<string, string>;
+            mcpServerAcvilaNames: ReadonlyMap<string, string>;
           }
         >();
         // Codex answers thread/archive for an archived thread with "no rollout found".
@@ -3089,24 +3089,24 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           id: string,
           names: CodexMcpServerNames,
           backgroundCompaction: boolean,
-          hasT3Mcp: boolean,
+          hasAcvilaMcp: boolean,
           aliases: ReadonlyMap<string, string> = new Map(),
         ) => {
           const previous = loadedConfig.get(id);
           const mcpServerCodexNames = new Map(previous?.mcpServerCodexNames ?? []);
-          for (const [storkName, codexName] of aliases) {
-            mcpServerCodexNames.set(storkName, codexName);
+          for (const [acvilaName, codexName] of aliases) {
+            mcpServerCodexNames.set(acvilaName, codexName);
           }
-          const mcpServerStorkNames = new Map(
-            [...mcpServerCodexNames].map(([storkName, codexName]) => [codexName, storkName]),
+          const mcpServerAcvilaNames = new Map(
+            [...mcpServerCodexNames].map(([acvilaName, codexName]) => [codexName, acvilaName]),
           );
           loadedConfig.set(id, {
             servers: new Set([...(previous?.servers ?? []), ...names.all]),
             // An in-place resume cannot change async compaction.
             backgroundCompaction: previous?.backgroundCompaction ?? backgroundCompaction,
-            hasT3Mcp: previous?.hasT3Mcp ?? hasT3Mcp,
+            hasAcvilaMcp: previous?.hasAcvilaMcp ?? hasAcvilaMcp,
             mcpServerCodexNames,
-            mcpServerStorkNames,
+            mcpServerAcvilaNames,
           });
         };
         /** Codex acceptForSession covers only the exact command or patch, not future commands. */
@@ -3255,7 +3255,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
         // The projected goal records this pause across provider process restarts.
         const goalsPausedForWake = new Set<string>();
         // Threads loaded to continue a run a server restart cut off, until that run's turn starts.
-        // Codex continues an active goal on load in a turn no run owns. T3 stops that turn and keeps
+        // Codex continues an active goal on load in a turn no run owns. Acvila stops that turn and keeps
         // the goal active for the run's turn. Until Codex accepts the load, another writer can own
         // the thread, so a load that ends before then pauses the goal once such a turn shows up.
         const restartLoads = new Map<
@@ -3528,9 +3528,9 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           const threadId = root?.appThreadId ?? appThreadByNativeThread.get(nativeThreadId);
           if (threadId === undefined) return;
           pendingMcpStartup.delete(nativeThreadId);
-          const storkNames = loadedConfig.get(nativeThreadId)?.mcpServerStorkNames;
+          const acvilaNames = loadedConfig.get(nativeThreadId)?.mcpServerAcvilaNames;
           for (const [codexName, needsAuth] of failures) {
-            const name = storkNames?.get(codexName) ?? codexName;
+            const name = acvilaNames?.get(codexName) ?? codexName;
             if (needsAuth === null) {
               yield* mcpSessions.reportStartup(threadId, adapterOptions.instanceId, name, null);
               continue;
@@ -6589,7 +6589,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               startingMcpServers.delete(payload.threadId);
             else startingMcpServers.set(payload.threadId, starting);
             yield* reportStartupPhase();
-            if (CODEX_T3_MCP_SERVERS.has(payload.name)) return;
+            if (CODEX_ACVILA_MCP_SERVERS.has(payload.name)) return;
             const pending =
               pendingMcpStartup.get(payload.threadId) ?? new Map<string, boolean | null>();
             if (payload.status !== "failed" && payload.status !== "ready") {
@@ -7544,7 +7544,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 payload,
               );
             }
-            // T3's Full access policy is granular, under which Codex still asks before commands it
+            // Acvila's Full access policy is granular, under which Codex still asks before commands it
             // deems dangerous. Managed-network asks enforce the user's allowlist, so they still ask.
             if (
               context.input.runtimePolicy.runtimeMode === "full-access" &&
@@ -7779,12 +7779,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               } satisfies CodexSchema.McpServerElicitationRequestResponse;
             }
 
-            // T3's own tools leave what they ask with the thread's MCP session while they wait.
-            // A request is T3's when it is one of those, whatever a server calls itself.
-            const ownRequest = CODEX_T3_MCP_SERVERS.has(payload.serverName)
+            // Acvila's own tools leave what they ask with the thread's MCP session while they wait.
+            // A request is Acvila's when it is one of those, whatever a server calls itself.
+            const ownRequest = CODEX_ACVILA_MCP_SERVERS.has(payload.serverName)
               ? yield* mcpSessions.findApprovalRequest(context.input.threadId, payload.message)
               : undefined;
-            // Stork asks only when a person has to answer, so its own request is never
+            // Acvila asks only when a person has to answer, so its own request is never
             // answered here: a turn's runtime mode alone does not say the thread is in Full access.
             if (
               ownRequest === undefined &&
@@ -7802,10 +7802,10 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             const server = payload.serverName;
             const projectApproval: CodexMcpToolApproval | undefined =
               ownRequest === undefined &&
-              loadedConfig.get(payload.threadId)?.hasT3Mcp === true &&
-              (server === CODEX_T3_MCP_SERVER || server === CODEX_T3_DIRECT_MCP_SERVER) &&
+              loadedConfig.get(payload.threadId)?.hasAcvilaMcp === true &&
+              (server === CODEX_ACVILA_MCP_SERVER || server === CODEX_ACVILA_DIRECT_MCP_SERVER) &&
               tool !== undefined &&
-              resolveT3McpToolId(tool) === tool
+              resolveAcvilaMcpToolId(tool) === tool
                 ? {
                     projectId: context.input.appThread.projectId,
                     instanceId: adapterOptions.instanceId,
@@ -7831,12 +7831,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               nativeRequestId,
               requestKind: "mcp-elicitation",
               prompt: payload.message,
-              // Stork asking is the app itself, so there is no other app to name.
+              // Acvila asking is the app itself, so there is no other app to name.
               ...(ownRequest === undefined
                 ? { appName: described.appName }
                 : { pushHooks: ownRequest.pushHooks }),
               options: described.options.flatMap((option) =>
-                option.decision !== "acceptAlways" || !CODEX_T3_MCP_SERVERS.has(server)
+                option.decision !== "acceptAlways" || !CODEX_ACVILA_MCP_SERVERS.has(server)
                   ? [option]
                   : projectApproval === undefined
                     ? []
@@ -7889,19 +7889,19 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                         context,
                         `mcp-approval-save-failed:${artifacts.request.id}`,
                         "Tool approval not saved",
-                        `Approved ${projectApproval.tool} for this call only. Stork couldn't save the project approval and will ask again next time.`,
+                        `Approved ${projectApproval.tool} for this call only. Acvila couldn't save the project approval and will ask again next time.`,
                         "warning",
                       ),
                   }),
                 );
             }
-            // Built-in servers have no entry in Codex's config.toml. T3 checks its own grant
+            // Built-in servers have no entry in Codex's config.toml. Acvila checks its own grant
             // on every call so revoking one also takes effect in threads that are still open.
             const response =
-              resolved === "acceptAlways" && CODEX_T3_MCP_SERVERS.has(server)
+              resolved === "acceptAlways" && CODEX_ACVILA_MCP_SERVERS.has(server)
                 ? acceptance
                 : toMcpElicitationResponse(payload, resolved);
-            // The person's answer in the app is what Stork's own request goes by, so it is
+            // The person's answer in the app is what Acvila's own request goes by, so it is
             // left with the request before Codex carries a reply back.
             if (ownRequest !== undefined) {
               yield* mcpSessions.answerApprovalRequests(
@@ -9253,7 +9253,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               yield* emitSystemNotice(
                 context,
                 `codex-program-replaced:${payload.turn.id}`,
-                "Codex was updated outside Stork",
+                "Codex was updated outside Acvila",
                 "Send another message if a tool failed. Codex was updated.",
                 "warning",
               );
@@ -9491,7 +9491,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   threadId,
                   mcpServerNames,
                   Object.hasOwn(params.config, "features.async_compaction"),
-                  Object.hasOwn(params.config, `mcp_servers.${CODEX_T3_MCP_SERVER}`),
+                  Object.hasOwn(params.config, `mcp_servers.${CODEX_ACVILA_MCP_SERVER}`),
                   mcpServerAliases,
                 );
               }),
@@ -9623,7 +9623,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               codexInput,
               runtimePolicy: turnInput.runtimePolicy,
               modelSelection: turnInput.modelSelection,
-              hasT3Mcp: mcpSession !== undefined,
+              hasAcvilaMcp: mcpSession !== undefined,
               agentFeedback: turnInput.agentFeedback ?? "off",
               browserToolsAvailable: mcpSession?.browserToolsAvailable ?? true,
               deviceToolsAvailable: mcpSession?.capabilities?.has("device") ?? false,
@@ -9883,7 +9883,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           const owned = () => restartLoads.get(threadId) === load;
           if (!owned()) return;
           if (!load.loaded) {
-            // No answer yet: the goal is not T3's to pause, and Stop does not wait for Codex.
+            // No answer yet: the goal is not Acvila's to pause, and Stop does not wait for Codex.
             if (runEnded) load.ended = true;
             else restartLoads.delete(threadId);
             return;
@@ -10762,7 +10762,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             function* (unloadInput) {
               const nativeThreadId = yield* getNativeThreadId(unloadInput.providerThread);
               sessionApprovals.delete(nativeThreadId);
-              // Another writer can take an unloaded thread, so its goal is no longer T3's to pause.
+              // Another writer can take an unloaded thread, so its goal is no longer Acvila's to pause.
               restartLoads.delete(nativeThreadId);
               // Archive also unloads, inline and without thread/closed; resumeNativeThread
               // unarchives it on the next turn.
@@ -11444,7 +11444,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 Effect.andThen(client.request("config/mcpServer/reload", undefined)),
                 Effect.mapError(
                   () =>
-                    // oxlint-disable-next-line stork/require-error-cause -- RPC wire error with no cause field; clients show only this detail
+                    // oxlint-disable-next-line acvila/require-error-cause -- RPC wire error with no cause field; clients show only this detail
                     new ProviderMcpSignInError({
                       server,
                       detail: `Signed in, but ${server} didn't reconnect. Restart the agent session to use it.`,
@@ -11497,7 +11497,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   catch: () =>
                     new ProviderMcpSignInError({
                       server,
-                      detail: `Codex returned a sign-in page for ${server} that Stork can't open.`,
+                      detail: `Codex returned a sign-in page for ${server} that Acvila can't open.`,
                     }),
                 });
                 const redirectUri = params.get("redirect_uri");

@@ -170,7 +170,7 @@ export type RelayAgentActivityAggregateState = typeof RelayAgentActivityAggregat
 export const RelayManagedEndpointProviderKind = Schema.Literals([
   "manual",
   "cloudflare_tunnel",
-  "stork_relay",
+  "acvila_relay",
 ]);
 export type RelayManagedEndpointProviderKind = typeof RelayManagedEndpointProviderKind.Type;
 
@@ -350,7 +350,7 @@ export const RelayEnvironmentLinkRequest = Schema.Struct({
   notificationsEnabled: Schema.Boolean,
   liveActivitiesEnabled: Schema.Boolean,
   managedTunnelsEnabled: Schema.Boolean,
-}).annotate({ description: "Links an authenticated cloud user to a Stork environment." });
+}).annotate({ description: "Links an authenticated cloud user to an Acvila environment." });
 export type RelayEnvironmentLinkRequest = typeof RelayEnvironmentLinkRequest.Type;
 
 export const RelayEnvironmentLinkResponse = Schema.Struct({
@@ -402,7 +402,7 @@ export type RelayEnvironmentEndpointUnavailableReason =
 /**
  * Which part of the path from the relay to the environment failed. `tunnel_down`
  * means Cloudflare has no live connector for the tunnel; `origin_unreachable`
- * means the tunnel answered but Stork behind it did not. Optional on the wire
+ * means the tunnel answered but Acvila behind it did not. Optional on the wire
  * so old relays and old clients keep working.
  */
 export const RelayEnvironmentEndpointFailure = Schema.Literals([
@@ -733,7 +733,7 @@ export class RelayEnvironmentPrincipal extends Context.Service<
 const RelayClientBearerAuthorization = HttpApiSecurity.http({ scheme: "bearer" }).pipe(
   HttpApiSecurity.annotate(
     OpenApi.Description,
-    "Clerk session or OAuth bearer token for the signed-in Stork Connect user.",
+    "Clerk session or OAuth bearer token for the signed-in Acvila Connect user.",
   ),
 );
 
@@ -821,10 +821,10 @@ export const RelayDpopTokenExchangeGrantType =
   "urn:ietf:params:oauth:grant-type:token-exchange" as const;
 export const RelayJwtSubjectTokenType = "urn:ietf:params:oauth:token-type:jwt" as const;
 export const RelayAccessTokenType = "urn:ietf:params:oauth:token-type:access_token" as const;
-export const RelayPublicClientId = Schema.Literals(["t3-mobile", "t3-web"]);
+export const RelayPublicClientId = Schema.Literals(["acvila-mobile", "acvila-web"]);
 export type RelayPublicClientId = typeof RelayPublicClientId.Type;
-export const RelayMobileClientId = "t3-mobile" as const;
-export const RelayWebClientId = "t3-web" as const;
+export const RelayMobileClientId = "acvila-mobile" as const;
+export const RelayWebClientId = "acvila-web" as const;
 
 export const RelayDpopAccessTokenRequest = Schema.Struct({
   grant_type: Schema.Literal(RelayDpopTokenExchangeGrantType),
@@ -947,7 +947,7 @@ export const RelayCloudEnvironmentHealthProofPayload = Schema.Struct({
 export type RelayCloudEnvironmentHealthProofPayload =
   typeof RelayCloudEnvironmentHealthProofPayload.Type;
 
-/** Verify x-stork-relay-delivery with the relay mint key before trusting delivery id, time, or trace context. */
+/** Verify x-acvila-relay-delivery with the relay mint key before trusting delivery id, time, or trace context. */
 export const RelayHookDeliveryProofPayload = Schema.Struct({
   ...RelaySignedJwtRegisteredClaims,
   environmentId: EnvironmentId,
@@ -1026,33 +1026,7 @@ export const RelayOkResponse = Schema.Struct({
 });
 export type RelayOkResponse = typeof RelayOkResponse.Type;
 
-export const RelayStorkChatPlan = Schema.Literals(["free", "pro", "premier"]);
-export type RelayStorkChatPlan = typeof RelayStorkChatPlan.Type;
-
 export const DEFAULT_MANAGED_TUNNEL_LIMIT = 3;
-
-// A linked paid Stork Chat plan raises the default managed tunnel cap.
-export const STORKCHAT_PLAN_TUNNEL_LIMITS = { pro: 10, premier: 100 } as const;
-
-export const RelayStorkChatLink = Schema.Struct({
-  email: Schema.String,
-  plan: RelayStorkChatPlan,
-});
-export type RelayStorkChatLink = typeof RelayStorkChatLink.Type;
-
-export const RelayStorkChatLinkResponse = Schema.Struct({
-  // False when this relay has no Stork Chat secret, so clients hide the feature.
-  available: Schema.Boolean,
-  link: Schema.NullOr(RelayStorkChatLink),
-  // A manual cap that replaces the plan's; Stork Chat upgrades do not raise it.
-  maxTunnelsOverride: Schema.optionalKey(Schema.Number),
-});
-export type RelayStorkChatLinkResponse = typeof RelayStorkChatLinkResponse.Type;
-
-export const RelayStorkChatLinkRequestResponse = Schema.Struct({
-  url: TrimmedNonEmptyString,
-});
-export type RelayStorkChatLinkRequestResponse = typeof RelayStorkChatLinkRequestResponse.Type;
 
 export const RelayPublishResponse = Schema.Struct({
   ok: Schema.Boolean,
@@ -1076,7 +1050,7 @@ const RelayHealthGroup = HttpApiGroup.make("health")
   .annotate(OpenApi.Description, "Service health and readiness.");
 
 /**
- * The relay's signed mint key manifests (`t3-relay-key-manifest+jwt`), oldest generation first.
+ * The relay's signed mint key manifests (`acvila-relay-key-manifest+jwt`), oldest generation first.
  * Each is signed by a key of the generation before it; environments advance through them from the
  * key they pinned at link time, and keys a manifest omits are retired. Environments skip entries
  * that are not compact JWS strings, so later formats can be added beside them.
@@ -1263,21 +1237,6 @@ const RelayClientGroup = HttpApiGroup.make("client")
       success: RelayHostRequest,
       error: RelayHostRequestErrors,
     }).annotate(OpenApi.Summary, "Reject a host request"),
-    HttpApiEndpoint.get("getStorkChatLink", "/v1/client/storkchat-link", {
-      headers: RelayBearerRequestHeaders,
-      success: RelayStorkChatLinkResponse,
-      error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Get the linked Stork Chat account"),
-    HttpApiEndpoint.post("createStorkChatLinkRequest", "/v1/client/storkchat-link-requests", {
-      headers: RelayBearerRequestHeaders,
-      success: RelayStorkChatLinkRequestResponse,
-      error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Start linking a Stork Chat account"),
-    HttpApiEndpoint.delete("unlinkStorkChat", "/v1/client/storkchat-link", {
-      headers: RelayBearerRequestHeaders,
-      success: RelayOkResponse,
-      error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Unlink the Stork Chat account"),
   )
   .annotate(OpenApi.Description, "Cloud-user environment links and registered devices.")
   .middleware(RelayClientAuth);
@@ -1510,10 +1469,10 @@ export const RelayApi = HttpApi.make("RelayApi")
     RelayMobileTelemetryGroup,
     RelayAccountWebhooksGroup,
   )
-  .annotate(OpenApi.Title, "Stork Relay API")
+  .annotate(OpenApi.Title, "Acvila Relay API")
   .annotate(OpenApi.Version, "1.0.0")
   .annotate(
     OpenApi.Description,
-    "Control-plane API for linking Stork environments, connecting authorized clients, and publishing agent activity.",
+    "Control-plane API for linking Acvila environments, connecting authorized clients, and publishing agent activity.",
   );
 export type RelayApi = typeof RelayApi;

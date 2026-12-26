@@ -628,7 +628,7 @@ const probeClaudeCapabilities = (
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       settingsFile = path.join(
-        yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-probe-" }),
+        yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-claude-probe-" }),
         "settings.json",
       );
       yield* fileSystem.writeFileString(
@@ -845,7 +845,7 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Claude is disabled in Stork settings.",
+        message: "Claude is disabled in Acvila settings.",
       },
     });
   }
@@ -1094,7 +1094,7 @@ export const makePendingClaudeProvider = Effect.fn("ClaudeProvider.makePendingCl
           version: null,
           status: "warning",
           auth: { status: "unknown" },
-          message: "Claude is disabled in Stork settings.",
+          message: "Claude is disabled in Acvila settings.",
         },
       });
     }

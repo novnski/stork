@@ -203,7 +203,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     if (Option.isNone(signerOption)) {
       return yield* new ConnectionBlockedError({
         reason: "configuration",
-        ...translatableDetail(msg("Stork Connect is not available in this build.")),
+        ...translatableDetail(msg("Acvila Connect is not available in this build.")),
       });
     }
     return signerOption.value;
@@ -212,7 +212,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     if (Option.isNone(relayOption)) {
       return yield* new ConnectionBlockedError({
         reason: "configuration",
-        ...translatableDetail(msg("Stork Connect is not available in this build.")),
+        ...translatableDetail(msg("Acvila Connect is not available in this build.")),
       });
     }
     return relayOption.value;
@@ -376,7 +376,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
   const sessionPending = () =>
     new ConnectionTransientError({
       reason: "session-pending",
-      ...translatableDetail(msg("Waiting for the Stork Connect sign-in to load.")),
+      ...translatableDetail(msg("Waiting for the Acvila Connect sign-in to load.")),
     });
 
   const signInMissing = () =>
@@ -384,7 +384,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       reason: "session-pending",
       hop: "device",
       failureCause: "sign_in_missing",
-      ...translatableDetail(msg("The Stork Connect sign-in did not load.")),
+      ...translatableDetail(msg("The Acvila Connect sign-in did not load.")),
     });
 
   const assertSession = Effect.fnUntraced(function* (
@@ -845,7 +845,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
       }
       // An unreachable direct address says nothing about the token, so keep
-      // it for the Stork Connect route rather than forcing a relay round trip.
+      // it for the Acvila Connect route rather than forcing a relay round trip.
       if (endpoint !== undefined && cachedSocket.failure._tag !== "EnvironmentAuthInvalidError") {
         return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
       }
@@ -904,7 +904,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       const direct = input.directConnection;
       let expiresAtEpochMs = input.expiresAtEpochMs;
       let now = yield* Clock.currentTimeMillis;
-      // Past expiry the server has closed a Stork Connect socket. A direct socket stays open for
+      // Past expiry the server has closed an Acvila Connect socket. A direct socket stays open for
       // its session's whole renewal window, so it keeps retrying until a blocked credential.
       while (direct !== undefined || now < expiresAtEpochMs) {
         // getDpopToken reuses a cached token until it is within the skew of expiry.

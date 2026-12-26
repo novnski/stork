@@ -58,7 +58,7 @@ const decodeLaunchInstanceMetadata = Schema.decodeUnknownOption(
 );
 
 // Matches devSupervisedLaunchFlag in apps/desktop/scripts/dev-electron.mjs.
-const DEV_SUPERVISED_LAUNCH_FLAG = "--stork-dev-supervised";
+const DEV_SUPERVISED_LAUNCH_FLAG = "--acvila-dev-supervised";
 
 /** @public */
 export const make = Effect.gen(function* () {

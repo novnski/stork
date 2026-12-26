@@ -48,14 +48,14 @@ const describePolicy = (
   return `${lines.join("\n")}\n`;
 };
 
-/** Whether the server running from this Stork home loaded the installed policy, which waits for a restart. */
+/** Whether the server running from this Acvila home loaded the installed policy, which waits for a restart. */
 export const describeRunningServer = Effect.fn("cli.policy.describeRunningServer")(function* (
   statePath: string,
   installed: Effect.Success<ReturnType<typeof ManagedPolicy.loadedPolicy>>,
 ) {
   const state = yield* readPersistedServerRuntimeState(statePath);
   if (Option.isNone(state) || !isProcessAlive(state.value.pid)) {
-    return "No Stork server is running from this Stork home. The installed policy applies when one starts.";
+    return "No Acvila server is running from this Acvila home. The installed policy applies when one starts.";
   }
   const { pid, startedAt, managedPolicy: loaded } = state.value;
   const server = `The running server (pid ${pid}, started ${startedAt})`;
@@ -71,7 +71,7 @@ export const describeRunningServer = Effect.fn("cli.policy.describeRunningServer
     loaded === null
       ? "no policy"
       : `${loaded.organization}'s policy from ${loaded.source} (fingerprint ${loaded.fingerprint})`;
-  return `${server} loaded ${what}. Restart Stork to apply the installed policy.`;
+  return `${server} loaded ${what}. Restart Acvila to apply the installed policy.`;
 });
 
 const showCommand = Command.make("show", projectLocationFlags).pipe(
@@ -169,9 +169,9 @@ const templatesCommand = Command.make("templates", {
       }
       const outputDir = yield* expandHomePath(directory);
       const files = [
-        [path.join(outputDir, "windows", "stork.admx"), windowsAdmx()],
-        [path.join(outputDir, "windows", "en-US", "stork.adml"), windowsAdml()],
-        [path.join(outputDir, "macos", "stork.mobileconfig"), profile.profile],
+        [path.join(outputDir, "windows", "acvila.admx"), windowsAdmx()],
+        [path.join(outputDir, "windows", "en-US", "acvila.adml"), windowsAdml()],
+        [path.join(outputDir, "macos", "acvila.mobileconfig"), profile.profile],
       ] as const;
       for (const [file, contents] of files) {
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });

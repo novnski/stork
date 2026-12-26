@@ -47,7 +47,7 @@ const requireForFff = NodeModule.createRequire(import.meta.url);
 const { FileFinder } = requireForFff("@ff-labs/fff-node") as typeof import("@ff-labs/fff-node");
 
 export const FileFinderCreate = Context.Reference<(typeof FileFinder)["create"]>(
-  "t3/workspace/WorkspaceSearchIndex/FileFinderCreate",
+  "acvila/workspace/WorkspaceSearchIndex/FileFinderCreate",
   {
     defaultValue: () => (options) => FileFinder.create(options),
   },
@@ -174,7 +174,7 @@ export class WorkspaceSearchIndex extends Context.Service<
     >;
     readonly refresh: (mode?: "passive") => Effect.Effect<void, WorkspaceSearchIndexRefreshFailed>;
   }
->()("stork/workspace/WorkspaceSearchIndex") {}
+>()("acvila/workspace/WorkspaceSearchIndex") {}
 
 // Only the host separator becomes `/`: on POSIX `\` is a file name character.
 function toPosixPath(input: string, hostIsWindows: boolean): string {
@@ -3008,7 +3008,7 @@ export const layer = (key: string) => {
 };
 
 export class WorkspaceSearchIndexMap extends LayerMap.Service<WorkspaceSearchIndexMap>()(
-  "t3/workspace/WorkspaceSearchIndexMap",
+  "acvila/workspace/WorkspaceSearchIndexMap",
   {
     lookup: layer,
     idleTimeToLive: WORKSPACE_INDEX_IDLE_TTL,

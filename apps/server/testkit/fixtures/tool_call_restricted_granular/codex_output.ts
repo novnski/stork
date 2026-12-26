@@ -38,6 +38,6 @@ export function assertToolCallRestrictedGranularOutput(
   const approval = projection.turnItems.find((item) => item.type === "approval_request");
   assert.equal(
     approval?.prompt,
-    "add /home/replay-user/stork/packages/effect-codex-app-server/.codex-probe-write-action.txt",
+    "add /home/replay-user/acvila/packages/effect-codex-app-server/.codex-probe-write-action.txt",
   );
 }

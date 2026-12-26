@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["acvilahighlights"],
+  "ios": {
+    "iosModuleName": "AcvilaHighlightsNative"
+  },
+  "android": {
+    "androidNamespace": ["acvilahighlights"],
+    "androidCxxLibName": "acvilahighlights"
+  },
+  "autolinking": {
+    "AcvilaHighlights": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridAcvilaHighlights"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules", "Vendor"]
+}

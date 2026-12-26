@@ -48,7 +48,7 @@ type Strained = {
   readonly kinds: ReadonlyArray<HostPressureKind>;
 };
 
-const DISMISSALS_KEY = "stork:host-pressure-dismissals";
+const DISMISSALS_KEY = "acvila:host-pressure-dismissals";
 
 export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarning() {
   const m = useMessages();

@@ -51,7 +51,7 @@ import {
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { AutoSettleSettingsRows } from "./ThreadSettingsSections";
 import {
-  STORK_TOOLS_TITLE,
+  ACVILA_TOOLS_TITLE,
   alwaysAllowedCount,
   projectToolApprovals,
   revokeToolApprovalWrites,
@@ -96,7 +96,7 @@ const SUBMODULE_CHOICES: ReadonlyArray<{
   {
     mode: null,
     label: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's stork.json, or initialize recursively."),
+    description: msg("Use the repository's acvila.json, or initialize recursively."),
   },
   {
     mode: "recursive",
@@ -123,7 +123,7 @@ const WORKSPACE_CHOICES: ReadonlyArray<{
   {
     mode: null,
     label: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's stork.json, or the current checkout."),
+    description: msg("Use the repository's acvila.json, or the current checkout."),
   },
   {
     mode: "local",
@@ -461,7 +461,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                       accessibilityRole="button"
                       accessibilityState={{ expanded: approvalsOpen }}
                       accessibilityLabel={[
-                        m(STORK_TOOLS_TITLE),
+                        m(ACVILA_TOOLS_TITLE),
                         m(alwaysAllowedCount(rememberedApprovals.length)),
                       ].join(", ")}
                       className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-60"
@@ -473,7 +473,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                         tintColorClassName="accent-icon"
                       />
                       <Text textRole="body" className="flex-1 text-foreground">
-                        {m(STORK_TOOLS_TITLE)}
+                        {m(ACVILA_TOOLS_TITLE)}
                       </Text>
                       <Text
                         textRole="footnote"
@@ -517,7 +517,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                                   void writeSettings(targets, revokeToolApprovalWrites([entry]))
                                 }
                               >
-                                <Text className="text-sm font-stork-medium text-primary-text">{gt`Revoke`}</Text>
+                                <Text className="text-sm font-acvila-medium text-primary-text">{gt`Revoke`}</Text>
                               </Pressable>
                             </View>
                           );

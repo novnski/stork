@@ -89,7 +89,7 @@ export function useSnapShotShortcutRecorder({
       );
     }
   };
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- releases the desktop bridge's SnapShot shortcut suppression on unmount
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- releases the desktop bridge's SnapShot shortcut suppression on unmount
   useEffect(
     () => () => {
       requests.clear();

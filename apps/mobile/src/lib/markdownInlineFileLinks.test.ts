@@ -17,7 +17,7 @@ const rewrite = (markdown: string) =>
 describe("absolute paths in prose", () => {
   it("become links without corrupting the source around them", () => {
     const path =
-      "/tmp/claude-1000/-home-user--t3-worktrees-app-t3-abc123/session/scratchpad/notes.md";
+      "/tmp/claude-1000/-home-user--acvila-worktrees-app-acvila-abc123/session/scratchpad/notes.md";
     expect(rewrite(`Saved to ${path}.`)).toBe(`Saved to [${path}](<${path}>).`);
     expect(
       markdownForNativeRendering(
@@ -33,14 +33,14 @@ describe("absolute paths in prose", () => {
   });
 
   it("links drive paths as written, except on a host that cannot open them", () => {
-    const markdown = String.raw`See C:\me\.t3\a.png and /home/a/b.ts.`;
+    const markdown = String.raw`See C:\me\.acvila\a.png and /home/a/b.ts.`;
     const rewriteFor = (windowsDrivePaths: boolean | undefined) =>
       markdownWithInlineFileLinks(markdown, inlineCodeFileLinkRegexFor(windowsDrivePaths));
     expect(rewriteFor(undefined)).toBe(
-      String.raw`See [C:\\me\\.t3\\a.png](<C:\\me\\.t3\\a.png>) and [/home/a/b.ts](</home/a/b.ts>).`,
+      String.raw`See [C:\\me\\.acvila\\a.png](<C:\\me\\.acvila\\a.png>) and [/home/a/b.ts](</home/a/b.ts>).`,
     );
     expect(rewriteFor(false)).toBe(
-      String.raw`See C:\me\.t3\a.png and [/home/a/b.ts](</home/a/b.ts>).`,
+      String.raw`See C:\me\.acvila\a.png and [/home/a/b.ts](</home/a/b.ts>).`,
     );
   });
 });

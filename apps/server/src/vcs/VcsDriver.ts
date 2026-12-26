@@ -12,7 +12,7 @@ import type {
 } from "@novnski/contracts/vcs";
 import * as VcsProcess from "./VcsProcess.ts";
 
-export const CHECKPOINT_REFS_PREFIX = "refs/t3/orchestration-v2/checkpoints";
+export const CHECKPOINT_REFS_PREFIX = "refs/acvila/orchestration-v2/checkpoints";
 
 export interface VcsCaptureCheckpointInput {
   readonly cwd: string;
@@ -170,4 +170,4 @@ export class VcsDriver extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<string>, VcsError>;
     readonly initRepository: (input: VcsInitInput) => Effect.Effect<void, VcsError>;
   }
->()("stork/vcs/VcsDriver") {}
+>()("acvila/vcs/VcsDriver") {}

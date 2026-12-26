@@ -492,7 +492,7 @@ function VariablePage(props: {
           value={variable.name}
           keyboard="verbatim"
           disabled={fixed}
-          // oxlint-disable-next-line stork/no-untranslated-copy -- example names, which stay English
+          // oxlint-disable-next-line acvila/no-untranslated-copy -- example names, which stay English
           placeholder={http ? "Authorization" : "API_KEY"}
           onChangeText={(name) => props.onChange({ name })}
         />

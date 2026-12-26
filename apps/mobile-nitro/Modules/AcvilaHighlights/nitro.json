@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "acvilahighlights"],
+  "apple": {
+    "moduleName": "AcvilaHighlights"
+  },
+  "android": {
+    "namespace": ["app", "acvilahighlights"],
+    "cxxLibName": "AcvilaHighlights"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/lexer"]
+}

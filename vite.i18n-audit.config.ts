@@ -6,7 +6,7 @@ export default defineConfig({
   lint: {
     ignorePatterns: lintIgnorePatterns,
     categories: { correctness: "off" },
-    jsPlugins: ["./oxlint-plugin-stork/index.ts"],
+    jsPlugins: ["./oxlint-plugin-acvila/index.ts"],
     overrides: [untranslatedCopy],
     options: { typeAware: false, typeCheck: false },
   },

@@ -52,7 +52,7 @@ export function OpenRouterSignIn({
   };
 
   const waitingFor = phase.kind === "waiting" ? phase.state : null;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- OpenRouter finishes in another tab or the system browser; coming back is when the sign-in may have finished.
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- OpenRouter finishes in another tab or the system browser; coming back is when the sign-in may have finished.
   useEffect(() => {
     if (waitingFor === null) return;
     let checking = false;

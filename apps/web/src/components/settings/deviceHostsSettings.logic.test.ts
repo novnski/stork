@@ -12,9 +12,9 @@ describe("device host changes across environments", () => {
     kind: "ssh" as const,
     id: "shared",
     label: "Mac mini",
-    target: "julius@macmini",
+    target: "alex@macmini",
   };
-  const local = { kind: "ssh" as const, id: "other", label: "Android", target: "julius@android" };
+  const local = { kind: "ssh" as const, id: "other", label: "Android", target: "alex@android" };
 
   it("adds to differing host lists without losing environment-specific hosts, including on retry", () => {
     const environments = [[], [local], [shared, local]];
@@ -25,7 +25,7 @@ describe("device host changes across environments", () => {
 
   // regression: #11541 device settings edits must apply to selected environments only
   it("edits and removes the shared host while preserving unrelated hosts", () => {
-    const edited = { ...shared, target: "julius@new-address" };
+    const edited = { ...shared, target: "alex@new-address" };
     const saved = [[shared], [local, shared]].map((hosts) =>
       updateDeviceHosts(hosts, edited, false),
     );

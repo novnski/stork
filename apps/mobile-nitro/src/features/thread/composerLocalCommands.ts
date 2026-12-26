@@ -41,7 +41,7 @@ import { confirm, showAlert } from "../../ui/uikit.ts";
 import { useForkFromRun } from "./ForkButton.tsx";
 import { useThreadPicks } from "../modelPicker/ModelPicker.tsx";
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
-import { randomUUID, t3Platform } from "../../platform/native.ts";
+import { randomUUID, acvilaPlatform } from "../../platform/native.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useEnvironmentScope } from "../../state/server.ts";
 import {
@@ -172,9 +172,9 @@ function waitForThreadShell(ref: ScopedThreadRef): Promise<boolean> {
 }
 
 const unconfirmedForks = makeUnconfirmedSideChatForks(() => ({
-  getItem: (key) => t3Platform().getSecureItem(key) ?? null,
-  setItem: (key, value) => t3Platform().setSecureItem(key, value),
-  removeItem: (key) => t3Platform().removeSecureItem(key),
+  getItem: (key) => acvilaPlatform().getSecureItem(key) ?? null,
+  setItem: (key, value) => acvilaPlatform().setSecureItem(key, value),
+  removeItem: (key) => acvilaPlatform().removeSecureItem(key),
 }));
 
 // An interrupted command squashes to Effect's own wording, so it keeps the fallback.

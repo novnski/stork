@@ -124,20 +124,20 @@ describe("ssh tunnel scripts", () => {
       "v1.2.3",
     ]) {
       assert.throws(
-        () => SshTunnel.buildRemoteT3RunnerScript({ archiveVersion }),
+        () => SshTunnel.buildRemoteAcvilaRunnerScript({ archiveVersion }),
         SshTunnel.SshInvalidArchiveVersionError,
         undefined,
         archiveVersion,
       );
     }
     assert.include(
-      SshTunnel.buildRemoteT3RunnerScript(ARCHIVE),
-      "T3_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
+      SshTunnel.buildRemoteAcvilaRunnerScript(ARCHIVE),
+      "ACVILA_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
     );
   });
 
   it("names a mirror without its credentials when its download fails", () => {
-    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "acvila-ssh-runner-"));
     try {
       const bin = NodePath.join(root, "bin");
       NodeFS.mkdirSync(bin);
@@ -148,12 +148,12 @@ describe("ssh tunnel scripts", () => {
         { mode: 0o755 },
       );
       NodeFS.writeFileSync(NodePath.join(bin, "curl"), "#!/bin/sh\nexit 22\n", { mode: 0o755 });
-      const runner = NodePath.join(root, "run-stork.sh");
+      const runner = NodePath.join(root, "run-acvila.sh");
       NodeFS.writeFileSync(
         runner,
-        SshTunnel.buildRemoteT3RunnerScript({
+        SshTunnel.buildRemoteAcvilaRunnerScript({
           ...ARCHIVE,
-          releaseBaseUrl: "https://mirror-user:mirror-secret@mirror.example/t3",
+          releaseBaseUrl: "https://mirror-user:mirror-secret@mirror.example/acvila",
         }),
       );
       const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
@@ -161,7 +161,7 @@ describe("ssh tunnel scripts", () => {
         env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
       });
       assert.notEqual(result.status, 0);
-      assert.include(result.stderr, "mirror.example/t3");
+      assert.include(result.stderr, "mirror.example/acvila");
       assert.notInclude(result.stderr, "mirror-secret");
     } finally {
       NodeFS.rmSync(root, { recursive: true, force: true });
@@ -172,9 +172,9 @@ describe("ssh tunnel scripts", () => {
     { installed: ARCHIVE.archiveVersion, status: 0, reuses: true },
     { installed: "9.9.9", status: 0, reuses: false },
   ])(
-    "reuses a host t3 only at exactly the requested version: installed $installed, status $status",
+    "reuses a host acvila only at exactly the requested version: installed $installed, status $status",
     ({ installed, status, reuses }) => {
-      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "acvila-ssh-runner-"));
       try {
         const bin = NodePath.join(root, "bin");
         NodeFS.mkdirSync(bin);
@@ -186,22 +186,22 @@ describe("ssh tunnel scripts", () => {
           { mode: 0o755 },
         );
         NodeFS.writeFileSync(
-          NodePath.join(bin, "t3"),
-          `#!/bin/sh\ncase "$1" in --version) echo "t3 v${installed}"; exit ${status} ;; *) echo "host t3 $*" ;; esac\n`,
+          NodePath.join(bin, "acvila"),
+          `#!/bin/sh\ncase "$1" in --version) echo "acvila v${installed}"; exit ${status} ;; *) echo "host acvila $*" ;; esac\n`,
           { mode: 0o755 },
         );
-        const runner = NodePath.join(root, "run-stork.sh");
-        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+        const runner = NodePath.join(root, "run-acvila.sh");
+        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteAcvilaRunnerScript(ARCHIVE));
         const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
           encoding: "utf8",
           env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
         });
         if (reuses) {
           assert.equal(result.status, 0);
-          assert.equal(result.stdout, "host t3 serve\n");
+          assert.equal(result.stdout, "host acvila serve\n");
         } else {
           assert.notEqual(result.status, 0);
-          assert.include(result.stderr, "has no stork release archive.");
+          assert.include(result.stderr, "has no acvila release archive.");
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });
@@ -248,7 +248,7 @@ describe("ssh tunnel scripts", () => {
     const target = {
       alias: "devbox",
       hostname: "devbox.example.com",
-      username: "julius",
+      username: "alex",
       port: 2222,
     } as const;
     const spawner = ChildProcessSpawner.make(() =>
@@ -271,7 +271,7 @@ describe("ssh tunnel scripts", () => {
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ssh-login-" });
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-ssh-login-" });
         const startupFile = `${directory}/bash-env`;
         const bash = `${directory}/bash`;
         // System profiles can reset HOME. Suppress profile reads while BASH_ENV
@@ -280,7 +280,7 @@ describe("ssh tunnel scripts", () => {
         yield* fs.chmod(bash, 0o755);
         yield* fs.writeFileString(
           startupFile,
-          "if shopt -q login_shell; then export T3_SSH_LOGIN_ENV=loaded; fi\n",
+          "if shopt -q login_shell; then export ACVILA_SSH_LOGIN_ENV=loaded; fi\n",
         );
         const target = { alias: "login-test", hostname: "login-test", username: null, port: null };
         const remoteCommands: string[] = [];
@@ -299,7 +299,7 @@ describe("ssh tunnel scripts", () => {
         );
         yield* fs.writeFileString(
           `${directory}/.zprofile`,
-          "if [[ -o login ]]; then export T3_SSH_LOGIN_ENV=loaded; fi\n",
+          "if [[ -o login ]]; then export ACVILA_SSH_LOGIN_ENV=loaded; fi\n",
         );
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         const cases = [
@@ -336,11 +336,13 @@ describe("ssh tunnel scripts", () => {
                 SHELL: shell,
                 BASH_ENV: startupFile,
                 ZDOTDIR: directory,
-                T3_SSH_LOGIN_ENV: "",
+                ACVILA_SSH_LOGIN_ENV: "",
               },
               stdin: {
                 stream: Stream.make(
-                  new TextEncoder().encode('printf "%s:%s" "${T3_SSH_LOGIN_ENV:-missing}" "$1"'),
+                  new TextEncoder().encode(
+                    'printf "%s:%s" "${ACVILA_SSH_LOGIN_ENV:-missing}" "$1"',
+                  ),
                 ),
                 endOnDone: true,
               },
@@ -800,7 +802,7 @@ describe("ssh tunnel scripts", () => {
     },
     {
       name: "asks for a password when the server rejects every key",
-      stderr: "julius@devbox: Permission denied (publickey,password).\r\n",
+      stderr: "alex@devbox: Permission denied (publickey,password).\r\n",
       expectedPromptAttempts: [1],
     },
   ])("$name", ({ stderr, expectedPromptAttempts }) =>
@@ -970,7 +972,7 @@ describe("ssh tunnel scripts", () => {
     "when the tunnel cannot sign in again, $name",
     ({ masterLive }) =>
       Effect.gen(function* () {
-        const denied = "julius@devbox: Permission denied (publickey,keyboard-interactive).\n";
+        const denied = "alex@devbox: Permission denied (publickey,keyboard-interactive).\n";
         const openedForwards: Array<string | undefined> = [];
         const cancelledForwards: Array<string | undefined> = [];
         const spawner = ChildProcessSpawner.make((command) =>
@@ -984,7 +986,7 @@ describe("ssh tunnel scripts", () => {
               stderr: Stream.make(new TextEncoder().encode(stderr)),
             });
             if (args.includes("-G")) {
-              return makeSuccessfulProcess("hostname devbox\ncontrolpath /tmp/t3-cm\n");
+              return makeSuccessfulProcess("hostname devbox\ncontrolpath /tmp/acvila-cm\n");
             }
             if (muxCommand === "check") {
               return masterLive
@@ -1094,9 +1096,9 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const realSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-stale-pid-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-stale-pid-" });
       const home = `${root}/home`;
-      const fakeServer = `${root}/fake-t3.cjs`;
+      const fakeServer = `${root}/fake-acvila.cjs`;
       yield* fs.makeDirectory(home, { recursive: true });
       yield* fs.writeFileString(fakeServer, FAKE_SERVER);
       // Runs the remote command locally under the temp HOME. setsid keeps a launched server alive
@@ -1139,7 +1141,7 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
         holderPort,
         sshAsLocalShell,
         staleId: staleId === "an unrelated process" ? holder.pid : tid,
-        stateDir: `${home}/.stork/ssh-launch/${yield* remoteStateKey(target)}`,
+        stateDir: `${home}/.acvila/ssh-launch/${yield* remoteStateKey(target)}`,
       };
     });
 
@@ -1191,7 +1193,7 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
           "--port",
           "0",
           "--base-dir",
-          `${home}/.stork`,
+          `${home}/.acvila`,
         ]),
       );
       const externalPort = Number(
@@ -1210,7 +1212,7 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
               process.kill(
                 Number(
                   JSON.parse(
-                    NodeFS.readFileSync(`${home}/.stork/userdata/server-runtime.json`, "utf8"),
+                    NodeFS.readFileSync(`${home}/.acvila/userdata/server-runtime.json`, "utf8"),
                   ).pid,
                 ),
                 "SIGKILL",
@@ -1240,7 +1242,7 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
             launcherId,
           ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, sshAsLocalShell));
         const runtimePid = fs
-          .readFileString(`${home}/.stork/userdata/server-runtime.json`)
+          .readFileString(`${home}/.acvila/userdata/server-runtime.json`)
           .pipe(Effect.map((runtime) => Number(JSON.parse(runtime).pid)));
 
         assert.equal((yield* launch("a".repeat(32))).remoteServerKind, "managed");
@@ -1312,10 +1314,10 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
 
 // Reuse decisions live in generated shell, so drive the real launch script in
 // a temporary HOME. Each archive version gets a pre-installed fake runtime
-// whose server writes the default runtime file the way `t3 serve` does.
+// whose server writes the default runtime file the way `acvila serve` does.
 describe("archive launch script", () => {
   const windowsHost = HostProcess.Platform.defaultValue() === "win32";
-  const FAKE_T3 = `const fs = require("node:fs");
+  const FAKE_ACVILA = `const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
@@ -1367,7 +1369,7 @@ const canBind = (port) =>
   } else if (helper === "wait-ready") {
     const timeout = path.join(process.env.HOME, "migration-timeouts");
     if (fs.existsSync(timeout)) {
-      const log = path.join(process.env.HOME, ".stork/ssh-launch/test-state/server.log");
+      const log = path.join(process.env.HOME, ".acvila/ssh-launch/test-state/server.log");
       fs.appendFileSync(log, "${DATABASE_MIGRATION_PROGRESS_MESSAGE} (4 of 14, long step)\\n");
       const remaining = Number(fs.readFileSync(timeout, "utf8")) - 1;
       if (remaining > 0) fs.writeFileSync(timeout, String(remaining));
@@ -1435,33 +1437,33 @@ const canBind = (port) =>
 
   // Installs a fake runtime per version so the runner never downloads. The
   // seeded remembered port keeps the test off the default 3773, which a live
-  // T3 on this machine may own.
+  // Acvila on this machine may own.
   const prepareLaunch = (versions: ReadonlyArray<string>) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-archive-launch-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-archive-launch-" });
       const home = `${root}/home`;
-      const stateDir = `${home}/.stork/ssh-launch/test-state`;
-      const fakeT3 = `${root}/fake-t3.cjs`;
+      const stateDir = `${home}/.acvila/ssh-launch/test-state`;
+      const fakeAcvila = `${root}/fake-acvila.cjs`;
       yield* fs.makeDirectory(stateDir, { recursive: true });
       yield* fs.writeFileString(`${stateDir}/port`, `${yield* freeLoopbackPort}\n`);
-      yield* fs.writeFileString(fakeT3, FAKE_T3);
+      yield* fs.writeFileString(fakeAcvila, FAKE_ACVILA);
       for (const version of versions) {
-        const runtimeDir = `${home}/.stork/runtime/versions/${version}`;
+        const runtimeDir = `${home}/.acvila/runtime/versions/${version}`;
         yield* fs.makeDirectory(runtimeDir, { recursive: true });
         // The runner gets only HOME, so `node` would resolve on sh's default PATH, which may not have it.
         yield* fs.writeFileString(
-          `${runtimeDir}/t3`,
-          `#!/bin/sh\nexec '${process.execPath}' '${fakeT3}' '${version}' "$@"\n`,
+          `${runtimeDir}/acvila`,
+          `#!/bin/sh\nexec '${process.execPath}' '${fakeAcvila}' '${version}' "$@"\n`,
         );
-        yield* fs.chmod(`${runtimeDir}/t3`, 0o755);
+        yield* fs.chmod(`${runtimeDir}/acvila`, 0o755);
         yield* fs.writeFileString(`${runtimeDir}/.install-complete`, `${version}\n`);
       }
       const readManagedPid = fs
         .readFileString(`${stateDir}/pid`)
         .pipe(Effect.map((pid) => Number(pid.trim())));
       const readServerVersion = fs
-        .readFileString(`${home}/.stork/userdata/server-runtime.json`)
+        .readFileString(`${home}/.acvila/userdata/server-runtime.json`)
         .pipe(Effect.map((raw) => (JSON.parse(raw) as { serverVersion: string }).serverVersion));
       // Launched servers outlive the script, so stop each PID it recorded.
       const launchedPids = new Set<number>();
@@ -1804,10 +1806,10 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("remote stop sc
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const realSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-stop-zombie-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-stop-zombie-" });
       const home = `${root}/home`;
       const target = { alias: "devbox", hostname: "devbox", username: null, port: null } as const;
-      const stateDir = `${home}/.stork/ssh-launch/${yield* remoteStateKey(target)}`;
+      const stateDir = `${home}/.acvila/ssh-launch/${yield* remoteStateKey(target)}`;
       yield* fs.makeDirectory(stateDir, { recursive: true });
       // The shell starts the server, then becomes a sleep that never waits for it.
       const parent = yield* realSpawner.spawn(

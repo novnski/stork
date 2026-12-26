@@ -3373,7 +3373,7 @@ it.effect(
           type: "thread.metadata.update",
           commandId,
           threadId,
-          worktreePath: "/repo-worktrees/t3-bind-active",
+          worktreePath: "/repo-worktrees/acvila-bind-active",
         })
         .pipe(Effect.result);
 
@@ -3434,13 +3434,13 @@ it.effect("a message waits for the worktree a launch is still preparing", () =>
       type: "thread.metadata.update",
       commandId: CommandId.make("send-before-bind:workspace"),
       threadId,
-      worktreePath: "/repo-worktrees/t3-send-before-bind",
+      worktreePath: "/repo-worktrees/acvila-send-before-bind",
     });
     yield* release;
     yield* Fiber.join(sent);
 
     const projection = yield* projections.getThreadProjection(threadId);
-    assert.equal(projection.thread.worktreePath, "/repo-worktrees/t3-send-before-bind");
+    assert.equal(projection.thread.worktreePath, "/repo-worktrees/acvila-send-before-bind");
     assert.lengthOf(projection.runs, 1);
   }).pipe(Effect.provide(Layer.mergeAll(layerTest, WorktreeSetupTracker.layer))),
 );
@@ -4235,7 +4235,7 @@ const forkSourceThread = Effect.fn(function* () {
       parentCheckpointId: null,
       ordinalWithinScope: 1,
       appRunOrdinal: run.ordinal,
-      ref: CheckpointRef.make("refs/t3/fork-source"),
+      ref: CheckpointRef.make("refs/acvila/fork-source"),
       status: "ready",
       files: [],
       capturedAt: now,
@@ -4412,10 +4412,10 @@ it.effect("starts an agent pull request watch without reading runs Stop cannot h
         commandId: CommandId.make("agent-watch-history"),
         threadId,
         host: "github.com",
-        repository: "novnski/stork",
+        repository: "novnski/acvila",
         number: 15,
         watching: true,
-        link: { url: "https://github.com/novnski/stork/pull/15", source: "agent" },
+        link: { url: "https://github.com/novnski/acvila/pull/15", source: "agent" },
       }),
     );
     assert.isTrue(Exit.isSuccess(exit), String(exit));

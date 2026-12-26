@@ -145,7 +145,7 @@ const buildWeb = Effect.fn("clientMetrics.buildWeb")(function* (checkout: string
     Object.entries(environment).filter(
       (entry): entry is [string, string] =>
         entry[1] !== undefined &&
-        !["STORK_WEB_SOURCEMAP", "VITE_HTTP_URL", "VITE_WS_URL"].includes(entry[0]),
+        !["ACVILA_WEB_SOURCEMAP", "VITE_HTTP_URL", "VITE_WS_URL"].includes(entry[0]),
     ),
   );
   yield* run("vp", minify ? ["build"] : ["build", "--minify", "false"], { cwd: web, env });
@@ -227,7 +227,7 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
   const forge = yield* serveFakeGitHub({ detail: pullRequestDetail() });
   const project = path.join(home, "project");
   const git = (args: ReadonlyArray<string>) => run("git", args, { cwd: project });
-  const author = ["-c", "user.email=bench@stork.codes", "-c", "user.name=bench"];
+  const author = ["-c", "user.email=bench@acvila.local", "-c", "user.name=bench"];
   yield* fs.makeDirectory(path.join(project, "src"), { recursive: true });
   yield* fs.writeFileString(path.join(project, "README.md"), "# bench\n");
   for (let index = 0; index < DIFF_FILES; index++) {
@@ -248,7 +248,7 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
   }
   yield* forge.setupProject(project);
 
-  const dropped = new Set(["STORK_HOME", "XDG_CONFIG_HOME", "VITE_HTTP_URL", "VITE_WS_URL"]);
+  const dropped = new Set(["ACVILA_HOME", "XDG_CONFIG_HOME", "VITE_HTTP_URL", "VITE_WS_URL"]);
   const env: Record<string, string> = {
     ...Object.fromEntries(
       Object.entries(hostEnvironment).filter(
@@ -259,8 +259,8 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
     USERPROFILE: home,
     PATH: [path.join(baseDir, "bin"), hostEnvironment.PATH ?? ""].join(":"),
     OTEL_SDK_DISABLED: "true",
-    STORK_DEV_SEED: "0",
-    STORK_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "0",
+    ACVILA_DEV_SEED: "0",
+    ACVILA_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "0",
     ...SCENARIO_MACHINE_ENV,
     ...forge.env,
     // The fake GitHub's proxy only tunnels its host; the Browser case's headless shell downloads direct.
@@ -428,7 +428,7 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
       message: `pair exited ${pair.exitCode} without a pairing URL (${pair.stdout.length} characters of output)`,
     });
   }
-  const environmentId = yield* http.get(`${origin}/.well-known/stork/environment`).pipe(
+  const environmentId = yield* http.get(`${origin}/.well-known/acvila/environment`).pipe(
     Effect.flatMap(HttpClientResponse.filterStatusOk),
     Effect.flatMap(
       HttpClientResponse.schemaBodyJson(Schema.Struct({ environmentId: Schema.String })),
@@ -1744,7 +1744,7 @@ const workRoot = Effect.gen(function* () {
   const environment = yield* HostProcess.Environment;
   const home = environment.HOME ?? environment.USERPROFILE;
   if (home === undefined) return yield* new MetricsError({ message: "HOME is not set" });
-  const root = path.join(home, ".cache", "t3-client-metrics");
+  const root = path.join(home, ".cache", "acvila-client-metrics");
   yield* fs.makeDirectory(root, { recursive: true });
   return root;
 });

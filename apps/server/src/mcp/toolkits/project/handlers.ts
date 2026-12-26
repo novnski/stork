@@ -15,7 +15,7 @@ import {
 import { OrchestratorMcpFailure } from "@novnski/contracts/orchestratorMcp";
 import type { Project as ProjectRecord } from "@novnski/contracts/project";
 import type { ServerProvider } from "@novnski/contracts/server";
-import { T3_PROJECT_FILE_NAME } from "@novnski/contracts/t3ProjectFile";
+import { ACVILA_PROJECT_FILE_NAME } from "@novnski/contracts/acvilaProjectFile";
 import type { TaskFolderError } from "@novnski/contracts/workspaceFolders";
 import type * as Tool from "effect/ai/Tool";
 import * as Effect from "effect/Effect";
@@ -47,7 +47,7 @@ import {
   resolveProjectSettings,
 } from "@novnski/shared/projectSettings";
 import { resolveProjectScripts } from "@novnski/shared/projectScripts";
-import { parseT3ProjectFile } from "@novnski/shared/t3ProjectFile";
+import { parseAcvilaProjectFile } from "@novnski/shared/acvilaProjectFile";
 import {
   providerOptionDescriptors,
   refuseAgentModePick,
@@ -137,22 +137,22 @@ const projectWorktreePath = Effect.fn("mcp.assertProjectWorktree")(function* (
   return yield* new OrchestratorMcpFailure({
     code: "invalid_request",
     message:
-      "worktreePath must be one of the project's git worktrees. stork_worktree_list shows them.",
+      "worktreePath must be one of the project's git worktrees. acvila_worktree_list shows them.",
   });
 });
 
-/** The composer falls back to the project's stork.json when no setting picks the mode. */
+/** The composer falls back to the project's acvila.json when no setting picks the mode. */
 const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(function* (
   workspaceRoot: string,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const contents = yield* fileSystem
-    .readFileString(`${workspaceRoot}/${T3_PROJECT_FILE_NAME}`)
+    .readFileString(`${workspaceRoot}/${ACVILA_PROJECT_FILE_NAME}`)
     .pipe(Effect.orElseSucceed(() => null));
   return resolveProjectFileBackedSetting(
     "defaultThreadEnvMode",
     null,
-    contents === null ? null : parseT3ProjectFile(contents),
+    contents === null ? null : parseAcvilaProjectFile(contents),
   ).value;
 });
 
@@ -301,7 +301,7 @@ const notifyWhenLaunchEnds = Effect.fn("mcp.notifyWhenLaunchEnds")(
       commandId: CommandId.make(`server:launch-notice:${key}`),
       threadId: launched.callerId,
       messageId: MessageId.make(`message:launch-notice:${key}`),
-      text: `The thread you launched, ${launched.link ?? launched.threadId}, ended: ${status}. Read it with stork_thread_read threadId ${launched.threadId}${where}.`,
+      text: `The thread you launched, ${launched.link ?? launched.threadId}, ended: ${status}. Read it with acvila_thread_read threadId ${launched.threadId}${where}.`,
       notification: {
         source: { kind: "system", launchedThreadId: launched.threadId },
         threads: [
@@ -328,7 +328,7 @@ const notifyWhenLaunchEnds = Effect.fn("mcp.notifyWhenLaunchEnds")(
 );
 
 const launchesThread = McpToolAccess.startsThreads(
-  (input: Tool.Parameters<typeof ProjectToolkit.tools.stork_thread_launch>) => input,
+  (input: Tool.Parameters<typeof ProjectToolkit.tools.acvila_thread_launch>) => input,
   (input, { runtimeMode, interactionMode, linkOrigin }) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
@@ -576,7 +576,7 @@ const launchesThread = McpToolAccess.startsThreads(
           ? yield* defaultWorktreeStrategy(project.workspaceRoot)
           : workspaceStrategy;
       // An omitted startFromOrigin follows the new-worktree setting, as the composer and
-      // stork_worktree_handoff do. Otherwise a stale local branch silently becomes the base.
+      // acvila_worktree_handoff do. Otherwise a stale local branch silently becomes the base.
       const strategy =
         projectSettings !== undefined &&
         requestedStrategy?.type === "worktree" &&
@@ -738,7 +738,7 @@ const launchesThread = McpToolAccess.startsThreads(
 );
 
 export const layer = McpToolAccess.toLayer(ProjectToolkit, {
-  stork_thread_launch: McpToolAccess.afterForwarding(
+  acvila_thread_launch: McpToolAccess.afterForwarding(
     launchesThread,
     (input, environmentId, launched) =>
       Effect.gen(function* () {
@@ -769,7 +769,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           threads,
           caller.id,
           (group) =>
-            forwarding.value.call(scope, ThreadToolkit.tools.stork_thread_group, environmentId, {
+            forwarding.value.call(scope, ThreadToolkit.tools.acvila_thread_group, environmentId, {
               threadId: launched.threadId,
               action: "group",
               group,
@@ -779,7 +779,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
         return launched;
       }).pipe(Effect.orElseSucceed(() => launched)),
   ),
-  stork_thread_import: McpToolAccess.startsThreads(
+  acvila_thread_import: McpToolAccess.startsThreads(
     (input) => input,
     (input, { runtimeMode, interactionMode, linkOrigin }) =>
       Effect.gen(function* () {
@@ -891,7 +891,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
     // A moved thread carries the link that moved it, like a launch.
     "stamped",
   ),
-  stork_project_list: McpToolAccess.reads((input) =>
+  acvila_project_list: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const projects = yield* access;
       // Identities are resolved: linked environments find this side's project by repository.
@@ -901,7 +901,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return { ...page, projects: page.projects.map(yield* withSavedProjectSettings) };
     }),
   ),
-  stork_project_read: McpToolAccess.reads((input) =>
+  acvila_project_read: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const projects = yield* access;
       const result = yield* projects.getById(input.projectId).pipe(Effect.mapError(unavailable));
@@ -913,7 +913,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return (yield* withSavedProjectSettings)(result.value);
     }),
   ),
-  stork_project_create: McpToolAccess.writesEnvironment(
+  acvila_project_create: McpToolAccess.writesEnvironment(
     ({ workspaceRoot, ...input }) =>
       Effect.gen(function* () {
         const projects = yield* Project.ProjectService;
@@ -928,7 +928,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             return yield* new OrchestratorMcpFailure({
               code: "invalid_request",
               message:
-                "A project started from its title takes only a title; set scripts or defaultModelSelection afterwards with stork_project_update.",
+                "A project started from its title takes only a title; set scripts or defaultModelSelection afterwards with acvila_project_update.",
             });
           const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
           const created = yield* folders
@@ -962,7 +962,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           return yield* new OrchestratorMcpFailure({
             code: "invalid_request",
             message:
-              "Creating a project does not set its default model; set defaultModelSelection afterwards with stork_project_update.",
+              "Creating a project does not set its default model; set defaultModelSelection afterwards with acvila_project_update.",
           });
         const commandId = yield* newCommandId();
         const created = yield* projects
@@ -974,7 +974,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
     // registered workspace is still refused.
     { linkedCallers: "allowed" },
   ),
-  stork_project_update: McpToolAccess.writesEnvironment((input) =>
+  acvila_project_update: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const projects = yield* Project.ProjectService;
       const updated = yield* projects
@@ -983,7 +983,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return (yield* withSavedProjectSettings)(updated);
     }),
   ),
-  stork_project_delete: McpToolAccess.writesEnvironment((input) =>
+  acvila_project_delete: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
       if (yield* folders.isScratchProject(input.projectId))
@@ -1001,7 +1001,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       }).pipe(Effect.mapError(projectFailure));
     }),
   ),
-  stork_project_clone: McpToolAccess.writesEnvironment(
+  acvila_project_clone: McpToolAccess.writesEnvironment(
     (input) =>
       Effect.gen(function* () {
         const repositories = yield* Repositories.SourceControlRepositoryService;

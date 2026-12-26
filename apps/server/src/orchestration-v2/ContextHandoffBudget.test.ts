@@ -90,7 +90,7 @@ const handoff: OrchestrationV2ContextHandoff = {
   summaryText: "",
   history: {
     messages,
-    coverage: "Historical context; retrieve thread:handoff with stork_thread_read.",
+    coverage: "Historical context; retrieve thread:handoff with acvila_thread_read.",
     omittedItems: 0,
   },
   createdByProviderInstanceId: null,
@@ -893,7 +893,7 @@ describe("handoff delivery", () => {
     }),
   );
 
-  // https://github.com/novnski/stork/issues/48600
+  // https://github.com/novnski/acvila/issues/48600
   it.effect("fits a short retry handoff into a large window that has not reached compaction", () =>
     Effect.gen(function* () {
       const resumed: OrchestrationV2ProviderThread = {

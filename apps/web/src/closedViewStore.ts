@@ -160,7 +160,7 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
         }),
     }),
     {
-      name: "stork:closed-views:v2",
+      name: "acvila:closed-views:v2",
       storage: createJSONStorage(() => {
         try {
           return resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined);

@@ -22,13 +22,12 @@ on:
           - dark
           - light
       theme:
-        description: Palette to capture (all multiplies the run by six)
+        description: Palette to capture (all multiplies the run by five)
         required: true
-        default: stork
+        default: acvila
         type: choice
         options:
-          - stork
-          - stork-chat
+          - acvila
           - grove
           - ocean
           - ember
@@ -46,7 +45,7 @@ jobs:
     name: iPhone, iPhone Duo, and iPad 13
     if: inputs.platform == 'all' || inputs.platform == 'ios'
     runs-on: blacksmith-12vcpu-macos-27
-    # Capturing every palette multiplies the device matrix by six, and only the
+    # Capturing every palette multiplies the device matrix by five, and only the
     # one native build is shared between them.
     timeout-minutes: ${{ inputs.theme == 'all' && 300 || 60 }}
     steps:
@@ -67,7 +66,7 @@ jobs:
             args:
               - --filter=@novnski/mobile...
               - --filter=@novnski/scripts...
-              - --filter=t3...
+              - --filter=acvila...
 
       - name: Expose pnpm
         run: |
@@ -109,11 +108,11 @@ jobs:
     name: Android phone, 7-inch tablet, and 10-inch tablet
     if: inputs.platform == 'all' || inputs.platform == 'android'
     runs-on: blacksmith-16vcpu-ubuntu-2404
-    # Capturing every palette multiplies the device matrix by six, and only the
+    # Capturing every palette multiplies the device matrix by five, and only the
     # one native build is shared between them.
     timeout-minutes: ${{ inputs.theme == 'all' && 300 || 60 }}
     env:
-      T3_SHOWCASE_ANDROID_ABI: x86_64
+      ACVILA_SHOWCASE_ANDROID_ABI: x86_64
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -132,7 +131,7 @@ jobs:
             args:
               - --filter=@novnski/mobile...
               - --filter=@novnski/scripts...
-              - --filter=t3...
+              - --filter=acvila...
 
       - name: Expose pnpm
         run: |

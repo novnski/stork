@@ -3,9 +3,9 @@ import { serializeComposerFileLink } from "@novnski/shared/composerTrigger";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-export const COMPOSER_MENTION_DRAG_TYPE = "application/x-stork-composer-mention";
+export const COMPOSER_MENTION_DRAG_TYPE = "application/x-acvila-composer-mention";
 
-export const COMPOSER_PULL_REQUEST_DRAG_TYPE = "application/x-stork-pull-request";
+export const COMPOSER_PULL_REQUEST_DRAG_TYPE = "application/x-acvila-pull-request";
 
 const PullRequestDragPayload = Schema.fromJsonString(PullRequestContextMetadata);
 const decodePullRequestPayload = Schema.decodeUnknownOption(PullRequestDragPayload);

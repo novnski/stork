@@ -65,7 +65,7 @@ export const make = Effect.gen(function* () {
     }
     return yield* new CliError.UserError({
       cause:
-        "Windows is already using every port Stork tried. Pass --port or set STORK_PORT to a port Windows is not using.",
+        "Windows is already using every port Acvila tried. Pass --port or set ACVILA_PORT to a port Windows is not using.",
     });
   });
 });

@@ -520,7 +520,7 @@ test("resolves wire and client wire artifacts without selecting unused server ba
       },
     },
     context: {
-      repo: { owner: "novnski", repo: "stork" },
+      repo: { owner: "novnski", repo: "acvila" },
       payload: {
         workflow_run: {
           id: 2,
@@ -561,7 +561,7 @@ test("preserves a fuller same-SHA comment when a partial rerun produces fewer or
           {
             id: 9,
             user: { login: "github-actions[bot]" },
-            body: `<!-- t3-thread-transfer-report -->\n<!-- t3-thread-transfer-result-sha:${sha} -->\n<!-- t3-thread-transfer-coverage:${sha}:${existingBits} -->`,
+            body: `<!-- acvila-thread-transfer-report -->\n<!-- acvila-thread-transfer-result-sha:${sha} -->\n<!-- acvila-thread-transfer-coverage:${sha}:${existingBits} -->`,
           },
         ],
         rest: {
@@ -579,7 +579,7 @@ test("preserves a fuller same-SHA comment when a partial rerun produces fewer or
           },
         },
       },
-      { repo: { owner: "novnski", repo: "stork" } },
+      { repo: { owner: "novnski", repo: "acvila" } },
       { info: () => {} },
       5350,
       sha,

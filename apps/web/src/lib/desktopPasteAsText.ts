@@ -2,7 +2,7 @@ import type { DesktopBridge } from "@novnski/contracts/ipc";
 
 import { focusedThreadPopout } from "../threadPopoutStore";
 
-export const DESKTOP_PASTE_AS_TEXT_EVENT = "stork:paste-as-text";
+export const DESKTOP_PASTE_AS_TEXT_EVENT = "acvila:paste-as-text";
 
 /**
  * Arm composer paste handling before Electron delivers the native clipboard event. The event

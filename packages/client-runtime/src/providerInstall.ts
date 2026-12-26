@@ -46,7 +46,7 @@ const downloadPercent = ({
     ? Math.min(100, Math.round((downloadedBytes / totalBytes) * 100))
     : null;
 
-/** Whether signing in waits for the provider's program, which Stork can install there. */
+/** Whether signing in waits for the provider's program, which Acvila can install there. */
 export const providerNeedsInstall = (
   provider: Pick<ServerProvider, "enabled" | "installed" | "setup">,
 ): boolean => provider.enabled && !provider.installed && provider.setup?.canInstall === true;
@@ -121,12 +121,12 @@ export interface ProviderRuntimeState {
   /** What the environment says about the last attempt. */
   readonly message: string | null;
   readonly failed: boolean;
-  /** Null when Stork can't install or replace it. `isUpdate` moves it to a newer version. */
+  /** Null when Acvila can't install or replace it. `isUpdate` moves it to a newer version. */
   readonly install: { readonly label: string; readonly isUpdate: boolean } | null;
   readonly canRemove: boolean;
 }
 
-/** Where a provider runs a program Stork can install, such as Antigravity's own runtime. */
+/** Where a provider runs a program Acvila can install, such as Antigravity's own runtime. */
 export function providerRuntimeState(
   provider: ServerProvider,
   installation: ProviderInstallState | null,
@@ -138,9 +138,9 @@ export function providerRuntimeState(
   }: {
     readonly name: string;
     readonly enabled: boolean;
-    /** The instance names its own program, which Stork leaves alone. */
+    /** The instance names its own program, which Acvila leaves alone. */
     readonly customBinary: boolean;
-    /** Stork can download a runtime of its own, next to a CLI on PATH. */
+    /** Acvila can download a runtime of its own, next to a CLI on PATH. */
     readonly managedRuntime: boolean;
   },
   format: Intl.NumberFormat,
@@ -209,7 +209,7 @@ export function providerRuntimeState(
   };
 }
 
-/** Whether the Codex that Stork downloaded for ChatGPT accounts is behind the one it offers. */
+/** Whether the Codex that Acvila downloaded for ChatGPT accounts is behind the one it offers. */
 export const managedCodexUpdateAvailable = (installation: ProviderInstallState | null): boolean =>
   installation?.installedVersion != null &&
   installation.source !== "local" &&
@@ -238,16 +238,16 @@ export function managedCodexStatus(
   }
   const version = installation?.installedVersion;
   if (version == null) {
-    return installation?.message ?? resolve(msg("Stork downloads and manages Codex for you."));
+    return installation?.message ?? resolve(msg("Acvila downloads and manages Codex for you."));
   }
   return resolve(
     installation?.source === "local"
       ? msg`Using your installed Codex · v${{ version }}.`
-      : msg`Managed by Stork · v${{ version }}.`,
+      : msg`Managed by Acvila · v${{ version }}.`,
   );
 }
 
-/** Whether a provider's page has anything to say about a program Stork downloads for it. */
+/** Whether a provider's page has anything to say about a program Acvila downloads for it. */
 export const hasManagedProgram = (
   provider: Pick<ServerProvider, "driver" | "setup"> | undefined,
   config: unknown,
@@ -329,7 +329,7 @@ export function providerProgram(
     notes: customBinary
       ? [resolve(msg("Uses the custom binary path below."))]
       : !runtime.installed && provider.setup?.canInstall !== true
-        ? [resolve(msg("Stork can't install it here."))]
+        ? [resolve(msg("Acvila can't install it here."))]
         : [],
     action:
       runtime.install === null || signInInstalls || (runtime.install.isUpdate && updateOffered)

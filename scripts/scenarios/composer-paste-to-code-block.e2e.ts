@@ -1,15 +1,15 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./acvila.ts";
 
 test(
   "Pasting into an unfocused composer appends literal text inside its last code block",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo");
-    const thread = await t3.thread({ project, title: "Paste into code", messages: ["first"] });
-    await t3.open(thread);
+  async ({ acvila, app, browser, screen }) => {
+    const project = await acvila.project("demo");
+    const thread = await acvila.thread({ project, title: "Paste into code", messages: ["first"] });
+    await acvila.open(thread);
     const composer = screen.getByRole("textbox");
     await composer.tap();
 

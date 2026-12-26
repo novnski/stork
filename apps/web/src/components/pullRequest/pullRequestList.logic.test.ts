@@ -45,10 +45,10 @@ function entry(
     provider: SourceControlProviderKind.make("github"),
     host: "github.com",
     projectId: "project-1",
-    projectTitle: "stork",
-    repository: "novnski/stork",
+    projectTitle: "acvila",
+    repository: "novnski/acvila",
     title: "Add the pull requests page",
-    url: `https://github.com/novnski/stork/pull/${overrides.number}`,
+    url: `https://github.com/novnski/acvila/pull/${overrides.number}`,
     author: { login: "octocat", name: null, avatarUrl: null },
     headBranch: `feat/branch-${overrides.number}`,
     baseBranch: "main",
@@ -78,7 +78,7 @@ describe("visible pull request line-count targets", () => {
       {
         environmentId: ENV_1,
         projectId: "project-1",
-        repository: "novnski/stork",
+        repository: "novnski/acvila",
         number: 1,
         additions: 1,
         deletions: 1,
@@ -93,7 +93,7 @@ describe("visible pull request line-count targets", () => {
     );
     expect([...keys]).toEqual([secondKey]);
     expect(pullRequestStatsBatches(entriesByKey, keys)[0]?.input.refs).toEqual([
-      { projectId: "project-1", host: "github.com", repository: "novnski/stork", number: 2 },
+      { projectId: "project-1", host: "github.com", repository: "novnski/acvila", number: 2 },
     ]);
   });
 });
@@ -557,7 +557,7 @@ describe("pull request list overrides", () => {
   const entry = (number: number, state: "open" | "closed" | "merged") =>
     ({
       host: "github.com",
-      repository: "novnski/stork",
+      repository: "novnski/acvila",
       number,
       state,
       isDraft: false,
@@ -687,19 +687,19 @@ describe("filter picker choices", () => {
 
   it("offers authors the host found that no loaded row carries, after the loaded ones", () => {
     const loaded = [
-      { actor: actor("julius", "Julius"), count: 4, mergedCount: 3 },
-      { actor: actor("theo"), count: 1, mergedCount: 0 },
+      { actor: actor("alex", "Alex"), count: 4, mergedCount: 3 },
+      { actor: actor("taylor"), count: 1, mergedCount: 0 },
     ];
 
     const choices = pullRequestAuthorChoices(
       loaded,
-      [actor("Julius"), actor("juliana", "Juliana")],
-      "jul",
+      [actor("Alex"), actor("alexis", "Alexis")],
+      "ale",
     );
 
     expect(choices.map((choice) => [choice.actor.login, choice.count])).toEqual([
-      ["julius", 4],
-      ["juliana", 0],
+      ["alex", 4],
+      ["alexis", 0],
     ]);
   });
 

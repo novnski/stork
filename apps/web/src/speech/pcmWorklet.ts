@@ -100,4 +100,4 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("stork-pcm-capture", PcmCaptureProcessor);
+registerProcessor("acvila-pcm-capture", PcmCaptureProcessor);

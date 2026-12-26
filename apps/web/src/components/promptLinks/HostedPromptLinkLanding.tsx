@@ -25,14 +25,14 @@ import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
 
-const OPENER_STORAGE_KEY = "stork:prompt-link-opener";
+const OPENER_STORAGE_KEY = "acvila:prompt-link-opener";
 const Opener = Schema.NullOr(Schema.Literals(["app", "browser"]));
 type Opener = typeof Opener.Type;
 
 // A reload, a tab the browser discarded, and Back all return to the same history entry, while
 // following the link again creates a new one. Only the new visit should launch the app.
 const launchedStorageKey = (historyEntryKey: string) =>
-  `stork:prompt-link-launched:${historyEntryKey}`;
+  `acvila:prompt-link-launched:${historyEntryKey}`;
 
 function wasLaunched(historyEntryKey: string | undefined): boolean {
   if (!historyEntryKey) return false;
@@ -179,7 +179,7 @@ function HostedPromptLinkLanding({
   const onPhone = /android|iphone|ipad/i.test(navigator.userAgent);
   const autoOpenedRef = useRef(false);
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- redirects window.location to the app deep link once when the user chose to always open in the app
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- redirects window.location to the app deep link once when the user chose to always open in the app
   useEffect(() => {
     if (!openOnLoad || !summary.ok || autoOpenedRef.current) return;
     autoOpenedRef.current = true;

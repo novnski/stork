@@ -164,7 +164,7 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
             PREVIEW_STREAM_UNAVAILABLE_CLOSE_CODE,
             Buffer.byteLength(attached.message) <= 123
               ? attached.message
-              : "Stork's headless browser is not available.",
+              : "Acvila's headless browser is not available.",
           ),
         );
         return HttpServerResponse.empty();
@@ -337,7 +337,7 @@ const closeReason = (setup: PreviewStreamHostSetup) => {
   const reason = encodeHostSetup(setup);
   return Buffer.byteLength(reason) <= 123
     ? reason
-    : encodeHostSetup({ need: setup.need, command: "sudo npx t3 browser setup" });
+    : encodeHostSetup({ need: setup.need, command: "sudo npx acvila browser setup" });
 };
 
 // The request span already covers this download route.

@@ -58,7 +58,7 @@ const layerCliRuntime = Layer.mergeAll(
 const helpCommand = Command.make("help").pipe(
   Command.withDescription("Show command help."),
   Command.withHandler(() =>
-    Effect.fail(new CliError.ShowHelp({ commandPath: ["stork"], errors: [] })),
+    Effect.fail(new CliError.ShowHelp({ commandPath: ["acvila"], errors: [] })),
   ),
 );
 
@@ -141,37 +141,37 @@ function makeSubcommandEntries(
     helpCommand,
     {
       name: "acp-mcp-bridge",
-      description: "Bridge Stork's MCP endpoint to stdio for ACP agents.",
+      description: "Bridge Acvila's MCP endpoint to stdio for ACP agents.",
       unlisted: true,
       load: () => import("./cli/acpMcpBridge.ts").then((m) => m.acpMcpBridgeCommand),
     },
     {
       name: "acp-mcp-call",
-      description: "Call one Stork MCP tool from an ACP agent terminal.",
+      description: "Call one Acvila MCP tool from an ACP agent terminal.",
       unlisted: true,
       load: () => import("./cli/acpMcpBridge.ts").then((m) => m.acpMcpCallCommand),
     },
     {
       name: "start",
-      description: "Same as `stork`.",
+      description: "Same as `acvila`.",
       unlisted: true,
       load: () => import("./cli/serverCommand.ts").then((m) => m.startCommand),
     },
     {
       name: "serve",
-      shortDescription: "Run Stork in this terminal, with no browser.",
+      shortDescription: "Run Acvila in this terminal, with no browser.",
       description:
-        "Run Stork in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `stork pair`. To set up access from your other devices, run `stork up`.",
+        "Run Acvila in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `acvila pair`. To set up access from your other devices, run `acvila up`.",
       load: () => import("./cli/serverCommand.ts").then((m) => m.serveCommand),
     },
     {
       name: "app",
-      description: "Open a project in the running Stork desktop app.",
+      description: "Open a project in the running Acvila desktop app.",
       load: () => import("./cli/app.ts").then((m) => m.appCommand),
     },
     {
       name: "pair",
-      description: "Mint a pairing token for a running Stork server and print it as a QR code.",
+      description: "Mint a pairing token for a running Acvila server and print it as a QR code.",
       load: () => import("./cli/pair.ts").then((m) => m.pairCommand),
     },
     {
@@ -182,12 +182,12 @@ function makeSubcommandEntries(
     {
       name: "environment",
       description:
-        "Name this environment, or link other Stork environments so agents here can work there.",
+        "Name this environment, or link other Acvila environments so agents here can work there.",
       load: () => import("./cli/environment.ts").then((m) => m.environmentCommand),
     },
     {
       name: "browser",
-      description: "Open pages in Stork's browser and set it up on this host.",
+      description: "Open pages in Acvila's browser and set it up on this host.",
       load: () => import("./cli/browser.ts").then((m) => m.browserCommand),
     },
     {
@@ -208,7 +208,7 @@ function makeSubcommandEntries(
     {
       name: "feedback",
       description:
-        "Send feedback about Stork to the Stork team. Set Agent feedback to Automatic in Settings > Maintenance to send from the CLI. To review a report first, ask your agent in a thread.",
+        "Send feedback about Acvila to the Acvila team. Set Agent feedback to Automatic in Settings > Maintenance to send from the CLI. To review a report first, ask your agent in a thread.",
       load: () => import("./cli/feedback.ts").then((m) => m.feedbackCommand),
     },
     {
@@ -218,9 +218,9 @@ function makeSubcommandEntries(
     },
     {
       name: "up",
-      shortDescription: "Set up remote access and the Stork background service.",
+      shortDescription: "Set up remote access and the Acvila background service.",
       description:
-        "Set up remote access and the Stork background service. Access flags skip the question, and routes not named keep their settings. Without a terminal, a needed restart runs without asking and stops running agent turns.",
+        "Set up remote access and the Acvila background service. Access flags skip the question, and routes not named keep their settings. Without a terminal, a needed restart runs without asking and stops running agent turns.",
       load: () => import("./cli/up.ts").then((m) => m.upCommand),
     },
     {
@@ -230,24 +230,24 @@ function makeSubcommandEntries(
     },
     {
       name: "service",
-      description: "Manage the Stork background service.",
+      description: "Manage the Acvila background service.",
       load: () => import("./cli/service.ts").then((m) => m.serviceCommand),
     },
     {
       name: "update",
       description:
-        "Download a newer stork and switch this machine to it, including the background service when one is installed.",
+        "Download a newer acvila and switch this machine to it, including the background service when one is installed.",
       load: () => import("./cli/update.ts").then((m) => m.updateCommand),
     },
     {
       name: "install",
-      description: "Install this version as the `stork` command.",
+      description: "Install this version as the `acvila` command.",
       load: () => import("./cli/install.ts").then((m) => m.installCommand),
     },
     {
       name: "uninstall",
       description:
-        "Remove stork from this machine: the background service, the launcher, and every downloaded version. Your projects and threads are kept.",
+        "Remove acvila from this machine: the background service, the launcher, and every downloaded version. Your projects and threads are kept.",
       load: () => import("./cli/uninstall.ts").then((m) => m.uninstallCommand),
     },
     serviceLauncherCommand,
@@ -284,7 +284,7 @@ function makeSubcommandEntries(
     {
       name: "doctor",
       description:
-        "Inspect this Stork data directory and repair it. Pauses and restarts the background service as needed.",
+        "Inspect this Acvila data directory and repair it. Pauses and restarts the background service as needed.",
       load: () => import("./cli/doctor.ts").then((m) => m.doctorCommand),
     },
     {
@@ -295,7 +295,7 @@ function makeSubcommandEntries(
     {
       name: "triage",
       description:
-        "Investigate a Stork problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
+        "Investigate an Acvila problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
       load: () => import("./cli/triage.ts").then((m) => m.triageCommand),
     },
   ];
@@ -340,9 +340,9 @@ async function buildCli({
     }),
   );
 
-  return Command.make("stork", { ...sharedServerCommandFlags }).pipe(
+  return Command.make("acvila", { ...sharedServerCommandFlags }).pipe(
     Command.withDescription(
-      "Run Stork in this terminal and open it in your browser. To use it from your other devices, run `stork up`.",
+      "Run Acvila in this terminal and open it in your browser. To use it from your other devices, run `acvila up`.",
     ),
     Command.withHandler((flags) =>
       Effect.promise(() => import("./cli/serverCommand.ts")).pipe(

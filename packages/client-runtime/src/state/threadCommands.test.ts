@@ -725,15 +725,15 @@ describe("branch pull requests linked elsewhere", () => {
   const WORKTREE = ThreadId.make("worktree");
   const pr = (number: number) => ({
     projectId: PROJECT_ID,
-    repository: "novnski/stork",
+    repository: "novnski/acvila",
     number,
-    url: `https://github.com/novnski/stork/pull/${number}`,
+    url: `https://github.com/novnski/acvila/pull/${number}`,
   });
   const linkTo = (number: number) => ({
     host: "github.com",
-    repository: "novnski/stork",
+    repository: "novnski/acvila",
     number,
-    url: `https://github.com/novnski/stork/pull/${number}`,
+    url: `https://github.com/novnski/acvila/pull/${number}`,
     source: "manual" as const,
     linkedAt: "2026-01-01T00:00:00.000Z",
     snapshot: null,

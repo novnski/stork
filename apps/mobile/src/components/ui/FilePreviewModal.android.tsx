@@ -120,7 +120,7 @@ function DocumentPreview(props: {
         gt`A compatible viewer must be installed. Check your connection and try again.`,
       );
   });
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- opens the attachment in an external viewer and aborts the open on cleanup
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- opens the attachment in an external viewer and aborts the open on cleanup
   useEffect(() => {
     const controller = new AbortController();
     const input = {
@@ -147,7 +147,7 @@ function DocumentPreview(props: {
     <Modal transparent animationType="fade" onRequestClose={props.onRequestClose}>
       <View className="flex-1 items-center justify-center bg-backdrop p-6">
         <View className="w-full max-w-sm gap-4 rounded-2xl bg-sheet-solid p-6">
-          <Text className="font-stork-semibold text-foreground">
+          <Text className="font-acvila-semibold text-foreground">
             <T>Opening document…</T>
           </Text>
           <Text className="text-foreground-muted" numberOfLines={2}>

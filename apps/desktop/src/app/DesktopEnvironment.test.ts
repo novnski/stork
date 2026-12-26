@@ -13,9 +13,9 @@ const defaultInput = {
   platform: "darwin",
   processArch: "arm64",
   appVersion: "0.0.22",
-  appPath: "/Applications/Stork.app/Contents/Resources/app.asar",
+  appPath: "/Applications/Acvila.app/Contents/Resources/app.asar",
   isPackaged: false,
-  resourcesPath: "/Applications/Stork.app/Contents/Resources",
+  resourcesPath: "/Applications/Acvila.app/Contents/Resources",
   runningUnderArm64Translation: false,
 } satisfies DesktopEnvironment.MakeDesktopEnvironmentInput;
 
@@ -68,8 +68,8 @@ describe("DesktopEnvironment", () => {
       );
       const production = yield* makeEnvironment();
 
-      assert.equal(development.stateDir, "/Users/alice/.stork/dev");
-      assert.equal(production.stateDir, "/Users/alice/.stork/userdata");
+      assert.equal(development.stateDir, "/Users/alice/.acvila/dev");
+      assert.equal(production.stateDir, "/Users/alice/.acvila/userdata");
     }),
   );
 });

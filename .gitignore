@@ -15,7 +15,7 @@ build/
 .logs/
 release/
 release-mock/
-.stork
+.acvila
 .idea/
 apps/web/.playwright
 apps/web/playwright-report

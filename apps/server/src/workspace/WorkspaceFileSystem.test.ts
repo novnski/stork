@@ -23,7 +23,7 @@ const whitespaceFilePaths =
     ? [" report.txt"]
     : [" report.txt", "report.txt ", "\treport.txt\t", " "];
 
-const UNKNOWN_WORKSPACE_PREFIX = "stork-unknown-workspace-";
+const UNKNOWN_WORKSPACE_PREFIX = "acvila-unknown-workspace-";
 const layerKnownWorkspacesTest = Layer.succeed(
   KnownWorkspaces.KnownWorkspaces,
   KnownWorkspaces.KnownWorkspaces.of({
@@ -41,7 +41,7 @@ const layerTest = WorkspaceFileSystem.layer.pipe(
   Layer.provideMerge(WorkspacePaths.layer),
   Layer.provideMerge(
     ServerConfig.ServerConfig.layerTest(process.cwd(), {
-      prefix: "t3-workspace-files-test-",
+      prefix: "acvila-workspace-files-test-",
     }),
   ),
   Layer.provideMerge(NodeServices.layer),
@@ -50,7 +50,7 @@ const layerTest = WorkspaceFileSystem.layer.pipe(
 const makeTempDir = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   return yield* fileSystem.makeTempDirectoryScoped({
-    prefix: "stork-workspace-files-",
+    prefix: "acvila-workspace-files-",
   });
 });
 
@@ -389,7 +389,7 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceFileSystemLive", (i
 
           const missing = yield* workspaceFileSystem.readFile({
             cwd,
-            relativePath: "_files/missing/stork.json",
+            relativePath: "_files/missing/acvila.json",
             allowMissing: true,
           });
           expect(missing.exists).toBe(false);

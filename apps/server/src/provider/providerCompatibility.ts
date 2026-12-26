@@ -33,7 +33,7 @@ const compilePattern = (pattern: string) => {
 };
 const Policy = Schema.Struct({
   driver: TrimmedNonEmptyString,
-  storkRange: VersionRange,
+  acvilaRange: VersionRange,
   /** Matches a reported version that is not plain `X.Y.Z`; its first group is the version to rate. */
   versionPattern: Schema.optionalKey(
     TrimmedNonEmptyString.pipe(
@@ -73,10 +73,10 @@ export function resolveProviderCompatibility(
   policies: ReadonlyArray<ProviderCompatibilityPolicy> | undefined,
   driver: ProviderDriverKind,
   version: string | null,
-  storkVersion = packageJson.version,
+  acvilaVersion = packageJson.version,
 ): ServerProviderCompatibilityAdvisory | undefined {
   const policy = policies?.find(
-    (entry) => entry.driver === driver && satisfiesSemverRange(storkVersion, entry.storkRange),
+    (entry) => entry.driver === driver && satisfiesSemverRange(acvilaVersion, entry.acvilaRange),
   );
   if (!policy) return undefined;
   const unprefixed = version?.replace(/^v/, "");
@@ -90,11 +90,11 @@ export function resolveProviderCompatibility(
       : "unknown";
   const message =
     status === "broken"
-      ? "This provider version is known to be incompatible with this Stork release."
+      ? "This provider version is known to be incompatible with this Acvila release."
       : status === "unsupported"
-        ? "This provider version is outside the supported range for this Stork release."
+        ? "This provider version is outside the supported range for this Acvila release."
         : status === "graceful"
-          ? "This provider version has limited compatibility with this Stork release."
+          ? "This provider version has limited compatibility with this Acvila release."
           : null;
   const recommendedVersion = policy.recommendedVersion ?? null;
   const recommendedRange = policy.recommendedRange ?? null;

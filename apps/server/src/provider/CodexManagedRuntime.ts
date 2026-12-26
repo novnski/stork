@@ -72,7 +72,7 @@ export const makeCodexManagedRuntime = Effect.fn("makeCodexManagedRuntime")(func
             instanceId: options.instanceId,
             operation: "runtime",
             detail:
-              "Could not prepare the private managed Codex token listener. Restart Stork and retry.",
+              "Could not prepare the private managed Codex token listener. Restart Acvila and retry.",
             cause,
           }),
       ),
@@ -120,13 +120,13 @@ export const makeCodexManagedRuntime = Effect.fn("makeCodexManagedRuntime")(func
           }),
       ),
     );
-    // Ambient CLI overrides cannot redirect a T3-owned token to a different provider.
+    // Ambient CLI overrides cannot redirect an Acvila-owned token to a different provider.
     const environment: NodeJS.ProcessEnv = {
       ...withCodexSqliteHome(homeLayout, options.environment),
       CODEX_HOME: homePath,
     };
     delete environment.ACCESS_TOKEN;
-    delete environment.STORK_CODEX_LAUNCH_ARGS;
+    delete environment.ACVILA_CODEX_LAUNCH_ARGS;
     delete environment.OPENAI_API_KEY;
     delete environment.OPENAI_BASE_URL;
     return {

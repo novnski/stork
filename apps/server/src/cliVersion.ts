@@ -12,6 +12,8 @@ export function printCliVersion(): void {
       process.stdout.isTTY === true);
   const { version } = packageJson;
   process.stdout.write(
-    color ? `\x1b[1mstork\x1b[0m \x1b[2mv\x1b[0m\x1b[1m${version}\x1b[0m\n` : `stork v${version}\n`,
+    color
+      ? `\x1b[1macvila\x1b[0m \x1b[2mv\x1b[0m\x1b[1m${version}\x1b[0m\n`
+      : `acvila v${version}\n`,
   );
 }

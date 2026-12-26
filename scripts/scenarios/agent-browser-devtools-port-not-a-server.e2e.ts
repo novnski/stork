@@ -10,7 +10,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { ScenarioError } from "./shell.ts";
-import { runPromise, test, WEB } from "./t3.ts";
+import { runPromise, test, WEB } from "./acvila.ts";
 
 // Serves on the port its last argument ends in, and prints once it listens.
 const LISTENER = `require("node:http").createServer((_, res) => res.end("ok")).listen(Number(process.argv.at(-1).split("=").at(-1)), "127.0.0.1", () => console.log("listening"))`;
@@ -33,7 +33,7 @@ const listen = Effect.fn("scenario.listen")(function* (threadId: string, arg: st
   const hostEnvironment = yield* HostProcess.Environment;
   const child = yield* spawner.spawn(
     ChildProcess.make(yield* HostProcess.ExecutablePath, ["-e", LISTENER, "--", arg], {
-      env: { PATH: hostEnvironment.PATH, STORK_THREAD_ID: threadId },
+      env: { PATH: hostEnvironment.PATH, ACVILA_THREAD_ID: threadId },
       extendEnv: false,
       stdin: "ignore",
       stdout: "pipe",
@@ -49,9 +49,9 @@ const listen = Effect.fn("scenario.listen")(function* (threadId: string, arg: st
 test(
   "An agent browser's DevTools port is not listed with the thread's servers",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo");
-    const thread = await t3.thread({ project, title: "Dev server", messages: ["Start"] });
+  async ({ acvila, app, browser, screen }) => {
+    const project = await acvila.project("demo");
+    const thread = await acvila.thread({ project, title: "Dev server", messages: ["Start"] });
     const [serverPort, devToolsPort] = [await freePort(), await freePort()];
     const scope = await runPromise(Scope.make());
     try {
@@ -62,7 +62,7 @@ test(
         ]).pipe(Scope.provide(scope)),
       );
       await browser.setViewport({ width: 1920, height: 1000 });
-      await t3.open(thread);
+      await acvila.open(thread);
 
       const servers = screen.getByRole("region", "Servers");
       await servers.getByText(`localhost:${serverPort}`).waitFor({ timeout: 60_000 });

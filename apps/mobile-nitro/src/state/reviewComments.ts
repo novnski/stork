@@ -20,7 +20,7 @@ import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 
 import { clearWhenEnvironmentRemoved } from "../connection/environmentOwnedData.ts";
-import { randomUUID, t3Platform } from "../platform/native.ts";
+import { randomUUID, acvilaPlatform } from "../platform/native.ts";
 import { appAtomRegistry } from "./registry.ts";
 
 /** A review comment waiting in the thread's draft: its chip and the record the chip names. */
@@ -100,7 +100,7 @@ function mergePendingComments(
 
 function load(): Promise<void> {
   loading ??= Promise.resolve()
-    .then(() => t3Platform().readCacheFile(COMMENTS_FILE))
+    .then(() => acvilaPlatform().readCacheFile(COMMENTS_FILE))
     .catch(() => undefined)
     .then((raw) => {
       const document = raw === undefined ? undefined : decodeDocument(raw);
@@ -138,7 +138,10 @@ function save(): Promise<void> {
           items.length === 0 ? [] : [[key, items.map((item) => item.record)] as const],
         ),
       );
-      return t3Platform().writeCacheFile(COMMENTS_FILE, encodeDocument({ version: 1, comments }));
+      return acvilaPlatform().writeCacheFile(
+        COMMENTS_FILE,
+        encodeDocument({ version: 1, comments }),
+      );
     })
     // A failed write leaves the comments in memory; the next edit writes again.
     .catch(() => undefined);

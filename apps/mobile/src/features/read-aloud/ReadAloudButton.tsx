@@ -51,7 +51,7 @@ function EnabledReadAloudButton({
   const action = useSyncExternalStore(readAloudController.subscribe, () =>
     readAloudButtonAction(readAloudController.getSnapshot(), id),
   );
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- Loading the environment's local model while replies are on screen hides its startup from the first click.
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- Loading the environment's local model while replies are on screen hides its startup from the first click.
   useEffect(() => warmReadAloud(settings), [settings]);
   const gt = useGT();
   const reading = action !== "read";

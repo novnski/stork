@@ -50,7 +50,7 @@ import {
   parseAntigravityCliRelease,
   type AntigravityCliReleaseAsset,
 } from "./antigravityCliRelease.ts";
-import { antigravityServesStork } from "./acp/AntigravityConfig.ts";
+import { antigravityServesAcvila } from "./acp/AntigravityConfig.ts";
 import {
   buildAntigravityAcpSpawnInput,
   prepareAntigravityProfile,
@@ -152,7 +152,7 @@ interface AntigravityInstallationService {
 export class AntigravityInstallation extends Context.Service<
   AntigravityInstallation,
   AntigravityInstallationService
->()("stork/provider/AntigravityInstallation") {
+>()("acvila/provider/AntigravityInstallation") {
   static readonly layer = Layer.effect(
     AntigravityInstallation,
     Effect.gen(function* () {
@@ -709,7 +709,7 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
         legacyVersion: Option.getOrUndefined(decodeInstallVersion(record.version)),
         error: installationError(
           "resolve",
-          `Antigravity ${record.version} predates the Antigravity CLI and no longer works with this Stork release. Update it in Antigravity setup.`,
+          `Antigravity ${record.version} predates the Antigravity CLI and no longer works with this Acvila release. Update it in Antigravity setup.`,
         ),
       };
     }
@@ -887,7 +887,7 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
 
   const isCompatiblePathVersion = Effect.fn("AntigravityInstallation.isCompatiblePathVersion")(
     function* (version: string) {
-      return !(yield* isWithdrawn(version)) && antigravityServesStork(version);
+      return !(yield* isWithdrawn(version)) && antigravityServesAcvila(version);
     },
   );
 
@@ -951,7 +951,7 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
       if (yield* isWithdrawn(installed.version))
         return yield* installationError(
           "resolve",
-          `Antigravity ${installed.version} no longer works with this Stork release. Update it in Antigravity setup.`,
+          `Antigravity ${installed.version} no longer works with this Acvila release. Update it in Antigravity setup.`,
         );
       return installed;
     },
@@ -1141,7 +1141,7 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
       function* (executable: AntigravityExecutable, expectedVersion: string) {
         const validationScope = yield* Effect.scope;
         const profileDirectory = yield* Effect.acquireRelease(
-          fs.makeTempDirectory({ prefix: "t3-antigravity-validate-" }),
+          fs.makeTempDirectory({ prefix: "acvila-antigravity-validate-" }),
           (directory) =>
             fs
               .remove(directory, { recursive: true, force: true })

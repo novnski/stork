@@ -172,7 +172,7 @@ export const isLinuxVirtualMachine = Effect.fn("isLinuxVirtualMachine")(function
 // Overrides detection, e.g. for staged demos on a VM that should read as a laptop.
 const machineKindOverride = Config.schema(
   EnvironmentMachineKind,
-  "STORK_ENVIRONMENT_MACHINE_KIND",
+  "ACVILA_ENVIRONMENT_MACHINE_KIND",
 ).pipe(Config.option);
 
 export const detectServerEnvironmentMachineKind = Effect.fn("detectServerEnvironmentMachineKind")(

@@ -45,7 +45,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const inherited = yield* HostProcess.Environment;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-aur-release-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-aur-release-" });
       const aur = path.join(root, "packaging/aur");
       yield* fs.copy(path.join(import.meta.dirname, "../packaging/aur"), aur);
       const tools = path.join(root, "tools");
@@ -61,9 +61,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
         yield* fs.chmod(file, 0o755);
       }
       const version = nightly ? "1.2.4-nightly.20261104.1" : "1.2.3";
-      const pkgname = nightly ? "stork-nightly-bin" : "stork-bin";
+      const pkgname = nightly ? "acvila-nightly-bin" : "acvila-bin";
       const prefix =
-        naming === "versioned" ? `Stork-${version}` : nightly ? "Stork-Nightly" : "Stork";
+        naming === "versioned" ? `Acvila-${version}` : nightly ? "Acvila-Nightly" : "Acvila";
       const assets = [
         { name: `${prefix}-x86_64.AppImage`, digest: `sha256:${"a".repeat(64)}` },
         ...(failure === "missing"
@@ -71,7 +71,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
           : [
               {
                 name:
-                  failure === "version" ? "Stork-1.2.2-arm64.AppImage" : `${prefix}-arm64.AppImage`,
+                  failure === "version"
+                    ? "Acvila-1.2.2-arm64.AppImage"
+                    : `${prefix}-arm64.AppImage`,
                 digest: failure === "digest" ? "invalid" : `sha256:${"b".repeat(64)}`,
               },
             ]),
@@ -110,11 +112,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("AUR release", 
           { ...env, CARCH: arch },
         );
         assert.equal(Number(selected.code), 0, selected.stderr);
-        const localName = `Stork-${version}-${upstreamArch}.AppImage`;
+        const localName = `Acvila-${version}-${upstreamArch}.AppImage`;
         assert.deepEqual(selected.stdout.trim().split("\n"), [
           version.replace("-nightly.", "_nightly."),
           "x86_64 aarch64",
-          `${localName}::https://github.com/novnski/stork/releases/download/v${version}/${prefix}-${upstreamArch}.AppImage`,
+          `${localName}::https://github.com/novnski/acvila/releases/download/v${version}/${prefix}-${upstreamArch}.AppImage`,
           checksum.repeat(64),
           localName,
         ]);

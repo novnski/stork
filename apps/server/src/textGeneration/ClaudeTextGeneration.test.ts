@@ -26,7 +26,7 @@ import { writeFakeCli } from "@novnski/provider-testing/fakeCli";
 const decodeClaudeSettings = Schema.decodeSync(ClaudeSettings);
 
 const layerClaudeTextGenerationTest = ServerConfig.ServerConfig.layerTest(process.cwd(), {
-  prefix: "stork-claude-text-generation-test-",
+  prefix: "acvila-claude-text-generation-test-",
 }).pipe(Layer.provideMerge(NodeServices.layer));
 
 // The stub behaviour lives in Node so the same implementation runs on Windows,
@@ -73,28 +73,29 @@ function withFakeClaudeEnv<A, E, R>(
 ) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "stork-claude-text-" });
+    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-claude-text-" });
     const binDir = yield* makeFakeClaudeBinary(tempDir);
     const pathDelimiter = (yield* HostProcess.isWindows) ? ";" : ":";
     const hostEnv = yield* HostProcess.Environment;
     const fakeClaudeEnv: Record<string, string | undefined> = {
-      T3_FAKE_CLAUDE_OUTPUT: input.output,
-      T3_FAKE_CLAUDE_EXIT_CODE: input.exitCode === undefined ? undefined : String(input.exitCode),
-      T3_FAKE_CLAUDE_STDERR: input.stderr,
-      T3_FAKE_CLAUDE_EXPECTED_TOOLS: input.expectedTools,
-      T3_FAKE_CLAUDE_ARGS_MUST_CONTAIN: input.argsMustContain,
-      T3_FAKE_CLAUDE_ARGS_MUST_NOT_CONTAIN: input.argsMustNotContain,
-      T3_FAKE_CLAUDE_STDIN_MUST_CONTAIN: input.stdinMustContain,
-      T3_FAKE_CLAUDE_STDIN_MUST_NOT_CONTAIN: input.stdinMustNotContain,
-      T3_FAKE_CLAUDE_IMAGE_REJECTION: input.imageRejection,
-      T3_FAKE_CLAUDE_IMAGE_ATTEMPT_LOG: input.imageAttemptLog,
-      T3_FAKE_CLAUDE_CWD_MUST_NOT_BE: input.cwdMustNotBe,
-      T3_FAKE_CLAUDE_SETTINGS_LOG: input.settingsLog,
-      T3_FAKE_CLAUDE_CONFIG_DIR_MUST_BE: input.configDirMustBe,
+      ACVILA_FAKE_CLAUDE_OUTPUT: input.output,
+      ACVILA_FAKE_CLAUDE_EXIT_CODE:
+        input.exitCode === undefined ? undefined : String(input.exitCode),
+      ACVILA_FAKE_CLAUDE_STDERR: input.stderr,
+      ACVILA_FAKE_CLAUDE_EXPECTED_TOOLS: input.expectedTools,
+      ACVILA_FAKE_CLAUDE_ARGS_MUST_CONTAIN: input.argsMustContain,
+      ACVILA_FAKE_CLAUDE_ARGS_MUST_NOT_CONTAIN: input.argsMustNotContain,
+      ACVILA_FAKE_CLAUDE_STDIN_MUST_CONTAIN: input.stdinMustContain,
+      ACVILA_FAKE_CLAUDE_STDIN_MUST_NOT_CONTAIN: input.stdinMustNotContain,
+      ACVILA_FAKE_CLAUDE_IMAGE_REJECTION: input.imageRejection,
+      ACVILA_FAKE_CLAUDE_IMAGE_ATTEMPT_LOG: input.imageAttemptLog,
+      ACVILA_FAKE_CLAUDE_CWD_MUST_NOT_BE: input.cwdMustNotBe,
+      ACVILA_FAKE_CLAUDE_SETTINGS_LOG: input.settingsLog,
+      ACVILA_FAKE_CLAUDE_CONFIG_DIR_MUST_BE: input.configDirMustBe,
     };
     const environment: NodeJS.ProcessEnv = {
       ...Object.fromEntries(
-        Object.entries(hostEnv).filter(([name]) => !name.startsWith("T3_FAKE_CLAUDE_")),
+        Object.entries(hostEnv).filter(([name]) => !name.startsWith("ACVILA_FAKE_CLAUDE_")),
       ),
       ...Object.fromEntries(
         Object.entries(fakeClaudeEnv).filter(([, value]) => value !== undefined),
@@ -130,7 +131,7 @@ it.layer(layerClaudeTextGenerationTest)("ClaudeTextGeneration", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "stork-claude-guide-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-claude-guide-" });
       const home = path.join(root, "home");
       yield* fs.makeDirectory(home);
       yield* fs.writeFileString(
@@ -240,7 +241,7 @@ it.layer(layerClaudeTextGenerationTest)("ClaudeTextGeneration", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const logDir = yield* fs.makeTempDirectoryScoped({ prefix: "stork-claude-image-log-" });
+      const logDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-claude-image-log-" });
       const imageAttemptLog = path.join(logDir, "image-attempts.log");
       return yield* withFakeClaudeEnv(
         {

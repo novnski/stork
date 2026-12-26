@@ -10,9 +10,9 @@ import {
 import { isElementOfAnyWindow } from "../lib/ownerWindow";
 import { readAloudController } from "./readAloud";
 
-const BLOCK_HIGHLIGHT = "stork-read-aloud-block";
-const WORD_HIGHLIGHT = "stork-read-aloud-word";
-const HOVER_HIGHLIGHT = "stork-read-aloud-hover";
+const BLOCK_HIGHLIGHT = "acvila-read-aloud-block";
+const WORD_HIGHLIGHT = "acvila-read-aloud-word";
+const HOVER_HIGHLIGHT = "acvila-read-aloud-hover";
 /** On the root while a reply is read aloud; the `::highlight` rules match only under it. */
 const HIGHLIGHT_MARKER = "data-read-aloud-highlights";
 /** Text a listener never hears: controls, icons, labels the UI adds, footnote links, and math markup. */

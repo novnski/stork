@@ -164,7 +164,7 @@ export const reclaimHomeFromSshServer = Effect.fn("DesktopHomeOwner.reclaimHomeF
     const lockPath = path.join(baseDir, "ssh-launch", ".launch.lock");
     const lockContents = `${process.pid}\n`;
     const takeLock = fs.writeFileString(lockPath, lockContents, { flag: "wx" }).pipe(
-      // oxlint-disable-next-line stork/no-unbounded-retry -- lock wait while another launch holds the lock; the SSH_LAUNCH_LOCK_WAIT timeout where takeLock runs ends it
+      // oxlint-disable-next-line acvila/no-unbounded-retry -- lock wait while another launch holds the lock; the SSH_LAUNCH_LOCK_WAIT timeout where takeLock runs ends it
       Effect.retry(Schedule.spaced("250 millis")),
     );
     const releaseLock = fs.readFileString(lockPath).pipe(
@@ -225,22 +225,22 @@ export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable
 
 /**
  * For a home whose owner is unknown. `baseDir` is the Acvila home itself (not its `userdata`), or null
- * when the backend's home is not known here, as for a WSL distro without an absolute STORK_HOME.
+ * when the backend's home is not known here, as for a WSL distro without an absolute ACVILA_HOME.
  */
 export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
   baseDir === null
     ? m(
         msg(
-          "Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `stork update`. If the older launcher cannot update, run `stork service uninstall` and optionally reinstall with `stork service install` from a current CLI. Use `npx stork@latest` if `stork` is missing or outdated, and pass `--base-dir` with the service's Acvila home to each command. Then reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.",
+          "Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `acvila update`. If the older launcher cannot update, run `acvila service uninstall` and optionally reinstall with `acvila service install` from a current CLI. Use `npx acvila@latest` if `acvila` is missing or outdated, and pass `--base-dir` with the service's Acvila home to each command. Then reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server.",
         ),
       )
     : m(
-        msg`Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`stork update\`. If the older launcher cannot update, run \`stork service uninstall\` and optionally reinstall with \`stork service install\` from a current CLI. Use \`npx stork@latest\` if \`stork\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
+        msg`Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`acvila update\`. If the older launcher cannot update, run \`acvila service uninstall\` and optionally reinstall with \`acvila service install\` from a current CLI. Use \`npx acvila@latest\` if \`acvila\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server.`,
       );
 
 /** `baseDir` is the Acvila home itself, not its `userdata` state directory. */
 export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
-  const uninstallCommand = `stork service uninstall --base-dir "${baseDir}"`;
+  const uninstallCommand = `acvila service uninstall --base-dir "${baseDir}"`;
   return Option.match(owner, {
     onNone: () => unknownHomeOwnerMessage(baseDir),
     onSome: (owner) => {
@@ -252,18 +252,18 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: strin
       if (owner.serviceManaged) {
         return owner.serverVersion
           ? m(
-              msg`The Acvila background service is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
+              msg`The Acvila background service is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server.`,
             )
           : m(
-              msg`The Acvila background service is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
+              msg`The Acvila background service is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server.`,
             );
       }
       return owner.serverVersion
         ? m(
-            msg`Another Acvila server (for example \`stork serve\`, or one started over SSH) is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
+            msg`Another Acvila server (for example \`acvila serve\`, or one started over SSH) is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If an Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server.`,
           )
         : m(
-            msg`Another Acvila server (for example \`stork serve\`, or one started over SSH) is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.`,
+            msg`Another Acvila server (for example \`acvila serve\`, or one started over SSH) is using this Acvila home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If an Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server.`,
           );
     },
   });

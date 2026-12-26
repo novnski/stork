@@ -1286,7 +1286,7 @@ export const make = Effect.gen(function* () {
           };
         }
         default:
-          return yield* failure(input.action, `GitCafe cannot ${input.action} from Stork.`);
+          return yield* failure(input.action, `GitCafe cannot ${input.action} from Acvila.`);
       }
     }),
     updateChangeRequest: Effect.fn("GitCafePullRequestProvider.updateChangeRequest")(

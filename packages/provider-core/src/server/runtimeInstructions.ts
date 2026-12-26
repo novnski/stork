@@ -5,8 +5,8 @@ import type { ProviderAdapterRuntimePolicy } from "./ProviderAdapter.ts";
 /** Omit feedback instructions when the tool is disabled. */
 export const AGENT_FEEDBACK_INSTRUCTIONS = {
   off: "",
-  "on-request": "Use `stork_feedback` only when the user asks you to send Stork feedback.",
-  auto: "`stork_feedback` reports are wanted and cheap. Send one, then continue, when a Stork tool or `stork` command fails or gives a wrong result, the user corrects how you use Stork, or a Stork capability you looked for is missing. Once per problem; also when the user asks. Only about Stork, never the user's code or other tools.",
+  "on-request": "Use `acvila_feedback` only when the user asks you to send Acvila feedback.",
+  auto: "`acvila_feedback` reports are wanted and cheap. Send one, then continue, when a Acvila tool or `acvila` command fails or gives a wrong result, the user corrects how you use Acvila, or a Acvila capability you looked for is missing. Once per problem; also when the user asks. Only about Acvila, never the user's code or other tools.",
 } satisfies Record<AgentFeedbackMode, string>;
 
 /** Session-invariant; harnesses with a native system-prompt append can carry it once per session. */
@@ -35,7 +35,7 @@ export function buildRuntimeInstructions(runtime: {
     modelName && modelName !== model ? `${modelName} (model slug: ${model})` : model;
   const modelInfo = model && !isUnnamedSetting(model) ? `, as ${modelLabel}` : "";
   const effortInfo = effort && !isUnnamedSetting(effort) ? ` with ${effort} reasoning effort` : "";
-  const runtimeInfo = `<runtime_info>In case you're asked: you are running in Stork through the ${harness} harness${modelInfo}${effortInfo}. No need to mention this otherwise. You can embed images, video, and audio using Markdown image syntax with absolute file paths. Link every other file you cite or produce by its absolute path, as in [http.ts:42](/abs/path/http.ts:42), so the user can open it in Stork's files viewer.</runtime_info>`;
+  const runtimeInfo = `<runtime_info>In case you're asked: you are running in Acvila through the ${harness} harness${modelInfo}${effortInfo}. No need to mention this otherwise. You can embed images, video, and audio using Markdown image syntax with absolute file paths. Link every other file you cite or produce by its absolute path, as in [http.ts:42](/abs/path/http.ts:42), so the user can open it in Acvila's files viewer.</runtime_info>`;
   const feedbackLine = AGENT_FEEDBACK_INSTRUCTIONS[runtime.agentFeedback ?? "off"];
   const feedback = feedbackLine ? `\n${feedbackLine}` : "";
   const workspace =

@@ -68,7 +68,7 @@ export class ThreadWorkspaceService extends Context.Service<
       readonly threadId: ThreadId;
     }) => Effect.Effect<{ readonly projectId: ProjectId }, ThreadWorkspaceError>;
   }
->()("stork/project/ThreadWorkspaceService") {}
+>()("acvila/project/ThreadWorkspaceService") {}
 
 const make = Effect.gen(function* () {
   const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;

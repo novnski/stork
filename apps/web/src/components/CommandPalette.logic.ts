@@ -782,7 +782,7 @@ export function filterCommandPaletteGroups(
   ];
 }
 
-/** Every option inside a submenu as one row, e.g. "New thread in stork" or "Change theme: Dracula". */
+/** Every option inside a submenu as one row, e.g. "New thread in acvila" or "Change theme: Dracula". */
 export function buildNestedSearchItems(
   items: ReadonlyArray<CommandPaletteActionItem | CommandPaletteSubmenuItem>,
   query: string,

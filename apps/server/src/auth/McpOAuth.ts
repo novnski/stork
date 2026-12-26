@@ -88,7 +88,7 @@ export const protectedResourceMetadata = (
   authorization_servers: [urls.issuer],
   scopes_supported: MCP_OAUTH_SCOPES,
   bearer_methods_supported: ["header"],
-  resource_name: "Stork",
+  resource_name: "Acvila",
 });
 
 export const authorizationServerMetadata = (
@@ -151,7 +151,7 @@ const ClientIdPayload = Schema.Struct({
   v: Schema.Literal(1),
   n: Schema.String,
   r: Schema.Array(Schema.String),
-  /** Registered as another Stork environment's peer link. */
+  /** Registered as another Acvila environment's peer link. */
   p: Schema.optionalKey(Schema.Literal(1)),
 });
 const decodeClientIdPayload = Schema.decodeUnknownOption(Schema.fromJsonString(ClientIdPayload));
@@ -216,7 +216,7 @@ export class McpOAuth extends Context.Service<
       readonly urls: McpOAuthUrls;
       readonly request: AuthMcpAuthorizationRequest;
     }) => Effect.Effect<AuthorizationRequest, McpOAuthPageError | McpOAuthRedirectError>;
-    /** A browser cookie session, or a Stork Connect session from the hosted app, that may approve. */
+    /** A browser cookie session, or an Acvila Connect session from the hosted app, that may approve. */
     readonly approvingSession: (
       request: HttpServerRequest.HttpServerRequest,
       authorization: AuthorizationRequest,
@@ -244,7 +244,7 @@ export class McpOAuth extends Context.Service<
       readonly token: AuthMcpTokenRequest;
     }) => Effect.Effect<AuthMcpTokenResult, AuthMcpTokenError>;
   }
->()("stork/auth/McpOAuth") {}
+>()("acvila/auth/McpOAuth") {}
 
 const redirectWith = (
   redirectUri: string,
@@ -386,7 +386,7 @@ const make = Effect.gen(function* () {
       return yield* new McpOAuthPageError({
         // A local link opened on another computer reaches that computer's own server.
         description: LOOPBACK_HOSTNAMES.has(new URL(urls.issuer).hostname)
-          ? "This Stork server doesn't recognize the app. If your agent runs on another computer, open this link on that computer."
+          ? "This Acvila server doesn't recognize the app. If your agent runs on another computer, open this link on that computer."
           : "This sign-in link names an unknown app. Start the sign-in again from it.",
       });
     }

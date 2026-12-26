@@ -33,10 +33,10 @@ import * as Semaphore from "effect/Semaphore";
 import { msg } from "gt-i18n";
 
 import { m as mNow } from "../i18n/messages.ts";
-import { randomUUID, t3Platform } from "../platform/native.ts";
+import { randomUUID, acvilaPlatform } from "../platform/native.ts";
 import { markStartupPhase } from "../platform/startupTrace.ts";
 
-const CONNECTION_CATALOG_KEY = "stork.connection-catalog.v1";
+const CONNECTION_CATALOG_KEY = "acvila.connection-catalog.v1";
 
 // Re-pairing and relay sign-out both erase removal records. Bind queued chats to one
 // registration instead, keeping its id through route changes but not removal.
@@ -75,7 +75,7 @@ const makeCatalog = Effect.gen(function* () {
     const raw = yield* Effect.try({
       try: () => {
         markStartupPhase("Connection catalog read started");
-        const item = t3Platform().getSecureItem(CONNECTION_CATALOG_KEY);
+        const item = acvilaPlatform().getSecureItem(CONNECTION_CATALOG_KEY);
         markStartupPhase("Connection catalog read finished");
         return item;
       },
@@ -97,7 +97,7 @@ const makeCatalog = Effect.gen(function* () {
         const next = transform(yield* load);
         const raw = yield* encodeCatalog(next).pipe(Effect.mapError(catalogError("encode")));
         yield* Effect.try({
-          try: () => t3Platform().setSecureItem(CONNECTION_CATALOG_KEY, raw),
+          try: () => acvilaPlatform().setSecureItem(CONNECTION_CATALOG_KEY, raw),
           catch: catalogError("save"),
         });
         yield* Ref.set(cached, Option.some(next));

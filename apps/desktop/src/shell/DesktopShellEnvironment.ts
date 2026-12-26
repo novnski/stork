@@ -131,11 +131,11 @@ const LOGIN_SHELL_ENV_NAMES = [
   "SSL_CERT_FILE",
   "SSL_CERT_DIR",
   "NODE_EXTRA_CA_CERTS",
-  "STORK_TELEMETRY_ENABLED",
-  "STORK_TELEMETRY_TIER",
+  "ACVILA_TELEMETRY_ENABLED",
+  "ACVILA_TELEMETRY_TIER",
   "DO_NOT_TRACK",
-  "STORK_FEATURE_FLAGS",
-  "STORK_RELEASE_BASE_URL",
+  "ACVILA_FEATURE_FLAGS",
+  "ACVILA_RELEASE_BASE_URL",
   "__MISE_DIFF",
   "JAVA_HOME",
   "PNPM_HOME",
@@ -147,8 +147,8 @@ const WINDOWS_PROFILE_ENV_NAMES = [
   "PATH",
   "FNM_DIR",
   "FNM_MULTISHELL_PATH",
-  "STORK_TELEMETRY_ENABLED",
-  "STORK_TELEMETRY_TIER",
+  "ACVILA_TELEMETRY_ENABLED",
+  "ACVILA_TELEMETRY_TIER",
   "DO_NOT_TRACK",
 ] as const;
 const LOCALE_ENV_NAMES = ["LANG", "LC_ALL", "LC_CTYPE"] as const;
@@ -237,8 +237,8 @@ const knownWindowsCliDirs = (env: NodeJS.ProcessEnv): ReadonlyArray<string> => [
   ),
 ];
 
-const startMarker = (name: string) => `__STORK_ENV_${name}_START__`;
-const endMarker = (name: string) => `__STORK_ENV_${name}_END__`;
+const startMarker = (name: string) => `__ACVILA_ENV_${name}_START__`;
+const endMarker = (name: string) => `__ACVILA_ENV_${name}_END__`;
 
 const executableName = (command: string): string => command.split(/[\\/]/u).at(-1) ?? command;
 
@@ -520,8 +520,8 @@ const installWindowsEnvironment = Effect.fn("desktop.shellEnvironment.installWin
       config.env.FNM_MULTISHELL_PATH = profile.FNM_MULTISHELL_PATH;
     }
     for (const name of [
-      "STORK_TELEMETRY_ENABLED",
-      "STORK_TELEMETRY_TIER",
+      "ACVILA_TELEMETRY_ENABLED",
+      "ACVILA_TELEMETRY_TIER",
       "DO_NOT_TRACK",
     ] as const) {
       if (!config.env[name] && profile[name]) {
@@ -631,11 +631,11 @@ const installPosixEnvironment = Effect.fn("desktop.shellEnvironment.installPosix
       "AZURE_CONFIG_DIR",
       "GH_CONFIG_DIR",
       "GLAB_CONFIG_DIR",
-      "STORK_TELEMETRY_ENABLED",
-      "STORK_TELEMETRY_TIER",
+      "ACVILA_TELEMETRY_ENABLED",
+      "ACVILA_TELEMETRY_TIER",
       "DO_NOT_TRACK",
-      "STORK_FEATURE_FLAGS",
-      "STORK_RELEASE_BASE_URL",
+      "ACVILA_FEATURE_FLAGS",
+      "ACVILA_RELEASE_BASE_URL",
     ] as const) {
       if (!config.env[name] && shellEnvironment[name]) {
         config.env[name] = shellEnvironment[name];
@@ -750,11 +750,11 @@ const CACHED_ENV_NAMES = [
   "SSL_CERT_FILE",
   "SSL_CERT_DIR",
   "NODE_EXTRA_CA_CERTS",
-  "STORK_TELEMETRY_ENABLED",
-  "STORK_TELEMETRY_TIER",
+  "ACVILA_TELEMETRY_ENABLED",
+  "ACVILA_TELEMETRY_TIER",
   "DO_NOT_TRACK",
   // The server reads its flags once at start, before discovery can finish.
-  "STORK_FEATURE_FLAGS",
+  "ACVILA_FEATURE_FLAGS",
 ] as const;
 
 // A fallback's PATH replaces an untrusted cached PATH together with the mise metadata describing it.
@@ -778,7 +778,7 @@ export const make = Effect.gen(function* () {
     const kept = target.PATH.split(":").filter(
       (entry) =>
         !(appDir && (entry === appDir || entry.startsWith(`${appDir}/`))) &&
-        !/^\/tmp\/\.mount_T3-[^/]+(?:\/|$)/u.test(entry),
+        !/^\/tmp\/\.mount_Acvila-[^/]+(?:\/|$)/u.test(entry),
     );
     if (kept.length > 0) target.PATH = kept.join(":");
     else delete target.PATH;

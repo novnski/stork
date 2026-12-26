@@ -21,8 +21,8 @@ import {
   withAssistantCitationComment,
 } from "@novnski/shared/assistantCitations";
 import { AssistantCitationSheet } from "./AssistantCitationSheet";
-import { ComposerEditor as NativeComposerEditor } from "../native/T3ComposerEditor";
-import type { ComposerEditorProps as NativeComposerEditorProps } from "../native/T3ComposerEditor";
+import { ComposerEditor as NativeComposerEditor } from "../native/AcvilaComposerEditor";
+import type { ComposerEditorProps as NativeComposerEditorProps } from "../native/AcvilaComposerEditor";
 import {
   appendComposerDraftAttachments,
   composerContextImportsAtom,
@@ -89,7 +89,7 @@ export function ComposerEditor({
     ? preferencesResult.value.composerEnterBehavior
     : undefined;
   const contextHistory = createComposerDraftContextHistory();
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- releases the attachment file leases held for native text undo when the history is replaced or unmounts
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- releases the attachment file leases held for native text undo when the history is replaced or unmounts
   useEffect(() => () => contextHistory.dispose(), [contextHistory]);
   const changeText = (text: string) => {
     const restored = contextHistory.restore(
@@ -401,4 +401,4 @@ export type {
   ComposerEditorHandle,
   ComposerEditorSelection,
   ComposerTextPaste,
-} from "../native/T3ComposerEditor";
+} from "../native/AcvilaComposerEditor";

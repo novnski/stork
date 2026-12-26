@@ -324,7 +324,7 @@ it.layer(layerTest)("LegacyV1ThreadImporter", (it) => {
           '2026-01-04T00:00:00.000Z',
           '2026-01-02T00:00:00.000Z',
           'm',
-          '{"projectId":"project:legacy-import","repository":"novnski/stork","number":9000,"url":"https://github.com/novnski/stork/pull/9000"}',
+          '{"projectId":"project:legacy-import","repository":"novnski/acvila","number":9000,"url":"https://github.com/novnski/acvila/pull/9000"}',
           NULL
         )
       `;
@@ -415,12 +415,12 @@ it.layer(layerTest)("LegacyV1ThreadImporter", (it) => {
         INSERT INTO projection_thread_pull_requests (
           thread_id, host, repository, number, url, source, linked_at, snapshot_json
         ) VALUES
-          (${threadId}, 'github.com', 'novnski/stork', 9002,
-            'https://github.com/novnski/stork/pull/9002', 'created',
+          (${threadId}, 'github.com', 'novnski/acvila', 9002,
+            'https://github.com/novnski/acvila/pull/9002', 'created',
             '2026-01-03T00:00:00.000Z',
             '{"state":"open","title":"Second PR","headBranch":"feature-two","baseBranch":"main","isDraft":false,"updatedAt":"2026-01-03T00:00:00.000Z","syncedAt":"2026-01-03T00:00:00.000Z"}'),
-          (${threadId}, 'github.com', 'novnski/stork', 9003,
-            'https://github.com/novnski/stork/pull/9003', 'manual',
+          (${threadId}, 'github.com', 'novnski/acvila', 9003,
+            'https://github.com/novnski/acvila/pull/9003', 'manual',
             '2026-01-04T00:00:00.000Z', NULL)
       `;
 
@@ -467,7 +467,7 @@ it.layer(layerTest)("LegacyV1ThreadImporter", (it) => {
       assert.deepStrictEqual(
         (yield* listLinkedPullRequestThreads({
           host: "github.com",
-          repository: "novnski/stork",
+          repository: "novnski/acvila",
           number: 9002,
         })).threads.map((thread) => thread.id),
         [threadId],
@@ -674,8 +674,8 @@ it.layer(layerTest)("LegacyV1ThreadImporter", (it) => {
           '2026-01-01T00:00:00.000Z',
           '2026-01-02T00:00:00.000Z',
           'm',
-          '{"projectId":"project:legacy-metadata-upgrade","repository":"novnski/stork","number":9000,"url":"https://github.com/novnski/stork/pull/9000"}',
-          '{"projectId":"project:legacy-metadata-upgrade","repository":"novnski/stork","number":9001,"url":"https://github.com/novnski/stork/pull/9001"}',
+          '{"projectId":"project:legacy-metadata-upgrade","repository":"novnski/acvila","number":9000,"url":"https://github.com/novnski/acvila/pull/9000"}',
+          '{"projectId":"project:legacy-metadata-upgrade","repository":"novnski/acvila","number":9001,"url":"https://github.com/novnski/acvila/pull/9001"}',
           'az'
         )
       `;

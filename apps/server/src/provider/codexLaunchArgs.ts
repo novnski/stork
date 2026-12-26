@@ -1,13 +1,13 @@
 import { tokenizeCliArgs } from "@novnski/shared/cliArgs";
 import { compareSemverVersions, parseSemver } from "@novnski/shared/semver";
 
-const STORK_CODEX_LAUNCH_ARGS_ENV = "STORK_CODEX_LAUNCH_ARGS";
+const ACVILA_CODEX_LAUNCH_ARGS_ENV = "ACVILA_CODEX_LAUNCH_ARGS";
 
 export const resolveCodexLaunchArgs = (
   launchArgs?: string,
   environment: NodeJS.ProcessEnv = process.env,
 ) => {
-  const override = environment[STORK_CODEX_LAUNCH_ARGS_ENV];
+  const override = environment[ACVILA_CODEX_LAUNCH_ARGS_ENV];
   return override?.trim() ? override : launchArgs?.trim() ? launchArgs : "";
 };
 

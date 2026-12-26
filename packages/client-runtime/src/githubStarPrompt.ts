@@ -4,11 +4,11 @@ import { SourceControlProviderKind } from "@novnski/contracts/sourceControl";
 // The GitHub star prompt's rules, shared by every client: when to ask, what counts as a
 // dismissal, and which servers still need one written.
 
-const GITHUB_STAR_PROMPT_REPOSITORY = "novnski/stork";
+const GITHUB_STAR_PROMPT_REPOSITORY = "novnski/acvila";
 export const GITHUB_STAR_PROMPT_URL = `https://github.com/${GITHUB_STAR_PROMPT_REPOSITORY}`;
 // Separate keys so a count written by another tab can never undo a dismissal.
-export const GITHUB_STAR_PROMPT_SENT_KEY = "stork:github-star-prompt:sent";
-export const GITHUB_STAR_PROMPT_DISMISSED_KEY = "stork:github-star-prompt:dismissed";
+export const GITHUB_STAR_PROMPT_SENT_KEY = "acvila:github-star-prompt:sent";
+export const GITHUB_STAR_PROMPT_DISMISSED_KEY = "acvila:github-star-prompt:dismissed";
 /** How long the focused page must go without input before asking. */
 export const GITHUB_STAR_PROMPT_IDLE_MS = 30_000;
 const PROMPTS_BEFORE_ASKING = 5;

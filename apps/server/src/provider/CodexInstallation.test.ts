@@ -46,7 +46,7 @@ const makeHarness = Effect.fn("test.makeCodexInstallation")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const baseDir =
-    input.baseDir ?? (yield* fs.makeTempDirectoryScoped({ prefix: "storkx-install-test-" }));
+    input.baseDir ?? (yield* fs.makeTempDirectoryScoped({ prefix: "acvila-codex-install-test-" }));
   const localDirectory = `${baseDir}/local`;
   const localBinaryPath = `${localDirectory}/codex`;
   const probeLog = `${baseDir}/local-probes.txt`;
@@ -153,11 +153,11 @@ it.effect("probes an installed Codex without the server's AppImage runtime", () 
       if (command._tag === "StandardCommand") probeEnvs.push(command.options.env);
       return nodeSpawner.spawn(command);
     });
-    const appDir = "/tmp/.mount_T3-CodXXXX";
+    const appDir = "/tmp/.mount_AcvilaXXXX";
     const h = yield* makeHarness({
       local: { version: "0.156.1" },
       spawner,
-      environment: { APPIMAGE: "/home/ada/Stork.AppImage", APPDIR: appDir },
+      environment: { APPIMAGE: "/home/ada/Acvila.AppImage", APPDIR: appDir },
     });
     expect((yield* h.installation.resolve()).source).toBe("local");
     expect(probeEnvs).toHaveLength(2);
@@ -190,7 +190,7 @@ it.effect.each([
 it.effect("recognizes an installed Codex after a temporary local probe failure clears", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "storkx-probe-retry-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-codex-probe-retry-" });
     const packageDirectory = `${baseDir}/npm/lib/node_modules/@openai/codex`;
     const payload = `${packageDirectory}/bin/codex.js`;
     const unavailable = `${baseDir}/unavailable`;
@@ -224,7 +224,7 @@ it.effect("recognizes an installed Codex after a temporary local probe failure c
 it.effect("re-probes an npm bin symlink after a restart only when its payload changed", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "storkx-install-test-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-codex-install-test-" });
     const packageDirectory = `${baseDir}/npm/lib/node_modules/@openai/codex`;
     const payload = `${packageDirectory}/bin/codex.js`;
     const install = Effect.fn("test.installPayload")(function* (version: string) {
@@ -281,7 +281,7 @@ it.effect("rechecks a cached local executable when the shared manifest policy ch
       compatibility: [
         {
           driver: "codex",
-          storkRange: ">=0.0.42",
+          acvilaRange: ">=0.0.42",
           ranges: [
             { range: ">=0.156.1", status: "supported" },
             { range: "<0.156.1", status: "broken" },
@@ -447,7 +447,7 @@ const upstreamWithdrawn: ModelManifest.ModelManifestData = {
   compatibility: [
     {
       driver: "codex",
-      storkRange: ">=0.0.42",
+      acvilaRange: ">=0.0.42",
       ranges: [
         { range: ">=0.160.0", status: "unsupported" },
         { range: ">=0.156.0 <0.160.0", status: "supported" },

@@ -73,8 +73,8 @@ export class DesktopPreReadyElectronOptions extends Context.Service<
 
 const LinuxDesktopEntryConfig = Config.all({
   xdgDataHome: trimmedString("XDG_DATA_HOME"),
-  t3Home: trimmedString("STORK_HOME"),
-  launcherPath: trimmedString("STORK_DESKTOP_LAUNCHER_PATH"),
+  acvilaHome: trimmedString("ACVILA_HOME"),
+  launcherPath: trimmedString("ACVILA_DESKTOP_LAUNCHER_PATH"),
   appImagePath: trimmedString("APPIMAGE"),
   // electron-updater sets this on the AppImage it relaunches after installing an update.
   relaunchedByUpdater: trimmedString("APPIMAGE_SILENT_INSTALL"),
@@ -174,7 +174,7 @@ export const make = Effect.gen(function* () {
                 appImagePath: appImagePath.value,
                 executablePath: process.execPath,
                 pid: process.pid,
-                t3Home: Option.map(linuxDesktopEntryConfig.t3Home, NodePath.posix.resolve),
+                acvilaHome: Option.map(linuxDesktopEntryConfig.acvilaHome, NodePath.posix.resolve),
               }),
               { encoding: "utf8", mode: 0o755 },
             );

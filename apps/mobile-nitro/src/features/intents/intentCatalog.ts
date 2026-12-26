@@ -4,7 +4,7 @@ import { filterSearchableThreads } from "@novnski/client-runtime/state/thread-se
 import type { EnvironmentThreadShell } from "@novnski/client-runtime/state/models";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 
-/** Matches ios/T3Intents/T3IntentCatalog.swift. */
+/** Matches ios/AcvilaIntents/AcvilaIntentCatalog.swift. */
 export interface IntentCatalog {
   readonly updatedAt: string;
   readonly agents: {

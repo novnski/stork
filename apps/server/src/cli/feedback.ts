@@ -143,7 +143,7 @@ export const feedbackCommand = Command.make("feedback", {
   ),
   subject: Flag.String("subject").pipe(
     Flag.withDescription(
-      "The Stork tool name, stork command such as `stork thread send`, or `general`.",
+      "The Acvila tool name, acvila command such as `acvila thread send`, or `general`.",
     ),
   ),
   expected: Flag.String("expected").pipe(Flag.withDescription("What you expected.")),
@@ -154,14 +154,14 @@ export const feedbackCommand = Command.make("feedback", {
   ),
 }).pipe(
   Command.withDescription(
-    "Send feedback about Stork to the Stork team. Set Agent feedback to Automatic in Settings > Maintenance to send from the CLI. To review a report first, ask your agent in a thread.",
+    "Send feedback about Acvila to the Acvila team. Set Agent feedback to Automatic in Settings > Maintenance to send from the CLI. To review a report first, ask your agent in a thread.",
   ),
   Command.withHandler(({ baseDir, kind, subject, expected, actual, workaround }) =>
     withThreadTools(
       { baseDir, json: true, clientLabel: FEEDBACK_CLI_CLIENT_LABEL },
       Effect.fn("cli.feedback.submit")(function* (tools) {
         const report = yield* tools.call(
-          "stork_feedback",
+          "acvila_feedback",
           { kind, subject, expected, actual, workaround },
           FeedbackSubmitResult,
         );

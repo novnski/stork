@@ -211,12 +211,12 @@ export class Workflows extends Context.Service<
      */
     readonly sweep: Effect.Effect<void>;
   }
->()("stork/workflows/Workflows") {}
+>()("acvila/workflows/Workflows") {}
 
 const refuse = Effect.fn("Workflows.disabled")(function* () {
   return yield* new WorkflowInputError({
     problem:
-      "This server defines no workflows yet. Add a file to the workflows folder of its Stork home.",
+      "This server defines no workflows yet. Add a file to the workflows folder of its Acvila home.",
   });
 });
 
@@ -269,7 +269,7 @@ export const wholeLists = (updates: Stream.Stream<WorkflowRunsUpdate>) =>
   );
 
 export const OFF =
-  'Workflows are off on this server. Turn them on in its Settings → Labs → Workflows, or without a desktop, set "workflowsEnabled": true in userdata/settings.json in its Stork home (~/.stork by default).';
+  'Workflows are off on this server. Turn them on in its Settings → Labs → Workflows, or without a desktop, set "workflowsEnabled": true in userdata/settings.json in its Acvila home (~/.acvila by default).';
 
 const refuseOff = Effect.fn("Workflows.off")(function* () {
   return yield* new WorkflowInputError({ problem: OFF });

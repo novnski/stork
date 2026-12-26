@@ -193,7 +193,7 @@ function PendingSecretRequestForm(props: {
     return true;
   });
   const requestKey = `${props.environmentId}\u0000${item.threadId}`;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- register the mounted request as a paste target for this thread
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- register the mounted request as a paste target for this thread
   useEffect(() => {
     const requests = pendingRequests.get(requestKey) ?? new Set<FillSecret>();
     const take = (value: string) => fill(value);

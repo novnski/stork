@@ -5,16 +5,16 @@ import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { normalizeProjectPathForComparison } from "@novnski/client-runtime/state/projects";
 
-export const PERSISTED_STATE_KEY = "stork:ui-state:v1";
-const TAB_PROJECT_SCOPE_KEY = "stork:sidebar-project-scope:v1";
+export const PERSISTED_STATE_KEY = "acvila:ui-state:v1";
+const TAB_PROJECT_SCOPE_KEY = "acvila:sidebar-project-scope:v1";
 const isEnvironmentId = Schema.is(EnvironmentId);
 const LEGACY_PERSISTED_STATE_KEYS = [
-  "stork:renderer-state:v8",
-  "stork:renderer-state:v7",
-  "stork:renderer-state:v6",
-  "stork:renderer-state:v5",
-  "stork:renderer-state:v4",
-  "stork:renderer-state:v3",
+  "acvila:renderer-state:v8",
+  "acvila:renderer-state:v7",
+  "acvila:renderer-state:v6",
+  "acvila:renderer-state:v5",
+  "acvila:renderer-state:v4",
+  "acvila:renderer-state:v3",
   "codething:renderer-state:v4",
   "codething:renderer-state:v3",
   "codething:renderer-state:v2",

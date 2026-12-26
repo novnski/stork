@@ -89,7 +89,7 @@ export function usePreviewBridge(input: {
       });
     },
   );
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- subscribes to preview bridge state changes and capture activity for the current tab
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- subscribes to preview bridge state changes and capture activity for the current tab
   useEffect(() => {
     if (!previewBridge || typeof window === "undefined") return;
     lastReportedUrl.current = null;

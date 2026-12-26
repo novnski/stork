@@ -48,7 +48,7 @@ export function useThreadStatusAnnouncements({
   const runId = run?.runId ?? null;
   const runStatus = run?.status ?? null;
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- speaks committed status changes through the platform screen reader
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- speaks committed status changes through the platform screen reader
   useEffect(() => {
     if (activeKey === null) {
       memoryRef.current = null;

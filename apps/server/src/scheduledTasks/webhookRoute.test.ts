@@ -72,7 +72,7 @@ const relayProof = Effect.fn("relayProof")(function* (claims: {
     kid: claims.kid,
     payload: {
       iss: relayIssuer,
-      aud: `t3-env:${claims.environmentId}`,
+      aud: `acvila-env:${claims.environmentId}`,
       sub: claims.environmentId,
       jti: `proof:${claims.deliveryId}`,
       iat: now,
@@ -99,7 +99,7 @@ const makeWebhookRouteHarness = (
       PlatformNodeCrypto.layerSignature,
     );
     const layerConfig = ServerConfig.layerTest("/repo", {
-      prefix: "t3-webhook-route-",
+      prefix: "acvila-webhook-route-",
     }).pipe(Layer.provide(layerNode));
     const layerSecretStore = ServerSecretStore.layer.pipe(
       Layer.provide(layerConfig),
@@ -227,8 +227,8 @@ describe("webhook route", () => {
         const send = (path: string, headers: Record<string, string>) =>
           Effect.promise(() => handler(post(path, "{}", headers)));
         const relayHeaders = {
-          "x-stork-relay-delivery-id": "relay-1",
-          "x-stork-relay-received-at": receivedAt,
+          "x-acvila-relay-delivery-id": "relay-1",
+          "x-acvila-relay-received-at": receivedAt,
         };
         const forged = NodeCrypto.generateKeyPairSync("ed25519", {
           privateKeyEncoding: { format: "pem", type: "pkcs8" },
@@ -247,18 +247,18 @@ describe("webhook route", () => {
           hookId: "id",
           privateKey: forged.privateKey,
         });
-        yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-stork-relay-delivery": proof });
+        yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-acvila-relay-delivery": proof });
         yield* send("/api/hooks/id/tok", relayHeaders);
         yield* send("/api/hooks/id/tok", {
           ...relayHeaders,
-          "x-stork-relay-delivery": forgedProof,
+          "x-acvila-relay-delivery": forgedProof,
         });
         yield* send("/api/hooks/id/tok", {
           ...relayHeaders,
-          "x-stork-relay-delivery-id": "relay-2",
-          "x-stork-relay-delivery": proof,
+          "x-acvila-relay-delivery-id": "relay-2",
+          "x-acvila-relay-delivery": proof,
         });
-        yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-stork-relay-delivery": proof });
+        yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-acvila-relay-delivery": proof });
         expect(received.map((request) => request.relayDeliveryId)).toEqual([
           "relay-1",
           undefined,
@@ -280,7 +280,7 @@ describe("webhook route", () => {
         });
         const retried = yield* send("/api/hooks/id/tok", {
           ...relayHeaders,
-          "x-stork-relay-delivery": rotatedProof,
+          "x-acvila-relay-delivery": rotatedProof,
         });
         expect(retried.status).toBe(503);
         expect(received).toHaveLength(5);
@@ -303,7 +303,7 @@ describe("webhook route", () => {
         const response = yield* Effect.promise(() =>
           handler(
             new Request("http://env.local/api/hooks/id/tok", {
-              headers: { Cookie: "stork_session=session-secret", "x-github-event": "push" },
+              headers: { Cookie: "acvila_session=session-secret", "x-github-event": "push" },
             }),
           ),
         );

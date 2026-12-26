@@ -33,7 +33,7 @@ import {
   isCodexRejectedAudioInput,
 } from "../provider/CodexManagedErrors.ts";
 import { modelSelectionsEqual } from "@novnski/shared/model";
-import { resolveT3McpToolId } from "@novnski/shared/t3McpToolPresentation";
+import { resolveAcvilaMcpToolId } from "@novnski/shared/acvilaMcpToolPresentation";
 import { projectComposerContextForProvider } from "@novnski/shared/composerContextReferences";
 import { expandAssistantCitationsForProvider } from "@novnski/shared/assistantCitations";
 import * as Cause from "effect/Cause";
@@ -424,7 +424,7 @@ export const isProviderTurnStartRunStateMissingError = Schema.is(
 const RESUME_PROMPT = "Continue where you left off.";
 
 const START_GAVE_UP_MESSAGE =
-  "Stork could not start this turn. Send the message again; if it keeps failing, check the server logs.";
+  "Acvila could not start this turn. Send the message again; if it keeps failing, check the server logs.";
 
 const startFailureMessage = (error: Error): string => {
   const nestedCause = "cause" in error ? error.cause : undefined;
@@ -457,7 +457,7 @@ export interface ProviderTurnStartServiceV2Shape {
 export class ProviderTurnStartServiceV2 extends Context.Service<
   ProviderTurnStartServiceV2,
   ProviderTurnStartServiceV2Shape
->()("stork/orchestration-v2/ProviderTurnStartService/ProviderTurnStartServiceV2") {}
+>()("acvila/orchestration-v2/ProviderTurnStartService/ProviderTurnStartServiceV2") {}
 
 export const layer: Layer.Layer<
   ProviderTurnStartServiceV2,
@@ -602,7 +602,7 @@ export const layer: Layer.Layer<
                 (candidate.providerTurnId === null ||
                   candidate.providerTurnId === providerTurnId) &&
                 candidate.toolNonExecutionKind !== "declined" &&
-                resolveT3McpToolId(candidate.toolName) === "stork_worktree_handoff" &&
+                resolveAcvilaMcpToolId(candidate.toolName) === "acvila_worktree_handoff" &&
                 (!Predicate.hasProperty(candidate.input, "branch") ||
                   candidate.input.branch === thread.branch),
             );

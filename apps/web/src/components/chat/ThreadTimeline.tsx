@@ -57,7 +57,7 @@ export function ThreadTimeline({
     nextEntries: entries,
     rememberedForActive: remembered,
   });
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- stores the committed ready timeline in the module-level cache used during thread switches
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- stores the committed ready timeline in the module-level cache used during thread switches
   useLayoutEffect(() => {
     if (detailLoading || entries.length === 0 || timelineHasEphemeralPreviewUrls(entries)) {
       return;

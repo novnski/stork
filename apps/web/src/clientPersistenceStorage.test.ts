@@ -41,17 +41,17 @@ describe("clientPersistenceStorage", () => {
     "does not treat invalid saved settings as absent: %s",
     async (value) => {
       const testWindow = getTestWindow();
-      testWindow.localStorage.setItem("stork:client-settings:v1", value);
+      testWindow.localStorage.setItem("acvila:client-settings:v1", value);
       const { readBrowserClientSettings } = await import("./clientPersistenceStorage");
 
       expect(() => readBrowserClientSettings()).toThrow(
         expect.objectContaining({
           _tag: "LocalStorageOperationError",
           operation: "decode",
-          storageKey: "stork:client-settings:v1",
+          storageKey: "acvila:client-settings:v1",
         }),
       );
-      expect(testWindow.localStorage.getItem("stork:client-settings:v1")).toBe(value);
+      expect(testWindow.localStorage.getItem("acvila:client-settings:v1")).toBe(value);
     },
   );
 });

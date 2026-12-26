@@ -173,7 +173,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
 
   const layerDatabase = SqlitePersistence.layerMemory.pipe(Layer.provide(NodeServices.layer));
   const layerConfig = ServerConfig.layerTest(process.cwd(), {
-    prefix: "t3-worktree-mcp-test-",
+    prefix: "acvila-worktree-mcp-test-",
   }).pipe(Layer.provide(NodeServices.layer));
   const layerSettings = ServerSettings.layerTest({
     newWorktreesStartFromOrigin: false,
@@ -398,7 +398,7 @@ const runHandoff = (
 
 const decodeHandoffInput = Schema.decodeUnknownEffect(WorktreeMcpHandoffInput);
 
-describe("stork_worktree_handoff", () => {
+describe("acvila_worktree_handoff", () => {
   it.effect("skips a handoff prompt when Stop reached the calling run before binding", () => {
     const harness = makeHarness();
     return Effect.gen(function* () {
@@ -619,7 +619,7 @@ describe("stork_worktree_handoff", () => {
   });
 });
 
-describe("stork_worktree_status", () => {
+describe("acvila_worktree_status", () => {
   // regression: #51676 status returned the recorded branch after the agent switched it in the shell
   it.effect("reports the branch Git has checked out in the thread's worktree", () => {
     const harness = makeHarness({

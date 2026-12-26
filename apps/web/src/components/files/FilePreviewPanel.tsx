@@ -224,9 +224,9 @@ const MermaidFilePreview = lazy(() =>
   import("./MermaidFilePreview").then((module) => ({ default: module.MermaidFilePreview })),
 );
 
-const FILE_EXPLORER_STORAGE_KEY = "stork.fileExplorerOpen";
-const RENDER_BROWSER_FILE_STORAGE_KEY = "stork.renderBrowserFile";
-const RENDER_TABLE_STORAGE_KEY = "stork.renderTable";
+const FILE_EXPLORER_STORAGE_KEY = "acvila.fileExplorerOpen";
+const RENDER_BROWSER_FILE_STORAGE_KEY = "acvila.renderBrowserFile";
+const RENDER_TABLE_STORAGE_KEY = "acvila.renderTable";
 type FilePostRender = <LAnnotation>(
   fileContainer: HTMLElement,
   instance: FileInstance<LAnnotation, undefined>,
@@ -404,7 +404,7 @@ export function WorkspaceBrowserPreview(props: {
       void refreshAssetUrl().catch(() => undefined);
     }
   });
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- mints a fresh URL shortly before the loaded page's grant expires
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- mints a fresh URL shortly before the loaded page's grant expires
   useEffect(() => {
     if (frame === null) return;
     const timer = setTimeout(() => renewGrant(frame.url), frame.renewAt - Date.now());
@@ -1296,7 +1296,7 @@ function EditableFileSurface({
   const hasOpenCommentForm = lineAnnotations.some((annotation) =>
     annotation.metadata.entries.some((entry) => entry.kind === "draft"),
   );
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- installs selection dismissal listeners on the editor surface DOM node
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- installs selection dismissal listeners on the editor surface DOM node
   useEffect(() => {
     const root = surfaceRef.current;
     if (!root) return;
@@ -1711,7 +1711,7 @@ function FilePreviewPanelContent({
   const isMarkdown = previewPath ? isMarkdownPreviewFile(previewPath) : false;
   const isMermaid = previewPath !== null && /\.(mmd|mermaid)$/i.test(previewPath);
   const [renderMermaidPreferred, setRenderMermaidPreferred] = useLocalStorage(
-    "stork.renderMermaid",
+    "acvila.renderMermaid",
     true,
     Schema.Boolean,
   );
@@ -1897,7 +1897,7 @@ function FilePreviewPanelContent({
       : NO_FILE_REVISION_ATOM,
   );
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- scrolls the breadcrumb DOM so the deepest and current crumbs are in view after commit and when it narrows
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- scrolls the breadcrumb DOM so the deepest and current crumbs are in view after commit and when it narrows
   useEffect(() => {
     const breadcrumbs = breadcrumbRef.current;
     if (!breadcrumbs) return;

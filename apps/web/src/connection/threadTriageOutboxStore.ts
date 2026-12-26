@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 
-const KEY = "stork:thread-triage-outbox";
+const KEY = "acvila:thread-triage-outbox";
 
 async function withOutboxLock(signal: AbortSignal, modify: () => void) {
   if (navigator.locks) return navigator.locks.request(KEY, { signal }, modify);

@@ -16,7 +16,7 @@ import * as Stream from "effect/Stream";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 
-import type { NetworkPath } from "app-t3platform";
+import type { NetworkPath } from "app-acvilaplatform";
 
 import { m as mNow } from "../i18n/messages.ts";
 import {
@@ -184,7 +184,7 @@ const layerCapabilities = Layer.succeedContext(
       ClientCapabilities.ClientPresentation,
       ClientCapabilities.ClientPresentation.of({
         metadata: {
-          // oxlint-disable-next-line stork/no-untranslated-copy -- product name, stored by the server
+          // oxlint-disable-next-line acvila/no-untranslated-copy -- product name, stored by the server
           label: "Acvila Nitro",
           deviceType: "mobile",
           os: Platform.OS === "android" ? "Android" : "iOS",

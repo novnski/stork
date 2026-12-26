@@ -60,7 +60,7 @@ export class ProviderSessionRuntimeRepository extends Context.Service<
       ProviderSessionRuntimeRepositoryError
     >;
   }
->()("stork/persistence/ProviderSessionRuntime/ProviderSessionRuntimeRepository") {}
+>()("acvila/persistence/ProviderSessionRuntime/ProviderSessionRuntimeRepository") {}
 
 const ProviderSessionRuntimeDbRowSchema = ProviderSessionRuntime.mapFields(
   Struct.assign({

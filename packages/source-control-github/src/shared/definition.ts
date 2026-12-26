@@ -51,11 +51,11 @@ function isRepositoryPath(repository: string): boolean {
   );
 }
 
-/** Signing in through the Stork for GitHub app lifts the per-user API rate limit to the app's. */
+/** Signing in through the Acvila for GitHub app lifts the per-user API rate limit to the app's. */
 export const APP_SIGN_IN: SourceControlAppSignIn = {
-  appName: "Stork for GitHub",
+  appName: "Acvila for GitHub",
   hosts: ["github.com"],
-  installUrl: "https://github.com/apps/stork-for-github/installations/new",
+  installUrl: "https://github.com/apps/acvila-for-github/installations/new",
   revokeUrl: "https://github.com/settings/apps/authorizations",
 };
 

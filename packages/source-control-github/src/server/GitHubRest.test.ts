@@ -365,7 +365,7 @@ describe("GitHubRest", () => {
             expect(request.headers).toMatchObject({
               host: apiHost,
               authorization: "Bearer placeholder",
-              "user-agent": "stork",
+              "user-agent": "acvila",
               "x-github-api-version": "2022-11-28",
             });
           }

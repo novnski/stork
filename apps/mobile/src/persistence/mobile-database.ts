@@ -9,7 +9,7 @@ import type { SQLiteDatabase } from "expo-sqlite";
 
 import { decompressText } from "../native/textCompression";
 
-const DATABASE_NAME = "stork-client.db";
+const DATABASE_NAME = "acvila-client.db";
 const DATABASE_SCHEMA_VERSION = 2;
 
 export const ClientCacheKind = Schema.Literals([

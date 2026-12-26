@@ -4,9 +4,9 @@ import { resolveDesktopAppControlAddress } from "./desktopAppControl.ts";
 
 describe("resolveDesktopAppControlAddress", () => {
   it.each([
-    ["linux", "/tmp", "/tmp/stork-1000", 107],
-    ["linux", `/tmp/${"x".repeat(120)}`, "/tmp/stork-1000", 107],
-    ["darwin", `/tmp/${"x".repeat(56)}`, `/tmp/${"x".repeat(56)}/stork-1000`, 103],
+    ["linux", "/tmp", "/tmp/acvila-1000", 107],
+    ["linux", `/tmp/${"x".repeat(120)}`, "/tmp/acvila-1000", 107],
+    ["darwin", `/tmp/${"x".repeat(56)}`, `/tmp/${"x".repeat(56)}/acvila-1000`, 103],
   ] as const)("keeps %s sockets short under %s", (platform, tempDir, directory, maxBytes) => {
     const first = resolveDesktopAppControlAddress({
       stateDir: `/home/user/${"long/".repeat(40)}userdata`,
@@ -16,7 +16,7 @@ describe("resolveDesktopAppControlAddress", () => {
       joinPath: (...segments) => segments.join("/"),
     });
     const second = resolveDesktopAppControlAddress({
-      stateDir: "/home/user/.stork/other/userdata",
+      stateDir: "/home/user/.acvila/other/userdata",
       platform,
       tempDir,
       userId: 1000,
@@ -30,7 +30,7 @@ describe("resolveDesktopAppControlAddress", () => {
 
   it("uses a Windows named pipe", () => {
     const result = resolveDesktopAppControlAddress({
-      stateDir: "C:\\Users\\user\\.t3\\userdata",
+      stateDir: "C:\\Users\\user\\.acvila\\userdata",
       platform: "win32",
       tempDir: "C:\\Temp",
       userId: undefined,
@@ -38,6 +38,6 @@ describe("resolveDesktopAppControlAddress", () => {
     });
 
     expect(result.directory).toBeNull();
-    expect(result.address).toMatch(/^\\\\\.\\pipe\\stork-app-[a-f0-9]{24}$/);
+    expect(result.address).toMatch(/^\\\\\.\\pipe\\acvila-app-[a-f0-9]{24}$/);
   });
 });

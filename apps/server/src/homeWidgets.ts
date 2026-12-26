@@ -41,7 +41,7 @@ export class HomeWidgetService extends Context.Service<
       input: HomeWidgetApplyEditsInput,
     ) => Effect.Effect<HomeWidgetApplyEditsResult, HomeWidgetError>;
   }
->()("stork/homeWidgets/HomeWidgetService") {}
+>()("acvila/homeWidgets/HomeWidgetService") {}
 
 const Row = Schema.Struct({
   id: HomeWidgetId,
@@ -197,7 +197,7 @@ const make = Effect.gen(function* () {
             RETURNING ${columns}
           `;
         if (updated.length === 0) {
-          return yield* fail(`No Home Screen widget has id ${id}. Call stork_widget_list.`, {
+          return yield* fail(`No Home Screen widget has id ${id}. Call acvila_widget_list.`, {
             widgetId: id,
           });
         }

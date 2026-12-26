@@ -145,7 +145,7 @@ function PendingSecretRequestForm(props: {
     return true;
   });
   const requestKey = `${props.environmentId}\u0000${item.threadId}`;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- register the mounted request as a paste target for this thread
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- register the mounted request as a paste target for this thread
   useEffect(() => {
     const requests = pendingRequests.get(requestKey) ?? new Set<FillSecret>();
     const take = (value: string) => fill(value);
@@ -197,7 +197,7 @@ function PendingSecretRequestForm(props: {
   return (
     <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
       <View className="gap-1">
-        <Text className="font-stork-bold text-base text-foreground" numberOfLines={1}>
+        <Text className="font-acvila-bold text-base text-foreground" numberOfLines={1}>
           {item.label}
         </Text>
         {item.reason.trim() ? (
@@ -275,7 +275,9 @@ function PendingSecretRequestForm(props: {
           );
           return multiple ? (
             <View key={input.key} className="gap-1.5">
-              <Text className="font-stork-medium text-sm text-foreground-muted">{input.label}</Text>
+              <Text className="font-acvila-medium text-sm text-foreground-muted">
+                {input.label}
+              </Text>
               {field}
             </View>
           ) : (

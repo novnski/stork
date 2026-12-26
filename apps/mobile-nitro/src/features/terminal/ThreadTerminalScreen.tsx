@@ -22,7 +22,7 @@ import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navi
 import { Text, View } from "nitro-ui-renderer";
 
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
-import { randomUUID, t3Platform } from "../../platform/native.ts";
+import { randomUUID, acvilaPlatform } from "../../platform/native.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { environmentCatalog, environmentPresentations } from "../../state/environments.ts";
 import {
@@ -451,7 +451,7 @@ function ThreadTerminal(props: {
         );
       },
     });
-  const readClipboard = async () => (await t3Platform().pastedText()) ?? "";
+  const readClipboard = async () => (await acvilaPlatform().pastedText()) ?? "";
 
   const writeModifiedInput = (data: string) => {
     if (pendingModifier === null) {

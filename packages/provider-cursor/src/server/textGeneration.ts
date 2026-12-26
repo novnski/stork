@@ -192,7 +192,7 @@ export const makeCursorTextGeneration = Effect.fn("makeCursorTextGeneration")(fu
     if (!cursorSettings.enabled) {
       return yield* new TextGenerationError({
         operation,
-        detail: "Grok Build is disabled in Stork settings.",
+        detail: "Grok Build is disabled in Acvila settings.",
       });
     }
 
@@ -226,9 +226,9 @@ export const makeCursorTextGeneration = Effect.fn("makeCursorTextGeneration")(fu
             "Grok Build text generation cannot enforce workspace isolation with a custom ~/.cursor/sandbox.json. Use another text-generation provider.",
         });
       }
-      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cursor-text-" });
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-cursor-text-" });
       // Only store disposal releases SDK SQLite handles; keep state outside the empty workspace.
-      const stateRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cursor-text-state-" });
+      const stateRoot = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-cursor-text-state-" });
       const resolvedModel = cursorSdkModelSelection(
         modelSelection,
         getModels?.() ?? [],

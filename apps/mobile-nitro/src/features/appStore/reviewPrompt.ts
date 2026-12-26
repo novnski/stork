@@ -1,6 +1,6 @@
 import { createReviewPrompt } from "@novnski/client-runtime/app-store";
 
-import { t3Platform } from "../../platform/native.ts";
+import { acvilaPlatform } from "../../platform/native.ts";
 import {
   preferencesLoadedAtom,
   readPreferences,
@@ -12,5 +12,5 @@ export const reviewPrompt = createReviewPrompt({
   load: () =>
     appAtomRegistry.get(preferencesLoadedAtom) ? readPreferences().reviewPrompt : undefined,
   save: (history) => void savePreferences({ reviewPrompt: history }),
-  requestReview: () => t3Platform().requestReview(),
+  requestReview: () => acvilaPlatform().requestReview(),
 });

@@ -2,16 +2,16 @@ import { writeFakeCli } from "@novnski/provider-testing/fakeCli";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ACVILA_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { rpcClient, runPromise, test, WEB } from "./acvila.ts";
 
 test(
   "A branch tracking a local branch finds its fork merge request",
   WEB,
-  async ({ t3, app, screen }) => {
-    const project = await t3.project("demo", {
-      "stork.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
+  async ({ acvila, app, screen }) => {
+    const project = await acvila.project("demo", {
+      "acvila.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
     });
     const git = (...args: string[]) => runPromise(run("git", args, { cwd: project }));
     const upstream = `${project}-upstream.git`;
@@ -57,7 +57,7 @@ test(
       target_project_id: 1,
     };
     writeFakeCli({
-      directory: `${T3_HOME}/bin`,
+      directory: `${ACVILA_HOME}/bin`,
       name: "glab",
       source: `
         const args = process.argv.slice(2);
@@ -75,10 +75,10 @@ test(
       `,
     });
 
-    const thread = await t3.thread({ project, title: "Fork feature", messages: ["Start"] });
-    await t3.open(thread);
+    const thread = await acvila.thread({ project, title: "Fork feature", messages: ["Start"] });
+    await acvila.open(thread);
     const status = await runPromise(
-      Effect.flatMap(rpcClient(T3_HOME, app.baseUrl ?? ""), (client) =>
+      Effect.flatMap(rpcClient(ACVILA_HOME, app.baseUrl ?? ""), (client) =>
         client["vcs.refreshStatus"]({ cwd: project }),
       ).pipe(Effect.scoped),
     );

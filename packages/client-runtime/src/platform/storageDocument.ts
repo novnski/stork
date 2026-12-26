@@ -36,7 +36,7 @@ export const ConnectionCatalogDocument = Schema.Struct({
   disabledEnvironmentIds: Schema.Array(EnvironmentId).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
-  // Environments removed on this device. Stork Connect does not add these back by itself.
+  // Environments removed on this device. Acvila Connect does not add these back by itself.
   removedEnvironmentIds: Schema.optionalKey(Schema.Array(EnvironmentId)),
   pinnedEnvironmentIds: Schema.Array(EnvironmentId).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
@@ -181,7 +181,7 @@ export function registerConnectionInCatalog(
   }
 }
 
-/** Records the removal, so Stork Connect discovery does not add the environment back. */
+/** Records the removal, so Acvila Connect discovery does not add the environment back. */
 export function removeConnectionFromCatalog(
   document: ConnectionCatalogDocument,
   environmentId: EnvironmentId,

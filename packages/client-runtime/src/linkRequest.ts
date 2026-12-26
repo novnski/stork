@@ -99,18 +99,18 @@ export interface LinkableMachine {
   readonly label: string;
   readonly machine: EnvironmentMachineKind;
   readonly connected: boolean;
-  /** Found on the user's Stork Connect account rather than saved in this client. */
+  /** Found on the user's Acvila Connect account rather than saved in this client. */
   readonly connectOnly: boolean;
   /** Whether the thread's environment already has a link to it. */
   readonly linked: boolean;
-  /** This client's saved connection to it; null when it has none (Stork Connect only, link-through). */
+  /** This client's saved connection to it; null when it has none (Acvila Connect only, link-through). */
   readonly saved: {
     readonly enabled: boolean;
     readonly connection: EnvironmentConnectionPresentation;
   } | null;
   /**
    * Where the client knows it answers, most preferred first: the addresses it
-   * reports, then its saved routes, then its Stork Connect address. The server
+   * reports, then its saved routes, then its Acvila Connect address. The server
    * keeps only those that answer as this machine. Empty for a machine reached
    * only over SSH or loopback, which name this client's device.
    */
@@ -124,7 +124,7 @@ const isLoopbackUrl = (url: string) => {
 };
 
 /**
- * The catalog's machines other than the thread's own, in catalog order, then those only T3
+ * The catalog's machines other than the thread's own, in catalog order, then those only Acvila
  * Connect knows. `links` are the thread environment's; an expired one no longer counts as
  * linked. `connect` is what relay discovery found, and a server reaches a machine there as a
  * browser does, so its Connect address is usable.
@@ -425,8 +425,8 @@ export function linkPairingNotice(
       };
     case "offline":
       return {
-        title: resolve(msg`${{ target }} is not online in Stork.`),
-        detail: resolve(msg("Start Stork there, then reconnect to link without a pairing code.")),
+        title: resolve(msg`${{ target }} is not online in Acvila.`),
+        detail: resolve(msg("Start Acvila there, then reconnect to link without a pairing code.")),
         reconnect: true,
       };
   }

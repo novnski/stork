@@ -39,8 +39,8 @@ import * as MobileDatabase from "./mobile-database";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-storage";
 
-const PREFERENCES_KEY = "stork.preferences";
-const PREFERENCES_FALLBACK_KEY = "stork.preferences.fallback";
+const PREFERENCES_KEY = "acvila.preferences";
+const PREFERENCES_FALLBACK_KEY = "acvila.preferences.fallback";
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export { PullRequestListControls, PullRequestSavedView };

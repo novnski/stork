@@ -42,7 +42,7 @@ export function WelcomeRouteScreen() {
     (catalog) => catalog.entries.size > 0,
   );
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- React mounts Welcome before iOS presents it; hiding the launch splash before then shows what is under it.
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- React mounts Welcome before iOS presents it; hiding the launch splash before then shows what is under it.
   useEffect(
     () =>
       navigation.addListener("transitionEnd", (event) => {
@@ -52,7 +52,7 @@ export function WelcomeRouteScreen() {
     [navigation],
   );
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- Pairing finishes outside this screen.
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- Pairing finishes outside this screen.
   useEffect(() => {
     if (focused && paired) navigation.goBack();
   }, [focused, navigation, paired]);
@@ -75,7 +75,7 @@ export function WelcomeRouteScreen() {
         <WelcomeIntro>
           <Text
             accessibilityRole="header"
-            className="text-center font-stork-bold"
+            className="text-center font-acvila-bold"
             style={{ fontSize: 32, lineHeight: 39, letterSpacing: -1.25, color: colors.foreground }}
           >
             {gt`Welcome to ${{ product: "Acvila" }}`}
@@ -95,7 +95,7 @@ export function WelcomeRouteScreen() {
             style={{ backgroundColor: colors.foreground }}
           >
             <Text
-              className="shrink text-center font-stork-bold"
+              className="shrink text-center font-acvila-bold"
               style={{ fontSize: 17, color: colors.background }}
             >
               {pair}

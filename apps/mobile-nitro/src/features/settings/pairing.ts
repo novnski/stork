@@ -7,11 +7,11 @@ import { m } from "../../i18n/messages.ts";
 
 const MOBILE_PAIRING_URL_PARAM = "pairingUrl";
 const MOBILE_PAIRING_DEEP_LINK_PROTOCOLS = new Set([
-  "stork:",
-  "stork-dev:",
-  "stork-preview:",
-  "t3nitro:",
-  "t3nitro-dev:",
+  "acvila:",
+  "acvila-dev:",
+  "acvila-preview:",
+  "acvilanitro:",
+  "acvilanitro-dev:",
 ]);
 
 function isIpLiteral(host: string): boolean {

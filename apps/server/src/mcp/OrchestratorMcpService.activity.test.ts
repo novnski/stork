@@ -85,7 +85,7 @@ const emptyDispatchResult: Orchestrator.OrchestratorV2DispatchResult = {
 };
 
 const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
-  prefix: "t3-mcp-activity-test-",
+  prefix: "acvila-mcp-activity-test-",
   name: "mcp-activity-test",
   environmentDescriptor,
 });
@@ -796,7 +796,7 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
         const read = { threadId: parentThreadId, itemId: replyId, maxCharsPerItem: 1_500 };
         const page = (yield* service.readThread(makeScope(), read)).items[0]!;
         expect(page.text).toContain("冬も追加してください。\n\n<assistant_citations>");
-        expect(page.text).not.toContain("t3-citation://");
+        expect(page.text).not.toContain("acvila-citation://");
         expect(page.textTruncated).toBe(true);
         const rest = yield* service.readThread(makeScope(), {
           ...read,
@@ -888,7 +888,7 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
             thread: undefined,
             client: {
               sessionId: "laptop",
-              label: "Stork · laptop",
+              label: "Acvila · laptop",
               access: "auto",
               linked: true,
             },
@@ -911,7 +911,7 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
         expect(outside.items.at(-1)?.position).toBe(99);
         expect(outside.earlierPosition).toBe(outside.items[0]?.position);
         expect(outside.hasMore).toBe(false);
-        // The t3 thread CLI pages forward from here, following only hasMore.
+        // The acvila thread CLI pages forward from here, following only hasMore.
         expect(fromStart.items[0]?.position).toBe(0);
         expect(fromStart.hasMore).toBe(true);
         expect(fromStart.nextPosition).toBe(fromStart.items.at(-1)?.position);

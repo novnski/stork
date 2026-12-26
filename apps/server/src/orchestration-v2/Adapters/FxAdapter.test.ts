@@ -123,7 +123,7 @@ const openFxSession = Effect.fn("openFxSession")(function* (input: {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const replayDir = yield* fileSystem.makeTempDirectoryScoped({
-    prefix: `t3-fx-${input.scenario}-`,
+    prefix: `acvila-fx-${input.scenario}-`,
   });
   const statusPath = path.join(replayDir, "status.json");
   const transcript = yield* decodeAcpReplayTranscript(
@@ -253,7 +253,7 @@ describe("FxAdapter", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const replayDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: `t3-fx-${scenario}-`,
+        prefix: `acvila-fx-${scenario}-`,
       });
       const statusPath = path.join(replayDir, "status.json");
       const sent =
@@ -373,7 +373,7 @@ describe("FxAdapter", () => {
       scenario: "supervised-mode-policy",
       runtimeMode: "approval-required",
       modeOptions: [
-        { id: "_t3/session-mode", value: "auto" },
+        { id: "_acvila/session-mode", value: "auto" },
         { id: "mode", value: "auto" },
       ],
       frames: [

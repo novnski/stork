@@ -9,7 +9,6 @@ import {
 } from "@novnski/client-runtime/environment-access";
 import { AuthAccessReadScope, AuthAccessWriteScope } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
-import { DEFAULT_HOSTED_APP_URL } from "@novnski/shared/connectAuth";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo } from "react";
@@ -86,7 +85,6 @@ export function usePairingShareOptions(
         m,
       ),
       credential,
-      hostedAppUrl: DEFAULT_HOSTED_APP_URL,
     },
     m,
   );

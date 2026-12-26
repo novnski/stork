@@ -12,12 +12,12 @@ const labels = new Map([
 function project(
   id: string,
   environmentId = nucbox,
-  canonicalKey: string | null = "github.com/novnski/stork",
+  canonicalKey: string | null = "github.com/novnski/acvila",
 ) {
   return {
     id: ProjectId.make(id),
     environmentId,
-    title: "stork",
+    title: "acvila",
     workspaceRoot: `/work/${id}`,
     repositoryIdentity: canonicalKey === null ? null : { canonicalKey },
     faviconPath: `${id}/favicon.png`,
@@ -36,8 +36,8 @@ describe("pull request project filter choices", () => {
     const choices = pullRequestFilterProjects(projects, labels);
 
     expect(choices.map(({ id, environmentId, title }) => ({ id, environmentId, title }))).toEqual([
-      { id: "main", environmentId: cups, title: "stork · cups" },
-      { id: "main", environmentId: nucbox, title: "stork · nucbox-1" },
+      { id: "main", environmentId: cups, title: "acvila · cups" },
+      { id: "main", environmentId: nucbox, title: "acvila · nucbox-1" },
     ]);
     expect(choices[1]?.workspaceRoot).toBe("/work/main");
     expect(choices[1]?.faviconPath).toBe("main/favicon.png");

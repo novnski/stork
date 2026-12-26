@@ -19,42 +19,42 @@ describe("loadRepoEnv", () => {
     const repoRoot = makeTemporaryDirectory();
     NodeFS.writeFileSync(
       NodePath.join(repoRoot, ".env"),
-      "STORK_CLERK_PUBLISHABLE_KEY=pk_root\nSTORK_CLERK_JWT_TEMPLATE=template_root\nSTORK_CLERK_CLI_OAUTH_CLIENT_ID=oauth_root\nSTORK_RELAY_URL=https://root.example.test\n",
+      "ACVILA_CLERK_PUBLISHABLE_KEY=pk_root\nACVILA_CLERK_JWT_TEMPLATE=template_root\nACVILA_CLERK_CLI_OAUTH_CLIENT_ID=oauth_root\nACVILA_RELAY_URL=https://root.example.test\n",
     );
     NodeFS.writeFileSync(
       NodePath.join(repoRoot, ".env.local"),
-      "STORK_CLERK_PUBLISHABLE_KEY=pk_local\nSTORK_CLERK_JWT_TEMPLATE=template_local\nSTORK_CLERK_CLI_OAUTH_CLIENT_ID=oauth_local\nSTORK_RELAY_URL=https://local.example.test\n",
+      "ACVILA_CLERK_PUBLISHABLE_KEY=pk_local\nACVILA_CLERK_JWT_TEMPLATE=template_local\nACVILA_CLERK_CLI_OAUTH_CLIENT_ID=oauth_local\nACVILA_RELAY_URL=https://local.example.test\n",
     );
 
-    expect(loadRepoEnv({ baseEnv: {}, repoRoot }).STORK_RELAY_URL).toBe(
+    expect(loadRepoEnv({ baseEnv: {}, repoRoot }).ACVILA_RELAY_URL).toBe(
       "https://local.example.test",
     );
     expect(
       loadRepoEnv({
         baseEnv: {
-          STORK_CLERK_PUBLISHABLE_KEY: "pk_ci",
-          STORK_CLERK_JWT_TEMPLATE: "template_ci",
-          STORK_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
-          STORK_RELAY_URL: "https://ci.example.test",
+          ACVILA_CLERK_PUBLISHABLE_KEY: "pk_ci",
+          ACVILA_CLERK_JWT_TEMPLATE: "template_ci",
+          ACVILA_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
+          ACVILA_RELAY_URL: "https://ci.example.test",
         },
         repoRoot,
       }),
     ).toMatchObject({
-      STORK_CLERK_PUBLISHABLE_KEY: "pk_ci",
-      STORK_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
+      ACVILA_CLERK_PUBLISHABLE_KEY: "pk_ci",
+      ACVILA_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
       VITE_CLERK_PUBLISHABLE_KEY: "pk_ci",
       EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_ci",
-      STORK_CLERK_JWT_TEMPLATE: "template_ci",
+      ACVILA_CLERK_JWT_TEMPLATE: "template_ci",
       VITE_CLERK_JWT_TEMPLATE: "template_ci",
       EXPO_PUBLIC_CLERK_JWT_TEMPLATE: "template_ci",
-      STORK_RELAY_URL: "https://ci.example.test",
-      VITE_STORK_RELAY_URL: "https://ci.example.test",
+      ACVILA_RELAY_URL: "https://ci.example.test",
+      VITE_ACVILA_RELAY_URL: "https://ci.example.test",
     });
   });
 });
 
 function makeTemporaryDirectory() {
-  const directory = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "stork-public-config-"));
+  const directory = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "acvila-public-config-"));
   temporaryDirectories.push(directory);
   return directory;
 }

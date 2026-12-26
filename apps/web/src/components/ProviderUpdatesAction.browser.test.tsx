@@ -104,7 +104,7 @@ function session(
       policy: "remote-reachable",
       bootstrapMethods: ["one-time-token"],
       sessionMethods: ["bearer-access-token"],
-      sessionCookieName: "stork_session",
+      sessionCookieName: "acvila_session",
     },
   });
 }

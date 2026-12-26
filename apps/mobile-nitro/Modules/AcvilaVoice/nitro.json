@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "acvilavoice"],
+  "apple": {
+    "moduleName": "AcvilaVoice"
+  },
+  "android": {
+    "namespace": ["app", "acvilavoice"],
+    "cxxLibName": "AcvilaVoice"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

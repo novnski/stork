@@ -80,7 +80,7 @@ function layerFor(
     runningUnderArm64Translation: false,
   }).pipe(
     Layer.provide(
-      Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ STORK_HOME: baseDir })),
+      Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ ACVILA_HOME: baseDir })),
     ),
   );
   const layerSafeStorage = layerSafeStorageFor(encryptionAvailable, key, availabilityChecks);
@@ -108,7 +108,7 @@ const withStore = <A, E, R>(
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-      prefix: "t3-desktop-connection-catalog-test-",
+      prefix: "acvila-desktop-connection-catalog-test-",
     });
     return yield* effect.pipe(Effect.provide(layerFor(baseDir, encryptionAvailable)));
   }).pipe(Effect.provide(NodeServices.layer));
@@ -133,7 +133,7 @@ describe("DesktopConnectionCatalogStore", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-connection-catalog-test-",
+        prefix: "acvila-desktop-connection-catalog-test-",
       });
       const availabilityChecks = yield* Ref.make(0);
       yield* Effect.gen(function* () {
@@ -214,7 +214,7 @@ describe("DesktopConnectionCatalogStore", () => {
             desktopSsh: {
               alias: "devbox",
               hostname: "devbox.example.com",
-              username: "julius",
+              username: "alex",
               port: 22,
             },
           },
@@ -277,7 +277,7 @@ describe("DesktopConnectionCatalogStore", () => {
           target: {
             alias: "devbox",
             hostname: "devbox.example.com",
-            username: "julius",
+            username: "alex",
             port: 22,
           },
         });
@@ -310,7 +310,7 @@ describe("DesktopConnectionCatalogStore", () => {
       const path = yield* Path.Path;
       const fileSystem = yield* FileSystem.FileSystem;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-connection-catalog-test-",
+        prefix: "acvila-desktop-connection-catalog-test-",
       });
       const key = yield* Ref.make("original-key");
       const store = yield* DesktopConnectionCatalogStore.DesktopConnectionCatalogStore.pipe(

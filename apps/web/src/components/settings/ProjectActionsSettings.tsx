@@ -4,7 +4,7 @@ import { useScopedSettingsWriteAllowed } from "./useScopedSettings";
 import { scopedSettingsTargetMember } from "./scopedSettings";
 import { AuthSettingsWriteScope } from "@novnski/contracts/auth";
 import { EnvironmentId } from "@novnski/contracts/baseSchemas";
-import type { T3ProjectFileScript } from "@novnski/contracts/t3ProjectFile";
+import type { AcvilaProjectFileScript } from "@novnski/contracts/acvilaProjectFile";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -13,7 +13,7 @@ import { DEFAULT_RESOLVED_KEYBINDINGS } from "@novnski/shared/keybindings";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { useMessages, T, useGT } from "gt-react";
 import { useState } from "react";
-import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
+import { useAcvilaProjectFileState } from "../../hooks/useAcvilaProjectFileScripts";
 import { textDirection } from "../../textDirection";
 import { useEnvironments } from "../../state/environments";
 import {
@@ -82,11 +82,11 @@ export function ProjectActionsSettings() {
   );
 
   const representativeMember = target ? scopedSettingsTargetMember(scope, target) : undefined;
-  const t3File = useT3ProjectFileState(
+  const acvilaFile = useAcvilaProjectFileState(
     representativeMember?.environmentId ?? EnvironmentId.make("none"),
     representativeMember?.workspaceRoot ?? null,
   );
-  const importableScripts = t3File.scripts.filter(
+  const importableScripts = acvilaFile.scripts.filter(
     (fileScript) =>
       !scripts.some(
         (script) =>
@@ -94,7 +94,7 @@ export function ProjectActionsSettings() {
           script.name.toLowerCase() === fileScript.name.toLowerCase(),
       ),
   );
-  const importFileScript = async (fileScript: T3ProjectFileScript) => {
+  const importFileScript = async (fileScript: AcvilaProjectFileScript) => {
     const payload: NewProjectScriptInput = {
       name: fileScript.name,
       command: fileScript.command,
@@ -150,12 +150,12 @@ export function ProjectActionsSettings() {
         <MenuPopup align="end">
           <MenuGroup>
             <MenuGroupLabel>
-              <T>Import from stork.json</T>
+              <T>Import from acvila.json</T>
             </MenuGroupLabel>
             <p className="px-2 pb-2 text-pretty text-sm text-muted-foreground">
               {representativeMember ? (
                 <bdi className="block wrap-anywhere">
-                  {representativeMember.workspaceRoot}/stork.json
+                  {representativeMember.workspaceRoot}/acvila.json
                 </bdi>
               ) : null}
               {targets.length === 1 && representativeMember
@@ -243,10 +243,10 @@ export function ProjectActionsSettings() {
           </Button>
         }
       />
-      {t3File.status === "invalid" ? (
+      {acvilaFile.status === "invalid" ? (
         <SettingsRow
-          title={gt`stork.json is invalid`}
-          description={gt`A stork.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.`}
+          title={gt`acvila.json is invalid`}
+          description={gt`A acvila.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.`}
           className="text-warning"
         />
       ) : null}

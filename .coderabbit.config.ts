@@ -38,9 +38,9 @@ const DOC_RULES = [
       "Hold remote route, peer link, SSH, and preview tunnel changes to docs/internals/05_remote.md.",
   },
   {
-    files: "docs/internals/06_stork-connect.md",
+    files: "docs/internals/06_acvila-connect.md",
     applyTo: "{infra/relay/src,apps/server/src/cloud}/**/*.ts",
-    instructions: "Hold relay and Stork Connect changes to docs/internals/06_stork-connect.md.",
+    instructions: "Hold relay and Acvila Connect changes to docs/internals/06_acvila-connect.md.",
   },
   {
     files: "SECURITY.md",

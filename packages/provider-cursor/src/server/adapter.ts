@@ -70,7 +70,7 @@ import {
   rewriteCursorSkillMentions,
 } from "./skills.ts";
 import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
-import { t3OrchestrationPrompt } from "@novnski/provider-core/server/orchestrationInstructions";
+import { acvilaOrchestrationPrompt } from "@novnski/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@novnski/provider-core/server/runtimeInstructions";
 import * as IdAllocator from "@novnski/provider-core/server/IdAllocator";
 import { makeProviderFailure } from "@novnski/provider-core/server/failure";
@@ -126,7 +126,7 @@ export function cursorRuntimeAgentPolicy(
   };
 }
 
-const T3_MCP_SERVER = "stork";
+const ACVILA_MCP_SERVER = "acvila";
 
 export function cursorMcpServers(
   session: McpProviderSession.McpProviderSessionConfig | undefined,
@@ -153,7 +153,7 @@ export function cursorMcpServers(
             },
       ]),
     ),
-    [T3_MCP_SERVER]: {
+    [ACVILA_MCP_SERVER]: {
       type: "http",
       url: session.endpoint,
       headers: {
@@ -265,7 +265,7 @@ export function makeCursorAgentOptions(input: {
   const policy = cursorRuntimeAgentPolicy(input.runtimePolicy, input.platform);
   return {
     model: cursorSdkModelSelection(input.modelSelection, input.models, input.sdkModels),
-    name: `Stork ${input.threadId}`,
+    name: `Acvila ${input.threadId}`,
     mode: input.runtimePolicy.interactionMode === "plan" ? "plan" : "agent",
     ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey }),
     local: {
@@ -298,11 +298,11 @@ class CursorModelUnavailableError extends Schema.TaggedError<CursorModelUnavaila
 }
 
 function cursorBlockedMcpServersNotice(servers: ReadonlyArray<string>): string {
-  const others = servers.filter((server) => server !== T3_MCP_SERVER);
+  const others = servers.filter((server) => server !== ACVILA_MCP_SERVER);
   return [
-    ...(servers.includes(T3_MCP_SERVER)
+    ...(servers.includes(ACVILA_MCP_SERVER)
       ? [
-          "Your Grok Build team's MCP policy blocks Stork's MCP server, so Grok Build runs in this thread without Stork tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the stork server.",
+          "Your Grok Build team's MCP policy blocks Acvila's MCP server, so Grok Build runs in this thread without Acvila tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the acvila server.",
         ]
       : []),
     ...(others.length === 0
@@ -323,7 +323,7 @@ class CursorSandboxUnavailableError extends Schema.TaggedError<CursorSandboxUnav
   override get message(): string {
     return this.platform === "win32"
       ? "Grok Build has no command sandbox on Windows, and this thread's access mode needs one. Switch the thread to Supervised, Auto, or Full access."
-      : 'Grok Build could not start its command sandbox on this host. On Ubuntu 23.10 and later, AppArmor blocks it until you add a profile: follow "Sandbox blocked on Ubuntu" in https://github.com/novnski/stork/blob/main/docs/user/providers-grok.md, then restart Stork. Full access runs without the sandbox.';
+      : 'Grok Build could not start its command sandbox on this host. On Ubuntu 23.10 and later, AppArmor blocks it until you add a profile: follow "Sandbox blocked on Ubuntu" in https://github.com/novnski/acvila/blob/main/docs/user/providers-grok.md, then restart Acvila. Full access runs without the sandbox.';
   }
 }
 
@@ -985,7 +985,7 @@ interface ActiveCursorTurn {
   stepAnswered: boolean;
   /** Steps completed since the agent finished its answer, that answer included. */
   answerPasses: number;
-  /** T3 is cancelling the run because it kept repeating a finished answer. */
+  /** Acvila is cancelling the run because it kept repeating a finished answer. */
   repeatStopped: boolean;
   readonly session: CursorAgentSdk.CursorAgentSdkSession;
   /** What Cursor billed for this run, summed over its turn-ended updates. */
@@ -1029,7 +1029,7 @@ function startsRepeatedCursorAnswer(context: ActiveCursorTurn, update: Interacti
 type CursorTurnUsage = NonNullable<Extract<InteractionUpdate, { type: "turn-ended" }>["usage"]>;
 
 const CURSOR_BACKGROUND_WAIT_INSTRUCTIONS =
-  'To wait for a background shell you started (tests, a build), call `stork_background_wait` with `taskIds: ["<shellId or pid>"]` (as strings) before you end your turn. It returns at once, and Stork wakes you when the shell exits. If it ends only after the user acts, such as approving a sign-in link you sent, also pass `needsUserAction: true`. Do not mark work you leave running, or PRs.';
+  'To wait for a background shell you started (tests, a build), call `acvila_background_wait` with `taskIds: ["<shellId or pid>"]` (as strings) before you end your turn. It returns at once, and Acvila wakes you when the shell exits. If it ends only after the user acts, such as approving a sign-in link you sent, also pass `needsUserAction: true`. Do not mark work you leave running, or PRs.';
 
 const BACKGROUND_SHELL_DETAIL_COMMAND_MAX_LENGTH = 200;
 
@@ -3080,7 +3080,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
           if (rawText.trim() === "/compress" && turnInput.message.attachments.length === 0) {
             return { message: "/compress", prompt: undefined, runtimeInstructions: undefined };
           }
-          const newText = t3OrchestrationPrompt({
+          const newText = acvilaOrchestrationPrompt({
             prompt: yield* providerMessageTextWithAttachmentPaths({
               text: yield* resolveCursorSkillText(
                 rawText,
@@ -3090,7 +3090,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
               resolveAttachmentPath: host.resolveAttachmentPath,
               resolveExtractedTextPath: host.resolveExtractedTextPath,
             }),
-            hasT3Mcp: mcpServers !== undefined,
+            hasAcvilaMcp: mcpServers !== undefined,
             hasDeviceTools,
             hasBrowserTools,
             hasLinkMcp: mcpServers !== undefined && Object.hasOwn(mcpServers, "link"),
@@ -3235,14 +3235,14 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
             let starting = true;
             // The message depends on which servers run, so a retry without blocked servers rebuilds it.
             const sendWithout = Effect.fnUntraced(function* (blocked: ReadonlySet<string>) {
-              const mcpServers = blocked.has(T3_MCP_SERVER)
+              const mcpServers = blocked.has(ACVILA_MCP_SERVER)
                 ? undefined
                 : cursorMcpServers(mcpSession);
               const hasDeviceTools =
                 mcpServers !== undefined && mcpSession?.capabilities?.has("device") === true;
               const hasBrowserTools =
                 mcpServers !== undefined && mcpSession?.capabilities?.has("preview") === true;
-              // A replay resends the stopped request as written, T3 instructions included.
+              // A replay resends the stopped request as written, Acvila instructions included.
               const { message, prompt, runtimeInstructions } =
                 resume === "native"
                   ? {

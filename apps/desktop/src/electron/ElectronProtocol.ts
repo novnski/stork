@@ -16,8 +16,8 @@ import { unavailableHtml } from "../window/DesktopFrontendPages.ts";
 import { proxyRequest } from "./FrontendServer.ts";
 
 export const DESKTOP_HOST = "app";
-const DESKTOP_PRODUCTION_SCHEME = "stork";
-const DESKTOP_DEVELOPMENT_SCHEME = "stork-dev";
+const DESKTOP_PRODUCTION_SCHEME = "acvila";
+const DESKTOP_DEVELOPMENT_SCHEME = "acvila-dev";
 
 export function getDesktopScheme(isDevelopment: boolean): string {
   return isDevelopment ? DESKTOP_DEVELOPMENT_SCHEME : DESKTOP_PRODUCTION_SCHEME;

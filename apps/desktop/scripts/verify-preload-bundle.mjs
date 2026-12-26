@@ -90,7 +90,7 @@ const executeBundle = (source, sandboxModules) => {
   const sandboxProcess = {
     contextIsolated: true,
     env: {},
-    // oxlint-disable-next-line stork/no-global-process-runtime -- This standalone CI verifier supplies the preload's host platform without loading Effect.
+    // oxlint-disable-next-line acvila/no-global-process-runtime -- This standalone CI verifier supplies the preload's host platform without loading Effect.
     platform: process.platform,
     versions: { electron: electronVersion },
   };

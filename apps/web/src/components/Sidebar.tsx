@@ -418,9 +418,9 @@ const EMPTY_DRAFT_IDS: readonly DraftId[] = [];
 
 const REVEAL_ROW_CLASS_NAME =
   "flex h-8 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-chrome in-[html[data-chrome-typography=classic]]:text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
-const SETTLED_SHELF_EXPANDED_KEY = "stork:sidebar:settled-expanded";
-const SNOOZED_SHELF_EXPANDED_KEY = "stork:sidebar:snoozed-expanded";
-const WORKING_SHELF_EXPANDED_KEY = "stork:sidebar:working-expanded";
+const SETTLED_SHELF_EXPANDED_KEY = "acvila:sidebar:settled-expanded";
+const SNOOZED_SHELF_EXPANDED_KEY = "acvila:sidebar:snoozed-expanded";
+const WORKING_SHELF_EXPANDED_KEY = "acvila:sidebar:working-expanded";
 
 const inboxReturns = createInboxReturnTracker();
 const sortSettled = createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
@@ -1339,7 +1339,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // scope. Route changes arrive from history, links and the palette, and only this
   // component holds the project groups that decide a widening, so no single
   // navigation handler can make the write.
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- writes a route reveal's widened project scope back to the persisted sidebar scope and clears selection
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- writes a route reveal's widened project scope back to the persisted sidebar scope and clears selection
   useEffect(() => {
     if (!revealWidensScope) return;
     clearSelection();
@@ -2002,14 +2002,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     })();
   };
   const attemptSettleStable = useStableCallback(attemptSettle);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- registers this sidebar's settle handler in the module-level settleAndAdvance registry
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- registers this sidebar's settle handler in the module-level settleAndAdvance registry
   useEffect(() => registerSettleAndAdvance(attemptSettleStable), [attemptSettleStable]);
   // Send-and-next stops at the end of the list (new thread) instead of wrapping to the top.
   const planNextThreadStable = useStableCallback(
     (threadRef: ScopedThreadRef) =>
       planForwardNavigation(scopedThreadKey(threadRef), undefined, false) ?? (() => {}),
   );
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- registers this sidebar's list order in the module-level advanceToNextThread registry
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- registers this sidebar's list order in the module-level advanceToNextThread registry
   useEffect(() => registerAdvanceToNextThread(planNextThreadStable), [planNextThreadStable]);
   const settleThreads = (threadKeys: readonly string[]) => {
     const coSettlingKeys = new Set(threadKeys);
@@ -2252,7 +2252,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
   const dndSensors = useSensors(useSensor(SidebarPointerSensor, pointerSensorOptions));
   const sectionByThreadKeyRef = useRef(sectionByThreadKey);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- publishes committed list data to refs read by stable drag and sweep callbacks
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- publishes committed list data to refs read by stable drag and sweep callbacks
   useLayoutEffect(() => {
     projectGroupsRef.current = projectGroups;
     orderedThreadKeysRef.current = orderedThreadKeys;
@@ -2602,7 +2602,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // Update the local list too; threadByKey already omits rows moved into collapsed shelves.
     sidebarListItems = sidebarListItemsFresh;
   }
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- cancels the dnd-kit drag sensor when the dragged row leaves the list
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- cancels the dnd-kit drag sensor when the dragged row leaves the list
   useEffect(() => {
     if (
       dragState !== null &&
@@ -2641,7 +2641,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     collapsedGroupKey,
   ].join("\0");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
   useLayoutEffect(() => {
     shiftGuardRef.current?.update();
     // Expanding a shelf, folder, group, or hiding the empty state shifts offsets even for stationary rows.
@@ -2996,7 +2996,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       })();
     },
   );
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- registers this sidebar's snooze handler in the module-level snoozeAndAdvance registry
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- registers this sidebar's snooze handler in the module-level snoozeAndAdvance registry
   useEffect(() => registerSnoozeAndAdvance(attemptSnooze), [attemptSnooze]);
 
   const snoozeThreads = async (
@@ -3668,7 +3668,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       handleThreadContextMenu(threadRef, position, source, true),
   );
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- subscribes to window keydown for thread navigation shortcuts using the current thread list
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- subscribes to window keydown for thread navigation shortcuts using the current thread list
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent, capture: boolean) => {
       if (event.defaultPrevented || event.repeat || isCommandPaletteOpen() || isModelPickerOpen()) {

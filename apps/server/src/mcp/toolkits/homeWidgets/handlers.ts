@@ -7,7 +7,7 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { HomeWidgetToolkit } from "./tools.ts";
 
 const PLACEMENT =
-  "Saved. On their phone, the user long-presses the Home Screen, adds the Stork widget, and picks this one by title. It updates when the Stork app syncs.";
+  "Saved. On their phone, the user long-presses the Home Screen, adds the Acvila widget, and picks this one by title. It updates when the Acvila app syncs.";
 
 const toFailure = (error: HomeWidgetError) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message: error.message });
@@ -15,7 +15,7 @@ const toFailure = (error: HomeWidgetError) =>
 const linkedCallers = { refused: "change this environment's Home Screen widgets" } as const;
 
 export const layer = McpToolAccess.toLayer(HomeWidgetToolkit, {
-  stork_widget_set: McpToolAccess.writes(
+  acvila_widget_set: McpToolAccess.writes(
     ({ id, title, elements }) =>
       Effect.gen(function* () {
         const scope = yield* McpInvocationContext.McpInvocationContext;
@@ -27,13 +27,13 @@ export const layer = McpToolAccess.toLayer(HomeWidgetToolkit, {
       }),
     { linkedCallers },
   ),
-  stork_widget_list: McpToolAccess.reads(() =>
+  acvila_widget_list: McpToolAccess.reads(() =>
     HomeWidgets.HomeWidgetService.pipe(
       Effect.flatMap((widgets) => widgets.list()),
       Effect.mapError(toFailure),
     ),
   ),
-  stork_widget_delete: McpToolAccess.writes(
+  acvila_widget_delete: McpToolAccess.writes(
     ({ id }) =>
       HomeWidgets.HomeWidgetService.pipe(
         Effect.flatMap((widgets) => widgets.delete(id)),

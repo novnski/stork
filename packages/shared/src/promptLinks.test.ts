@@ -127,18 +127,18 @@ describe("link round trips", () => {
       prompt: "Swear count & rating?",
       repository: {
         host: "bitbucket.org",
-        path: "novnski/stork",
-        url: "https://bitbucket.org/novnski/stork",
+        path: "novnski/acvila",
+        url: "https://bitbucket.org/novnski/acvila",
       },
       provider: "claudeAgent",
       model: "opus",
     });
     const path = promptLinkAppPath(link);
-    expect(path).toBe(new URL(link).pathname + new URL(link).search);
-    expect(new URL(link).searchParams.get("repo")).toBe("https://bitbucket.org/novnski/stork");
+    expect(path).toBe("/new" + new URL(link).search);
+    expect(new URL(link).searchParams.get("repo")).toBe("https://bitbucket.org/novnski/acvila");
     const parsed = parseNewThreadLink(new URL(link).search, {
       ...noSourceControl,
-      repository: (url) => ({ host: "bitbucket.org", path: "novnski/stork", url }),
+      repository: (url) => ({ host: "bitbucket.org", path: "novnski/acvila", url }),
     });
     expect(parsed.ok && parsed.value.kind === "new" && parsed.value.prompt.text).toBe(
       "Swear count & rating?",
@@ -153,36 +153,39 @@ describe("link round trips", () => {
     const path = promptLinkAppPath(link);
     expect(path).toBe("/env-1/mcp%3A1");
     const deepLink = promptLinkDeepLink(path!);
-    expect(deepLink).toBe("stork://threads/env-1/mcp%3A1");
+    expect(deepLink).toBe("acvila://threads/env-1/mcp%3A1");
     expect(promptLinkAppPath(deepLink)).toBe(path);
   });
 
-  it("maps app scheme and hosted links to in-app paths, and nothing else", () => {
-    expect(promptLinkAppPath("stork://new?prompt=hi")).toBe("/new?prompt=hi");
-    expect(promptLinkAppPath("stork-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
-    expect(promptLinkAppPath("https://app.stork.codes/env-1/thread-1?prompt=go")).toBe(
+  it("maps app scheme and self-hosted links to in-app paths, and nothing else", () => {
+    const hosted = "https://acvila.example";
+    expect(promptLinkAppPath("acvila://new?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("acvila-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(promptLinkAppPath(`${hosted}/env-1/thread-1?prompt=go`, hosted)).toBe(
       "/env-1/thread-1?prompt=go",
     );
-    expect(promptLinkAppPath("https://app.stork.codes/threads/env-1/thread-1")).toBe(
-      "/env-1/thread-1",
-    );
-    expect(promptLinkAppPath("https://app.stork.codes/threads/env-1/thread-1?prompt=go")).toBe(
+    expect(promptLinkAppPath(`${hosted}/threads/env-1/thread-1`, hosted)).toBe("/env-1/thread-1");
+    expect(promptLinkAppPath(`${hosted}/threads/env-1/thread-1?prompt=go`, hosted)).toBe(
       "/env-1/thread-1?prompt=go",
     );
+    // Without a configured hosted origin, HTTP(S) links are ignored.
+    expect(promptLinkAppPath(`${hosted}/new?prompt=hi`)).toBeNull();
     // The web app's own thread route, reloaded, is no link.
-    expect(promptLinkAppPath("https://app.stork.codes/env-1/thread-1")).toBeNull();
-    expect(promptLinkAppPath("https://app.stork.codes/threads/env-1")).toBeNull();
-    expect(promptLinkAppPath("https://app.stork.codes/settings/general")).toBeNull();
-    expect(promptLinkAppPath("https://evil.test/new?prompt=hi")).toBeNull();
-    expect(promptLinkAppPath("stork://app/index.html")).toBeNull();
+    expect(promptLinkAppPath(`${hosted}/env-1/thread-1`, hosted)).toBeNull();
+    expect(promptLinkAppPath(`${hosted}/threads/env-1`, hosted)).toBeNull();
+    expect(promptLinkAppPath(`${hosted}/settings/general`, hosted)).toBeNull();
+    expect(promptLinkAppPath("https://evil.test/new?prompt=hi", hosted)).toBeNull();
+    expect(promptLinkAppPath("acvila://app/index.html")).toBeNull();
   });
 
   it("maps links in browsers without URL.canParse, such as Safari before 17", () => {
     const canParse = URL.canParse;
     Reflect.deleteProperty(URL, "canParse");
     try {
-      expect(promptLinkAppPath("https://app.stork.codes/new?prompt=hi")).toBe("/new?prompt=hi");
-      expect(promptLinkAppPath("https://app.stork.codes/")).toBeNull();
+      expect(
+        promptLinkAppPath("https://acvila.example/new?prompt=hi", "https://acvila.example"),
+      ).toBe("/new?prompt=hi");
+      expect(promptLinkAppPath("https://acvila.example/", "https://acvila.example")).toBeNull();
       expect(promptLinkAppPath("not a url")).toBeNull();
     } finally {
       URL.canParse = canParse;

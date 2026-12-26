@@ -107,7 +107,7 @@ export function LinkedThread(props: {
     autoConnectTried.add(surface.environmentId);
     void connection.connect({ unasked: true });
   });
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- pairing starts a network exchange with another machine, once when a moved thread opens
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- pairing starts a network exchange with another machine, once when a moved thread opens
   useEffect(() => autoConnect(), []);
   const connect = async () => {
     const outcome = await connection.connect();

@@ -21,14 +21,14 @@ const RUNS_EVERYTHING = [
 // Includes cross-package reads absent from package.json dependencies.
 const EXTRA_OWNERS = [
   // Vite configs and tsconfigs of these apps import scripts/lib directly.
-  [/^scripts\/lib\//, ["@novnski/desktop", "@novnski/mobile", "@novnski/web", "t3"]],
+  [/^scripts\/lib\//, ["@novnski/desktop", "@novnski/mobile", "@novnski/web", "acvila"]],
   // scripts/build-desktop-artifact.ts reads the GNOME extension manifest.
   [/^apps\/desktop\/gnome-extension\//, ["@novnski/scripts"]],
   [/^native\/browser-secret\//, ["@novnski/desktop"]],
   [/^native\/kde-snap-shot\//, ["@novnski/desktop"]],
   [/^native\/libghostty-vt\//, ["@novnski/web", "@novnski/mobile-nitro"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
-  [/^docs\/user\/stork-connect-troubleshooting\.md$/, ["t3"]],
+  [/^docs\/user\/acvila-connect-troubleshooting\.md$/, ["acvila"]],
   // apps/mobile-nitro imports/bundles/symlinks shared catalogs, assets, browser streams, and native sources from apps/mobile.
   [/^apps\/mobile\/gt\.config\.json$/, ["@novnski/mobile-nitro"]],
   [/^apps\/mobile\/src\/i18n\/translations\//, ["@novnski/mobile-nitro"]],
@@ -37,9 +37,9 @@ const EXTRA_OWNERS = [
     /^apps\/mobile\/src\/features\/(browser\/preview-stream|devices\/device-stream)\.browser\.ts$/,
     ["@novnski/mobile-nitro"],
   ],
-  [/^apps\/mobile\/modules\/(t3-highlights|t3-terminal)\//, ["@novnski/mobile-nitro"]],
+  [/^apps\/mobile\/modules\/(acvila-highlights|acvila-terminal)\//, ["@novnski/mobile-nitro"]],
   [
-    /^apps\/mobile\/modules\/t3-preview-tunnel\/ios\/T3SocksListener\.swift$/,
+    /^apps\/mobile\/modules\/acvila-preview-tunnel\/ios\/AcvilaSocksListener\.swift$/,
     ["@novnski/mobile-nitro"],
   ],
 ];
@@ -50,7 +50,7 @@ const TEST_ONLY_DEPS = {
   // Evals import the server's source to test its real model-facing text, and each client's search
   // order to test where results land.
   "@novnski/evals": [
-    "t3",
+    "acvila",
     "@novnski/client-runtime",
     "@novnski/mobile",
     "@novnski/mobile-nitro",
@@ -61,12 +61,12 @@ const TEST_ONLY_DEPS = {
     "@novnski/desktop",
     "@novnski/mobile",
     "@novnski/web",
-    "t3",
+    "acvila",
     "@novnski/provider-cursor",
   ],
 };
 // The server bundles the web build without importing it.
-const BUILD_ONLY_DEPS = { t3: ["@novnski/web"] };
+const BUILD_ONLY_DEPS = { acvila: ["@novnski/web"] };
 
 const MOBILE_NATIVE =
   /^apps\/mobile\/.*\.(swift|kt|kts)$|^apps\/mobile\/(\.swiftlint\.yml|detekt\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/ci\.yml$|^\.github\/scripts\/ci-changes\.cjs$|^\.github\/actions\/ci-changes\//s;
@@ -86,7 +86,7 @@ const DESKTOP_LAUNCH = [
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
 
-const OWN_TEST_JOB = new Set(["t3", "@novnski/web", "@novnski/monorepo"]);
+const OWN_TEST_JOB = new Set(["acvila", "@novnski/web", "@novnski/monorepo"]);
 // Packages whose `test` task lives in vite.config.ts (for Vite+ caching) rather than package.json scripts.
 const VITE_TASK_TEST_PACKAGES = new Set([
   "@novnski/client-runtime",
@@ -94,14 +94,14 @@ const VITE_TASK_TEST_PACKAGES = new Set([
   "@novnski/desktop",
   "@novnski/evals",
   "@novnski/mobile",
-  "@novnski/oxlint-plugin-stork",
+  "@novnski/oxlint-plugin-acvila",
   "@novnski/provider-core",
   "@novnski/provider-cursor",
   "@novnski/provider-opencode",
   "@novnski/shared",
   "@novnski/source-control-github",
   "@novnski/source-control-gitlab",
-  "stork-relay",
+  "acvila-relay",
 ]);
 
 function readWorkspace() {
@@ -214,13 +214,13 @@ function decide(files, packages, full) {
   return {
     affected: [...affected].sort(),
     outputs: {
-      build: has("@novnski/desktop") || has("t3") || has("@novnski/web") || desktopLaunch,
+      build: has("@novnski/desktop") || has("acvila") || has("@novnski/web") || desktopLaunch,
       desktop_launch: desktopLaunch,
       test: tested.length > 0,
       // Empty means every package the Test job covers.
       test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
       test_web: has("@novnski/web"),
-      test_server: has("t3"),
+      test_server: has("acvila"),
       rust: everything || rust,
       release_smoke: scriptsChanged,
       mobile_native: files === null || files.some((file) => MOBILE_NATIVE.test(file)),

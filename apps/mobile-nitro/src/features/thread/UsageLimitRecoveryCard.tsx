@@ -17,7 +17,7 @@ import { useState } from "react";
 import { Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
-import { copyText, t3Platform } from "../../platform/native.ts";
+import { copyText, acvilaPlatform } from "../../platform/native.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useDeadlinePassed, useNowAfter } from "../../state/threadList.ts";
 import { threadEnvironment } from "../../state/threads.ts";
@@ -151,7 +151,7 @@ function UsageLimitRecoveryCardContent(props: {
         run: () => {
           setError(null);
           setActionPending(true);
-          void t3Platform()
+          void acvilaPlatform()
             .openURL(CHATGPT_USAGE_URL)
             .then((opened) => {
               if (!opened)

@@ -28,7 +28,7 @@ const makeBootServiceLayer = (stateDir: string, calls: Array<string>) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const homeDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-service-home-" });
+      const homeDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-doctor-service-home-" });
       const unitPath = path.join(
         homeDir,
         ".config",
@@ -40,7 +40,7 @@ const makeBootServiceLayer = (stateDir: string, calls: Array<string>) =>
       yield* fs.writeFileString(
         unitPath,
         BootService.renderBootServiceUnit({
-          program: ["/usr/bin/t3", "__service-launcher"],
+          program: ["/usr/bin/acvila", "__service-launcher"],
           baseDir: stateDir,
           logPath: path.join(stateDir, BootService.BOOT_SERVICE_LOG_FILE),
           unitPath,
@@ -106,7 +106,7 @@ it.effect("doctor --dry-run leaves the data directory and uploads alone", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-dry-run-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-doctor-dry-run-" });
     const stateDir = path.join(baseDir, "userdata");
     const attachmentsDir = path.join(stateDir, "attachments");
     const upload = path.join(attachmentsDir, "upload.part");
@@ -129,8 +129,8 @@ it.effect("doctor --dry-run leaves the data directory and uploads alone", () =>
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              STORK_PORT: "3773",
-              STORK_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
+              ACVILA_PORT: "3773",
+              ACVILA_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
             },
           }),
         ),
@@ -150,7 +150,7 @@ it.effect("doctor names a settings file the server rejects, and why", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-settings-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-doctor-settings-" });
     const stateDir = path.join(baseDir, "userdata");
     const settingsPath = path.join(stateDir, "settings.json");
     yield* fs.makeDirectory(stateDir, { recursive: true });
@@ -169,8 +169,8 @@ it.effect("doctor names a settings file the server rejects, and why", () =>
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              STORK_PORT: "3773",
-              STORK_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
+              ACVILA_PORT: "3773",
+              ACVILA_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
             },
           }),
         ),
@@ -193,7 +193,7 @@ it.effect(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-" });
+      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-doctor-" });
       const serverRuntimeStatePath = path.join(stateDir, "server-runtime.json");
       const dbPath = path.join(stateDir, "statev2.sqlite");
       yield* fs.writeFileString(dbPath, "");
@@ -269,7 +269,7 @@ it.effect(
       ).pipe(Effect.flip);
       assert.equal(
         refused.message,
-        `Stop Stork server process ${state.pid}, which the background service did not start, before repairing the database.`,
+        `Stop Acvila server process ${state.pid}, which the background service did not start, before repairing the database.`,
       );
       assert.deepEqual(calls, ["pause", "resume"]);
     }).pipe(Effect.provide(layerHost)),
@@ -281,7 +281,7 @@ it.effect(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-space-" });
+      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-doctor-space-" });
       const dbPath = path.join(stateDir, "statev2.sqlite");
       yield* fs.writeFileString(dbPath, "");
       const file = yield* fs.stat(dbPath);

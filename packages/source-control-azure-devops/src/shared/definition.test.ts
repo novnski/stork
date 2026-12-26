@@ -12,19 +12,19 @@ const parse = (url: string) => definition.parseChangeRequestUrl(new URL(url));
 
 describe("Azure DevOps change request URLs", () => {
   it("reads both hosted URL forms", () => {
-    expect(parse("https://dev.azure.com/acme/platform/_git/stork/pullrequest/17")).toEqual({
+    expect(parse("https://dev.azure.com/acme/platform/_git/acvila/pullrequest/17")).toEqual({
       host: "dev.azure.com",
-      repository: "acme/platform/_git/stork",
+      repository: "acme/platform/_git/acvila",
       number: 17,
-      repositoryUrl: "https://dev.azure.com/acme/platform/_git/stork",
+      repositoryUrl: "https://dev.azure.com/acme/platform/_git/acvila",
     });
-    expect(parse("https://acme.visualstudio.com/platform/_git/stork/pullrequest/17")).toMatchObject(
-      {
-        host: "acme.visualstudio.com",
-        repository: "platform/_git/stork",
-        number: 17,
-      },
-    );
+    expect(
+      parse("https://acme.visualstudio.com/platform/_git/acvila/pullrequest/17"),
+    ).toMatchObject({
+      host: "acme.visualstudio.com",
+      repository: "platform/_git/acvila",
+      number: 17,
+    });
   });
 
   it.each([
@@ -92,12 +92,12 @@ describe("Azure DevOps repository keys", () => {
 
   it("gives a repository the same key over SSH as over HTTPS", () => {
     for (const remote of [
-      "git@ssh.dev.azure.com:v3/Novnski/Platform/Stork",
-      "ssh://git@ssh.dev.azure.com:22/v3/Novnski/Platform/Stork",
-      "https://Novnski@dev.azure.com/Novnski/Platform/_git/Stork",
+      "git@ssh.dev.azure.com:v3/Novnski/Platform/Acvila",
+      "ssh://git@ssh.dev.azure.com:22/v3/Novnski/Platform/Acvila",
+      "https://Novnski@dev.azure.com/Novnski/Platform/_git/Acvila",
     ]) {
       expect(registry.repositoryKeyFromRemote(remote), remote).toBe(
-        "dev.azure.com/novnski/platform/_git/stork",
+        "dev.azure.com/novnski/platform/_git/acvila",
       );
     }
   });

@@ -12,7 +12,7 @@ import type { McpGatewayServer } from "@novnski/contracts/provider";
 import { codexMcpToolApprovalKey, type ServerSettings } from "@novnski/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
 import {
-  STORK_TOOLS_TITLE,
+  ACVILA_TOOLS_TITLE,
   alwaysAllowedCount,
 } from "@novnski/client-runtime/state/shared-settings";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
@@ -67,7 +67,7 @@ import {
   GATEWAY_OFF_MESSAGES,
   gatewayOffImpact,
   groupMcpServers,
-  isAgentMcpServerInT3,
+  isAgentMcpServerInAcvila,
   MCP_SERVER_GROUP_LABELS,
   mcpFailureKey,
   mcpFailureSettingPath,
@@ -340,7 +340,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
       {rememberedApprovals.length > 0 ? (
         <FoldedSettingsSection
           id="remembered-tool-approvals"
-          title={m(STORK_TOOLS_TITLE)}
+          title={m(ACVILA_TOOLS_TITLE)}
           summary={m(alwaysAllowedCount(rememberedApprovals.length))}
         >
           {rememberedApprovals.map((approval) => {
@@ -747,7 +747,7 @@ function McpGatewayServerRow({
   };
   const group = classifyMcpServerGroup(server);
   const offersSignIn = offersMcpSignIn(server);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- the sign-in a save asked for starts once the environment reports the new server's status
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- the sign-in a save asked for starts once the environment reports the new server's status
   useEffect(() => {
     if (!signInNext) return;
     onSignInNextHandled?.();
@@ -1173,7 +1173,7 @@ function AgentMcpServerRows({
           <span />
         </div>
         {servers.map((server, index) => {
-          const added = isAgentMcpServerInT3(server, configs);
+          const added = isAgentMcpServerInAcvila(server, configs);
           const unsupported = server.transport === undefined;
           const off = isAgentMcpServerOff(ownSettings, server.name);
           const quiet = added || unsupported || off;

@@ -178,7 +178,7 @@ function AgentActivity(
   const deepLinkRow = attentionRow ?? row0;
   const deepLink =
     deepLinkRow && deepLinkRow.deepLink.startsWith("/") && !deepLinkRow.deepLink.startsWith("//")
-      ? `stork://${deepLinkRow.deepLink.slice(1)}`
+      ? `acvila://${deepLinkRow.deepLink.slice(1)}`
       : null;
   const linkModifiers = deepLink ? [widgetURL(deepLink)] : [];
 
@@ -253,7 +253,7 @@ function AgentActivity(
   // inherits.
   const renderLogo = (height: number, color: Foreground, modifiers: typeof linkModifiers = []) => (
     <HStack modifiers={[frame({ width: height, height }), foregroundStyle(color), ...modifiers]}>
-      <Image assetName="T3Mark" modifiers={[resizable()]} />
+      <Image assetName="AcvilaMark" modifiers={[resizable()]} />
     </HStack>
   );
 
@@ -369,12 +369,12 @@ function AgentActivity(
       >
         {attentionRow
           ? attentionRow.phase === "waiting_for_approval"
-            ? // oxlint-disable-next-line stork/no-untranslated-copy -- fallback for a Live Activity without translated text
+            ? // oxlint-disable-next-line acvila/no-untranslated-copy -- fallback for a Live Activity without translated text
               (text?.approval ?? "Approval")
-            : // oxlint-disable-next-line stork/no-untranslated-copy -- fallback for a Live Activity without translated text
+            : // oxlint-disable-next-line acvila/no-untranslated-copy -- fallback for a Live Activity without translated text
               (text?.input ?? "Input")
           : failedRow
-            ? // oxlint-disable-next-line stork/no-untranslated-copy -- fallback for a Live Activity without translated text
+            ? // oxlint-disable-next-line acvila/no-untranslated-copy -- fallback for a Live Activity without translated text
               (text?.failed ?? "Failed")
             : activeLabel}
       </Text>

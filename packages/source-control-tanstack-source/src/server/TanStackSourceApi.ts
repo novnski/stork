@@ -194,7 +194,7 @@ export const make = Effect.gen(function* () {
         HttpClientRequest.bearerToken(Redacted.value(credential.token)),
         HttpClientRequest.setHeaders({
           accept: input.accept ?? "application/json",
-          "user-agent": "stork",
+          "user-agent": "acvila",
         }),
       );
       return Effect.gen(function* () {

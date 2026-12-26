@@ -8,8 +8,8 @@ import pickerTemplate from "./frontendPicker.html?raw";
 import unavailableTemplate from "./frontendUnavailable.html?raw";
 
 export const PICKER_ORIGIN = "https://frontend-picker.invalid";
-export const GUIDE = "https://stork.codes/docs/custom-frontends";
-export const TERMS = "https://stork.codes/terms-of-service#liability";
+export const GUIDE = "https://github.com/novnski/acvila/blob/main/docs/user/custom-frontends.md";
+export const TERMS = "https://github.com/novnski/acvila/blob/main/LICENSE";
 
 export function pickerHtml(source: string, error?: string) {
   return renderHtml(pickerTemplate, {

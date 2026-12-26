@@ -59,7 +59,7 @@ export function isSettingsScopeConfigPending(
   return isSettingsConfigPending(inScope);
 }
 
-export const STORK_TOOLS_TITLE = msg("Stork tools");
+export const ACVILA_TOOLS_TITLE = msg("Acvila tools");
 export const alwaysAllowedCount = (count: number) => msg`${{ count }} always allowed`;
 
 export function projectToolApprovals(

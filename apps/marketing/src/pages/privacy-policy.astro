@@ -17,10 +17,10 @@ const sections = [
 ---
 
 <LegalPage
-  title="Privacy Policy | Stork"
-  description="How Novnski, Inc. handles information when you use Stork, app.stork.codes, and stork.codes."
-  heading="Stork Privacy Policy"
-  lede="This Privacy Policy describes how Novnski, Inc. collects, uses, and shares personal information when you use the Stork desktop, mobile, and hosted web applications, visit the stork.codes marketing site, or use the optional Stork Connect service."
+  title="Privacy Policy | Acvila"
+  description="How Novnski, Inc. handles information when you use Acvila."
+  heading="Acvila Privacy Policy"
+  lede="This Privacy Policy describes how Novnski, Inc. collects, uses, and shares personal information when you use the Acvila desktop, mobile, and web applications, or use the optional Acvila Connect service."
   effectiveDate="2026-12-22"
   lastUpdated="2026-12-22"
   sections={sections}
@@ -29,20 +29,17 @@ const sections = [
           <p class="section-number">01</p>
           <h2>Introduction</h2>
           <p>
-            This Privacy Policy (the “Policy”) describes how Novnski, Inc. (the “Company,” “T3
-            Tools,” “we,” or “us”) collects, uses, and shares personal information when you use the T3
-            Code desktop and mobile applications, the hosted Stork web application located at
-            {" "}<a href="https://app.stork.codes">https://app.stork.codes</a>, or the optional Stork Connect
-            service (together, the “Services”), or visit the Stork marketing website located at
-            {" "}<a href="https://stork.codes">https://stork.codes</a> (the “Site”). This Policy applies to
-            personal information we collect through the Site and the Services, as well as personal
+            This Privacy Policy (the “Policy”) describes how Novnski, Inc. (the “Company,” “Acvila,” “we,” or “us”) collects, uses, and shares personal information when you use the Acvila
+            desktop, web, and mobile applications, or the optional Acvila Connect
+            service (together, the “Services”). This Policy applies to
+            personal information we collect through the Services, as well as personal
             information you provide to us directly.
           </p>
           <p>
             By using the Site or the Services, you acknowledge the practices described in this
             Policy. If you do not agree with this Policy, please do not use the Site or the Services.
             This Policy does not govern third-party coding agents, artificial-intelligence providers,
-            identity providers, or environments that you choose to connect to Stork; those third
+            identity providers, or environments that you choose to connect to Acvila; those third
             parties process information under their own terms and privacy policies.
           </p>
         </section>
@@ -53,23 +50,23 @@ const sections = [
 
           <p>
             We collect personal information about you in different ways depending on how you use
-            Stork and which optional features you enable.
+            Acvila and which optional features you enable.
           </p>
 
-          <h3>Personal Information From Users of Stork</h3>
+          <h3>Personal Information From Users of Acvila</h3>
 
           <p>
-            When you use Stork, we may collect the following categories of personal information:
+            When you use Acvila, we may collect the following categories of personal information:
           </p>
           <ul>
             <li>
-              <strong>Account information.</strong> If you create or sign in to a T3 account, we
+              <strong>Account information.</strong> If you create or sign in to a Acvila account, we
               receive general identifiers and profile information from our authentication provider
               and the identity provider you select. This may include your name, email address,
               profile image, user ID, sign-in method, and authentication credentials or tokens.
             </li>
             <li>
-              <strong>Environment and device information.</strong> If you enable Stork Connect, we
+              <strong>Environment and device information.</strong> If you enable Acvila Connect, we
               process information needed to connect and secure your environments and devices,
               including identifiers, labels you assign, public keys, connection endpoints,
               credential hashes, connection status, app and operating-system versions, and
@@ -82,56 +79,51 @@ const sections = [
               headline.
             </li>
             <li>
-              <strong>Product usage data.</strong> Stork has three telemetry levels. At the
+              <strong>Product usage data.</strong> Acvila has three telemetry levels. At the
               default level, Minimal, it sends us pseudonymous usage events. Examples include which
               provider and catalog model a turn used, whether it succeeded, its duration and token
               counts, tool and feature usage, your app version and operating system. Events include
-              a timestamp and an event ID. Minimal sends a model name when Stork’s catalog has it,
+              a timestamp and an event ID. Minimal sends a model name when Acvila’s catalog has it,
               or when your provider lists it and you sign in to that provider directly. It replaces
               any other model name with a label such as “custom:codex”. Events are linked to a
               hashed random install ID, hashed random IDs of the devices that connect to it, and,
-              when you are signed in to Stork Connect, a hashed account ID. If you choose Full, Stork
+              when you are signed in to Acvila Connect, a hashed account ID. If you choose Full, Acvila
               also sends custom model names, the names of settings that differ from their defaults,
               how many tool calls of each kind a turn made, how often a turn used each tool from a
-              fixed list of built-in and Stork tools, the version of the provider CLI, performance
+              fixed list of built-in and Acvila tools, the version of the provider CLI, performance
               signals, a summary of slow app and Git operations with the size of the database file,
               a count of provider processes that stop during a turn, a count of desktop window and
               server crashes, the result of a server update, and error reports with an error type
-              and Stork source locations but no error message. Usage events do not include
+              and Acvila source locations but no error message. Usage events do not include
               repository names, prompts, responses or file contents. Our ingest service sees your IP
               address to limit abuse. It does not store your IP address, location or user agent with
-              usage events from the new endpoint. We use usage data to improve Stork. See “Product
+              usage events from the new endpoint. We use usage data to improve Acvila. See “Product
               Usage Data” under Your Choices below.
             </li>
             <li>
               <strong>Agent feedback reports.</strong> By default, coding agents prepare a report
-              about a problem with Stork only when you ask and send it to us only after you
+              about a problem with Acvila only when you ask and send it to us only after you
               approve it. A report you approve contains what the agent expected, what happened, any
               workaround, an outline of the turn without its text, and, only if you choose to
               include it, up to 16 KB of the conversation. In Automatic mode, reports sent without
               your review include the kind of problem and the tool or command name. They can also
-              include an error code, provider, and model, but no report or conversation text. T3
-              Code tries to remove file paths, usernames, hostnames, Git remotes and secret-like
+              include an error code, provider, and model, but no report or conversation text. Acvila
+               tries to remove file paths, usernames, hostnames, Git remotes and secret-like
               strings before saving a report. Check the preview for sensitive information before you
               approve it.
             </li>
             <li>
               <strong>Held webhooks.</strong> If you turn on holding webhooks while your environment
-              is offline, Stork Connect stores incoming webhook requests to your scheduled tasks,
+              is offline, Acvila Connect stores incoming webhook requests to your scheduled tasks,
               including their headers and body, for up to 24 hours so they can be delivered when
               the environment reconnects.
-            </li>
-            <li>
-              <strong>Stork Chat account linking.</strong> If you link a Stork Chat account to your T3
-              account, we send your T3 account user ID and its primary email address to Stork Chat to
-              verify the link and apply your Stork Chat plan to Stork Connect.
             </li>
             <li>
               <strong>Mobile crash reports and diagnostics.</strong> By default, the mobile app
               sends crash and error reports, which contain the error message, stack trace, app
               version, and device model and operating-system version, along with startup timings,
               under a random ID for the install. The apps also send connection traces when they
-              connect through Stork Connect. Traces can include step timings, request paths,
+              connect through Acvila Connect. Traces can include step timings, request paths,
               environment and thread IDs, error types, an app session ID and the app version. They
               do not include the text of your conversations. In the web and desktop apps, choosing
               Off stops the traces. In the mobile app, you can turn each off; see “Product Usage
@@ -169,7 +161,7 @@ const sections = [
           <p>
             The Site and online portions of the Services may use cookies or similar technologies to
             operate essential features, maintain sessions, remember preferences, and understand
-            whether the Services are functioning correctly. Stork also stores connection settings,
+            whether the Services are functioning correctly. Acvila also stores connection settings,
             credentials, preferences, drafts, and cached thread, file, branch, and server metadata on
             your device. Credentials and session tokens use platform-provided protected storage where
             supported. Information stored only on your device is not collected by Novnski unless it
@@ -196,7 +188,7 @@ const sections = [
               Live Activities.
             </li>
             <li>
-              <strong>Local network.</strong> Used to discover or connect to Stork environments
+              <strong>Local network.</strong> Used to discover or connect to Acvila environments
               accessible from your machine over the network.
             </li>
           </ul>
@@ -218,7 +210,7 @@ const sections = [
             <li>To monitor reliability, prevent abuse, and investigate security incidents;</li>
             <li>To comply with applicable law and enforce the terms governing the Services; and</li>
             <li>
-              To analyze and improve Stork using product usage data and aggregated,
+              To analyze and improve Acvila using product usage data and aggregated,
               de-identified, or other anonymous operational information.
             </li>
           </ul>
@@ -263,12 +255,6 @@ const sections = [
             Those providers process information under their own terms and privacy policies.
           </p>
 
-          <h3>Accounts You Link</h3>
-          <p>
-            If you link a Stork Chat account, we share your T3 account user ID and primary email
-            address with Stork Chat to verify the link, as described above.
-          </p>
-
           <h3>Third-Party Service Providers</h3>
           <p>
             We use third-party service providers to help provide the Services and operate our
@@ -284,7 +270,7 @@ const sections = [
             </li>
             <li>
               <strong>Cloudflare</strong> <em>(Cloudflare, Inc.)</em>.<br />
-              We use Cloudflare for networking, Stork Connect infrastructure, and content delivery.<br />
+              We use Cloudflare for networking, Acvila Connect infrastructure, and content delivery.<br />
               You can view Cloudflare's privacy policy here:{" "}<a
                 href="https://www.cloudflare.com/policies/privacy/"
                 >https://www.cloudflare.com/policies/privacy/</a
@@ -292,7 +278,7 @@ const sections = [
             </li>
             <li>
               <strong>PlanetScale</strong> <em>(PlanetScale, Inc.)</em>.<br />
-              We use PlanetScale to host the database that supports Stork Connect.<br />
+              We use PlanetScale to host the database that supports Acvila Connect.<br />
               You can view PlanetScale's privacy policy here:{" "}<a
                 href="https://planetscale.com/legal/privacy"
                 >https://planetscale.com/legal/privacy</a
@@ -300,7 +286,7 @@ const sections = [
             </li>
             <li>
               <strong>Vercel</strong> <em>(Vercel Inc.)</em>.<br />
-              We use Vercel to host and deploy the Stork Site.<br />
+              We use Vercel to host and deploy the Acvila Site.<br />
               You can view Vercel's privacy notice here:{" "}<a
                 href="https://vercel.com/legal/privacy-notice"
                 >https://vercel.com/legal/privacy-notice</a
@@ -397,7 +383,7 @@ const sections = [
 
           <h3>Account and Connection Choices</h3>
           <p>
-            You may use local or direct connections without signing in to a T3 account. You can
+            You may use local or direct connections without signing in to a Acvila account. You can
             disconnect environments, sign out, disable optional notifications and Live Activities,
             and clear local caches from Settings. You can grant or revoke camera, microphone, photo,
             local-network, and notification permissions in your device settings.
@@ -407,7 +393,7 @@ const sections = [
           <p>
             Choose <strong>Off</strong>, <strong>Minimal</strong>, or <strong>Full</strong> under
             {" "}<strong>Settings → General → Privacy &amp; telemetry</strong>{" "}in the web and
-            desktop apps. Off stops product usage data, automatic error reports, Stork Connect
+            desktop apps. Off stops product usage data, automatic error reports, Acvila Connect
             diagnostic traces from those apps and their computers, and the delivery of agent
             feedback reports, and drops data still in the telemetry queue. Your choice also applies
             to connected computers that you can change. Selecting Full also enables it on connected
@@ -420,16 +406,16 @@ const sections = [
             computer it is connected to. In the mobile app, turn off
             {" "}<strong>Send crash reports</strong>{" "}and
             {" "}<strong>Send connection traces</strong>{" "}under
-            {" "}<strong>Settings → About Stork → Diagnostics</strong>.
+            {" "}<strong>Settings → About Acvila → Diagnostics</strong>.
           </p>
           <p>
-            Stork sends no telemetry event when you choose Off. Requests already in progress
+            Acvila sends no telemetry event when you choose Off. Requests already in progress
             can finish. Off does not delete data we have already received.
           </p>
           <p>
-            You can also set the environment variable{" "}<code>STORK_TELEMETRY_ENABLED=false</code
-            >{" "}or{" "}<code>DO_NOT_TRACK=1</code>{" "}where Stork runs, for example in your
-            shell profile, and restart Stork. Administrators can turn telemetry off with a managed
+            You can also set the environment variable{" "}<code>ACVILA_TELEMETRY_ENABLED=false</code
+            >{" "}or{" "}<code>DO_NOT_TRACK=1</code>{" "}where Acvila runs, for example in your
+            shell profile, and restart Acvila. Administrators can turn telemetry off with a managed
             policy. Both take precedence over the setting.
           </p>
           <p>
@@ -456,7 +442,7 @@ const sections = [
             configured to expire after 30 days. Product usage data is configured to expire five
             years after we receive it. Removal runs in the background, and archive copies are
             cleaned in a separate pass, so it can take longer. For usage data from older versions of
-            Stork, our ingest service also stores IP address, city and user agent, which are
+            Acvila, our ingest service also stores IP address, city and user agent, which are
             configured to expire after 30 days. Other fields such as region, country, time zone and
             network owner stay with those events. The records that link an install to its devices or
             account have no fixed expiry. We use them to find your usage data when you request a
@@ -464,10 +450,10 @@ const sections = [
             required for security, fraud prevention, or legal compliance.
           </p>
           <p>
-            To request deletion of your T3 account and associated Stork Connect data, email{" "}<a
-              href="mailto:privacy@stork.tools">privacy@stork.tools</a
+            To request deletion of your Acvila account and associated Acvila Connect data, email{" "}<a
+              href="https://github.com/novnski/acvila/issues">GitHub Issues</a
             >{" "}from the email address associated with your account. We may need to verify your
-            identity. Deleting a T3 account does not delete information held by an environment or
+            identity. Deleting a Acvila account does not delete information held by an environment or
             coding-agent provider you control; contact those providers or delete that information
             directly.
           </p>
@@ -497,7 +483,7 @@ const sections = [
             No method of transmission over the Internet or method of electronic storage is completely
             secure. While we use reasonable efforts to protect personal information, we cannot
             guarantee its absolute security. You are responsible for securing the environments,
-            coding-agent accounts, credentials, and networks that you connect to Stork.
+            coding-agent accounts, credentials, and networks that you connect to Acvila.
           </p>
         </section>
 
@@ -528,9 +514,9 @@ const sections = [
           <p class="section-number">09</p>
           <h2>Do Not Track</h2>
           <p>
-            We currently do not respond to browser “Do Not Track” signals. The Stork desktop app
+            We currently do not respond to browser “Do Not Track” signals. The Acvila desktop app
             and server honor the <code>DO_NOT_TRACK=1</code> environment variable, which turns off
-            product usage data and Stork Connect diagnostic traces. Stork does not use
+            product usage data and Acvila Connect diagnostic traces. Acvila does not use
             personal information for cross-context behavioral or targeted advertising.
           </p>
         </section>
@@ -559,6 +545,6 @@ const sections = [
             San Francisco, CA 94114<br />
             United States
           </address>
-          <a class="contact-link" href="mailto:privacy@stork.tools">privacy@stork.tools</a>
+          <a class="contact-link" href="https://github.com/novnski/acvila/issues">GitHub Issues</a>
   </section>
 </LegalPage>

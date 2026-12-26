@@ -69,7 +69,7 @@ export class PreviewManager extends Context.Service<
     readonly events: Stream.Stream<PreviewEvent>;
     readonly subscribeEvents: Effect.Effect<PubSub.Subscription<PreviewEvent>, never, Scope.Scope>;
   }
->()("stork/preview/Manager/PreviewManager") {}
+>()("acvila/preview/Manager/PreviewManager") {}
 
 interface ManagerState {
   readonly sessions: ReadonlyMap<string, PreviewSessionSnapshot>;

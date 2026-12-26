@@ -1,0 +1,21 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AcvilaNativeControlsModule", "AcvilaKeyboardCommandsModule"],
+    "appDelegateSubscribers": [
+      "AcvilaWorkspaceOrientationSubscriber",
+      "AcvilaMenuDismissTouchGateSubscriber",
+      "AcvilaBackgroundGraceSubscriber"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.acvilanativecontrols.AcvilaNativeControlsModule",
+      "expo.modules.acvilanativecontrols.AcvilaWorkspaceNavigationModule",
+      "expo.modules.acvilanativecontrols.AcvilaKeyboardCommandsModule",
+      "expo.modules.acvilanativecontrols.AcvilaFoldPostureModule",
+      "expo.modules.acvilanativecontrols.AcvilaSecretInputModule",
+      "expo.modules.acvilanativecontrols.AcvilaStoreUpdateModule"
+    ]
+  }
+}

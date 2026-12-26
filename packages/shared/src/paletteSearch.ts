@@ -195,7 +195,7 @@ function isWordStart(
   character: string,
   next: string,
 ): boolean {
-  // "Julius’s": a possessive or contraction does not start a word.
+  // "Alex’s": a possessive or contraction does not start a word.
   const afterApostrophe = APOSTROPHE.test(previous) && ALPHANUMERIC.test(beforePrevious);
   return (
     (ALPHANUMERIC.test(character) || SYMBOL.test(character)) &&
@@ -746,8 +746,8 @@ function matchToken(
         if (end === -1) continue;
         // A token that opens with punctuation (".ts") brings its own boundary, as in messages.
         if (wordStarts[index] === 1 || token.ownBoundary) {
-          // Whole when the match ends where a word ends: "t3c" is a prefix of
-          // "stork", ".ts" whole in "index.ts" but a prefix in "parser.tsx".
+          // Whole when the match ends where a word ends: "acv" is a prefix of
+          // "acvila", ".ts" whole in "index.ts" but a prefix in "parser.tsx".
           const whole =
             end >= textLen ||
             (!marksContinueWord(text, end) &&
@@ -838,7 +838,7 @@ function plainWordLength(field: SearchField, start: number, end: number): number
 
 /**
  * Short words followed by a short prefix are noise inside a title ("inth" in "in thread").
- * Allow them at its start ("t3co"), before three letters ("gomod"), or a whole word ("vscode").
+ * Allow them at its start ("acvi"), before three letters ("gomod"), or a whole word ("vscode").
  */
 function matchJoinedWords(field: SearchField, token: PreparedToken): number {
   const text = field.text;
@@ -2321,16 +2321,16 @@ export interface SearchMatchHint {
   readonly ranges: ReadonlyArray<SearchRange>;
 }
 
-// Most threads' branches start with the app's own worktree prefix ("t3/", and
-// "stork/" before it, "t3-<hex>" when a "t3" branch blocks nested refs), so
-// "t3 connect" would match nearly every thread.
-// Only before more text, so typing "t3/" does not empty the list for a keystroke.
+// Most threads' branches start with the app's own worktree prefix ("acvila/", and
+// "acvila-<hex>" when an "acvila" branch blocks nested refs), so
+// "acvila connect" would match nearly every thread.
+// Only before more text, so typing "acvila/" does not empty the list for a keystroke.
 const WORKTREE_BRANCH_PREFIX_PATTERN = new RegExp(
-  `^(?:(?:${WORKTREE_BRANCH_PREFIX}|stork)/(?=\\S)|${WORKTREE_BRANCH_PREFIX}-(?=[0-9a-f]{8}$))`,
+  `^(?:${WORKTREE_BRANCH_PREFIX}/(?=\\S)|${WORKTREE_BRANCH_PREFIX}-(?=[0-9a-f]{8}$))`,
 );
 
 // The flat prefix anywhere in a query, while its hex is still being typed, so
-// "t3-abcd" and "connect t3-abcd1234" still reach the stripped branch field.
+// "acvila-abcd" and "connect acvila-abcd1234" still reach the stripped branch field.
 const FLAT_BRANCH_QUERY_PREFIX_PATTERN = new RegExp(
   `(^| )${WORKTREE_BRANCH_PREFIX}-(?=[0-9a-f]{1,8}(?: |$))`,
   "g",

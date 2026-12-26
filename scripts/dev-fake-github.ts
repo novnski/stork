@@ -39,7 +39,7 @@ export const serveFakeGitHubProject = Effect.fn("devFakeGitHub.serve")(function*
   yield* git(["add", "."]);
   yield* git([
     "-c",
-    "user.email=bench@stork.codes",
+    "user.email=bench@acvila.local",
     "-c",
     "user.name=bench",
     "commit",
@@ -63,7 +63,7 @@ export const serveFakeGitHubProject = Effect.fn("devFakeGitHub.serve")(function*
   yield* Console.log(
     [
       `Fake GitHub Enterprise host ${forge.host} is up. Project: ${project} (branch bench/feature, PR #1).`,
-      `In another shell: source ${shellQuote(envFile)} && vp run dev   (a fresh STORK_HOME is best),`,
+      `In another shell: source ${shellQuote(envFile)} && vp run dev   (a fresh ACVILA_HOME is best),`,
       `then add the project. Ctrl-C here stops the host.`,
     ].join("\n"),
   );

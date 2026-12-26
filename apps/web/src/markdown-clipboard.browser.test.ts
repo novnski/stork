@@ -47,10 +47,10 @@ describe("restoring pasted Markdown links", () => {
     {
       case: "bare web addresses that URL normalization rewrites",
       plain:
-        "See https://stork.codes, https://de.wikipedia.org/wiki/Straße, https://stork.codes/docs, https://stork.codes:443/docs, http://stork.codes:80/docs, https://stork.codes?q=1, and https://stork.codes#top.",
-      html: '<p>See <a href="https://stork.codes/">https://stork.codes</a>, <a href="https://de.wikipedia.org/wiki/Stra%C3%9Fe">https://de.wikipedia.org/wiki/Straße</a>, <a href="https://stork.codes/docs">https://stork.codes/docs</a>, <a href="https://stork.codes/docs">https://stork.codes:443/docs</a>, <a href="http://stork.codes/docs">http://stork.codes:80/docs</a>, <a href="https://stork.codes/?q=1">https://stork.codes?q=1</a>, and <a href="https://stork.codes/#top">https://stork.codes#top</a>.</p>',
+        "See https://acvila.example, https://de.wikipedia.org/wiki/Straße, https://acvila.example/docs, https://acvila.example:443/docs, http://acvila.example:80/docs, https://acvila.example?q=1, and https://acvila.example#top.",
+      html: '<p>See <a href="https://acvila.example/">https://acvila.example</a>, <a href="https://de.wikipedia.org/wiki/Stra%C3%9Fe">https://de.wikipedia.org/wiki/Straße</a>, <a href="https://acvila.example/docs">https://acvila.example/docs</a>, <a href="https://acvila.example/docs">https://acvila.example:443/docs</a>, <a href="http://acvila.example/docs">http://acvila.example:80/docs</a>, <a href="https://acvila.example/?q=1">https://acvila.example?q=1</a>, and <a href="https://acvila.example/#top">https://acvila.example#top</a>.</p>',
       expected:
-        "See https://stork.codes, https://de.wikipedia.org/wiki/Straße, https://stork.codes/docs, https://stork.codes:443/docs, http://stork.codes:80/docs, https://stork.codes?q=1, and https://stork.codes#top.",
+        "See https://acvila.example, https://de.wikipedia.org/wiki/Straße, https://acvila.example/docs, https://acvila.example:443/docs, http://acvila.example:80/docs, https://acvila.example?q=1, and https://acvila.example#top.",
     },
     {
       case: "links inside a numbered list whose plain text writes the numbers",

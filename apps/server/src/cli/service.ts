@@ -142,10 +142,10 @@ export const reconcileService = Effect.fn("cli.service.reconcile")(function* (op
     return { changed: false, status } satisfies ServiceReconcileResult;
   }
   if (status.supported && !status.installed) {
-    // A new service listens on this machine only, until `stork up` opens the local network.
+    // A new service listens on this machine only, until `acvila up` opens the local network.
     const { entries } = yield* readServiceEnv(baseDir);
-    if (entries.STORK_LAN === undefined && entries.STORK_HOST === undefined) {
-      yield* writeServiceEnv(baseDir, { STORK_LAN: "false" });
+    if (entries.ACVILA_LAN === undefined && entries.ACVILA_HOST === undefined) {
+      yield* writeServiceEnv(baseDir, { ACVILA_LAN: "false" });
     }
   }
   if (
@@ -170,9 +170,9 @@ export function formatServiceChange(
   result: Extract<ServiceReconcileResult, { readonly changed: true }>,
 ): string {
   if (result.plan.handedOff === true) {
-    return `Service update to stork@${packageJson.version} queued. This session will disconnect.\nLog: ${result.plan.logPath}`;
+    return `Service update to acvila@${packageJson.version} queued. This session will disconnect.\nLog: ${result.plan.logPath}`;
   }
-  return `Service ${result.previouslyInstalled ? "updated" : "installed"} · stork@${packageJson.version}\nLog: ${result.plan.logPath}`;
+  return `Service ${result.previouslyInstalled ? "updated" : "installed"} · acvila@${packageJson.version}\nLog: ${result.plan.logPath}`;
 }
 
 const MEMORY_CONTROLLER_DISABLED =
@@ -186,8 +186,8 @@ function formatProtection(
     !protection.memoryControllerAvailable
       ? `  Memory protection: unavailable, ${MEMORY_CONTROLLER_DISABLED}`
       : protection.unprotected === undefined
-        ? `  Memory protection: on${protection.setByProtect ? " (stork service protect)" : ""}`
-        : `  Memory protection: off, ${protection.unprotected} grants none. Run \`stork service protect\`.`,
+        ? `  Memory protection: on${protection.setByProtect ? " (acvila service protect)" : ""}`
+        : `  Memory protection: off, ${protection.unprotected} grants none. Run \`acvila service protect\`.`,
     ...(protection.oomScoreAdj === undefined ? [] : [`  OOM score: ${protection.oomScoreAdj}`]),
   ];
 }
@@ -199,15 +199,15 @@ function formatServiceStatus(
   protection?: ServiceProtection.ServiceProtectionState,
 ): string {
   if (!status.supported) {
-    return "Stork service\n  Status: unavailable on this machine\n  Supported on: Linux with systemd, macOS with launchd, Windows with Task Scheduler";
+    return "Acvila service\n  Status: unavailable on this machine\n  Supported on: Linux with systemd, macOS with launchd, Windows with Task Scheduler";
   }
   if (!status.installed) {
-    return `Stork service\n  Status: not installed\n  Next: Run \`${commands.install}\`.`;
+    return `Acvila service\n  Status: not installed\n  Next: Run \`${commands.install}\`.`;
   }
   if (status.otherBaseDir !== undefined) {
     return [
-      "Stork service",
-      "  Status: installed for another Stork home",
+      "Acvila service",
+      "  Status: installed for another Acvila home",
       `  Base dir: ${status.otherBaseDir}`,
       `  Next: Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to manage it.`,
     ].join("\n");
@@ -222,8 +222,8 @@ function formatServiceStatus(
     compareExactServiceVersions(status.installedVersion, cliVersion) > 0
   ) {
     return [
-      "Stork service",
-      `  Status: installed · stork@${installedVersion} (newer than this stork@${cliVersion} CLI)`,
+      "Acvila service",
+      `  Status: installed · acvila@${installedVersion} (newer than this acvila@${cliVersion} CLI)`,
       `  Unit: ${status.unitPath}`,
       `  Logs: ${status.logPath}`,
       ...formatProtection(protection),
@@ -232,8 +232,8 @@ function formatServiceStatus(
     ].join("\n");
   }
   return [
-    "Stork service",
-    `  Status: ${status.current ? `installed · stork@${installedVersion}` : "needs an update or repair"}`,
+    "Acvila service",
+    `  Status: ${status.current ? `installed · acvila@${installedVersion}` : "needs an update or repair"}`,
     `  Unit: ${status.unitPath}`,
     `  Logs: ${status.logPath}`,
     ...formatProtection(protection),
@@ -261,7 +261,7 @@ const serviceReconcileFlags = {
 
 const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pipe(
   Command.withDescription(
-    "Install Stork as a background service for this user. `stork up` also chooses how your other devices reach it.",
+    "Install Acvila as a background service for this user. `acvila up` also chooses how your other devices reach it.",
   ),
   Command.withHandler((flags) =>
     runServiceCommand(
@@ -274,7 +274,7 @@ const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pip
         }).pipe(Effect.ensuring(Effect.sync(progress.finish)));
         if (!result.changed) {
           yield* Console.log(
-            `Stork service is already installed with stork@${packageJson.version} (${yield* resolveEntryPath}).`,
+            `Acvila service is already installed with acvila@${packageJson.version} (${yield* resolveEntryPath}).`,
           );
           return;
         }
@@ -289,19 +289,19 @@ const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pip
 );
 
 const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
-  Command.withDescription("Deprecated. Run `stork update` to move to a newer release."),
+  Command.withDescription("Deprecated. Run `acvila update` to move to a newer release."),
   Command.unlisted,
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
       Effect.gen(function* () {
         yield* Console.log(
-          "`stork service update` is deprecated: run `stork update` to move to a newer release, or `stork service install` to repair the service. Repairing now.",
+          "`acvila service update` is deprecated: run `acvila update` to move to a newer release, or `acvila service install` to repair the service. Repairing now.",
         );
         const result = yield* reconcileService({ allowDowngrade: flags.allowDowngrade });
         if (!result.changed) {
           yield* Console.log(
-            `Stork service is already using stork@${packageJson.version} (${yield* resolveEntryPath}).`,
+            `Acvila service is already using acvila@${packageJson.version} (${yield* resolveEntryPath}).`,
           );
           return;
         }
@@ -313,7 +313,7 @@ const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
 
 const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe(
   Command.withDescription(
-    "Restart the background service. Picks up a version installed by `stork update` that was not restarted at the time.",
+    "Restart the background service. Picks up a version installed by `acvila update` that was not restarted at the time.",
   ),
   Command.withHandler((flags) =>
     runServiceCommand(
@@ -323,17 +323,17 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
         const status = yield* service.status;
         const outcome = yield* service.restart;
         const onVersion =
-          status.installedVersion === undefined ? "" : ` on stork@${status.installedVersion}`;
+          status.installedVersion === undefined ? "" : ` on acvila@${status.installedVersion}`;
         yield* Console.log(
           outcome === "restarted"
-            ? `Restarted the Stork service${onVersion}.`
+            ? `Restarted the Acvila service${onVersion}.`
             : outcome === "queued"
-              ? `Queued a restart of the Stork service${onVersion}. This session runs inside the service and disconnects when it goes down.\nLogs: ${status.logPath}`
+              ? `Queued a restart of the Acvila service${onVersion}. This session runs inside the service and disconnects when it goes down.\nLogs: ${status.logPath}`
               : status.otherBaseDir !== undefined
-                ? `The Stork service serves ${status.otherBaseDir}, so it was not restarted. Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to restart it.`
+                ? `The Acvila service serves ${status.otherBaseDir}, so it was not restarted. Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to restart it.`
                 : status.installed
-                  ? `A Stork service definition was found, but its Stork home could not be determined, so it was not restarted. Check ${status.unitPath}.`
-                  : "Stork service is not installed.",
+                  ? `An Acvila service definition was found, but its Acvila home could not be determined, so it was not restarted. Check ${status.unitPath}.`
+                  : "Acvila service is not installed.",
         );
       }),
     ),
@@ -341,7 +341,7 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
 );
 
 const serviceUninstallCommand = Command.make("uninstall", projectLocationFlags).pipe(
-  Command.withDescription("Stop and remove the Stork background service."),
+  Command.withDescription("Stop and remove the Acvila background service."),
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
@@ -354,13 +354,13 @@ const serviceUninstallCommand = Command.make("uninstall", projectLocationFlags).
         );
         if (otherBaseDir !== undefined) {
           yield* Console.log(
-            `The Stork service serves ${otherBaseDir}, so it was not removed. Pass \`${BootService.formatBootServiceBaseDirOption(otherBaseDir)}\` to remove it.`,
+            `The Acvila service serves ${otherBaseDir}, so it was not removed. Pass \`${BootService.formatBootServiceBaseDirOption(otherBaseDir)}\` to remove it.`,
           );
           return;
         }
         const removed = yield* service.uninstall;
         yield* Console.log(
-          removed ? "Removed the Stork service." : "Stork service is not installed.",
+          removed ? "Removed the Acvila service." : "Acvila service is not installed.",
         );
       }),
     ),
@@ -368,7 +368,7 @@ const serviceUninstallCommand = Command.make("uninstall", projectLocationFlags).
 );
 
 const serviceStatusCommand = Command.make("status", projectLocationFlags).pipe(
-  Command.withDescription("Show whether the Stork background service is installed."),
+  Command.withDescription("Show whether the Acvila background service is installed."),
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
@@ -415,16 +415,16 @@ const serviceProtectCommand = Command.make("protect", {
   ),
 }).pipe(
   Command.withDescription(
-    "Protect the Stork server from agents under memory pressure (Linux with systemd). Asks for sudo.",
+    "Protect the Acvila server from agents under memory pressure (Linux with systemd). Asks for sudo.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
       const unsupported = "Service protection needs Linux with systemd.";
       if ((yield* HostProcess.Platform) !== "linux") return yield* Console.log(unsupported);
-      // Before resolving config, which creates Stork directories that root would then own.
+      // Before resolving config, which creates Acvila directories that root would then own.
       if ((yield* HostProcess.UserId) === 0) {
         return yield* Console.log(
-          "Run `stork service protect` as the user that runs Stork, without sudo. It asks for sudo when it needs root.",
+          "Run `acvila service protect` as the user that runs Acvila, without sudo. It asks for sudo when it needs root.",
         );
       }
       return yield* runServiceCommand(
@@ -448,7 +448,7 @@ const serviceProtectCommand = Command.make("protect", {
               }),
             );
             if (installed === undefined) {
-              return yield* Console.log("Stork service protection is not set up.");
+              return yield* Console.log("Acvila service protection is not set up.");
             }
             yield* Console.log(
               [
@@ -459,19 +459,19 @@ const serviceProtectCommand = Command.make("protect", {
                 ),
               ].join("\n"),
             );
-            if (!(yield* confirm(flags.yes, "Remove Stork service protection?"))) return;
+            if (!(yield* confirm(flags.yes, "Remove Acvila service protection?"))) return;
             yield* ServiceProtection.removeProtection(installed);
             return yield* Console.log(
-              `Removed Stork service protection. The server's OOM score returns to normal after \`${restart}\`.`,
+              `Removed Acvila service protection. The server's OOM score returns to normal after \`${restart}\`.`,
             );
           }
 
           yield* Console.log(
             [
-              "Keeps Stork running when agents fill this machine's memory:",
-              "  - reserves memory for the Stork server, so the kernel takes memory from agents first",
+              "Keeps Acvila running when agents fill this machine's memory:",
+              "  - reserves memory for the Acvila server, so the kernel takes memory from agents first",
               "  - makes the out-of-memory killer pick agents before the server",
-              "It adds systemd drop-in files and changes nothing else. Undo with `stork service protect --undo`.",
+              "It adds systemd drop-in files and changes nothing else. Undo with `acvila service protect --undo`.",
             ].join("\n"),
           );
           const names = remote.map((unit) => unit.replace(/\.service$/, "")).join(" and ");
@@ -502,8 +502,8 @@ const serviceProtectCommand = Command.make("protect", {
           yield* ServiceProtection.applyProtection(plan);
           yield* Console.log(
             memoryController
-              ? `Protected Stork. Memory protection applies now; the server takes its OOM score after \`${restart}\`. Undo with \`stork service protect --undo\`.`
-              : `Protected Stork's OOM score; the server takes it after \`${restart}\`. Memory protection applies once the kernel's memory controller is enabled. Undo with \`stork service protect --undo\`.`,
+              ? `Protected Acvila. Memory protection applies now; the server takes its OOM score after \`${restart}\`. Undo with \`acvila service protect --undo\`.`
+              : `Protected Acvila's OOM score; the server takes it after \`${restart}\`. Memory protection applies once the kernel's memory controller is enabled. Undo with \`acvila service protect --undo\`.`,
           );
         }).pipe(Effect.provide(ProcessRunner.layer)),
       );
@@ -512,7 +512,7 @@ const serviceProtectCommand = Command.make("protect", {
 );
 
 export const serviceCommand = Command.make("service").pipe(
-  Command.withDescription("Manage the Stork background service."),
+  Command.withDescription("Manage the Acvila background service."),
   Command.withSubcommands([
     serviceInstallCommand,
     serviceRestartCommand,

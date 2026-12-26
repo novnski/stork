@@ -49,7 +49,6 @@ import {
   GROVE_THEME,
   IRIS_THEME,
   OCEAN_THEME,
-  STORK_CHAT_THEME,
   RESERVED_THEME_IDS,
   APP_THEME_VARIABLES,
   THEME_COLOR_ROLES,
@@ -76,7 +75,7 @@ import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
 
-export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, STORK_CHAT_THEME, THEME_COLOR_ROLES };
+export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, THEME_COLOR_ROLES };
 export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
 export {
   createVividThemeColors,
@@ -100,18 +99,15 @@ export type {
   ThemeVariantOverrides,
 } from "@novnski/shared/themeFile";
 
-const STORK_CHAT_THEME_ID = "stork-chat" as const;
 const GROVE_THEME_ID = "grove" as const;
 const OCEAN_THEME_ID = "ocean" as const;
 const EMBER_THEME_ID = "ember" as const;
 const IRIS_THEME_ID = "iris" as const;
-export const CUSTOM_THEMES_STORAGE_KEY = "stork:themes:v1";
-export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "stork:theme-follow-system";
-export const THEME_APPEARANCE_MODE_STORAGE_KEY = "stork:theme-appearance-mode";
-export const THEME_HALVES_STORAGE_KEY = "stork:theme-halves:v1";
-const ENVIRONMENT_THEMES_STORAGE_KEY = "stork:environment-themes:v1";
-
-const LEGACY_STORK_CHAT_DARK_THEME_ID = "stork-chat-dark";
+export const CUSTOM_THEMES_STORAGE_KEY = "acvila:themes:v1";
+export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "acvila:theme-follow-system";
+export const THEME_APPEARANCE_MODE_STORAGE_KEY = "acvila:theme-appearance-mode";
+export const THEME_HALVES_STORAGE_KEY = "acvila:theme-halves:v1";
+const ENVIRONMENT_THEMES_STORAGE_KEY = "acvila:environment-themes:v1";
 
 export const ThemePreference = Schema.String;
 export type ThemePreference = typeof ThemePreference.Type;
@@ -341,7 +337,7 @@ function environmentThemeDefinition(theme: EnvironmentTheme): ThemeDefinition {
 
 /**
  * Published palettes this client can render. Reserved ids are dropped here rather
- * than rendered: a published `t3-iris.json` would show this palette on its
+ * than rendered: a published `acvila-iris.json` would show this palette on its
  * card while "Use" resolved the built-in, and a published `dark.json` would
  * capture everyone whose stored preference is the stock `"dark"`.
  */
@@ -440,11 +436,10 @@ export function subscribeToCustomThemes(listener: () => void): () => void {
 }
 
 const LEGACY_THEME_ID_ALIASES: Readonly<Record<string, string>> = {
-  [LEGACY_STORK_CHAT_DARK_THEME_ID]: STORK_CHAT_THEME_ID,
-  "t3-grove": GROVE_THEME_ID,
-  "t3-ocean": OCEAN_THEME_ID,
-  "t3-ember": EMBER_THEME_ID,
-  "t3-iris": IRIS_THEME_ID,
+  "acvila-grove": GROVE_THEME_ID,
+  "acvila-ocean": OCEAN_THEME_ID,
+  "acvila-ember": EMBER_THEME_ID,
+  "acvila-iris": IRIS_THEME_ID,
 };
 
 function normalizeThemeId(themeId: string): string {
@@ -454,15 +449,11 @@ function normalizeThemeId(themeId: string): string {
 }
 
 export function canonicalThemePreference(theme: string): string {
-  return theme === LEGACY_STORK_CHAT_DARK_THEME_ID ? theme : normalizeThemeId(theme);
+  return normalizeThemeId(theme);
 }
 
 function themeIdFromPreference(theme: ThemePreference): string {
   return normalizeThemeId(theme);
-}
-
-function legacyThemeMode(theme: ThemePreference): ThemeAppearance | null {
-  return theme === LEGACY_STORK_CHAT_DARK_THEME_ID ? "dark" : null;
 }
 
 // Roles where index.css visibly differs from the shared palette mobile uses: the message
@@ -590,8 +581,6 @@ export function singleAppearanceOf(theme: ThemeDefinition): ThemeAppearance | nu
 export function getThemePreferenceMode(theme: ThemePreference): ThemeAppearance | null {
   if (theme === "system") return null;
   if (theme === "light" || theme === "dark") return theme;
-  const legacyMode = legacyThemeMode(theme);
-  if (legacyMode) return legacyMode;
   return getThemeDefinition(theme)?.appearance ?? null;
 }
 
@@ -932,7 +921,7 @@ export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppe
 
   if (palette) {
     root.dataset.themeId = palette.id;
-    const mode = appearance ?? legacyThemeMode(theme) ?? palette.appearance;
+    const mode = appearance ?? palette.appearance;
     const colors = getThemeColorsForMode(palette, mode) ?? palette.colors;
     for (const [role, value] of Object.entries(colors) as Array<[ThemeColorRole, string]>) {
       root.style.setProperty(APP_THEME_VARIABLES[role], value);

@@ -83,10 +83,10 @@ const FileTreeRow = function FileTreeRow(props: {
         className={cn(
           "min-w-0 flex-1 text-sm leading-normal",
           props.selected
-            ? "font-stork-bold text-thread-selected-foreground"
+            ? "font-acvila-bold text-thread-selected-foreground"
             : node.ignored
-              ? "font-stork-medium text-foreground-tertiary"
-              : "font-stork-medium text-foreground-secondary",
+              ? "font-acvila-medium text-foreground-tertiary"
+              : "font-acvila-medium text-foreground-secondary",
         )}
         numberOfLines={1}
       >
@@ -152,12 +152,12 @@ export function FileTreeBrowser(props: {
   });
 
   const { revealSelection } = props;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- expands the controlled selection's ancestor directories in the file tree state
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- expands the controlled selection's ancestor directories in the file tree state
   useEffect(() => {
     revealSelection(controlledSelectedPath);
   }, [controlledSelectedPath, revealSelection]);
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- requests listings for expanded directories that are not yet loaded or pending
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- requests listings for expanded directories that are not yet loaded or pending
   useEffect(() => {
     const visit = (nodes: ReadonlyArray<FileTreeNode>) => {
       for (const node of nodes) {
@@ -169,7 +169,7 @@ export function FileTreeBrowser(props: {
     visit(tree);
   }, [tree, expandedPaths, onLoadDirectory]);
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- clears the pending selection timer on unmount
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- clears the pending selection timer on unmount
   useEffect(
     () => () => {
       if (pendingSelectionTimeoutRef.current !== null) {
@@ -264,7 +264,7 @@ export function FileTreeBrowser(props: {
         <View className="px-4 py-5">
           {props.error && props.entries.length === 0 ? (
             <>
-              <Text className="text-sm font-stork-bold text-foreground">
+              <Text className="text-sm font-acvila-bold text-foreground">
                 <T>Files unavailable</T>
               </Text>
               <Text
@@ -286,7 +286,7 @@ export function FileTreeBrowser(props: {
             <AppActivityIndicator size="small" />
           ) : (
             <>
-              <Text className="text-sm font-stork-bold text-foreground">
+              <Text className="text-sm font-acvila-bold text-foreground">
                 <T>No files found</T>
               </Text>
               <Text className="mt-1 text-xs leading-normal text-foreground-muted">

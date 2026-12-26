@@ -13,10 +13,10 @@ const sections = [
 ---
 
 <LegalPage
-  title="Security Policy | Stork"
-  description="How to report security issues in Stork and how Novnski approaches product security."
-  heading="Stork Security Policy"
-  lede="Security is a shared responsibility. This policy explains how to report a vulnerability, how we protect Novnski-operated services, and how you can secure the environments and providers you connect to Stork."
+  title="Security Policy | Acvila"
+  description="How to report security issues in Acvila and how Novnski approaches product security."
+  heading="Acvila Security Policy"
+  lede="Security is a shared responsibility. This policy explains how to report a vulnerability, how we protect Novnski-operated services, and how you can secure the environments and providers you connect to Acvila."
   effectiveDate="2026-11-06"
   lastUpdated="2026-11-06"
   sections={sections}
@@ -26,14 +26,10 @@ const sections = [
     <h2>Introduction</h2>
     <p>
       This Security Policy describes the vulnerability-reporting process and security practices for
-      the Stork desktop and mobile applications, the hosted application at{" "}<a
-        href="https://app.stork.codes">https://app.stork.codes</a
-      >, the optional Stork Connect service, and the Stork website at{" "}<a href="https://stork.codes"
-        >https://stork.codes</a
-      >.
+      the Acvila desktop, web, and mobile applications, and the optional Acvila Connect service.
     </p>
     <p>
-      Stork connects software running on your devices and in environments you control with
+      Acvila connects software running on your devices and in environments you control with
       coding-agent harnesses and providers you choose. We secure the software and infrastructure
       operated by Novnski, but we do not control the security of your devices, environments,
       repositories, networks, credentials, or third-party providers. Please review the shared
@@ -45,8 +41,8 @@ const sections = [
     <p class="section-number">02</p>
     <h2>Reporting Security Issues</h2>
     <p>
-      If you believe you have found a security vulnerability affecting Stork or Novnski-operated
-      infrastructure, email{" "}<a href="mailto:security@stork.codes">security@stork.codes</a>. Please do not
+      If you believe you have found a security vulnerability affecting Acvila, submit a report via{" "}
+      <a href="https://github.com/novnski/acvila/security/advisories/new">GitHub Security Advisories</a>. Please do not
       disclose the issue publicly until we have had a reasonable opportunity to investigate and
       remediate it.
     </p>
@@ -96,12 +92,11 @@ const sections = [
     <p class="section-number">04</p>
     <h2>Our Security Practices</h2>
     <p>
-      We use administrative, technical, and organizational safeguards designed for the nature of T3
-      Code and the information processed by Novnski-operated services. These practices include:
+      We use administrative, technical, and organizational safeguards designed for the nature of Acvila and the information processed by Novnski-operated services. These practices include:
     </p>
     <ul>
       <li>
-        <strong>Data minimization.</strong> Stork is designed so coding-session content can remain
+        <strong>Data minimization.</strong> Acvila is designed so coding-session content can remain
         between your clients, your environment, and the harnesses and providers you configure. We
         process information through Novnski-operated infrastructure only when needed for a feature
         you enable.
@@ -112,7 +107,7 @@ const sections = [
         to reduce unauthorized reuse.
       </li>
       <li>
-        <strong>Credential protection.</strong> Stork uses platform-provided protected storage for
+        <strong>Credential protection.</strong> Acvila uses platform-provided protected storage for
         credentials and session tokens where supported. We design operational logging to avoid
         collecting secrets that are not needed to operate or troubleshoot the Services.
       </li>
@@ -142,11 +137,11 @@ const sections = [
     <p class="section-number">05</p>
     <h2>Your Responsibilities</h2>
     <p>
-      Because you control much of the Stork execution path, you play an important role in securing
+      Because you control much of the Acvila execution path, you play an important role in securing
       it. You are responsible for:
     </p>
     <ul>
-      <li>Keeping Stork, your operating systems, and connected tools up to date;</li>
+      <li>Keeping Acvila, your operating systems, and connected tools up to date;</li>
       <li>Securing your devices, repositories, environments, networks, and backups;</li>
       <li>Protecting account, provider, repository, and environment credentials;</li>
       <li>Using multi-factor authentication where your identity and coding-agent providers support it;</li>
@@ -165,7 +160,7 @@ const sections = [
     <p class="section-number">06</p>
     <h2>Updates to This Policy</h2>
     <p>
-      We may update this Security Policy as Stork, our infrastructure, and security practices
+      We may update this Security Policy as Acvila, our infrastructure, and security practices
       evolve. We will post revisions at this URL and update the dates above. Material changes to the
       vulnerability-reporting process or safe-harbor terms will apply prospectively.
     </p>
@@ -175,13 +170,12 @@ const sections = [
     <p class="section-number">07</p>
     <h2>Contact Us</h2>
     <p>
-      Report security issues or ask security-related questions at{" "}<a
-        href="mailto:security@stork.codes">security@stork.codes</a
-      >.
+      Report security issues or ask security-related questions via{" "}
+      <a href="https://github.com/novnski/acvila/security/advisories/new">GitHub Security Advisories</a>.
     </p>
     <p>
-      For general legal questions, contact{" "}<a href="mailto:legal@stork.tools">legal@stork.tools</a>.
-      For privacy requests, contact{" "}<a href="mailto:privacy@stork.tools">privacy@stork.tools</a>.
+      For general questions, open a discussion on{" "}
+      <a href="https://github.com/novnski/acvila/discussions">GitHub</a>.
     </p>
   </section>
 </LegalPage>

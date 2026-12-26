@@ -63,7 +63,7 @@ const runServerCommand = Effect.fnUntraced(function* (
   if (config.autoBootstrapProjectFromCwd && config.cwd !== config.cwd.trimEnd()) {
     return yield* new CliError.UserError({
       cause:
-        "Project paths cannot end in whitespace. Rename the folder or start Stork from another directory.",
+        "Project paths cannot end in whitespace. Rename the folder or start Acvila from another directory.",
     });
   }
   const run = Effect.raceFirst(
@@ -96,7 +96,7 @@ export const runDefaultServerCommand = Effect.fnUntraced(function* (flags: CliSe
     if (!explicitPath && (!(yield* fs.exists(cwd)) || (yield* fs.stat(cwd)).type !== "Directory")) {
       return yield* new CliError.UserError({
         cause: cwd,
-        userMessage: `Unknown command ${yield* encodeCommand(cwd)}. Use "stork --help" for commands or an explicit path such as "stork ./my-project" for a new directory.`,
+        userMessage: `Unknown command ${yield* encodeCommand(cwd)}. Use "acvila --help" for commands or an explicit path such as "acvila ./my-project" for a new directory.`,
       });
     }
   }
@@ -104,7 +104,7 @@ export const runDefaultServerCommand = Effect.fnUntraced(function* (flags: CliSe
 });
 
 export const startCommand = Command.make("start", { ...sharedServerCommandFlags }).pipe(
-  Command.withDescription("Same as `stork`."),
+  Command.withDescription("Same as `acvila`."),
   Command.unlisted,
   Command.withHandler((flags) => runServerCommand(flags, { rejectRunningServer: true })),
 );
@@ -113,9 +113,9 @@ export const startCommand = Command.make("start", { ...sharedServerCommandFlags 
 const { autoBootstrapProjectFromCwd: _, ...serveCommandFlags } = sharedServerCommandFlags;
 
 export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
-  Command.withShortDescription("Run Stork in this terminal, with no browser."),
+  Command.withShortDescription("Run Acvila in this terminal, with no browser."),
   Command.withDescription(
-    "Run Stork in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `stork pair`. To set up access from your other devices, run `stork up`.",
+    "Run Acvila in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `acvila pair`. To set up access from your other devices, run `acvila up`.",
   ),
   Command.withHandler((flags) =>
     runServerCommand(

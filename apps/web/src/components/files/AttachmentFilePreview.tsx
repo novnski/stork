@@ -246,7 +246,7 @@ export function AttachmentFilePreview(props: {
   /** A large text's download is tried once more by itself, as `downloadWithRetry` does for others. */
   const retriedDownload = useRef(false);
   const reauthorize = useEffectEvent(() => refresh());
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- creates a URL for the local file and revokes it on cleanup
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- creates a URL for the local file and revokes it on cleanup
   useEffect(() => {
     const file = props.file;
     if (!file) return;
@@ -278,7 +278,7 @@ export function AttachmentFilePreview(props: {
       (props.sizeBytes === 0 && (!resource || resource._tag === "attachment")));
   const needsText =
     kind === "text" || kind === "markdown" || kind === "mermaid" || (kind === "html" && !rendered);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- fetches the file's text from its URL or Blob stream and aborts the request on cleanup
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- fetches the file's text from its URL or Blob stream and aborts the request on cleanup
   useEffect(() => {
     if (!needsText || streamsText || !url) return;
     const controller = new AbortController();
@@ -337,7 +337,7 @@ export function AttachmentFilePreview(props: {
         : loadedViewerUrl.current === url || ["image", "audio", "video"].includes(kind)),
   );
   const request = JSON.stringify([props.asset?.environmentId, resource, revision]);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- authorizes a remote attachment URL from the server and ignores the result after cleanup
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- authorizes a remote attachment URL from the server and ignores the result after cleanup
   useEffect(() => {
     if (props.file) return;
     // Losing or regaining the connection changes `refresh`, not the file: what is open stays, and

@@ -20,7 +20,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 /**
  * Sign-in runs the unmodified `claude auth login` and only passes the one-time code from claude.ai
- * to its stdin. Stork never reads, stores, or sends Claude's credentials: success is the CLI's
+ * to its stdin. Acvila never reads, stores, or sends Claude's credentials: success is the CLI's
  * exit code plus `claude auth status`.
  */
 const CLAUDE_AUTH_METHODS: ReadonlyArray<ProviderAuthMethod> = [
@@ -178,7 +178,7 @@ export const makeClaudeAuth = Effect.fn("ClaudeAuth.make")(function* (options: {
     // pasted-code flow; a CLI that ignores BROWSER=true there opens the browser as it did before.
     const capturesBrowser = platform !== "win32";
     const directory = yield* fileSystem
-      .makeTempDirectoryScoped({ prefix: "t3-claude-login-" })
+      .makeTempDirectoryScoped({ prefix: "acvila-claude-login-" })
       .pipe(
         Effect.mapError((cause) =>
           failure("start", "Could not prepare Claude Code sign-in.", cause),

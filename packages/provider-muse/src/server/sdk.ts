@@ -151,7 +151,7 @@ export function museServeArgs(
 
 export function museInitializeParams(readOnly = false) {
   return {
-    clientInfo: { name: "stork", title: "Stork", version: "1" },
+    clientInfo: { name: "acvila", title: "Acvila", version: "1" },
     capabilities: { requestedCapabilities: readOnly ? [] : ["sessionMcp"] },
   };
 }

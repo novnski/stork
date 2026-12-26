@@ -19,8 +19,8 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as ProcessRunner from "../processRunner.ts";
 
 const Version = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/));
-const Manifest = Schema.Struct({ version: Version, stork: Schema.optionalKey(Schema.Unknown) });
-// npm prints a bare version string when the release has no `stork` field.
+const Manifest = Schema.Struct({ version: Version, acvila: Schema.optionalKey(Schema.Unknown) });
+// npm prints a bare version string when the release has no `acvila` field.
 const decodeManifest = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Union([Manifest, Schema.Tuple([Manifest]), Version])),
 );
@@ -36,7 +36,7 @@ export class NpmRelease extends Context.Service<
       input: ServerNpmReleaseInput,
     ) => Effect.Effect<ServerNpmRelease | null, ServerNpmReleaseError>;
   }
->()("stork/cloud/npmRelease") {}
+>()("acvila/cloud/npmRelease") {}
 
 function toRelease(spec: string, json: string) {
   const decoded = Option.getOrUndefined(decodeManifest(json));
@@ -64,7 +64,7 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
       reason: "npm is not installed and the public npm registry could not be reached.",
     });
     const json = yield* Effect.gen(function* () {
-      const response = yield* http.get(`https://registry.npmjs.org/t3/${spec}`);
+      const response = yield* http.get(`https://registry.npmjs.org/acvila/${spec}`);
       if (response.status === 404) return Option.none<string>();
       if (response.status < 200 || response.status >= 300) return yield* unreachable;
       return Option.some(yield* response.text);
@@ -86,7 +86,7 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
           runner.run({
             command: npmPath,
             // Named fields keep the output small; the full package document grows with every release.
-            args: ["view", "--global", "--json", `t3@${spec}`, "version", "stork"],
+            args: ["view", "--global", "--json", `acvila@${spec}`, "version", "acvila"],
             timeout: Duration.seconds(15),
             maxOutputBytes: 256 * 1024,
           }),
@@ -122,7 +122,7 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
     get: Effect.fn("NpmRelease.get")(function* (input) {
       const { spec } = yield* decodeInput(input).pipe(
         Effect.mapError(
-          // oxlint-disable-next-line stork/require-error-cause -- RPC wire error with no cause field; the reason already names the invalid input
+          // oxlint-disable-next-line acvila/require-error-cause -- RPC wire error with no cause field; the reason already names the invalid input
           () => new ServerNpmReleaseError({ reason: "Invalid release version or track." }),
         ),
       );

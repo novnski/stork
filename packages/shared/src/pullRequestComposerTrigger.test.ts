@@ -53,15 +53,15 @@ describe("detectPullRequestComposerTrigger", () => {
 
 describe("insertPullRequestCompletion", () => {
   it.each([
-    ["", "thanks @julius ", "thanks @julius ".length, false],
+    ["", "thanks @alex ", "thanks @alex ".length, false],
     // Past a skipped space the caret is off the token, so returning to it reopens the list.
-    [" )", "thanks @julius )", "thanks @julius ".length, false],
-    [")", "thanks @julius)", "thanks @julius".length, true],
-    ["）", "thanks @julius）", "thanks @julius".length, true],
+    [" )", "thanks @alex )", "thanks @alex ".length, false],
+    [")", "thanks @alex)", "thanks @alex".length, true],
+    ["）", "thanks @alex）", "thanks @alex".length, true],
   ])("replaces the partial token before %j", (suffix, inserted, cursor, stillTriggers) => {
     const text = `thanks @ju${suffix}`;
     const trigger = detectPullRequestComposerTrigger(text, "thanks @ju".length, GITLAB)!;
-    expect(insertPullRequestCompletion(text, trigger, "@julius")).toEqual({
+    expect(insertPullRequestCompletion(text, trigger, "@alex")).toEqual({
       text: inserted,
       cursor,
       stillTriggers,
@@ -87,7 +87,7 @@ describe("narrowPullRequestMentions", () => {
     const users = [
       { login: "TonybynMp4", name: null },
       { login: "16g", name: "Tom" },
-      { login: "theo", name: "Theo" },
+      { login: "taylor", name: "Taylor" },
     ];
     expect(narrowPullRequestMentions(users, "to", 5).map((u) => u.login)).toEqual([
       "TonybynMp4",

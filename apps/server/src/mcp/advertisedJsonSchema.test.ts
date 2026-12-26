@@ -58,7 +58,7 @@ it("advertises only string enum values, which Gemini requires", () => {
       else collect(value);
     }
   };
-  collect(advertisedJsonSchema(ThemeToolkit.tools.stork_theme_set));
+  collect(advertisedJsonSchema(ThemeToolkit.tools.acvila_theme_set));
 
   expect(enumValues.filter((value) => typeof value !== "string")).toEqual([]);
 });
@@ -95,8 +95,8 @@ it("advertises target.options and modelSelection.options as an object map, not a
   expect(delegate).not.toHaveProperty("anyOf");
 
   for (const tool of [
-    ProjectToolkit.tools.stork_thread_launch,
-    ThreadToolkit.tools.stork_thread_configure,
+    ProjectToolkit.tools.acvila_thread_launch,
+    ThreadToolkit.tools.acvila_thread_configure,
   ]) {
     const options = advertisedOptions(tool, ["modelSelection", "options"]);
     expect(options, tool.name).toMatchObject({ type: "object" });
@@ -107,10 +107,10 @@ it("advertises target.options and modelSelection.options as an object map, not a
 
 it("advertises instanceId as a required string wherever an agent picks a model", () => {
   for (const [tool, key] of [
-    [ProjectToolkit.tools.stork_thread_launch, "modelSelection"],
-    [ThreadToolkit.tools.stork_thread_configure, "modelSelection"],
-    [ProjectToolkit.tools.stork_project_create, "defaultModelSelection"],
-    [ProjectToolkit.tools.stork_project_update, "defaultModelSelection"],
+    [ProjectToolkit.tools.acvila_thread_launch, "modelSelection"],
+    [ThreadToolkit.tools.acvila_thread_configure, "modelSelection"],
+    [ProjectToolkit.tools.acvila_project_create, "defaultModelSelection"],
+    [ProjectToolkit.tools.acvila_project_update, "defaultModelSelection"],
   ] as const) {
     const selection = advertisedOptions(tool, [key]);
     expect(selection, tool.name).toMatchObject({
@@ -128,8 +128,8 @@ it("advertises instanceId as a required string wherever an agent picks a model",
   }
 });
 
-it("advertises null for stork_queue beforeRunId, which moves a queued message to the end", () => {
-  const schema = advertisedJsonSchema(ThreadToolkit.tools.stork_queue) as {
+it("advertises null for acvila_queue beforeRunId, which moves a queued message to the end", () => {
+  const schema = advertisedJsonSchema(ThreadToolkit.tools.acvila_queue) as {
     properties: Record<string, unknown>;
   };
   expect(schema.properties.beforeRunId).toEqual({
@@ -137,9 +137,9 @@ it("advertises null for stork_queue beforeRunId, which moves a queued message to
   });
 });
 
-it("advertises null for the nested model selection ids stork_thread_import accepts as null", () => {
+it("advertises null for the nested model selection ids acvila_thread_import accepts as null", () => {
   expect(
-    advertisedOptions(ProjectToolkit.tools.stork_thread_import, ["modelSelection"]),
+    advertisedOptions(ProjectToolkit.tools.acvila_thread_import, ["modelSelection"]),
   ).toMatchObject({
     properties: {
       provider: { anyOf: [{ type: "string" }, { type: "null" }] },

@@ -18,7 +18,7 @@ const CITATION_HIGHLIGHT_TOTAL_MS =
   1.5 * CITATION_PULSE_DURATION_MS + CITATION_HIGHLIGHT_HOLD_MS + CITATION_HIGHLIGHT_FADE_MS;
 const CITATION_HIGHLIGHT_OPACITY = "--assistant-citation-highlight-opacity";
 const CITATION_HIGHLIGHT_PEAK = 1;
-const COMMENT_HIGHLIGHT_NAME = "stork-assistant-citation-comment";
+const COMMENT_HIGHLIGHT_NAME = "acvila-assistant-citation-comment";
 /** The body belongs to this window. A pop-out mirrors the main window's root attributes. */
 const COMMENT_HIGHLIGHT_MARKER = "data-citation-comment-highlights";
 
@@ -149,8 +149,8 @@ function observeAssistantCitationSource(
     selected.range.endContainer === selected.snapshot.endContainer &&
     selected.range.endOffset === selected.snapshot.endOffset;
   const clear = () => {
-    if (highlighted && registry?.get("stork-assistant-citation") === highlighted) {
-      registry.delete("stork-assistant-citation");
+    if (highlighted && registry?.get("acvila-assistant-citation") === highlighted) {
+      registry.delete("acvila-assistant-citation");
     }
     highlighted = null;
     ownedRange = null;
@@ -243,7 +243,7 @@ function observeAssistantCitationSource(
     }
     if (view?.Highlight && registry) {
       highlighted = new view.Highlight(range);
-      registry.set("stork-assistant-citation", highlighted);
+      registry.set("acvila-assistant-citation", highlighted);
       ownedRange = range;
       root.dataset.citationHighlighted = "true";
     } else {
@@ -290,7 +290,7 @@ function observeAssistantCitationSource(
             ],
         { duration: CITATION_HIGHLIGHT_TOTAL_MS, easing: "ease-in-out" },
       );
-      pulseAnimation.id = "stork-assistant-citation-pulse";
+      pulseAnimation.id = "acvila-assistant-citation-pulse";
       pulseAnimation.currentTime = Math.max(0, performance.now() - pulse.startedAt);
       void pulseAnimation.finished.then(finishHighlight, () => {});
     }
@@ -374,7 +374,7 @@ export function AssistantCitationSource({
 }) {
   const m = useMessages();
   const rootRef = useRef<HTMLDivElement>(null);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- observes this message's DOM for a citation reveal request and scrolls the LegendList to it
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- observes this message's DOM for a citation reveal request and scrolls the LegendList to it
   useEffect(() => {
     const root = rootRef.current;
     const list = listRef.current;

@@ -1,18 +1,18 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./acvila.ts";
 
 test(
   "Quoted thread search excludes longer words after an accent",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo");
-    await t3.open("/");
+  async ({ acvila, app, browser, screen }) => {
+    const project = await acvila.project("demo");
+    await acvila.open("/");
     await screen.getByRole("button", "New thread in demo", { exact: true }).first().waitFor();
-    const match = await t3.thread({ project, title: "Open Cafe today", messages: ["Start"] });
+    const match = await acvila.thread({ project, title: "Open Cafe today", messages: ["Start"] });
     const longer = "Open Cafe\u0301teria";
-    await t3.thread({ project, title: longer, messages: ["Start"] });
-    await t3.open(match);
+    await acvila.thread({ project, title: longer, messages: ["Start"] });
+    await acvila.open(match);
     await screen.getByText("first fixture turn complete").waitFor();
 
     await browser.keyboard.press("Control+k");

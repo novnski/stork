@@ -49,12 +49,12 @@ function mockProcess(exit: number | PlatformError.PlatformError) {
 }
 
 // The runner locks its home on disk, so tests never point it at a shared path.
-const devServerHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "stork-dev-runner-"));
+const devServerHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "acvila-dev-runner-"));
 afterAll(() => NodeFS.rmSync(devServerHome, { recursive: true, force: true }));
 
 const devServerInput = {
   mode: "dev:server",
-  t3Home: devServerHome,
+  acvilaHome: devServerHome,
   browser: undefined,
   autoBootstrapProjectFromCwd: undefined,
   logWebSocketEvents: undefined,
@@ -76,10 +76,10 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           // An inherited value, like one from .env, must not move Vite's bind.
           const env = yield* createDevRunnerEnv({
             mode,
-            baseEnv: { STORK_DEV_WEB_HOST: "::1" },
+            baseEnv: { ACVILA_DEV_WEB_HOST: "::1" },
             serverOffset: 0,
             webOffset: 0,
-            t3Home: undefined,
+            acvilaHome: undefined,
             browser: undefined,
             autoBootstrapProjectFromCwd: undefined,
             logWebSocketEvents: undefined,
@@ -87,7 +87,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             port: undefined,
             devUrl: undefined,
           });
-          assert.equal(env.STORK_DEV_WEB_HOST, "127.0.0.1");
+          assert.equal(env.ACVILA_DEV_WEB_HOST, "127.0.0.1");
           assert.equal(env.VITE_DEV_SERVER_URL, "http://127.0.0.1:5733");
         }),
     );
@@ -98,7 +98,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           mode: "dev",
           serverOffset: 0,
           webOffset: 0,
-          t3Home: undefined,
+          acvilaHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -109,11 +109,11 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         const byDefault = yield* createDevRunnerEnv({ ...input, baseEnv: {} });
         const optedIn = yield* createDevRunnerEnv({
           ...input,
-          baseEnv: { STORK_TELEMETRY_ENABLED: "true" },
+          baseEnv: { ACVILA_TELEMETRY_ENABLED: "true" },
         });
 
-        assert.equal(byDefault.STORK_TELEMETRY_ENABLED, "false");
-        assert.equal(optedIn.STORK_TELEMETRY_ENABLED, "true");
+        assert.equal(byDefault.ACVILA_TELEMETRY_ENABLED, "false");
+        assert.equal(optedIn.ACVILA_TELEMETRY_ENABLED, "true");
       }),
     );
 
@@ -127,7 +127,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           },
           serverOffset: 0,
           webOffset: 0,
-          t3Home: undefined,
+          acvilaHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -138,23 +138,23 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
 
         assert.equal(env.VITE_HTTP_URL, undefined);
         assert.equal(env.VITE_WS_URL, undefined);
-        assert.equal(env.STORK_PORT, "13773");
+        assert.equal(env.ACVILA_PORT, "13773");
         // Vite binds 127.0.0.1; a `localhost` pairing link could open another account's ::1.
         assert.equal(env.VITE_DEV_SERVER_URL, "http://127.0.0.1:5733");
         // Vite binds this even when a HOST from .env would point it elsewhere.
-        assert.equal(env.STORK_DEV_WEB_HOST, "127.0.0.1");
-        assert.equal(env.STORK_SINGLE_ORIGIN_DEV, "1");
+        assert.equal(env.ACVILA_DEV_WEB_HOST, "127.0.0.1");
+        assert.equal(env.ACVILA_SINGLE_ORIGIN_DEV, "1");
       }),
     );
 
-    it.effect("drops an inherited STORK_HOST and STORK_LAN from a parent T3 server", () =>
+    it.effect("drops an inherited ACVILA_HOST and ACVILA_LAN from a parent Acvila server", () =>
       Effect.gen(function* () {
         const env = yield* createDevRunnerEnv({
           mode: "dev",
-          baseEnv: { STORK_PORT: "3773", STORK_HOST: "0.0.0.0", STORK_LAN: "true" },
+          baseEnv: { ACVILA_PORT: "3773", ACVILA_HOST: "0.0.0.0", ACVILA_LAN: "true" },
           serverOffset: 0,
           webOffset: 0,
-          t3Home: undefined,
+          acvilaHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -163,9 +163,9 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           devUrl: undefined,
         });
 
-        assert.equal(env.STORK_PORT, "13773");
-        assert.equal(env.STORK_HOST, undefined);
-        assert.equal(env.STORK_LAN, undefined);
+        assert.equal(env.ACVILA_PORT, "13773");
+        assert.equal(env.ACVILA_HOST, undefined);
+        assert.equal(env.ACVILA_LAN, undefined);
       }),
     );
   });
@@ -188,16 +188,16 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
   });
 
   describe("runDevRunnerWithInput", () => {
-    it.effect("expands a home-relative T3 home the way the server does", () =>
+    it.effect("expands a home-relative Acvila home the way the server does", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const homeFor = (t3Home: string) =>
+        const homeFor = (acvilaHome: string) =>
           createDevRunnerEnv({
             mode: "dev",
             baseEnv: {},
             serverOffset: 0,
             webOffset: 0,
-            t3Home,
+            acvilaHome,
             browser: undefined,
             autoBootstrapProjectFromCwd: undefined,
             logWebSocketEvents: undefined,
@@ -206,26 +206,26 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             devUrl: undefined,
           }).pipe(
             Effect.provideService(HostProcess.HomeDirectory, "/home/dev"),
-            Effect.map((env) => env.STORK_HOME),
+            Effect.map((env) => env.ACVILA_HOME),
           );
 
-        assert.equal(yield* homeFor("~/t3-dev"), path.join("/home/dev", "t3-dev"));
+        assert.equal(yield* homeFor("~/acvila-dev"), path.join("/home/dev", "acvila-dev"));
         assert.equal(yield* homeFor("~"), "/home/dev");
-        assert.equal(yield* homeFor("~\\t3-dev"), path.join("/home/dev", "t3-dev"));
-        assert.equal(yield* homeFor("  ~/t3-dev  "), path.join("/home/dev", "t3-dev"));
-        assert.equal(yield* homeFor("~someone/t3-dev"), path.resolve("~someone/t3-dev"));
-        assert.equal(yield* homeFor("relative/t3-dev"), path.resolve("relative/t3-dev"));
-        assert.equal(yield* homeFor("/tmp/t3-dev"), path.resolve("/tmp/t3-dev"));
-        // An explicit ~/.stork would put state in the live userdata; leaving it implicit selects ~/.stork/dev.
-        assert.equal(yield* homeFor("~/.stork"), undefined);
-        assert.equal(yield* homeFor("/home/dev/.stork/"), undefined);
+        assert.equal(yield* homeFor("~\\acvila-dev"), path.join("/home/dev", "acvila-dev"));
+        assert.equal(yield* homeFor("  ~/acvila-dev  "), path.join("/home/dev", "acvila-dev"));
+        assert.equal(yield* homeFor("~someone/acvila-dev"), path.resolve("~someone/acvila-dev"));
+        assert.equal(yield* homeFor("relative/acvila-dev"), path.resolve("relative/acvila-dev"));
+        assert.equal(yield* homeFor("/tmp/acvila-dev"), path.resolve("/tmp/acvila-dev"));
+        // An explicit ~/.acvila would put state in the live userdata; leaving it implicit selects ~/.acvila/dev.
+        assert.equal(yield* homeFor("~/.acvila"), undefined);
+        assert.equal(yield* homeFor("/home/dev/.acvila/"), undefined);
       }),
     );
 
     // A shared origin means a remote browser, where unbundled dev's
     // per-module waterfall pays a tailnet round trip per import level. The
     // runner defaults bundled dev on for the spawned stack, but only
-    // defaults: an explicit STORK_BUNDLED_DEV (even "0") must pass through.
+    // defaults: an explicit ACVILA_BUNDLED_DEV (even "0") must pass through.
     describe("--share spawn wiring", () => {
       const shareSpawned = (input: {
         readonly ambientBundledDev?: string | undefined;
@@ -292,7 +292,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
               HostProcess.Environment,
               input.ambientBundledDev === undefined
                 ? {}
-                : { STORK_BUNDLED_DEV: input.ambientBundledDev },
+                : { ACVILA_BUNDLED_DEV: input.ambientBundledDev },
             ),
           );
 
@@ -303,7 +303,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         Effect.gen(function* () {
           const { env, tailscaleCalls } = yield* shareSpawned({ built: true, host: "::" });
           const serve = tailscaleCalls.find((args) => args.includes("--bg"));
-          assert.equal(serve?.at(-1), `http://[::1]:${env?.STORK_PORT}`);
+          assert.equal(serve?.at(-1), `http://[::1]:${env?.ACVILA_PORT}`);
         }),
       );
 
@@ -312,15 +312,15 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         Effect.gen(function* () {
           const { env, tailscaleCalls } = yield* shareSpawned({ built: true, host: "localhost" });
           const serve = tailscaleCalls.find((args) => args.includes("--bg"));
-          assert.equal(serve?.at(-1), `http://127.0.0.1:${env?.STORK_PORT}`);
+          assert.equal(serve?.at(-1), `http://127.0.0.1:${env?.ACVILA_PORT}`);
         }),
       );
     });
 
-    describe("t3 home precedence", () => {
+    describe("acvila home precedence", () => {
       const makeWorktree = Effect.acquireRelease(
         Effect.sync(() => {
-          const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-devrunner-"));
+          const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "acvila-devrunner-"));
           NodeFS.writeFileSync(
             NodePath.join(root, ".git"),
             "gitdir: /elsewhere/.git/worktrees/x\n",
@@ -331,7 +331,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
       );
 
       const spawnedHome = (input: {
-        readonly t3Home: string | undefined;
+        readonly acvilaHome: string | undefined;
         readonly cwd: string;
         readonly ambientHome: string | undefined;
       }) =>
@@ -349,41 +349,41 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             }),
           );
 
-          yield* runDevRunnerWithInput({ ...devServerInput, t3Home: input.t3Home }).pipe(
+          yield* runDevRunnerWithInput({ ...devServerInput, acvilaHome: input.acvilaHome }).pipe(
             Effect.provide(Layer.mergeAll(emptyConfigLayer, netServiceLayer, spawnerLayer)),
             Effect.provideService(HostProcess.Platform, "linux"),
             Effect.provideService(HostProcess.WorkingDirectory, input.cwd),
-            // No ~/.stork here, so these runs never seed from this machine's install.
+            // No ~/.acvila here, so these runs never seed from this machine's install.
             Effect.provideService(HostProcess.HomeDirectory, NodePath.join(input.cwd, "home")),
             Effect.provideService(
               HostProcess.Environment,
-              input.ambientHome === undefined ? {} : { STORK_HOME: input.ambientHome },
+              input.ambientHome === undefined ? {} : { ACVILA_HOME: input.ambientHome },
             ),
           );
 
-          return captured?.STORK_HOME;
+          return captured?.ACVILA_HOME;
         });
 
-      it.effect("prefers the worktree .stork over an ambient STORK_HOME", () =>
+      it.effect("prefers the worktree .acvila over an ambient ACVILA_HOME", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
           const home = yield* spawnedHome({
-            t3Home: undefined,
+            acvilaHome: undefined,
             cwd: root,
             ambientHome: path.join(root, "ambient-home"),
           });
-          assert.equal(home, path.join(path.resolve(root), ".stork"));
+          assert.equal(home, path.join(path.resolve(root), ".acvila"));
         }).pipe(Effect.scoped),
       );
 
-      it.effect("seeds a worktree database from ~/.stork only when it has none", () =>
+      it.effect("seeds a worktree database from ~/.acvila only when it has none", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
           const home = path.join(root, "home");
-          NodeFS.mkdirSync(path.join(home, ".stork", "userdata"), { recursive: true });
-          NodeFS.writeFileSync(path.join(home, ".stork", "userdata", "statev2.sqlite"), "");
+          NodeFS.mkdirSync(path.join(home, ".acvila", "userdata"), { recursive: true });
+          NodeFS.writeFileSync(path.join(home, ".acvila", "userdata", "statev2.sqlite"), "");
 
           const spawnedArgs = (seed: boolean | undefined) =>
             Effect.gen(function* () {
@@ -397,7 +397,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
                   return Effect.succeed(mockProcess(0));
                 }),
               );
-              yield* runDevRunnerWithInput({ ...devServerInput, t3Home: undefined, seed }).pipe(
+              yield* runDevRunnerWithInput({ ...devServerInput, acvilaHome: undefined, seed }).pipe(
                 Effect.provide(Layer.mergeAll(emptyConfigLayer, netServiceLayer, spawnerLayer)),
                 Effect.provideService(HostProcess.Platform, "linux"),
                 Effect.provideService(HostProcess.WorkingDirectory, root),
@@ -413,11 +413,11 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
 
           assert.deepStrictEqual(yield* spawnedArgs(false), []);
           const [seedArgs] = yield* spawnedArgs(undefined);
-          assert.includeMembers([...(seedArgs ?? [])], ["--base-dir", path.join(root, ".stork")]);
+          assert.includeMembers([...(seedArgs ?? [])], ["--base-dir", path.join(root, ".acvila")]);
 
           // Either database means the worktree already has data.
           for (const name of ["state.sqlite", "statev2.sqlite"]) {
-            const file = path.join(root, ".stork", "userdata", name);
+            const file = path.join(root, ".acvila", "userdata", name);
             NodeFS.mkdirSync(path.dirname(file), { recursive: true });
             NodeFS.writeFileSync(file, "");
             assert.deepStrictEqual(yield* spawnedArgs(undefined), []);

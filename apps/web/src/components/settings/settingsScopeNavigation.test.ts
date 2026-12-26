@@ -19,9 +19,9 @@ import { Route as ProvidersRoute } from "../../routes/_chat.settings.providers";
 import { validateScheduledTasksSearch } from "./scheduledTasksSettings.logic";
 
 const checkoutSearch = {
-  project: "repository:stork",
+  project: "repository:acvila",
   machine: "remote-server",
-  checkout: "remote-server:/home/user/Stork",
+  checkout: "remote-server:/home/user/Acvila",
 };
 
 function createSettingsRouter(initialEntry = "/settings/general") {
@@ -152,7 +152,7 @@ describe("settings scope navigation", () => {
       const router = createSettingsRouter();
       await router.navigate({ to, search: checkoutSearch });
 
-      const regroupedCheckout = { ...checkoutSearch, project: "separate:stork" };
+      const regroupedCheckout = { ...checkoutSearch, project: "separate:acvila" };
       await router.navigate({
         from: "/settings",
         to: router.state.location.pathname,

@@ -82,8 +82,8 @@ const flag = (
   );
 
 // `Config.Boolean`'s literals, which effect does not export on their own.
-const STORK_TRUE = ["true", "yes", "on", "1", "y"];
-const STORK_FALSE = ["false", "no", "off", "0", "n"];
+const ACVILA_TRUE = ["true", "yes", "on", "1", "y"];
+const ACVILA_FALSE = ["false", "no", "off", "0", "n"];
 
 const RESOURCE_ATTRIBUTES = "OTEL_RESOURCE_ATTRIBUTES";
 
@@ -182,7 +182,7 @@ const exporter = (name: string): Config.Config<Setting<Exporter>> =>
         ? { value }
         : {
             value,
-            warning: `${name} names ${ignored.join(", ")}, which Stork does not export to, so ${ignored.length === 1 ? "it was" : "they were"} ignored`,
+            warning: `${name} names ${ignored.join(", ")}, which Acvila does not export to, so ${ignored.length === 1 ? "it was" : "they were"} ignored`,
           };
     }),
   );
@@ -258,11 +258,11 @@ const endpointSignal = (name: OtlpSignalName, own: Settings, generic: Settings):
 };
 
 const sdkFlags = {
-  t3: flag(
-    "STORK_OTEL_SDK_DISABLED",
-    STORK_TRUE,
-    STORK_FALSE,
-    (value) => `STORK_OTEL_SDK_DISABLED=${value} is not a yes or a no and was ignored`,
+  acvila: flag(
+    "ACVILA_OTEL_SDK_DISABLED",
+    ACVILA_TRUE,
+    ACVILA_FALSE,
+    (value) => `ACVILA_OTEL_SDK_DISABLED=${value} is not a yes or a no and was ignored`,
   ),
   // OTEL booleans are true only for case-insensitive true; warn on unrecognized values.
   spec: flag(
@@ -270,7 +270,7 @@ const sdkFlags = {
     ["true"],
     ["false"],
     (value) =>
-      `OTEL_SDK_DISABLED=${value} was read as false; the OpenTelemetry specification recognizes only the string true, so use OTEL_SDK_DISABLED=true or STORK_OTEL_SDK_DISABLED to say it any other way`,
+      `OTEL_SDK_DISABLED=${value} was read as false; the OpenTelemetry specification recognizes only the string true, so use OTEL_SDK_DISABLED=true or ACVILA_OTEL_SDK_DISABLED to say it any other way`,
   ),
 };
 
@@ -287,8 +287,8 @@ export const load: Effect.Effect<OtelEnvironment> = Config.all({
     logs: exporter("OTEL_LOGS_EXPORTER"),
   }),
 }).pipe(
-  Effect.map(({ t3, spec, resource, generic, exporters, ...own }) => {
-    const disabled = t3.value ?? spec.value ?? false;
+  Effect.map(({ acvila, spec, resource, generic, exporters, ...own }) => {
+    const disabled = acvila.value ?? spec.value ?? false;
     const signals = disabled
       ? undefined
       : {
@@ -300,16 +300,16 @@ export const load: Effect.Effect<OtelEnvironment> = Config.all({
       signals === undefined ? [] : Object.values(signals).flatMap((resolved) => resolved.used),
     );
     const warnings = [
-      t3.warning,
+      acvila.warning,
       spec.warning,
       resource.warning,
       ...Array.from(used, (setting) => setting.warning),
     ].filter((warning) => warning !== undefined);
     if (disabled) {
       warnings.push(
-        t3.value
-          ? "STORK_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it"
-          : "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set STORK_OTEL_SDK_DISABLED=false to export anyway",
+        acvila.value
+          ? "ACVILA_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it"
+          : "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set ACVILA_OTEL_SDK_DISABLED=false to export anyway",
       );
     }
     return {
@@ -341,7 +341,7 @@ const CI_VARIABLES = [
   "APPVEYOR",
 ] as const;
 
-/** CI runs are not installs, so telemetry is off there unless a Stork variable says otherwise. */
+/** CI runs are not installs, so telemetry is off there unless an Acvila variable says otherwise. */
 const isCiEnvironment = (env: Readonly<Record<string, string | undefined>>) =>
   CI_VARIABLES.some((name) => {
     const value = env[name]?.trim().toLowerCase();
@@ -350,7 +350,7 @@ const isCiEnvironment = (env: Readonly<Record<string, string | undefined>>) =>
 
 /**
  * The tier a host runs at and what locks it. Precedence: managed policy, `DO_NOT_TRACK`,
- * `STORK_TELEMETRY_ENABLED=false`, `STORK_TELEMETRY_TIER`, `STORK_TELEMETRY_ENABLED=true`,
+ * `ACVILA_TELEMETRY_ENABLED=false`, `ACVILA_TELEMETRY_TIER`, `ACVILA_TELEMETRY_ENABLED=true`,
  * CI detection, then the saved choice. An opt-out always wins over an opt-in.
  */
 export function resolveTelemetryStatus(input: {
@@ -376,14 +376,17 @@ export function resolveTelemetryStatus(input: {
   if (input.deniedByPolicy !== undefined) {
     return locked("off", input.deniedByPolicy.trim(), "managed_policy");
   }
-  if (STORK_TRUE.includes(read("DO_NOT_TRACK"))) return locked("off", "DO_NOT_TRACK");
-  const enabled = read("STORK_TELEMETRY_ENABLED");
-  if (STORK_FALSE.includes(enabled)) return locked("off", "STORK_TELEMETRY_ENABLED");
-  const tier = read("STORK_TELEMETRY_TIER");
+  if (ACVILA_TRUE.includes(read("DO_NOT_TRACK"))) return locked("off", "DO_NOT_TRACK");
+  const enabled = read("ACVILA_TELEMETRY_ENABLED");
+  if (ACVILA_FALSE.includes(enabled)) return locked("off", "ACVILA_TELEMETRY_ENABLED");
+  const tier = read("ACVILA_TELEMETRY_TIER");
   // A value we cannot read may be an opt-out, so it never turns telemetry on.
-  if (tier !== "") return locked(isTelemetryTier(tier) ? tier : "off", "STORK_TELEMETRY_TIER");
-  if (STORK_TRUE.includes(enabled)) {
-    return locked(configuredTier === "off" ? "minimal" : configuredTier, "STORK_TELEMETRY_ENABLED");
+  if (tier !== "") return locked(isTelemetryTier(tier) ? tier : "off", "ACVILA_TELEMETRY_TIER");
+  if (ACVILA_TRUE.includes(enabled)) {
+    return locked(
+      configuredTier === "off" ? "minimal" : configuredTier,
+      "ACVILA_TELEMETRY_ENABLED",
+    );
   }
   if (isCiEnvironment(input.env)) return locked("off", "CI");
   return { effectiveTier: configuredTier, configuredTier };
@@ -396,9 +399,9 @@ export const isRelayTracingEnabled = (
 ) =>
   Config.all(sdkFlags).pipe(
     Effect.map(
-      ({ t3, spec }) =>
+      ({ acvila, spec }) =>
         resolveTelemetryStatus({ env, ...telemetry }).effectiveTier !== "off" &&
-        !(t3.value ?? spec.value ?? false),
+        !(acvila.value ?? spec.value ?? false),
     ),
     Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env))),
     Effect.orDie,
@@ -418,25 +421,25 @@ export interface SignalEndpoint {
 export const resolveSignalEndpoint = (
   otel: OtelEnvironment,
   signal: SignalName,
-  t3: { readonly url: string | undefined; readonly export: SignalExport },
+  acvila: { readonly url: string | undefined; readonly export: SignalExport },
   fallback: { readonly bootstrapUrl: string | undefined; readonly settingsUrl: string | undefined },
 ): SignalEndpoint | undefined => {
   if (otel.disabled) {
     return undefined;
   }
-  const t3Url = blankAsUnset(t3.url);
-  if (t3Url !== undefined) {
+  const acvilaUrl = blankAsUnset(acvila.url);
+  if (acvilaUrl !== undefined) {
     return {
-      url: t3Url,
-      export: t3.export,
+      url: acvilaUrl,
+      export: acvila.export,
       source: "environment",
-      variable: `STORK_OTLP_${signal.toUpperCase()}_URL`,
+      variable: `ACVILA_OTLP_${signal.toUpperCase()}_URL`,
     };
   }
   return OtelSignal.$match(otel[signal], {
     Export: ({ url, variable, protocol, headers }): SignalEndpoint => ({
       url,
-      export: { protocol, headers, exportIntervalMs: t3.export.exportIntervalMs },
+      export: { protocol, headers, exportIntervalMs: acvila.export.exportIntervalMs },
       source: "environment",
       variable,
     }),
@@ -447,9 +450,9 @@ export const resolveSignalEndpoint = (
       // the desktop's own.
       const url = blankAsUnset(fallback.bootstrapUrl) ?? settingsUrl;
       if (url === undefined) return undefined;
-      if (url !== settingsUrl) return { url, export: t3.export, source: "bootstrap" };
-      // A saved endpoint is not the operator's, so it does not get their STORK_OTLP_HEADERS.
-      return { url, export: { ...t3.export, headers: undefined }, source: "settings" };
+      if (url !== settingsUrl) return { url, export: acvila.export, source: "bootstrap" };
+      // A saved endpoint is not the operator's, so it does not get their ACVILA_OTLP_HEADERS.
+      return { url, export: { ...acvila.export, headers: undefined }, source: "settings" };
     },
   });
 };

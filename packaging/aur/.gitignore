@@ -3,7 +3,7 @@ pkg/
 *.AppImage
 *.pkg.tar.zst
 .SRCINFO
-stork-bin-*.png
-stork-bin-*-LICENSE
-stork-nightly-bin-*.png
-stork-nightly-bin-*-LICENSE
+acvila-bin-*.png
+acvila-bin-*-LICENSE
+acvila-nightly-bin-*.png
+acvila-nightly-bin-*-LICENSE

@@ -1,56 +1,56 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--stork-font-sans);
-  --font-mono: var(--stork-font-mono);
-  --color-background: var(--stork-background);
-  --color-foreground: var(--stork-foreground);
-  --color-popover: var(--stork-popover);
-  --color-popover-foreground: var(--stork-popover-foreground);
-  --color-primary: var(--stork-primary);
-  --color-primary-foreground: var(--stork-primary-foreground);
-  --color-muted: var(--stork-muted);
-  --color-muted-foreground: var(--stork-muted-foreground);
-  --color-accent: var(--stork-accent);
-  --color-accent-foreground: var(--stork-accent-foreground);
-  --color-border: var(--stork-border);
-  --color-input: var(--stork-input);
-  --color-ring: var(--stork-ring);
-  --radius-sm: calc(var(--stork-radius) - 4px);
-  --radius-md: calc(var(--stork-radius) - 2px);
-  --radius-lg: var(--stork-radius);
-  --radius-xl: calc(var(--stork-radius) + 4px);
-  --radius-2xl: calc(var(--stork-radius) + 8px);
+  --font-sans: var(--acvila-font-sans);
+  --font-mono: var(--acvila-font-mono);
+  --color-background: var(--acvila-background);
+  --color-foreground: var(--acvila-foreground);
+  --color-popover: var(--acvila-popover);
+  --color-popover-foreground: var(--acvila-popover-foreground);
+  --color-primary: var(--acvila-primary);
+  --color-primary-foreground: var(--acvila-primary-foreground);
+  --color-muted: var(--acvila-muted);
+  --color-muted-foreground: var(--acvila-muted-foreground);
+  --color-accent: var(--acvila-accent);
+  --color-accent-foreground: var(--acvila-accent-foreground);
+  --color-border: var(--acvila-border);
+  --color-input: var(--acvila-input);
+  --color-ring: var(--acvila-ring);
+  --radius-sm: calc(var(--acvila-radius) - 4px);
+  --radius-md: calc(var(--acvila-radius) - 2px);
+  --radius-lg: var(--acvila-radius);
+  --radius-xl: calc(var(--acvila-radius) + 4px);
+  --radius-2xl: calc(var(--acvila-radius) + 8px);
 }
 
 :host {
-  --stork-font-sans:
+  --acvila-font-sans:
     "DM Sans Variable", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
     sans-serif;
-  --stork-font-mono:
+  --acvila-font-mono:
     "SF Mono", "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace;
-  --stork-radius: 0.625rem;
-  --stork-background: white;
-  --stork-foreground: oklch(0.269 0 0);
-  --stork-popover: white;
-  --stork-popover-foreground: oklch(0.269 0 0);
-  --stork-primary: oklch(0.488 0.217 264);
-  --stork-primary-foreground: white;
-  --stork-destructive: oklch(0.577 0.245 27.325);
-  --stork-muted: rgb(0 0 0 / 4%);
-  --stork-muted-foreground: oklch(0.556 0 0);
-  --stork-accent: rgb(0 0 0 / 4%);
-  --stork-accent-foreground: oklch(0.269 0 0);
-  --stork-border: rgb(0 0 0 / 8%);
-  --stork-input: rgb(0 0 0 / 10%);
-  --stork-ring: oklch(0.488 0.217 264);
-  color: var(--stork-foreground);
-  font-family: var(--stork-font-sans);
+  --acvila-radius: 0.625rem;
+  --acvila-background: white;
+  --acvila-foreground: oklch(0.269 0 0);
+  --acvila-popover: white;
+  --acvila-popover-foreground: oklch(0.269 0 0);
+  --acvila-primary: oklch(0.488 0.217 264);
+  --acvila-primary-foreground: white;
+  --acvila-destructive: oklch(0.577 0.245 27.325);
+  --acvila-muted: rgb(0 0 0 / 4%);
+  --acvila-muted-foreground: oklch(0.556 0 0);
+  --acvila-accent: rgb(0 0 0 / 4%);
+  --acvila-accent-foreground: oklch(0.269 0 0);
+  --acvila-border: rgb(0 0 0 / 8%);
+  --acvila-input: rgb(0 0 0 / 10%);
+  --acvila-ring: oklch(0.488 0.217 264);
+  color: var(--acvila-foreground);
+  font-family: var(--acvila-font-sans);
 }
 
 * {
   box-sizing: border-box;
-  border-color: var(--stork-border);
+  border-color: var(--acvila-border);
 }
 
 button,
@@ -64,7 +64,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--stork-ring) 72%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--acvila-ring) 72%, transparent);
   outline-offset: -2px;
 }
 

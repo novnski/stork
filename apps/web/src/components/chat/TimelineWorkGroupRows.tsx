@@ -423,7 +423,7 @@ function VirtualToolHistory({
     setRestoringPosition(false);
   };
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- measures the list and its content to set the height limit and scroll fades
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- measures the list and its content to set the height limit and scroll fades
   useLayoutEffect(() => {
     const element = listRef.current?.getScrollableNode();
     if (!element) return;
@@ -468,7 +468,7 @@ function VirtualToolHistory({
     setExpandedContentHeight(height);
   };
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- reads expanded row sizes from LegendList's measured state after layout
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- reads expanded row sizes from LegendList's measured state after layout
   useLayoutEffect(updateExpandedContentHeight, [entries, updateExpandedContentHeight]);
 
   return (

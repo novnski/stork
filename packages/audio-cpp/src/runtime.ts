@@ -1,5 +1,5 @@
-/** A release of github.com/novnski/audio.cpp, whose `T3 release` workflow builds these libraries. */
-export const AUDIO_CPP_VERSION = "t3-2026.11.30";
+/** A release of github.com/novnski/audio.cpp, whose `Acvila release` workflow builds these libraries. */
+export const AUDIO_CPP_VERSION = "acvila-2026.12.26";
 
 export type AudioCppRuntime = {
   readonly filename: string;

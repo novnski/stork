@@ -63,7 +63,7 @@ export function ProposedPlanCard(props: {
       <View className="flex-row items-center gap-2">
         <Text
           accessibilityRole="header"
-          className="flex-1 font-stork-bold text-base text-foreground"
+          className="flex-1 font-acvila-bold text-base text-foreground"
         >
           {proposedPlanTitle(props.markdown) ?? gt`Proposed plan`}
         </Text>

@@ -2,13 +2,13 @@
 import type { GitResolvePullRequestResult } from "@novnski/contracts/git";
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./acvila.ts";
 
 test(
   "A failed local checkout does not show its error on another pull request",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    await t3.project("demo");
+  async ({ acvila, app, browser, screen }) => {
+    await acvila.project("demo");
     await browser.setViewport({ width: 1280, height: 800 });
     await browser.addInitScript(() => {
       const send = WebSocket.prototype.send;
@@ -65,7 +65,7 @@ test(
       };
     });
 
-    await t3.open("/");
+    await acvila.open("/");
     await browser
       .locator('[data-slot="combobox-trigger"][aria-label^="Branch:"]:visible')
       .first()

@@ -22,8 +22,6 @@ import {
   RelayMobileRegistrationScope,
   type RelayOkResponse,
   type RelayPublicClientId,
-  type RelayStorkChatLinkRequestResponse,
-  type RelayStorkChatLinkResponse,
   RelayRegisterDeviceEndpoint,
   RelayAgentActivitySnapshotEndpoint,
   RelayRegisterLiveActivityEndpoint,
@@ -108,9 +106,6 @@ export const ManagedRelayRequestAction = Schema.Literals([
   "unregister relay mobile device",
   "register relay live activity",
   "read relay agent activity snapshot",
-  "read linked Stork Chat account",
-  "start Stork Chat linking",
-  "unlink Stork Chat account",
   "list relay host requests",
   "approve relay host request",
   "reject relay host request",
@@ -130,9 +125,6 @@ export const ManagedRelayRequestActivity = Schema.Literals([
   "Relay mobile device unregistration",
   "Relay Live Activity registration",
   "Relay agent activity snapshot",
-  "Relay Stork Chat link lookup",
-  "Relay Stork Chat link request",
-  "Relay Stork Chat unlinking",
   "Relay host request listing",
   "Relay host request approval",
   "Relay host request rejection",
@@ -152,9 +144,6 @@ const REQUEST_TIMED_OUT_TEXT: Record<ManagedRelayRequestActivity, string> = {
   "Relay mobile device unregistration": msg("Relay mobile device unregistration timed out."),
   "Relay Live Activity registration": msg("Relay Live Activity registration timed out."),
   "Relay agent activity snapshot": msg("Relay agent activity snapshot timed out."),
-  "Relay Stork Chat link lookup": msg("Relay Stork Chat link lookup timed out."),
-  "Relay Stork Chat link request": msg("Relay Stork Chat link request timed out."),
-  "Relay Stork Chat unlinking": msg("Relay Stork Chat unlinking timed out."),
   "Relay host request listing": msg("Loading machine requests timed out."),
   "Relay host request approval": msg("Adding the machine timed out."),
   "Relay host request rejection": msg("Rejecting the machine timed out."),
@@ -243,18 +232,6 @@ const REQUEST_FAILED_TEXT: Record<
   "read relay agent activity snapshot": {
     failed: msg("Could not read relay agent activity snapshot."),
     failedWithDetail: msg("Could not read relay agent activity snapshot:"),
-  },
-  "read linked Stork Chat account": {
-    failed: msg("Could not read linked Stork Chat account."),
-    failedWithDetail: msg("Could not read linked Stork Chat account:"),
-  },
-  "start Stork Chat linking": {
-    failed: msg("Could not start Stork Chat linking."),
-    failedWithDetail: msg("Could not start Stork Chat linking:"),
-  },
-  "unlink Stork Chat account": {
-    failed: msg("Could not unlink Stork Chat account."),
-    failedWithDetail: msg("Could not unlink Stork Chat account:"),
   },
   "list relay host requests": {
     failed: msg("Could not load machine requests."),
@@ -422,9 +399,6 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
       readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
-    readonly getStorkChatLink: (input: {
-      readonly clerkToken: string;
-    }) => Effect.Effect<RelayStorkChatLinkResponse, ManagedRelayClientError>;
     /** Pending and approved requests addressed to the signed-in account. */
     readonly listHostRequests: (input: {
       readonly clerkToken: string;
@@ -439,12 +413,6 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
       readonly requestId: RelayHostRequestId;
     }) => Effect.Effect<RelayHostRequest, ManagedRelayClientError>;
-    readonly createStorkChatLinkRequest: (input: {
-      readonly clerkToken: string;
-    }) => Effect.Effect<RelayStorkChatLinkRequestResponse, ManagedRelayClientError>;
-    readonly unlinkStorkChat: (input: {
-      readonly clerkToken: string;
-    }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
     readonly getEnvironmentStatus: (input: {
       readonly clerkToken: string;
       readonly scopes: ReadonlyArray<RelayDpopAccessTokenScope>;
@@ -603,14 +571,9 @@ function disabledManagedRelayClient(relayUrl: string): ManagedRelayClient["Servi
     ),
     linkEnvironment: unavailable("clientRuntime.managedRelay.linkEnvironment"),
     unlinkEnvironment: unavailable("clientRuntime.managedRelay.unlinkEnvironment"),
-    getStorkChatLink: unavailable("clientRuntime.managedRelay.getStorkChatLink"),
     listHostRequests: unavailable("clientRuntime.managedRelay.listHostRequests"),
     approveHostRequest: unavailable("clientRuntime.managedRelay.approveHostRequest"),
     rejectHostRequest: unavailable("clientRuntime.managedRelay.rejectHostRequest"),
-    createStorkChatLinkRequest: unavailable(
-      "clientRuntime.managedRelay.createStorkChatLinkRequest",
-    ),
-    unlinkStorkChat: unavailable("clientRuntime.managedRelay.unlinkStorkChat"),
     getEnvironmentStatus: unavailable("clientRuntime.managedRelay.getEnvironmentStatus"),
     connectEnvironment: unavailable("clientRuntime.managedRelay.connectEnvironment"),
     registerDevice: unavailable("clientRuntime.managedRelay.registerDevice"),
@@ -1057,42 +1020,6 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
           );
       },
       Effect.withSpan("clientRuntime.managedRelay.rejectHostRequest"),
-      withRelayClientTracing,
-    ),
-    getStorkChatLink: Effect.fnUntraced(
-      function* (input) {
-        return yield* client.client
-          .getStorkChatLink({ headers: bearerHeaders(input.clerkToken) })
-          .pipe(
-            Effect.mapError(relayRequestError("read linked Stork Chat account")),
-            timeoutRelayRequest("Relay Stork Chat link lookup"),
-          );
-      },
-      Effect.withSpan("clientRuntime.managedRelay.getStorkChatLink"),
-      withRelayClientTracing,
-    ),
-    createStorkChatLinkRequest: Effect.fnUntraced(
-      function* (input) {
-        return yield* client.client
-          .createStorkChatLinkRequest({ headers: bearerHeaders(input.clerkToken) })
-          .pipe(
-            Effect.mapError(relayRequestError("start Stork Chat linking")),
-            timeoutRelayRequest("Relay Stork Chat link request"),
-          );
-      },
-      Effect.withSpan("clientRuntime.managedRelay.createStorkChatLinkRequest"),
-      withRelayClientTracing,
-    ),
-    unlinkStorkChat: Effect.fnUntraced(
-      function* (input) {
-        return yield* client.client
-          .unlinkStorkChat({ headers: bearerHeaders(input.clerkToken) })
-          .pipe(
-            Effect.mapError(relayRequestError("unlink Stork Chat account")),
-            timeoutRelayRequest("Relay Stork Chat unlinking"),
-          );
-      },
-      Effect.withSpan("clientRuntime.managedRelay.unlinkStorkChat"),
       withRelayClientTracing,
     ),
     getEnvironmentStatus: Effect.fnUntraced(

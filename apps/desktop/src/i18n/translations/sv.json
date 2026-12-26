@@ -31,29 +31,29 @@
   "96ec24c29daf506b": "Acvila använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar.",
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",
   "2f3c9d425905f3d1": "Faller tillbaka på Windows-backend så att Acvila kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
-  "c1e26f1684f62181": "En annan Acvila-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `stork update`. Om den äldre startaren inte kan uppdatera kör du `stork service uninstall` och installerar eventuellt om med `stork service install` från ett aktuellt CLI. Använd `npx stork@latest` om `stork` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens Acvila-hemkatalog till varje kommando. Öppna sedan Acvila igen. Du kan också ange en separat STORK_HOME och parkoppla med servern som körs.",
-  "6c0f12ca1e119c46": [
-    "En annan Acvila-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `stork update`. Om den äldre startaren inte kan uppdatera kör du `stork service uninstall` och installerar eventuellt om med `stork service install` från ett aktuellt CLI. Använd `npx stork@latest` om `stork` saknas eller är inaktuellt, och skicka med `",
+  "ac842fc3890da5ec": "En annan Acvila-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `acvila update`. Om den äldre startaren inte kan uppdatera kör du `acvila service uninstall` och installerar eventuellt om med `acvila service install` från ett aktuellt CLI. Använd `npx acvila@latest` om `acvila` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens Acvila-hemkatalog till varje kommando. Öppna sedan Acvila igen. Du kan också ange en separat ACVILA_HOME och parkoppla med servern som körs.",
+  "204b396de90d6791": [
+    "En annan Acvila-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `acvila update`. Om den äldre startaren inte kan uppdatera kör du `acvila service uninstall` och installerar eventuellt om med `acvila service install` från ett aktuellt CLI. Använd `npx acvila@latest` om `acvila` saknas eller är inaktuellt, och skicka med `",
     ["flag"],
-    "` till varje kommando. Öppna sedan Acvila igen. Du kan också ange en separat STORK_HOME och parkoppla med servern som körs."
+    "` till varje kommando. Öppna sedan Acvila igen. Du kan också ange en separat ACVILA_HOME och parkoppla med servern som körs."
   ],
-  "ba36c98a23a54787": ["Acvilas bakgrundstjänst använder den här Acvila-hemkatalogen (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stoppa den med `", ["command"], "` och öppna Acvila igen. Du kan också ange en separat STORK_HOME och parkoppla med servern som körs."],
-  "6dd11c78e7596c4e": ["Acvilas bakgrundstjänst använder den här Acvila-hemkatalogen (PID ", ["pid"], ", port ", ["port"], "). Stoppa den med `", ["command"], "` och öppna Acvila igen. Du kan också ange en separat STORK_HOME och parkoppla med servern som körs."],
-  "5a79a9e9c098f1c3": [
-    "En annan Acvila-server (till exempel `stork serve` eller en som startats över SSH) använder den här Acvila-hemkatalogen (PID ",
+  "4e900af1dc6bfee8": ["Acvilas bakgrundstjänst använder den här Acvila-hemkatalogen (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stoppa den med `", ["command"], "` och öppna Acvila igen. Du kan också ange en separat ACVILA_HOME och parkoppla med servern som körs."],
+  "c784276f681ae93f": ["Acvilas bakgrundstjänst använder den här Acvila-hemkatalogen (PID ", ["pid"], ", port ", ["port"], "). Stoppa den med `", ["command"], "` och öppna Acvila igen. Du kan också ange en separat ACVILA_HOME och parkoppla med servern som körs."],
+  "04ae05f1223f94b9": [
+    "En annan Acvila-server (till exempel `acvila serve` eller en som startats över SSH) använder den här Acvila-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Om en Acvila-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Acvila igen. Du kan också ange en separat STORK_HOME och parkoppla med servern som körs."
+    "). Om en Acvila-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Acvila igen. Du kan också ange en separat ACVILA_HOME och parkoppla med servern som körs."
   ],
-  "8165703510f4ba01": [
-    "En annan Acvila-server (till exempel `stork serve` eller en som startats över SSH) använder den här Acvila-hemkatalogen (PID ",
+  "6474608b534fe528": [
+    "En annan Acvila-server (till exempel `acvila serve` eller en som startats över SSH) använder den här Acvila-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Om en Acvila-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Acvila igen. Du kan också ange en separat STORK_HOME och parkoppla med servern som körs."
+    "). Om en Acvila-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Acvila igen. Du kan också ange en separat ACVILA_HOME och parkoppla med servern som körs."
   ],
   "8d0e24a49eef1cd1": "Kontrollera utvecklingsservern och försök igen.",
   "84da4a267b180590": "Bygg webbappen till den här mappen. Fönstret laddas om när index.html dyker upp.",

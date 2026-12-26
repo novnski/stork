@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   BUILT_IN_THEMES,
-  STORK_CHAT_THEME,
-  STORK_LIGHT_THEME_COLORS,
-  STORK_DARK_THEME_COLORS,
+  GROVE_THEME,
+  ACVILA_LIGHT_THEME_COLORS,
+  ACVILA_DARK_THEME_COLORS,
   MOBILE_THEME_IDS,
   getThemeColorsForAppearance,
 } from "@novnski/shared/themePalettes";
@@ -43,7 +43,7 @@ function contrastRatio(first: string, second: string): number {
 
 describe("mobile themes", () => {
   it("declares every runtime theme variable in the static stylesheet", () => {
-    const generatedVariables = createMobileThemeVariables(STORK_CHAT_THEME.colors, "light");
+    const generatedVariables = createMobileThemeVariables(GROVE_THEME.colors, "light");
     expect(Object.keys(readDefaultMobileThemeVariables("light")).sort()).toEqual(
       Object.keys(generatedVariables).sort(),
     );
@@ -58,8 +58,8 @@ describe("mobile themes", () => {
       const colors = theme
         ? getThemeColorsForAppearance(theme, appearance)!
         : appearance === "dark"
-          ? STORK_DARK_THEME_COLORS
-          : STORK_LIGHT_THEME_COLORS;
+          ? ACVILA_DARK_THEME_COLORS
+          : ACVILA_LIGHT_THEME_COLORS;
       const variables =
         themeId === DEFAULT_MOBILE_THEME_ID
           ? readDefaultMobileThemeVariables(appearance)

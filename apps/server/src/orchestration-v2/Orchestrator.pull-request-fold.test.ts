@@ -34,8 +34,8 @@ const link = (
 });
 
 it("keeps a visible, watched companion duplicate over a dismissed first link", () => {
-  const dismissed = link("novnski/stork.private", { source: "stack-dismissed" });
-  const visible = link("novnski/stork", { watch });
+  const dismissed = link("novnski/acvila.private", { source: "stack-dismissed" });
+  const visible = link("novnski/acvila", { watch });
   const other = link("novnski/other");
 
   const folded = foldDuplicatesInto(dismissed, [dismissed, other, visible]);
@@ -45,8 +45,8 @@ it("keeps a visible, watched companion duplicate over a dismissed first link", (
 });
 
 it("moves a duplicate's watch onto the first visible link", () => {
-  const first = link("novnski/stork.private");
-  const watched = link("novnski/stork", { watch });
+  const first = link("novnski/acvila.private");
+  const watched = link("novnski/acvila", { watch });
 
   const folded = foldDuplicatesInto(first, [first, watched]);
 

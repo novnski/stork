@@ -252,7 +252,7 @@ function PullRequestIdentity(props: {
         ) : (
           <View className="min-h-8 flex-row items-center gap-1.5">
             <SymbolView name={status.icon} size={14} tintColorClassName={status.tint} />
-            <Text className={`text-xs font-stork-medium ${status.text}`}>{status.label}</Text>
+            <Text className={`text-xs font-acvila-medium ${status.text}`}>{status.label}</Text>
           </View>
         )}
         {"visibility" in pr && pr.visibility === "private" ? (
@@ -262,7 +262,7 @@ function PullRequestIdentity(props: {
               size={12}
               tintColorClassName="accent-icon-muted"
             />
-            <Text className="text-xs font-stork-medium text-foreground-muted">{gt`Private`}</Text>
+            <Text className="text-xs font-acvila-medium text-foreground-muted">{gt`Private`}</Text>
           </View>
         ) : null}
         <PullRequestDiffStats additions={pr.additions ?? 0} deletions={pr.deletions ?? 0} compact />
@@ -280,12 +280,12 @@ function PullRequestIdentity(props: {
           <View className="h-3 w-12 rounded bg-subtle-strong" />
         )}
       </View>
-      <Text selectable className="text-xl font-stork-bold leading-7">
+      <Text selectable className="text-xl font-acvila-bold leading-7">
         {pr.title}
       </Text>
       <View className="flex-row items-center gap-2">
         <PullRequestAvatar actor={pr.author ?? null} size={20} />
-        <Text className="min-w-0 flex-1 text-xs font-stork-medium" numberOfLines={1}>
+        <Text className="min-w-0 flex-1 text-xs font-acvila-medium" numberOfLines={1}>
           {pr.author?.login ?? gt`Unknown author`}
         </Text>
         <Text className="shrink text-right text-2xs text-foreground-muted" numberOfLines={1}>
@@ -701,7 +701,7 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
       scrollViews.current.overview?.scrollToOffset({ offset: -contentTopInset, animated: false });
     }
   });
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- a link selects its native PR section or diff even when the route is reused
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- a link selects its native PR section or diff even when the route is reused
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- URL navigation selects the PR section and makes its target visible
     followLink();
@@ -741,7 +741,7 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
     }
   });
   const targetThreadId = activityContent.targetThread?.id;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- reveals the requested activity once its asynchronous rows arrive
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- reveals the requested activity once its asynchronous rows arrive
   useEffect(() => {
     revealActivity();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- reruns when activity resolves the URL target, even a thread the filter hides
@@ -1463,7 +1463,7 @@ function PullRequestFileRouteContent({ route }: PullRequestFileRouteProps) {
   });
   // Subscribed for the whole screen, so a pick made while the diff is still loading is kept for
   // the first draw.
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- subscribes to pull request file jump requests for the screen's lifetime
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- subscribes to pull request file jump requests for the screen's lifetime
   useEffect(() => subscribePullRequestFileJump(routeKey, (path) => jumpToFile(path)), [routeKey]);
   const { nativeReviewDiffStyle } = useAppearanceCodeSurface();
   const { themeAppearance, appearance, setCodeWordBreak } = useAppearancePreferences();
@@ -1478,7 +1478,7 @@ function PullRequestFileRouteContent({ route }: PullRequestFileRouteProps) {
     canHighlight: true,
   });
   const [NativeDiffView] = useState(() => resolveNativeReviewDiffView());
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- requests the next page of the paged diff query until the jump target file has loaded
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- requests the next page of the paged diff query until the jump target file has loaded
   useEffect(() => {
     if (!targetFile) loadMore();
   }, [targetFile, loadMore]);

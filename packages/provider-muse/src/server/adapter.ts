@@ -38,7 +38,7 @@ import * as Stream from "effect/Stream";
 import * as ProviderHost from "@novnski/provider-core/server/ProviderHost";
 import * as McpProviderSession from "@novnski/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@novnski/provider-core/server/McpProviderSessions";
-import { STORK_BROWSER_TOOL_INSTRUCTIONS } from "@novnski/provider-core/server/orchestrationInstructions";
+import { ACVILA_BROWSER_TOOL_INSTRUCTIONS } from "@novnski/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@novnski/provider-core/server/runtimeInstructions";
 import { museModelCapabilities, resolveMuseReasoningEffort } from "./modelCatalog.ts";
 import {
@@ -262,7 +262,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
       let relaunchable = false;
       let nativeSessionId: string | undefined;
       let thread: OrchestrationV2ProviderThread | undefined;
-      let hasT3Mcp = false;
+      let hasAcvilaMcp = false;
       let hasBrowserTools = false;
       let active: ActiveTurn | undefined;
       let lastProviderTurn: OrchestrationV2ProviderTurn | undefined;
@@ -1112,7 +1112,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
       });
       /**
        * A workflow child's approval is runless: the turn that started the workflow
-       * may end long before the child asks, and T3 keeps a runless request on the
+       * may end long before the child asks, and Acvila keeps a runless request on the
        * thread until Muse settles it.
        */
       const publishRequest = Effect.fnUntraced(function* (native: PendingRequest["native"]) {
@@ -1240,7 +1240,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                   required: true,
                 })),
               };
-        // Muse does not propagate allowAll to workflow children; T3 answers for them.
+        // Muse does not propagate allowAll to workflow children; Acvila answers for them.
         const autoApprove = child && input.runtimePolicy.runtimeMode === "full-access";
         const entry: PendingRequest = {
           native,
@@ -1663,7 +1663,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             const row: MuseRetryRow = {
               method,
               nativeId: turn.retries[index]?.nativeId ?? `retry:${retry.sourceRange.first.id}`,
-              // Muse counts the first request as attempt 1; T3 counts retries.
+              // Muse counts the first request as attempt 1; Acvila counts retries.
               retry: {
                 attempt: retry.attempt,
                 maxAttempts: Math.max(1, retry.maxAttempts - 1),
@@ -1723,7 +1723,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             ...options.environment,
             ...ProviderAdapter.runtimePolicyEnvironment(input.runtimePolicy),
             // PortScanner.AGENT_THREAD_ENV, as a literal because this package cannot reach apps/server.
-            STORK_THREAD_ID: input.threadId,
+            ACVILA_THREAD_ID: input.threadId,
           },
           mcpSession,
         );
@@ -1898,8 +1898,8 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
           const config = mcpSession
             ? {
                 mcpServers: {
-                  // Muse's required default fails runs if Stork tools are unreachable; make them optional.
-                  stork: {
+                  // Muse's required default fails runs if Acvila tools are unreachable; make them optional.
+                  acvila: {
                     transport: "streamableHttp",
                     mode: "optional",
                     url: mcpSession.endpoint,
@@ -1974,7 +1974,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                 createdAt,
                 updatedAt: createdAt,
               };
-          hasT3Mcp = mcpSession !== undefined;
+          hasAcvilaMcp = mcpSession !== undefined;
           hasBrowserTools = mcpSession?.capabilities?.has("preview") === true;
           session = {
             ...session,
@@ -2159,12 +2159,13 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                     type: "text",
                     text:
                       buildRuntimeInstructions({
-                        agentFeedback: hasT3Mcp ? (turnInput.agentFeedback ?? "off") : "off",
+                        agentFeedback: hasAcvilaMcp ? (turnInput.agentFeedback ?? "off") : "off",
                         harness: "Muse Code",
                         model: session.model ?? undefined,
                         reasoningEffort: effort,
                         runtimePolicy: turnInput.runtimePolicy,
-                      }) + (hasBrowserTools ? `\n${STORK_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
+                      }) +
+                      (hasBrowserTools ? `\n${ACVILA_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
                   },
                   ...parts,
                 ],
@@ -2467,7 +2468,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
               driver: MUSE_PROVIDER,
               providerThreadId: args.providerThread.id,
               checkpointId: args.target.checkpointId,
-              cause: "Muse Code does not support conversation rollback in Stork.",
+              cause: "Muse Code does not support conversation rollback in Acvila.",
             }),
           ),
         forkThread: (args) =>
@@ -2475,7 +2476,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             new ProviderAdapter.ProviderAdapterForkThreadError({
               driver: MUSE_PROVIDER,
               providerThreadId: args.sourceProviderThread.id,
-              cause: "Muse Code does not support native forks in Stork.",
+              cause: "Muse Code does not support native forks in Acvila.",
             }),
           ),
       };

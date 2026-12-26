@@ -1,14 +1,14 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./acvila.ts";
 
 test(
   "Thread search finds a curly apostrophe next to a two-character Chinese word",
   WEB,
-  async ({ t3, app, screen }) => {
-    const project = await t3.project("demo");
-    const thread = await t3.thread({ project, title: "Weekly notes", messages: ["Start"] });
-    await t3.open(thread);
+  async ({ acvila, app, screen }) => {
+    const project = await acvila.project("demo");
+    const thread = await acvila.thread({ project, title: "Weekly notes", messages: ["Start"] });
+    await acvila.open(thread);
 
     // Search reads what the user wrote; messages the CLI sends count as an agent's.
     const composer = screen.getByRole("textbox");

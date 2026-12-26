@@ -25,7 +25,7 @@ import {
   workEntryViewedImageDimensions,
   workEntryViewedImagePath,
 } from "@novnski/client-runtime/work-log/presentation";
-import { t3ToolResultIndicatesFailure } from "@novnski/client-runtime/t3ToolSummary";
+import { acvilaToolResultIndicatesFailure } from "@novnski/client-runtime/acvilaToolSummary";
 import {
   threadActionReference,
   threadReadTarget,
@@ -142,7 +142,7 @@ function threadReadStatus(
 ): ThreadReadStatus | null {
   const payload = entry.structuredPayload;
   if (payload?.type !== "dynamic_tool") return null;
-  if (t3ToolResultIndicatesFailure(payload.output)) return "failed";
+  if (acvilaToolResultIndicatesFailure(payload.output)) return "failed";
   for (const resolver of [resolve, undefined]) {
     for (const status of THREAD_READ_STATUSES) {
       const presentation = resolveWorkEntryToolPresentation(
@@ -468,7 +468,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
   const opensFileName = expanded && item?.type === "file_change";
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- only layout knows whether the label fits on one line
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- only layout knows whether the label fits on one line
   useLayoutEffect(() => {
     const label = labelRef.current;
     const measures = labelOnly ? !expanded : opensFileName && !labelCutOff;

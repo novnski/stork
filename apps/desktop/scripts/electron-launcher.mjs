@@ -15,9 +15,9 @@ const devBundleIdSuffix = NodePath.basename(repoRoot)
   .replaceAll(/[^a-z0-9]+/g, "");
 const APP_DISPLAY_NAME = isDevelopment ? "Acvila (Dev)" : "Acvila (Beta)";
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.novnski.stork.dev.${devBundleIdSuffix || "local"}`
-  : "com.novnski.stork";
-const APP_PROTOCOL_SCHEMES = isDevelopment ? ["stork-dev"] : ["stork"];
+  ? `com.novnski.acvila.dev.${devBundleIdSuffix || "local"}`
+  : "com.novnski.acvila";
+const APP_PROTOCOL_SCHEMES = isDevelopment ? ["acvila-dev"] : ["acvila"];
 const LAUNCHER_VERSION = 23;
 const developmentMacIconPngPath = NodePath.join(
   repoRoot,
@@ -26,7 +26,7 @@ const developmentMacIconPngPath = NodePath.join(
   "blueprint-macos-1024.png",
 );
 const productionMacIconPngPath = NodePath.join(desktopDir, "resources", "dock", "light.png");
-// oxlint-disable-next-line stork/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
+// oxlint-disable-next-line acvila/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
 const hostPlatform = NodeOS.platform();
 
 function setPlistString(plistPath, key, value) {
@@ -109,15 +109,15 @@ function shellSingleQuote(value) {
 export function makeDevelopmentEnvironmentScript(environment) {
   const envEntries = [
     ["VITE_DEV_SERVER_URL", environment.VITE_DEV_SERVER_URL],
-    ["STORK_PORT", environment.STORK_PORT],
-    ["STORK_HOME", environment.STORK_HOME],
-    ["STORK_DESKTOP_USER_DATA_DIR", environment.STORK_DESKTOP_USER_DATA_DIR],
-    ["STORK_COMMIT_HASH", environment.STORK_COMMIT_HASH],
-    ["STORK_OTLP_TRACES_URL", environment.STORK_OTLP_TRACES_URL],
-    ["STORK_OTLP_EXPORT_INTERVAL_MS", environment.STORK_OTLP_EXPORT_INTERVAL_MS],
-    ["STORK_OTLP_HEADERS", environment.STORK_OTLP_HEADERS],
-    ["STORK_OTLP_PROTOCOL", environment.STORK_OTLP_PROTOCOL],
-    ["STORK_DESKTOP_APP_USER_MODEL_ID", APP_BUNDLE_ID],
+    ["ACVILA_PORT", environment.ACVILA_PORT],
+    ["ACVILA_HOME", environment.ACVILA_HOME],
+    ["ACVILA_DESKTOP_USER_DATA_DIR", environment.ACVILA_DESKTOP_USER_DATA_DIR],
+    ["ACVILA_COMMIT_HASH", environment.ACVILA_COMMIT_HASH],
+    ["ACVILA_OTLP_TRACES_URL", environment.ACVILA_OTLP_TRACES_URL],
+    ["ACVILA_OTLP_EXPORT_INTERVAL_MS", environment.ACVILA_OTLP_EXPORT_INTERVAL_MS],
+    ["ACVILA_OTLP_HEADERS", environment.ACVILA_OTLP_HEADERS],
+    ["ACVILA_OTLP_PROTOCOL", environment.ACVILA_OTLP_PROTOCOL],
+    ["ACVILA_DESKTOP_APP_USER_MODEL_ID", APP_BUNDLE_ID],
   ].filter((entry) => typeof entry[1] === "string" && entry[1].trim().length > 0);
   return [
     ...envEntries.map(
@@ -137,7 +137,7 @@ function makeDevelopmentLauncherScript({
   return [
     "#!/bin/sh",
     `if [ -f ${shellSingleQuote(environmentFilePath)} ]; then . ${shellSingleQuote(environmentFilePath)}; fi`,
-    `exec ${shellSingleQuote(electronBinaryPath)} --stork-dev-root=${shellSingleQuote(desktopRoot)} ${shellSingleQuote(mainEntryPath)} "$@"`,
+    `exec ${shellSingleQuote(electronBinaryPath)} --acvila-dev-root=${shellSingleQuote(desktopRoot)} ${shellSingleQuote(mainEntryPath)} "$@"`,
     "",
   ].join("\n");
 }
@@ -268,8 +268,8 @@ function resolveMacBundleInfoPlistStrings(executableName) {
     CFBundleExecutable: executableName,
     CFBundleIconFile: "icon.icns",
     NSScreenCaptureUsageDescription:
-      "Stork captures the active window when you use the snapshot shortcut.",
-    NSDocumentsFolderUsageDescription: "Stork reads project files you open in the desktop app.",
+      "Acvila captures the active window when you use the snapshot shortcut.",
+    NSDocumentsFolderUsageDescription: "Acvila reads project files you open in the desktop app.",
   };
 }
 

@@ -27,7 +27,7 @@ import {
   type CloudSpeechProvider,
 } from "@novnski/contracts/speech";
 import { voiceM4aMode, effectiveSpeechLanguage } from "@novnski/shared/speech";
-import { T3Voice } from "app-t3voice";
+import { AcvilaVoice } from "app-acvilavoice";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as HttpClient from "effect/http/HttpClient";
@@ -53,8 +53,8 @@ import { preferencesAtom } from "./preferences.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { environmentSession, sessionHasScope } from "./server.ts";
 
-let nativeVoice: T3Voice | undefined;
-export const getNativeVoice = (): T3Voice => (nativeVoice ??= new T3Voice());
+let nativeVoice: AcvilaVoice | undefined;
+export const getNativeVoice = (): AcvilaVoice => (nativeVoice ??= new AcvilaVoice());
 
 const storedGrant = Atom.make(Effect.promise(readVoiceGrant)).pipe(
   Atom.keepAlive,

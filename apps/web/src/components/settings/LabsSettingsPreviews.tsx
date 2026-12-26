@@ -18,7 +18,7 @@ export function SidebarFeedModePreview(props: {
           <div className="rounded-lg border border-border/75 bg-sidebar px-2.5 py-2">
             <div className="flex items-center justify-between gap-2 text-2xs text-muted-foreground">
               <span>
-                <T>stork</T>
+                <T>acvila</T>
               </span>
               <span>
                 <T>2m</T>

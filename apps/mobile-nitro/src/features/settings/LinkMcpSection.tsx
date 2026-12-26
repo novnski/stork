@@ -19,7 +19,7 @@ import { msg } from "gt-i18n";
 import { useState } from "react";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
-import { t3Platform } from "../../platform/native.ts";
+import { acvilaPlatform } from "../../platform/native.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { GroupedSection } from "../../ui/Grouped.tsx";
@@ -111,7 +111,7 @@ export function EnvironmentLinkCard(props: {
         return;
       }
       if (result.value.authUrl !== undefined) {
-        await t3Platform().openURL(result.value.authUrl);
+        await acvilaPlatform().openURL(result.value.authUrl);
       }
       return;
     }

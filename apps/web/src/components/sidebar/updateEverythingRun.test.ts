@@ -19,7 +19,7 @@ function relaunchWhileRestarting(environmentId: EnvironmentId, updateId?: string
   vi.useFakeTimers({ now });
   const store = new Map([
     [
-      "stork:update-everything-result:v1",
+      "acvila:update-everything-result:v1",
       JSON.stringify({
         savedAt: now,
         localVersion: null,

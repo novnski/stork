@@ -50,7 +50,7 @@ const adapter = {
 class Offers extends Context.Service<
   Offers,
   Ref.Ref<ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>>
->()("stork/orchestration-v2/RemoteDelegatedTask.test/Offers") {}
+>()("acvila/orchestration-v2/RemoteDelegatedTask.test/Offers") {}
 const layerOffers = Layer.effect(
   Offers,
   Ref.make<ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>>([]),

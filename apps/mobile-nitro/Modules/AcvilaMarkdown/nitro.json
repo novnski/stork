@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "acvilamarkdown"],
+  "apple": {
+    "moduleName": "AcvilaMarkdown"
+  },
+  "android": {
+    "namespace": ["app", "acvilamarkdown"],
+    "cxxLibName": "AcvilaMarkdown"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/vendor"]
+}

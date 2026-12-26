@@ -73,16 +73,16 @@ describe("load balancing shared project machines", () => {
   });
 });
 const repositoryIdentity = {
-  canonicalKey: "github.com/novnski/stork",
+  canonicalKey: "github.com/novnski/acvila",
   locator: {
     source: "git-remote" as const,
     remoteName: "upstream",
-    remoteUrl: "https://github.com/novnski/stork.git",
+    remoteUrl: "https://github.com/novnski/acvila.git",
   },
   provider: SourceControlProviderKind.make("github"),
   owner: "novnski",
-  name: "stork",
-  displayName: "Stork",
+  name: "acvila",
+  displayName: "Acvila",
 };
 
 function makeProject(
@@ -209,18 +209,18 @@ describe("buildProjectGroups", () => {
 
   it("preserves every physical clone as a selectable member in repository modes", () => {
     const projects = [
-      makeProject("stork", "/work/stork"),
-      makeProject("stork-2", "/work/stork-2"),
-      makeProject("stork-3", "/work/stork-3"),
+      makeProject("acvila", "/work/acvila"),
+      makeProject("acvila-2", "/work/acvila-2"),
+      makeProject("acvila-3", "/work/acvila-3"),
     ];
 
     for (const mode of ["repository", "repository_path"] as const) {
       const groups = buildProjectGroups({ projects, settings: settings(mode) });
       expect(groups).toHaveLength(1);
       expect(groups[0]?.members.map((member) => member.project.id)).toEqual([
-        "stork",
-        "stork-2",
-        "stork-3",
+        "acvila",
+        "acvila-2",
+        "acvila-3",
       ]);
       expect(groups[0]?.memberProjectRefs).toHaveLength(3);
     }
@@ -349,13 +349,13 @@ describe("buildProjectGroups", () => {
       settings: settings("repository_path"),
     });
     expect(groups.map((group) => group.key)).toEqual([
-      "github.com/novnski/stork",
-      "github.com/novnski/stork::apps/web",
-      "github.com/novnski/stork::apps/api",
+      "github.com/novnski/acvila",
+      "github.com/novnski/acvila::apps/web",
+      "github.com/novnski/acvila::apps/api",
     ]);
     expect(isRepositoryRootProject(root)).toBe(true);
     expect(isRepositoryRootProject(web)).toBe(false);
-    expect(isSubfolderOfRepositoryGroup("github.com/novnski/stork", web)).toBe(true);
+    expect(isSubfolderOfRepositoryGroup("github.com/novnski/acvila", web)).toBe(true);
   });
 
   it("does not treat other shares, sibling folders or POSIX `//` roots as UNC repository members", () => {
@@ -372,38 +372,38 @@ describe("buildProjectGroups", () => {
       }),
     ];
     for (const project of cases) {
-      expect(isSubfolderOfRepositoryGroup("github.com/novnski/stork", project)).toBe(false);
+      expect(isSubfolderOfRepositoryGroup("github.com/novnski/acvila", project)).toBe(false);
     }
   });
 
   it("keeps a fork apart from its upstream checkout and labels it by its own remote", () => {
-    const fork = makeProject("fork", "/work/stork-fork", {
+    const fork = makeProject("fork", "/work/acvila-fork", {
       repositoryIdentity: {
         ...repositoryIdentity,
         origin: {
-          canonicalKey: "github.com/julius/stork-fork",
-          displayName: "julius/stork-fork",
+          canonicalKey: "github.com/alex/acvila-fork",
+          displayName: "alex/acvila-fork",
         },
       },
     });
-    const forkWorktree = makeProject("fork-2", "/work/stork-fork-2", {
+    const forkWorktree = makeProject("fork-2", "/work/acvila-fork-2", {
       repositoryIdentity: fork.repositoryIdentity,
     });
-    const projects = [makeProject("stork", "/work/stork"), fork, forkWorktree];
+    const projects = [makeProject("acvila", "/work/acvila"), fork, forkWorktree];
 
     const groups = buildProjectGroups({ projects, settings: settings("repository") });
     expect(groups.map((group) => group.key)).toEqual([
-      "github.com/novnski/stork",
-      "github.com/julius/stork-fork",
+      "github.com/novnski/acvila",
+      "github.com/alex/acvila-fork",
     ]);
     expect(groups[1]?.members.map((member) => member.project.id)).toEqual(["fork", "fork-2"]);
-    expect(groups[1]?.label).toBe("julius/stork-fork");
+    expect(groups[1]?.label).toBe("alex/acvila-fork");
   });
 
   it("applies a physical-project override without dropping its siblings", () => {
-    const first = makeProject("stork", "/work/stork");
-    const second = makeProject("stork-2", "/work/stork-2");
-    const third = makeProject("stork-3", "/work/stork-3");
+    const first = makeProject("acvila", "/work/acvila");
+    const second = makeProject("acvila-2", "/work/acvila-2");
+    const third = makeProject("acvila-3", "/work/acvila-3");
     const groups = buildProjectGroups({
       projects: [first, second, third],
       settings: settings("repository", {
@@ -413,18 +413,18 @@ describe("buildProjectGroups", () => {
 
     expect(groups).toHaveLength(2);
     expect(groups.flatMap((group) => group.members.map((member) => member.project.id))).toEqual([
-      "stork",
-      "stork-3",
-      "stork-2",
+      "acvila",
+      "acvila-3",
+      "acvila-2",
     ]);
   });
 
   it("dedupes stale registrations at one physical path using the freshest project", () => {
-    const stale = makeProject("stale", "/work/stork", {
+    const stale = makeProject("stale", "/work/acvila", {
       repositoryIdentity: null,
       updatedAt: "2026-07-01T00:00:00.000Z",
     });
-    const fresh = makeProject("fresh", "/work/stork/", {
+    const fresh = makeProject("fresh", "/work/acvila/", {
       updatedAt: "2026-07-02T00:00:00.000Z",
     });
 
@@ -446,8 +446,8 @@ describe("project pins and archives", () => {
     buildProjectGroups({ projects, settings: settings("repository") })[0]!;
 
   it("keeps a project visible while its machines disagree", () => {
-    const local = makeProject("local", "/work/stork");
-    const other = makeProject("remote", "/work/stork", { environmentId: remote });
+    const local = makeProject("local", "/work/acvila");
+    const other = makeProject("remote", "/work/acvila", { environmentId: remote });
     const partial = group({ ...local, pinnedAt: at, archivedAt: at }, other);
     expect(partial).toMatchObject({ pinned: true, archived: false });
     expect(group({ ...local, archivedAt: at }, { ...other, archivedAt: at }).archived).toBe(true);

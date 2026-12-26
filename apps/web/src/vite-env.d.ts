@@ -12,8 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_CLERK_PUBLISHABLE_KEY: string;
   readonly VITE_CLERK_JWT_TEMPLATE: string;
   readonly VITE_CLERK_CLI_OAUTH_CLIENT_ID: string;
-  readonly VITE_STORK_RELAY_URL: string;
-  readonly STORK_DESKTOP_UPDATE_REPOSITORY: string;
+  readonly VITE_ACVILA_RELAY_URL: string;
+  readonly ACVILA_DESKTOP_UPDATE_REPOSITORY: string;
   readonly APP_VERSION: string;
 }
 
@@ -25,7 +25,7 @@ declare global {
   interface Window {
     desktopBridge?: DesktopBridge;
     /** Dev builds only, from DevReplayHost. Agents call these from the browser console. */
-    t3dev?: {
+    acviladev?: {
       readonly replayScenarios: () => ReadonlyArray<string>;
       readonly replay: (scenario?: string) => Promise<ThreadId>;
     };

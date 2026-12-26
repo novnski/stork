@@ -208,7 +208,7 @@ describe("readManagedPolicy", () => {
         }
         assert.include(
           yield* win32({}, new WindowsRegistryError({})),
-          "cannot load its registry reader; reinstall Stork",
+          "cannot load its registry reader; reinstall Acvila",
         );
         assert.include(
           yield* win32({}, policyKey([{ name: "Policy", type: "other" }])),
@@ -315,14 +315,14 @@ describe("readManagedPolicy", () => {
       // Anything the template does not write fails closed rather than being ignored.
       for (const [registry, reason] of [
         [policyKey([organization, dword("Telemetry", 2)]), "DWORD of 0 or 1"],
-        [policyKey([organization, text("MaxMode", "auto")]), "not a Stork policy value"],
-        [policyKey([organization], { Other: { x: 1 } }), "Other is not a Stork policy key"],
+        [policyKey([organization, text("MaxMode", "auto")]), "not an Acvila policy value"],
+        [policyKey([organization], { Other: { x: 1 } }), "Other is not an Acvila policy key"],
         [
           {
             ...policyKey([organization, dword("Clients", 1)], { Clients: { desktop: 1 } }),
             Clients: { values: [dword("desktop", 1)], subkeys: ["Nested"] },
           },
-          "Clients\\Nested is not a Stork policy key",
+          "Clients\\Nested is not an Acvila policy key",
         ],
         [policyKey([organization, text("Settings", "{")]), "not valid JSON"],
         [policyKey([organization, dword("Clients", 2)]), "DWORD of 0 or 1"],
@@ -339,7 +339,7 @@ describe("readManagedPolicy", () => {
         [policyKey([{ name: "Organization", type: "other" }]), "Organization must be a string"],
         [
           policyKey([text("MaxRuntimeMode", "auto-accept-edits")]),
-          "set the Organization policy whenever another Stork policy is set",
+          "set the Organization policy whenever another Acvila policy is set",
         ],
       ] as const) {
         assert.include(yield* document(registry), reason);
@@ -359,7 +359,7 @@ describe("readManagedPolicy", () => {
         const product = value("ProductName");
         assert.match(product?.type === "REG_SZ" ? product.data : "", /Windows/);
         assert.equal(value("CurrentMajorVersionNumber")?.type, "REG_DWORD");
-        assert.isUndefined(yield* registry.readMachineKey("SOFTWARE\\StorkNoSuchKey"));
+        assert.isUndefined(yield* registry.readMachineKey("SOFTWARE\\AcvilaNoSuchKey"));
         const windows = yield* registry.readMachineKey(
           "SOFTWARE\\Microsoft\\Windows\\CurrentVersion",
         );
@@ -375,7 +375,7 @@ describe("readManagedPolicy", () => {
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("resolveRemotePolicy", (it) => {
-  const url = "https://it.example/t3.jwt";
+  const url = "https://it.example/acvila.jwt";
   const strict: ManagedPolicyDocument = {
     schemaVersion: 1,
     organization: "Example Corp",
@@ -387,7 +387,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("resolveRemotePol
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-remote-policy-" });
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-remote-policy-" });
       const keyPair = Effect.gen(function* () {
         const pair = yield* Jwk.generateKeyPair({ algorithm: "EdDSA" });
         return {
@@ -464,7 +464,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("resolveRemotePol
         unenforceable,
       );
       assert.deepEqual(yield* resolve(undefined, true, false), unenforceable);
-      // `t3 policy check` on a draft leaves the installed policy's copy alone.
+      // `acvila policy check` on a draft leaves the installed policy's copy alone.
       const draft: ManagedPolicyDocument = { ...strict, limits: { telemetry: true } };
       assert.deepEqual(yield* resolve(yield* sign(admin, draft), false, true, false), draft);
       for (const body of unusable) {
@@ -474,9 +474,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("resolveRemotePol
       }
       assert.deepEqual(yield* resolve(yield* sign(next, draft), true), draft);
 
-      const t3Home = path.join(home, ".stork");
-      for (const name of yield* fs.readDirectory(t3Home)) {
-        yield* fs.writeFileString(path.join(t3Home, name), yield* sign(user));
+      const acvilaHome = path.join(home, ".acvila");
+      for (const name of yield* fs.readDirectory(acvilaHome)) {
+        yield* fs.writeFileString(path.join(acvilaHome, name), yield* sign(user));
       }
       assert.equal(yield* resolve(undefined), "unrestricted");
       assert.equal(yield* resolve(undefined, true), "refused");

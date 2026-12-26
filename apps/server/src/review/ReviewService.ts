@@ -40,7 +40,7 @@ export class ReviewService extends Context.Service<
       input: ReviewDiffFileContentsInput,
     ) => Effect.Effect<ReviewDiffFileContentsResult, ReviewDiffPreviewError>;
   }
->()("stork/review/ReviewService") {}
+>()("acvila/review/ReviewService") {}
 
 /** @public */
 export const make = Effect.gen(function* () {

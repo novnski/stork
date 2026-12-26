@@ -197,7 +197,7 @@ class TerminalProcessSignalError extends Schema.TaggedError<TerminalProcessSigna
 
 export class TerminalCwdRecovery extends Context.Reference<
   (error: TerminalCwdNotFoundError) => Effect.Effect<void, TerminalCwdNotFoundError>
->("t3/terminal/TerminalCwdRecovery", { defaultValue: () => (error) => Effect.fail(error) }) {}
+>("acvila/terminal/TerminalCwdRecovery", { defaultValue: () => (error) => Effect.fail(error) }) {}
 
 export class TerminalManager extends Context.Service<
   TerminalManager,
@@ -291,7 +291,7 @@ export class TerminalManager extends Context.Service<
       listener: (event: TerminalMetadataStreamEvent) => Effect.Effect<void>,
     ) => Effect.Effect<() => void>;
   }
->()("stork/terminal/Manager/TerminalManager") {}
+>()("acvila/terminal/Manager/TerminalManager") {}
 
 interface TerminalSubprocessInspectResult {
   readonly hasRunningSubprocess: boolean;
@@ -2035,7 +2035,7 @@ function toSessionKey(threadId: string, terminalId: string): string {
 
 function shouldExcludeTerminalEnvKey(key: string): boolean {
   const normalizedKey = key.toUpperCase();
-  if (normalizedKey.startsWith("STORK_")) {
+  if (normalizedKey.startsWith("ACVILA_")) {
     return true;
   }
   if (normalizedKey.startsWith("VITE_")) {
@@ -2078,8 +2078,8 @@ function createTerminalSpawnEnv(
     spawnEnv[key] = value;
   }
   // The server inherits its launcher's identity (e.g. Apple_Terminal); shells
-  // and tools inside the integrated terminal should see Stork instead.
-  spawnEnv.TERM_PROGRAM = "stork";
+  // and tools inside the integrated terminal should see Acvila instead.
+  spawnEnv.TERM_PROGRAM = "acvila";
   spawnEnv.TERM_PROGRAM_VERSION = packageJson.version;
   if (runtimeEnv) {
     for (const [key, value] of Object.entries(runtimeEnv)) {
@@ -2095,7 +2095,7 @@ function createTerminalSpawnEnv(
     }
   }
   spawnEnv[PortScanner.AGENT_THREAD_ENV] = threadId;
-  // A BROWSER the user or provider set, even an empty one, wins over T3's browser,
+  // A BROWSER the user or provider set, even an empty one, wins over Acvila's browser,
   // and so does a provider instance that removes BROWSER.
   if (
     browserCommand !== undefined &&
@@ -3654,7 +3654,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
               shellResolver,
               platform,
               baseEnv,
-              session.runtimeEnv?.STORK_TERMINAL_SHELL ?? baseEnv.STORK_TERMINAL_SHELL,
+              session.runtimeEnv?.ACVILA_TERMINAL_SHELL ?? baseEnv.ACVILA_TERMINAL_SHELL,
             ).pipe(
               Effect.provideService(FileSystem.FileSystem, fileSystem),
               withShellPreparationTimeout,

@@ -1,24 +1,24 @@
 import { expect } from "e2e";
 
-import { MOBILE, MOBILE_T3_HOME } from "../e2e.config.ts";
-import { makeState, runPromise } from "./t3.ts";
-import { IOS, test } from "./t3-mobile.ts";
+import { MOBILE, MOBILE_ACVILA_HOME } from "../e2e.config.ts";
+import { makeState, runPromise } from "./acvila.ts";
+import { IOS, test } from "./acvila-mobile.ts";
 
 test(
   "Opening a thread on iOS soon after its checkout failed shows the worktree setup failure",
   IOS,
-  async ({ t3, app, screen }) => {
-    const project = await t3.project("failed-checkout", {
-      "stork.json": JSON.stringify({ worktreeSparsePatternsPath: "missing-patterns.txt" }),
+  async ({ acvila, app, screen }) => {
+    const project = await acvila.project("failed-checkout", {
+      "acvila.json": JSON.stringify({ worktreeSparsePatternsPath: "missing-patterns.txt" }),
     });
     // A local simulator keeps the last run's pairing.
     await app.clearState().catch(() => {});
     // Load the app before the checkout fails: the server keeps a failed setup for 30 seconds.
-    await t3.open();
+    await acvila.open();
     await screen.getByText("failed-checkout", { exact: false }).first().waitFor({
       timeout: 240_000,
     });
-    const primary = makeState(MOBILE_T3_HOME, { STORK_PORT: String(MOBILE.serverPort) });
+    const primary = makeState(MOBILE_ACVILA_HOME, { ACVILA_PORT: String(MOBILE.serverPort) });
     await runPromise(
       primary.cli(
         [

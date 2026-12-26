@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AcvilaReviewDiffModule"],
+    "podspecPath": "AcvilaReviewDiffNative.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.acvilareviewdiff.AcvilaReviewDiffModule"]
+  }
+}

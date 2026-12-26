@@ -13,19 +13,19 @@ const kindOf = (url: string) => sourceControlClients.parseChangeRequestUrl(url)?
 
 describe("sourceControlClients.parseChangeRequestUrl", () => {
   it("reads a GitHub pull request, lower-casing the repository", () => {
-    expect(parse("https://github.com/Novnski/Stork/pull/123")).toEqual({
+    expect(parse("https://github.com/Novnski/Acvila/pull/123")).toEqual({
       host: "github.com",
-      repository: "novnski/stork",
+      repository: "novnski/acvila",
       number: 123,
     });
   });
 
   it("reads a GitCafe pull request at its canonical /pull/ path and the older /pulls/ path", () => {
     for (const path of ["pull", "pulls"]) {
-      const url = `https://git.cafe/novnski/Stork/${path}/23897`;
+      const url = `https://git.cafe/novnski/Acvila/${path}/23897`;
       expect(parse(url), path).toEqual({
         host: "git.cafe",
-        repository: "novnski/stork",
+        repository: "novnski/acvila",
         number: 23897,
       });
       expect(kindOf(url), path).toBe("gitcafe");
@@ -73,9 +73,9 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
   });
 
   it("reads a GitLab merge request on any host, nested groups and all", () => {
-    expect(parse("https://gitlab.com/novnski/platform/stork/-/merge_requests/42")).toEqual({
+    expect(parse("https://gitlab.com/novnski/platform/acvila/-/merge_requests/42")).toEqual({
       host: "gitlab.com",
-      repository: "novnski/platform/stork",
+      repository: "novnski/platform/acvila",
       number: 42,
     });
     expect(parse("https://code.acme.test/team/project/-/merge_requests/9")).toEqual({
@@ -103,41 +103,41 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
       repository: "workspace/repo",
       number: 5,
     });
-    expect(parse("https://dev.azure.com/acme/platform/_git/stork/pullrequest/17")).toEqual({
+    expect(parse("https://dev.azure.com/acme/platform/_git/acvila/pullrequest/17")).toEqual({
       host: "dev.azure.com",
-      repository: "acme/platform/_git/stork",
+      repository: "acme/platform/_git/acvila",
       number: 17,
     });
-    expect(parse("https://acme.visualstudio.com/platform/_git/stork/pullrequest/17")).toEqual({
+    expect(parse("https://acme.visualstudio.com/platform/_git/acvila/pullrequest/17")).toEqual({
       host: "acme.visualstudio.com",
-      repository: "platform/_git/stork",
+      repository: "platform/_git/acvila",
       number: 17,
     });
   });
 
   it("survives trailing segments, a trailing slash and a query string", () => {
-    expect(parse("https://github.com/novnski/stork/pull/123/files?w=1")).toEqual({
+    expect(parse("https://github.com/novnski/acvila/pull/123/files?w=1")).toEqual({
       host: "github.com",
-      repository: "novnski/stork",
+      repository: "novnski/acvila",
       number: 123,
     });
-    expect(parse("https://github.com/novnski/stork/pull/123/")).toEqual({
+    expect(parse("https://github.com/novnski/acvila/pull/123/")).toEqual({
       host: "github.com",
-      repository: "novnski/stork",
+      repository: "novnski/acvila",
       number: 123,
     });
   });
 
   it("claims nothing it cannot be sure of", () => {
     for (const link of [
-      "https://github.com/novnski/stork/issues/123",
-      "https://git.cafe/novnski/stork/issues/23897",
-      "https://git.cafe/novnski/stork/pull/abc",
-      "https://git.cafe/novnski/stork",
-      "https://github.com/novnski/stork/commit/0a1b2c3",
-      "https://github.com/novnski/stork",
-      "https://github.com/novnski/stork/pull/abc",
-      "https://gitlab.com/novnski/stork/-/issues/12",
+      "https://github.com/novnski/acvila/issues/123",
+      "https://git.cafe/novnski/acvila/issues/23897",
+      "https://git.cafe/novnski/acvila/pull/abc",
+      "https://git.cafe/novnski/acvila",
+      "https://github.com/novnski/acvila/commit/0a1b2c3",
+      "https://github.com/novnski/acvila",
+      "https://github.com/novnski/acvila/pull/abc",
+      "https://gitlab.com/novnski/acvila/-/issues/12",
       "https://blog.example.test/2026/updates/archive/pull/3",
       "https://scm.example.test/tfs/Collection/Project/_git/Repo",
       "https://scm.example.test/tfs/Collection/Project/pullrequest/123",
@@ -145,7 +145,7 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
       "https://scm.example.test/tfs/Collection/Project/_git/Repo/pullrequest/0",
       "https://scm.example.test/tfs/Collection/Project/_git/Repo/pullrequest/9007199254740992",
       "ftp://scm.example.test/tfs/Collection/Project/_git/Repo/pullrequest/123",
-      "javascript:alert(1)//github.com/novnski/stork/pull/1",
+      "javascript:alert(1)//github.com/novnski/acvila/pull/1",
       "not a url",
     ]) {
       expect(parse(link), link).toBeNull();
@@ -164,13 +164,13 @@ describe("sourceControlClients.parseCommitUrl", () => {
 });
 
 describe("sourceControlClients.isSameChangeRequest", () => {
-  const linked = "https://github.com/novnski/stork/pull/42";
+  const linked = "https://github.com/novnski/acvila/pull/42";
 
   it("matches the same pull request whatever its case or trailing path", () => {
     expect(
       sourceControlClients.isSameChangeRequest(
         linked,
-        "https://github.com/novnski/Stork/pull/42/files",
+        "https://github.com/novnski/Acvila/pull/42/files",
       ),
     ).toBe(true);
   });
@@ -199,11 +199,11 @@ describe("sourceControlClients.recognizeRemote", () => {
 describe("sourceControlClients repository keys", () => {
   // Persisted as `repositoryIdentity.canonicalKey` and in thread pull request keys.
   it.each([
-    ["git@github.com:Novnski/Stork.git", "github.com/novnski/stork"],
+    ["git@github.com:Novnski/Acvila.git", "github.com/novnski/acvila"],
     ["ssh://git@gitlab.company.com:2222/team/project.git", "gitlab.company.com/team/project"],
     [
-      "git@ssh.dev.azure.com:v3/Novnski/Platform/Stork",
-      "dev.azure.com/novnski/platform/_git/stork",
+      "git@ssh.dev.azure.com:v3/Novnski/Platform/Acvila",
+      "dev.azure.com/novnski/platform/_git/acvila",
     ],
   ])("keys %s as %s", (remote, key) => {
     expect(sourceControlClients.repositoryKeyFromRemote(remote)).toBe(key);

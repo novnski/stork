@@ -38,12 +38,12 @@ const makeRun = (status: WorkflowRun["status"]): WorkflowRun => ({
   endedAt: ["running", "waiting", "paused"].includes(status) ? null : "2026-11-20T00:00:00.000Z",
 });
 
-/** Runs `t3 workflow <args>` against a live-looking server whose stork_workflow is `call`. */
+/** Runs `acvila workflow <args>` against a live-looking server whose acvila_workflow is `call`. */
 const runCli = (args: ReadonlyArray<string>, call: McpToolSession["call"]) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-workflow-cli-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-workflow-cli-" });
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
@@ -78,7 +78,7 @@ const runCli = (args: ReadonlyArray<string>, call: McpToolSession["call"]) =>
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { STORK_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ACVILA_PORT: "3773" } })),
       ),
     ),
   );

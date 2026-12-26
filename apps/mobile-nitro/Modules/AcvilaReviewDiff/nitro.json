@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "acvilareviewdiff"],
+  "apple": {
+    "moduleName": "AcvilaReviewDiff"
+  },
+  "android": {
+    "namespace": ["app", "acvilareviewdiff"],
+    "cxxLibName": "AcvilaReviewDiff"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

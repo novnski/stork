@@ -40,16 +40,16 @@ function makeProject(): OrchestrationProjectShell {
     defaultModelSelection: null,
     scripts: [],
     repositoryIdentity: {
-      canonicalKey: "github.com/novnski/stork",
+      canonicalKey: "github.com/novnski/acvila",
       locator: {
         source: "git-remote",
         remoteName: "origin",
-        remoteUrl: "git@github.com:Novnski/Stork.git",
+        remoteUrl: "git@github.com:Novnski/Acvila.git",
       },
       provider: SourceControlProviderKind.make("github"),
-      displayName: "Novnski/Stork",
+      displayName: "Novnski/Acvila",
       owner: "Novnski",
-      name: "Stork",
+      name: "Acvila",
     },
     createdAt: "2026-08-01T00:00:00.000Z",
     updatedAt: "2026-08-01T00:00:00.000Z",
@@ -100,9 +100,9 @@ function makeLink(
   const { headBranch, ...rest } = overrides;
   return {
     host: "github.com",
-    repository: "novnski/stork",
+    repository: "novnski/acvila",
     number,
-    url: `https://github.com/novnski/stork/pull/${number}`,
+    url: `https://github.com/novnski/acvila/pull/${number}`,
     source: "manual",
     linkedAt: "2026-08-10T00:00:00.000Z",
     snapshot:
@@ -186,7 +186,7 @@ const makeHarness = Effect.fn("makePullRequestWatchHarness")(function* (
                 isDraft: false,
                 headBranch: "feature",
                 baseBranch: "main",
-                author: { login: "julius", name: null, avatarUrl: null },
+                author: { login: "alex", name: null, avatarUrl: null },
                 createdAt: "2026-08-19T00:00:00.000Z",
                 updatedAt: "2026-08-20T00:00:00.000Z",
                 labels: [],
@@ -237,7 +237,7 @@ describe("PullRequestWatchService", () => {
         for (const [options, checksPending] of cases) {
           const harness = yield* makeHarness(options);
           const result = yield* harness.setWatching(true, {
-            url: "https://github.com/novnski/stork/pull/9",
+            url: "https://github.com/novnski/acvila/pull/9",
           });
           expect(result).toMatchObject({ number: 9, wasWatching: false });
           const commands = yield* Ref.get(harness.commands);
@@ -246,7 +246,7 @@ describe("PullRequestWatchService", () => {
               type: "thread.pull-request.watch",
               number: 9,
               watching: true,
-              link: { url: "https://github.com/novnski/stork/pull/9", source: "agent" },
+              link: { url: "https://github.com/novnski/acvila/pull/9", source: "agent" },
             },
           ]);
           const [command] = commands;
@@ -267,7 +267,7 @@ describe("PullRequestWatchService", () => {
       Effect.gen(function* () {
         const harness = yield* makeHarness({ readChecksState: "passing" });
         const result = yield* harness.setWatching(true, {
-          url: "https://github.com/novnski/stork/pull/9",
+          url: "https://github.com/novnski/acvila/pull/9",
         });
         expect(result).toMatchObject({ wasWatching: false, checksState: "passing" });
       }),
@@ -280,12 +280,12 @@ describe("PullRequestWatchService", () => {
         const harness = yield* makeHarness();
         expect(yield* harness.setWatching(true, { number: 9 })).toMatchObject({
           host: "github.com",
-          repository: "novnski/stork",
+          repository: "novnski/acvila",
           number: 9,
           watching: true,
         });
         expect(yield* harness.setWatching(false, { number: 9 })).toMatchObject({
-          repository: "novnski/stork",
+          repository: "novnski/acvila",
           number: 9,
           wasWatching: true,
         });
@@ -298,7 +298,7 @@ describe("PullRequestWatchService", () => {
       Effect.gen(function* () {
         const freshMerged = yield* makeHarness({ readState: "merged" });
         expect(
-          yield* freshMerged.setWatching(true, { repository: "novnski/stork", number: 1 }),
+          yield* freshMerged.setWatching(true, { repository: "novnski/acvila", number: 1 }),
         ).toMatchObject({ number: 1, watching: false, wasWatching: false, state: "merged" });
         expect(yield* Ref.get(freshMerged.commands)).toEqual([]);
 
@@ -328,13 +328,13 @@ describe("PullRequestWatchService", () => {
           ]),
         });
         expect(
-          yield* harness.setWatching(true, { repository: "novnski/stork", number: 1 }),
+          yield* harness.setWatching(true, { repository: "novnski/acvila", number: 1 }),
         ).toMatchObject({ number: 1, watching: false, state: "merged" });
         expect(
-          yield* harness.setWatching(true, { repository: "novnski/stork", number: 3 }),
+          yield* harness.setWatching(true, { repository: "novnski/acvila", number: 3 }),
         ).toMatchObject({ watching: true, wasWatching: true });
         expect(
-          yield* harness.setWatching(false, { repository: "novnski/stork", number: 3 }),
+          yield* harness.setWatching(false, { repository: "novnski/acvila", number: 3 }),
         ).toMatchObject({ wasWatching: true });
         expect(yield* Ref.get(harness.commands)).toMatchObject([
           { type: "thread.pull-request.watch", number: 3, watching: true },
@@ -384,7 +384,7 @@ describe("PullRequestWatchService", () => {
           }),
         });
         const error = yield* harness
-          .setWatching(true, { repository: "novnski/stork", number: 1 })
+          .setWatching(true, { repository: "novnski/acvila", number: 1 })
           .pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "PullRequestWatchFromSubagentError" });
         expect(yield* Ref.get(harness.commands)).toEqual([]);
@@ -411,7 +411,7 @@ describe("PullRequestWatchService", () => {
           snoozedUntil: "9999-12-31T23:59:59.000Z",
         });
         const result = yield* harness.setWatching(false, {
-          repository: "novnski/stork",
+          repository: "novnski/acvila",
           number: 3,
         });
         expect(result).toMatchObject({ wasWatching: true });

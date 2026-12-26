@@ -28,7 +28,7 @@ export type WorkEntryIconName =
   | "square-pen"
   | "terminal"
   | "pull-request"
-  | "stork"
+  | "acvila"
   | "wrench"
   | "x"
   | "zap";
@@ -50,7 +50,7 @@ export function toolGroupSummaryIconName(kind: ToolGroupSummaryKind): WorkEntryI
     case "command":
       return "terminal";
     case "thread-create":
-      return "stork";
+      return "acvila";
     case "browser":
       return "browser";
     case "device":
@@ -108,7 +108,7 @@ export function workEntryIconName(entry: WorkLogPresentationEntry): WorkEntryIco
       case "background_task":
         return "zap";
       case "system":
-        return "stork";
+        return "acvila";
       default:
         payload.source satisfies never;
         return "zap";

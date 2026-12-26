@@ -25,7 +25,7 @@ import { useRoute } from "nitro-ui-navigation";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 
 import { m as mNow, useFormattingLocale, useMessages } from "../../i18n/messages.ts";
-import { copyText, randomUUID, t3Platform } from "../../platform/native.ts";
+import { copyText, randomUUID, acvilaPlatform } from "../../platform/native.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { useShownAssetUrl } from "../../state/assets.ts";
 import { threadPendingMessageAtom } from "../../state/threadOutbox.ts";
@@ -144,7 +144,7 @@ function PendingRecording(
     if (!path) return;
     let disposed = false;
     const copy = `composer-attachments/${randomUUID()}.${path.endsWith(".m4a") ? "m4a" : "wav"}`;
-    const preview = t3Platform()
+    const preview = acvilaPlatform()
       .copyCacheFile(path, copy)
       .catch(() => null);
     void preview.then((url) => {
@@ -152,7 +152,7 @@ function PendingRecording(
     });
     return () => {
       disposed = true;
-      void preview.then(() => t3Platform().removeCacheFiles(copy)).catch(() => undefined);
+      void preview.then(() => acvilaPlatform().removeCacheFiles(copy)).catch(() => undefined);
     };
   }, [path]);
   const [opened, setOpened] = useState<Extract<AttachmentParams["attachment"], { id: string }>>();

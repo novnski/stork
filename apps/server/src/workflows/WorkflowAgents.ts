@@ -25,7 +25,7 @@ export interface AgentModel {
   readonly options?: ModelSelection["options"];
 }
 
-/** How a new thread starts, as `stork_thread_launch` takes it. Unset fields follow the project. */
+/** How a new thread starts, as `acvila_thread_launch` takes it. Unset fields follow the project. */
 export interface AgentLaunch {
   /** Where its files are: the project's checkout by default, or a worktree of its own. */
   readonly workspace?: OrchestrationV2ThreadLaunchWorkspaceStrategy | undefined;
@@ -119,4 +119,4 @@ export class WorkflowAgents extends Context.Service<
       options?: { readonly once?: boolean },
     ) => Effect.Effect<"stopped" | "ended", WorkflowAgentError>;
   }
->()("stork/workflows/WorkflowAgents") {}
+>()("acvila/workflows/WorkflowAgents") {}

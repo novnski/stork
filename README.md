@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="https://stork.codes">
-    <img src="./assets/prod/stork-black-web-icon-192x192.png" width="80" height="80" alt="Acvila logo" />
+  <a href="https://github.com/novnski/acvila">
+    <img src="./assets/prod/acvila-black-web-icon-192x192.png" width="80" height="80" alt="Acvila logo" />
   </a>
 </p>
 
@@ -9,16 +9,13 @@
 <p align="center">The open-source control plane for coding agents.</p>
 
 <p align="center">
-  <a href="https://stork.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/stork-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.novnski.stork">Android</a> ·
-  <a href="https://app.stork.codes">Web</a> ·
+  <a href="https://github.com/novnski/acvila/releases"><strong>Releases</strong></a> ·
   <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
+  <a href="https://github.com/novnski/acvila/issues">Issues</a>
 </p>
 
 <p align="center">
-  <a href="https://stork.codes">
+  <a href="https://github.com/novnski/acvila">
     <img src="./.github/readme/hero.webp" width="100%" alt="Acvila on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
   </a>
 </p>
@@ -41,37 +38,37 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 
 ### Desktop app
 
-[Download Acvila](https://stork.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
+[Download Acvila](https://github.com/novnski/acvila/releases) for macOS, Windows, or Linux. You can also use a package manager:
 
-| Platform       | Command                                                           |
-| -------------- | ----------------------------------------------------------------- |
-| macOS          | `brew install --cask stork`                                       |
-| Windows        | `winget install Novnski.Acvila` or `scoop install extras/stork`   |
-| Arch Linux     | `yay -S stork-bin`                                                |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#stork`       |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/novnski/stork/releases) |
+| Platform       | Command                                                            |
+| -------------- | ------------------------------------------------------------------ |
+| macOS          | `brew install --cask acvila`                                       |
+| Windows        | `winget install Novnski.Acvila` or `scoop install extras/acvila`   |
+| Arch Linux     | `yay -S acvila-bin`                                                |
+| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#acvila`       |
+| Debian, Ubuntu | `.deb` from [Releases](https://github.com/novnski/acvila/releases) |
 
 If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
 
 ### Command line
 
-This installs the `t3` command. Run `t3` to start the server and open the web app.
+This installs the `acvila` command. Run `acvila` to start the server and open the web app.
 
 ```bash
-curl -fsSL https://stork.codes/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/novnski/acvila/main/scripts/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://stork.codes/install.ps1 | iex
+irm https://raw.githubusercontent.com/novnski/acvila/main/scripts/install.ps1 | iex
 ```
 
-To try it once without an install, run `npx t3@latest`.
+To try it once without an install, run `npx acvila@latest`.
 
 ### Phone
 
-Get the app from the [App Store](https://apps.apple.com/us/app/stork-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.novnski.stork). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+Build or install the mobile app from [Releases](https://github.com/novnski/acvila/releases) or source (`apps/mobile` / `apps/mobile-nitro`). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
 
 ### Sign in to an agent
 
@@ -101,9 +98,9 @@ We wanted something performant, remote-ready, and truly open. If we ever go the 
 We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
 
 - Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/novnski/stork/discussions/categories/ideas).
+- Put feature requests in [Ideas](https://github.com/novnski/acvila/discussions/categories/ideas).
 - Build from source with the [development runbook](./docs/operations/00_development.md#first-checkout). The [architecture overview](./docs/internals/01_architecture.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
+- Ask questions in [GitHub Discussions](https://github.com/novnski/acvila/discussions).
 
 ## License
 

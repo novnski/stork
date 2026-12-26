@@ -600,26 +600,28 @@ describe("Regressions: Run Execution", () => {
 
   const streamEnds: ReadonlyArray<{
     readonly name: string;
-    readonly raisedByT3: boolean;
+    readonly raisedByAcvila: boolean;
     readonly expected: "failed" | "running";
   }> = [
-    { name: "[#37290] a dead provider fails it", raisedByT3: false, expected: "failed" },
+    { name: "[#37290] a dead provider fails it", raisedByAcvila: false, expected: "failed" },
     {
-      name: "[#40724] a release T3 started leaves it to Stop",
-      raisedByT3: true,
+      name: "[#40724] a release Acvila started leaves it to Stop",
+      raisedByAcvila: true,
       expected: "running",
     },
   ];
   it.effect.each(streamEnds)(
     "a native child that outlived its root when the stream ends: $name",
-    ({ raisedByT3, expected }) => {
-      const parent = Thread.ref(`outlived-parent-${raisedByT3 ? "released" : "dead"}`);
-      const child = Thread.ref(`outlived-child-${raisedByT3 ? "released" : "dead"}`);
+    ({ raisedByAcvila, expected }) => {
+      const parent = Thread.ref(`outlived-parent-${raisedByAcvila ? "released" : "dead"}`);
+      const child = Thread.ref(`outlived-child-${raisedByAcvila ? "released" : "dead"}`);
       return story(
         Story.runningTurn(parent, "spawn and finish"),
         Story.emit(Provider.nativeChild(parent, { child, status: "running" })),
         Story.emit(Provider.turnCompleted(parent)),
-        Story.emit(Provider.streamFailed(parent, { cause: "provider process exited", raisedByT3 })),
+        Story.emit(
+          Provider.streamFailed(parent, { cause: "provider process exited", raisedByAcvila }),
+        ),
         Story.runs(parent, ["completed"]),
         Story.projection(parent, (p) => {
           assert.equal(p.subagents[0]?.status, expected);

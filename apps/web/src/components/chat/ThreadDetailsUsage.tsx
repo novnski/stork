@@ -142,7 +142,7 @@ export function ThreadDetailsUsage({
     return { key, group, limits, weeklyLimits };
   });
   const [saved, setCollapsed] = useLocalStorage(
-    `stork:thread-details:collapsed-limits:${JSON.stringify([environmentId, providerInstanceId])}`,
+    `acvila:thread-details:collapsed-limits:${JSON.stringify([environmentId, providerInstanceId])}`,
     {},
     CollapsedLimitGroups,
   );

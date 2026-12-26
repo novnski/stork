@@ -28,7 +28,7 @@ import {
   restoreTrailingTokenSpace,
 } from "@novnski/shared/composerInlineTokens";
 import { markdownMathRanges } from "@novnski/shared/markdownMath";
-import { T3UIKit } from "app-t3uikit";
+import { AcvilaUIKit } from "app-acvilauikit";
 import * as Cause from "effect/Cause";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, plural, part } from "gt-i18n";
@@ -293,7 +293,7 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
                       environmentId={target.environmentId}
                       scheduledTaskId={presentation?.scheduledTaskId}
                     />
-                  ) : attribution === "stork" ? (
+                  ) : attribution === "acvila" ? (
                     <Text fontSize={11} fontWeight="medium" color={theme.muted}>
                       {m(msg("Sent by Acvila"))}
                     </Text>
@@ -396,8 +396,8 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
   );
 }
 
-let native: T3UIKit | undefined;
-const uikit = () => (native ??= new T3UIKit());
+let native: AcvilaUIKit | undefined;
+const uikit = () => (native ??= new AcvilaUIKit());
 let sheet: ViewController | undefined;
 
 /** Opens the native "Queued" sheet for a thread. Its React root is created once and reused. */

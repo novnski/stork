@@ -28,7 +28,7 @@ const DEFAULT_TEST_MODEL_SELECTION = createModelSelection(
 );
 
 const layerCodexTextGenerationTest = ServerConfig.ServerConfig.layerTest(process.cwd(), {
-  prefix: "stork-codex-text-generation-test-",
+  prefix: "acvila-codex-text-generation-test-",
 }).pipe(Layer.provideMerge(NodeServices.layer));
 
 interface FakeCodexInput {
@@ -164,7 +164,7 @@ function withFakeCodexEnv<A, E, R>(
 ) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "stork-codex-text-" });
+    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-codex-text-" });
     const codexPath = yield* makeFakeCodexBinary(tempDir, input);
     const config = decodeCodexSettings({
       binaryPath: codexPath,
@@ -421,8 +421,8 @@ it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const realTemp = yield* fs.makeTempDirectoryScoped({ prefix: "stork-codex-real-" });
-      const linkParent = yield* fs.makeTempDirectoryScoped({ prefix: "stork-codex-link-" });
+      const realTemp = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-codex-real-" });
+      const linkParent = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-codex-link-" });
       const linkedTemp = path.join(linkParent, "tmp");
       yield* fs.symlink(realTemp, linkedTemp);
       const restoreTempDirectory = setTempDirectory(linkedTemp);

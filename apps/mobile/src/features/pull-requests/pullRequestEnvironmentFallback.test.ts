@@ -12,14 +12,14 @@ const project = (environmentId: string, id: string, canonicalKey: string) =>
   }) as unknown as EnvironmentProject;
 
 const projects = [
-  project("laptop", "t3", "github.com/novnski/stork"),
+  project("laptop", "acvila", "github.com/novnski/acvila"),
   project("desktop", "other", "github.com/novnski/other"),
-  project("server", "t3-copy", "github.com/novnski/stork"),
+  project("server", "acvila-copy", "github.com/novnski/acvila"),
 ];
 const target = {
   environmentId: "laptop",
-  projectId: "t3",
-  repository: "novnski/stork",
+  projectId: "acvila",
+  repository: "novnski/acvila",
   host: "github.com",
 };
 const environment = (
@@ -35,7 +35,7 @@ describe("pullRequestFallbackEnvironment", () => {
         environment("desktop"),
         environment("server"),
       ]),
-    ).toEqual({ environmentId: "server", projectId: "t3-copy" });
+    ).toEqual({ environmentId: "server", projectId: "acvila-copy" });
   });
 
   it("stays put while the original is connected or nothing else holds the repository", () => {

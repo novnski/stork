@@ -396,7 +396,7 @@ function getAutoUpdateDisabledReason(args: {
     return "Automatic updates are only available in packaged production builds.";
   }
   if (args.disabledByEnv) {
-    return "Automatic updates are disabled by the STORK_DISABLE_AUTO_UPDATE setting.";
+    return "Automatic updates are disabled by the ACVILA_DISABLE_AUTO_UPDATE setting.";
   }
   if (args.manualInstall) return null;
   if (args.platform === "linux" && !args.appImage && !args.isDebPackage) {
@@ -511,7 +511,7 @@ export const make = Effect.gen(function* () {
 
   const officialFeed = Option.exists(
     appUpdateYmlConfig,
-    (feed) => feed.provider === "github" && feed.owner === "novnski" && feed.repo === "stork",
+    (feed) => feed.provider === "github" && feed.owner === "novnski" && feed.repo === "acvila",
   );
   // AUR also unpacks AppImages. Leave system-owned copies to their package manager.
   const userId = yield* HostProcess.UserId;

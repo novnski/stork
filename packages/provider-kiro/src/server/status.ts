@@ -99,7 +99,7 @@ export const buildInitialKiroProviderSnapshot = Effect.fn(
     auth: { status: "unknown" },
     message: settings.enabled
       ? "Checking Kiro CLI availability..."
-      : "Kiro is disabled in Stork settings.",
+      : "Kiro is disabled in Acvila settings.",
   });
 });
 
@@ -344,7 +344,7 @@ const probeKiroAgents = Effect.fn("KiroProvider.probeKiroAgents")(function* (
     settings,
     environment,
     cwd: yield* HostProcess.WorkingDirectory,
-    clientInfo: { name: "stork-provider-probe", version: "0.0.0" },
+    clientInfo: { name: "acvila-provider-probe", version: "0.0.0" },
   });
   yield* runtime.initialize();
   return kiroAgentDescriptor(yield* runtime.request("_kiro/config/template", {}));
@@ -361,7 +361,7 @@ export const checkKiroProviderStatus = Effect.fn("checkKiroProviderStatus")(func
       version: null,
       status: "warning",
       auth: { status: "unknown" },
-      message: "Kiro is disabled in Stork settings.",
+      message: "Kiro is disabled in Acvila settings.",
     });
   }
 

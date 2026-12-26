@@ -160,7 +160,7 @@ export const make = Effect.gen(function* () {
     httpClient
       .execute(
         HttpClientRequest.post(`https://${host}${path}`).pipe(
-          HttpClientRequest.setHeaders({ accept: "application/json", "user-agent": "stork" }),
+          HttpClientRequest.setHeaders({ accept: "application/json", "user-agent": "acvila" }),
           HttpClientRequest.bodyUrlParams(body),
         ),
       )

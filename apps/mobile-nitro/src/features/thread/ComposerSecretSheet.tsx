@@ -19,7 +19,7 @@ import { AuthProvidersManageScope } from "@novnski/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import type { SecretProviderId } from "@novnski/contracts/secretReference";
 import type { ServerSettings } from "@novnski/contracts/settings";
-import { type SecureTextFieldView, T3UIKit } from "app-t3uikit";
+import { type SecureTextFieldView, AcvilaUIKit } from "app-acvilauikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useRef, useState } from "react";
@@ -50,9 +50,9 @@ interface SheetTarget {
 
 const sheetTargetAtom = Atom.make<SheetTarget | null>(null).pipe(Atom.keepAlive);
 let sheet: ViewController | undefined;
-let native: T3UIKit | undefined;
+let native: AcvilaUIKit | undefined;
 let sessions = 0;
-const uikit = () => (native ??= new T3UIKit());
+const uikit = () => (native ??= new AcvilaUIKit());
 
 /** apps/mobile's ComposerAddSecretSheet; resolves nothing, `onAdded` gets the reference. */
 export function openComposerSecretSheet(input: Omit<SheetTarget, "session">): void {

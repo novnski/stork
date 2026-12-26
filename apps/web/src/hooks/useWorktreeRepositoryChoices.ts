@@ -59,7 +59,7 @@ export function useWorktreeRepositoryChoices(
         projectRoot: project.workspaceRoot,
       }).length === 0);
   const refreshFolders = useEffectEvent(folders.refresh);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- subscribes to the window's return to re-read folders changed outside the app
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- subscribes to the window's return to re-read folders changed outside the app
   useEffect(() => {
     if (!awaitsChoice) return;
     let timer: ReturnType<typeof setTimeout> | undefined;

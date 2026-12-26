@@ -83,9 +83,9 @@ const fitsPayloadBudget = (message: unknown) => {
   return visit(message);
 };
 
-const BROWSER_CONTEXT_ID = "stork-preview";
+const BROWSER_CONTEXT_ID = "acvila-preview";
 const ANNOUNCE = Symbol("announce");
-const PAGE_SESSION_ID = "stork-preview-page";
+const PAGE_SESSION_ID = "acvila-preview-page";
 
 const ACKNOWLEDGED = new Set([
   "Target.setDiscoverTargets",
@@ -182,7 +182,7 @@ export function createCdpRelayConnection(
   };
   let sessionSequence = 0;
   const newSession = (kind: "browser" | "page") => {
-    const sessionId = `stork-preview-${kind}-${++sessionSequence}`;
+    const sessionId = `acvila-preview-${kind}-${++sessionSequence}`;
     sessions.set(sessionId, kind);
     return sessionId;
   };

@@ -18,11 +18,11 @@ const steps = [
 ];
 assert.equal(steps.length, 3, "Expected both release steps and the preview step");
 
-const url = "https://stork-fixture-pinglabs.vercel.app";
-const warning = 'Error while parsing config file: "/runner/stork/pnpm-lock.yaml"';
+const url = "https://acvila-fixture-novnski.vercel.app";
+const warning = 'Error while parsing config file: "/runner/acvila/pnpm-lock.yaml"';
 
 function runStep(script, stdout, exitCode = 0) {
-  const directory = mkdtempSync(join(tmpdir(), "t3-vercel-output-"));
+  const directory = mkdtempSync(join(tmpdir(), "acvila-vercel-output-"));
   const outputFile = join(directory, "output");
   try {
     const result = spawnSync(

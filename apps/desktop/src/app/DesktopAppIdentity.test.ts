@@ -19,9 +19,9 @@ const defaultEnvironmentInput = {
   platform: "darwin",
   processArch: "arm64",
   appVersion: "1.2.3",
-  appPath: "/Applications/Stork.app/Contents/Resources/app.asar",
+  appPath: "/Applications/Acvila.app/Contents/Resources/app.asar",
   isPackaged: true,
-  resourcesPath: "/Applications/Stork.app/Contents/Resources",
+  resourcesPath: "/Applications/Acvila.app/Contents/Resources",
   runningUnderArm64Translation: false,
 } satisfies DesktopEnvironment.MakeDesktopEnvironmentInput;
 
@@ -112,10 +112,10 @@ const withIdentity = <A, E, R>(
               input.legacyPathProbeError
                 ? Effect.fail(input.legacyPathProbeError)
                 : Effect.succeed(
-                    input.legacyPathExists === true && /Stork \((Alpha|Dev)\)/.test(path),
+                    input.legacyPathExists === true && /Acvila \((Alpha|Dev)\)/.test(path),
                   ),
             readFileString: () =>
-              Effect.succeed(input.packageJson ?? '{"storkCommitHash":"abcdef1234567890"}'),
+              Effect.succeed(input.packageJson ?? '{"acvilaCommitHash":"abcdef1234567890"}'),
           }),
         ),
         Layer.provideMerge(layerElectronApp(calls)),
@@ -132,7 +132,7 @@ describe("DesktopAppIdentity", () => {
         const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
         const userDataPath = yield* identity.resolveUserDataPath;
 
-        assert.equal(userDataPath, "/Users/alice/Library/Application Support/stork-v2");
+        assert.equal(userDataPath, "/Users/alice/Library/Application Support/acvila-v2");
       }),
       { legacyPathExists: true },
     ),

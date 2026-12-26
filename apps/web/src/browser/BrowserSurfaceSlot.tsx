@@ -142,7 +142,7 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
     };
   };
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- pushes visibility, radius and stacking to the desktop browser surface after layout
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- pushes visibility, radius and stacking to the desktop browser surface after layout
   useLayoutEffect(() => {
     presentationRef.current = { visible, cornerRadius, zIndex };
     updateRef.current?.();

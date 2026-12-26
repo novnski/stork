@@ -109,7 +109,7 @@ const layerGitVcsDriver = (overrides: Partial<GitVcsDriver.GitVcsDriver["Service
     Layer.provide(GitVcsDriver.layer),
     Layer.provide(layerUnusedVcsProcess),
     Layer.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "stork-startup-git-test-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "acvila-startup-git-test-" }).pipe(
         Layer.provideMerge(NodeServices.layer),
         Layer.provideMerge(NodeCrypto.layer),
       ),
@@ -211,7 +211,7 @@ const layerStartupDependencies = (options: {
     })),
   ).pipe(
     Layer.provide(
-      ServerConfig.layerTest(options.cwd, { prefix: "stork-startup-test-" }).pipe(
+      ServerConfig.layerTest(options.cwd, { prefix: "acvila-startup-test-" }).pipe(
         Layer.provide(NodeServices.layer),
       ),
     ),
@@ -439,7 +439,7 @@ it.effect.each([
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const workspaceRoot = yield* fs.makeTempDirectoryScoped({
-      prefix: "stork-startup-bootstrap-",
+      prefix: "acvila-startup-bootstrap-",
     });
     const instanceId = ProviderInstanceId.make(
       scenario === "disabled-default" ? "custom" : "codex",
@@ -540,7 +540,7 @@ it.effect.each([
 it.effect("parks automatic pull until activation without delaying command readiness", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "stork-auto-pull-project-" });
+    const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-auto-pull-project-" });
     const activation = yield* Deferred.make<void>();
     const prepared = yield* Deferred.make<void>();
     const commitTrial = yield* Deferred.make<void>();

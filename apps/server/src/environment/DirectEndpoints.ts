@@ -49,7 +49,7 @@ export class DirectEndpoints extends Context.Service<
     readonly resolveAvailable: () => Effect.Effect<ReadonlyArray<ServerDirectEndpoint>>;
     readonly resolve: () => Effect.Effect<ReadonlyArray<ServerDirectEndpoint>>;
   }
->()("stork/environment/DirectEndpoints") {}
+>()("acvila/environment/DirectEndpoints") {}
 
 // Credentials travel over HTTP; public IPs leak them and hostnames can resolve differently per client.
 // Wildcard binds stay IPv4: the private-network listener check accepts only IPv4 peers.
@@ -194,7 +194,7 @@ export const make = Effect.gen(function* () {
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
   const listener = yield* PrivateNetworkListener.PrivateNetworkListener;
   // Only a listener nobody asked for checks once whether it runs in a cloud. Not every provider
-  // serves metadata, so one that Stork Connect opens stays off the LAN of any virtual machine; `--lan`
+  // serves metadata, so one that Acvila Connect opens stays off the LAN of any virtual machine; `--lan`
   // opens it at home.
   const isVirtualMachine =
     config.loopbackByDefault && platform === "linux"

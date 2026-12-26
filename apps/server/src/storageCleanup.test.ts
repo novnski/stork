@@ -313,11 +313,11 @@ describe("merged pull request cleanup", () => {
     expect(storageCleanupPullRequestMerged(pullRequest(), squashed)).toBe(true);
   });
 
-  it("removes a squash-merged fork pull request T3 checked out under its own branch name", () => {
+  it("removes a squash-merged fork pull request Acvila checked out under its own branch name", () => {
     expect(
       storageCleanupPullRequestMerged(pullRequest({ headRef: "contributor/fix" }), {
         ...squashed,
-        branch: "stork/pr-7/contributor/fix",
+        branch: "acvila/pr-7/contributor/fix",
         checkedOut: true,
       }),
     ).toBe(true);
@@ -737,7 +737,7 @@ const runCleanupTest = <A, E>(
 ) => effect.pipe(Effect.provide(cleanupTestLayer));
 
 const legacyCheckpointRef = (threadId: string, turn: number) =>
-  `refs/t3/checkpoints/${Base64Url.encode(threadId)}/turn/${turn}`;
+  `refs/acvila/checkpoints/${Base64Url.encode(threadId)}/turn/${turn}`;
 
 const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(function* (
   sqlOverride?: SqlClient.SqlClient,
@@ -805,7 +805,7 @@ const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(func
       .execute({
         operation: "cleanup-test.list-checkpoints",
         cwd: repo,
-        args: ["for-each-ref", "--format=%(refname)", "refs/t3/"],
+        args: ["for-each-ref", "--format=%(refname)", "refs/acvila/"],
         maxOutputBytes: 16 * 1024 * 1024,
       })
       .pipe(Effect.map(({ stdout }) => stdout.trim().split("\n").filter(Boolean).sort()));
@@ -928,9 +928,9 @@ describe("checkpoint ref cleanup", () => {
         yield* service.runNow;
         expect(yield* scopes).toEqual([scopeId]);
         yield* command(repo, [...fileProtocol, "submodule", "update", "--init", "nested"]);
-        expect((yield* command(nested, ["for-each-ref", "refs/t3/"])).stdout).toContain(ref);
+        expect((yield* command(nested, ["for-each-ref", "refs/acvila/"])).stdout).toContain(ref);
         yield* service.runNow;
-        expect((yield* command(nested, ["for-each-ref", "refs/t3/"])).stdout).toBe("");
+        expect((yield* command(nested, ["for-each-ref", "refs/acvila/"])).stdout).toBe("");
         expect(yield* scopes).toEqual([]);
       }).pipe(Effect.provide(Sqlite.layerMemory)),
     ),
@@ -1421,7 +1421,7 @@ it.live.each([
       setTaskFolders(taskFolders);
       setThreads([
         shell({
-          branch: detachedReview ? "t3/review-task" : "task",
+          branch: detachedReview ? "acvila/review-task" : "task",
           worktreePath: projectCheckout,
           status: "completed",
           createdAt: at(-3 * DAY_MS),
@@ -1623,7 +1623,7 @@ const mergedTaskFolderWithNestedCheckout = (
           `const { execFileSync } = require("node:child_process");
 const { statSync, unlinkSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
-const { T3_WORKTREE_PROJECT_PATH: project, T3_WORKTREE_BRANCH: branch } = process.env;
+const { ACVILA_WORKTREE_PROJECT_PATH: project, ACVILA_WORKTREE_BRANCH: branch } = process.env;
 const nested = join(project, "nested");
 const [operation, requiredFile] = process.argv.slice(2);
 if (operation === "create") {
@@ -1636,7 +1636,7 @@ if (operation === "create") {
 }`,
         );
         yield* fs.writeFileString(
-          `${repo}/stork.json`,
+          `${repo}/acvila.json`,
           JSON.stringify({
             worktreeLayout: {
               create: "node layout.cjs create",
@@ -1644,7 +1644,7 @@ if (operation === "create") {
             },
           }),
         );
-        yield* command(repo, ["add", "stork.json", "layout.cjs"]);
+        yield* command(repo, ["add", "acvila.json", "layout.cjs"]);
       }
       yield* command(repo, ["commit", "-m", "configure nested checkout"]);
       yield* command(repo, ["push", "origin", "main"]);
@@ -1859,7 +1859,7 @@ it.live("removes clean submodules recursively, including deinitialized repositor
       ])).stdout.trim();
       yield* command(submodule, [
         "update-ref",
-        "refs/t3/orchestration-v2/checkpoints/test",
+        "refs/acvila/orchestration-v2/checkpoints/test",
         checkpoint,
       ]);
       const admin = (yield* command(worktree, ["rev-parse", "--absolute-git-dir"])).stdout.trim();
@@ -2193,7 +2193,7 @@ describe("subagent worktree ownership", () => {
         });
         fixture.setThreads([
           shell({
-            branch: "t3/review-pr-branch",
+            branch: "acvila/review-pr-branch",
             worktreePath: worktree,
             status: "completed",
             settledAt: at(-DAY_MS),
@@ -2327,7 +2327,7 @@ describe("subagent worktree ownership", () => {
           scenario === "null-branch"
             ? null
             : scenario === "stale-branch"
-              ? "t3/15a6e5ae"
+              ? "acvila/15a6e5ae"
               : "feature",
         worktreePath: fixture.worktree,
         lineage: {
@@ -2453,7 +2453,7 @@ describe("subagent worktree ownership", () => {
               change === "null-branch"
                 ? null
                 : change === "stale-branch"
-                  ? "t3/15a6e5ae"
+                  ? "acvila/15a6e5ae"
                   : child.branch,
             settledAt: change === "settled" ? at(-20 * DAY_MS) : child.settledAt,
             updatedAt: change === "settled" || change === "resettled" ? at(0) : child.updatedAt,
@@ -2821,7 +2821,7 @@ describe("orphan worktree reports", () => {
           const config = yield* ServerConfig.ServerConfig;
           const checkout = yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-dev-checkout-" });
           yield* fs.writeFileString(`${checkout}/.git`, "gitdir: /repo/.git/worktrees/dev\n");
-          const baseDir = worktreeHome ? `${checkout}/.stork` : config.baseDir;
+          const baseDir = worktreeHome ? `${checkout}/.acvila` : config.baseDir;
           const fixture = yield* cleanupFixture().pipe(
             Effect.provideService(ServerConfig.ServerConfig, {
               ...config,

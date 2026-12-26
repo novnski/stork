@@ -23,10 +23,10 @@ const shared = {
   ],
 };
 
-const ThemeReadTool = Tool.make("stork_theme_read", {
+const ThemeReadTool = Tool.make("acvila_theme_read", {
   ...shared,
   description:
-    "Read Stork's own themes, sidebar row layout, and the guide to change them: color roles, CSS selectors, row items. Call before `stork_theme_set`.",
+    "Read Acvila's own themes, sidebar row layout, and the guide to change them: color roles, CSS selectors, row items. Call before `acvila_theme_set`.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(
       EnvironmentThemeId.annotate({ description: "Also return this published theme's file." }),
@@ -52,10 +52,10 @@ const ThemeReadTool = Tool.make("stork_theme_read", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
-const ThemeSetTool = Tool.make("stork_theme_set", {
+const ThemeSetTool = Tool.make("acvila_theme_set", {
   ...shared,
   description:
-    "Restyle Stork itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. `sidebarRowLayout` arranges thread rows in the sidebar and mobile list; see `stork_theme_read`'s guide. Live full-access or default caller thread only.",
+    "Restyle Acvila itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. `sidebarRowLayout` arranges thread rows in the sidebar and mobile list; see `acvila_theme_read`'s guide. Live full-access or default caller thread only.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(EnvironmentThemeId),
     theme: Schema.optionalKey(EnvironmentThemeFile),

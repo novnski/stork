@@ -33,40 +33,29 @@ export default defineConfig({
   title: "Acvila Docs",
   description:
     "How to install, use, and run Acvila, the open-source control plane for coding agents.",
-  logo: { image: "/logo.svg", text: "Acvila", href: "https://stork.codes" },
-  github: { owner: "novnski", repo: "stork", dir: "apps/docs" },
+  logo: { image: "/logo.svg", text: "Acvila", href: "https://github.com/novnski/acvila" },
+  github: { owner: "novnski", repo: "acvila", dir: "apps/docs" },
   theme: { mode: "dark", toggle: false },
   content: { root: DOCS_ROOT },
   navigation: {
     sidebar: sidebarFromReadme(),
-    actions: [{ href: "https://stork.codes/download", label: "Download" }],
-    // The footer lists GitHub as a text link, like stork.codes.
+    actions: [{ href: "https://github.com/novnski/acvila/releases", label: "Releases" }],
+    // The footer lists GitHub as a text link.
     repo: false,
   },
-  // Mirrors the stork.codes footer in apps/marketing/src/layouts/Layout.astro.
+  // Mirrors the marketing site footer in apps/marketing/src/layouts/Layout.astro.
   footer: {
     copyright: `© ${new Date().getFullYear()} Novnski Inc · MIT licensed`,
     links: [
-      { label: "GitHub", href: "https://github.com/novnski/stork" },
-      { label: "Discord", href: "https://discord.gg/jn4EGJjrvv" },
-      { label: "Download", href: "https://stork.codes/download" },
-      {
-        label: "iOS app",
-        href: "https://apps.apple.com/us/app/stork-remote-claude-more/id6787819824",
-      },
-      {
-        label: "Android app",
-        href: "https://play.google.com/store/apps/details?id=com.novnski.stork",
-      },
-      { label: "Terms", href: "https://stork.codes/terms-of-service" },
-      { label: "Privacy", href: "https://stork.codes/privacy-policy" },
-      { label: "Security", href: "https://stork.codes/security-policy" },
+      { label: "GitHub", href: "https://github.com/novnski/acvila" },
+      { label: "Releases", href: "https://github.com/novnski/acvila/releases" },
+      { label: "Security", href: "https://github.com/novnski/acvila/blob/main/SECURITY.md" },
+      { label: "License", href: "https://github.com/novnski/acvila/blob/main/LICENSE" },
     ],
   },
   ai: { openInChat: false },
   feedback: false,
   // apps/marketing serves the site-wide robots.txt.
   seo: { robots: false },
-  // Served from apps/marketing's output at stork.codes/docs.
-  deployment: { site: "https://stork.codes", base: "/docs" },
+  deployment: { site: "https://github.com/novnski/acvila", base: "/docs" },
 });

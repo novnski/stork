@@ -1,6 +1,6 @@
 import type { ScopedProjectRef } from "@novnski/contracts/environment";
 import { DEFAULT_SERVER_SETTINGS } from "@novnski/contracts/settings";
-import type { T3ProjectFile } from "@novnski/contracts/t3ProjectFile";
+import type { AcvilaProjectFile } from "@novnski/contracts/acvilaProjectFile";
 import { resolveNewThreadEnvMode, resolveProjectSettings } from "@novnski/shared/projectSettings";
 
 import type { DraftSessionState } from "../composerDraftStore";
@@ -8,7 +8,7 @@ import { readProject, readThreadShells } from "../state/entities";
 import { readEnvironment } from "../state/environments";
 import { readUnloadedThreadCount } from "../state/olderSettledShelf";
 import { resolveNewDraftStartFromOrigin } from "./chatThreadActions";
-import { peekT3ProjectFile, readT3ProjectFile } from "./t3ProjectFileDefaults";
+import { peekAcvilaProjectFile, readAcvilaProjectFile } from "./acvilaProjectFileDefaults";
 
 function readWorkspaceContext(projectRef: ScopedProjectRef) {
   const project = readProject(projectRef);
@@ -18,17 +18,17 @@ function readWorkspaceContext(projectRef: ScopedProjectRef) {
 
 async function newThreadWorkspace(projectRef: ScopedProjectRef, signal: AbortSignal) {
   let { project, serverConfig, settings } = readWorkspaceContext(projectRef);
-  let projectFile: T3ProjectFile | null = null;
+  let projectFile: AcvilaProjectFile | null = null;
   const workspaceRoot = project?.workspaceRoot;
   if (
     workspaceRoot &&
     resolveProjectSettings(settings, projectRef.projectId, project).settings
       .defaultThreadEnvMode === null
   ) {
-    const cached = peekT3ProjectFile(projectRef.environmentId, workspaceRoot);
+    const cached = peekAcvilaProjectFile(projectRef.environmentId, workspaceRoot);
     if (cached === undefined) {
       // A paired project can appear before its connection summary reports connected.
-      projectFile = await readT3ProjectFile(projectRef.environmentId, workspaceRoot, signal);
+      projectFile = await readAcvilaProjectFile(projectRef.environmentId, workspaceRoot, signal);
       ({ project, serverConfig, settings } = readWorkspaceContext(projectRef));
     } else {
       projectFile = cached;

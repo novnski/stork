@@ -122,7 +122,7 @@ export function useThreadListSelection(input: {
     : EMPTY_THREADS;
   const allVisibleSelected = areAllVisibleThreadsSelected(effectiveSelection, visibleKeys);
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- persists selection pruning to parent-owned state when threads leave the visible list (e.g. shelf collapse)
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- persists selection pruning to parent-owned state when threads leave the visible list (e.g. shelf collapse)
   useEffect(() => {
     if (!active || effectiveSelection === selection) return;
     onSelectionChange((current) => pruneThreadSelection(current, visibleKeySet));
@@ -512,7 +512,7 @@ function ThreadListSelectionBar(props: {
         textRole="footnote"
         numberOfLines={1}
         className={cn(
-          "min-w-0 shrink font-stork-medium",
+          "min-w-0 shrink font-acvila-medium",
           enabled ? "text-secondary-foreground" : "text-foreground-muted",
         )}
       >
@@ -569,7 +569,7 @@ function ThreadListSelectionBar(props: {
             <AppText
               textRole="footnote"
               numberOfLines={1}
-              className="font-stork-semibold text-foreground"
+              className="font-acvila-semibold text-foreground"
             >
               {countLabel}
             </AppText>
@@ -587,7 +587,7 @@ function ThreadListSelectionBar(props: {
             <AppText
               textRole="footnote"
               numberOfLines={1}
-              className="font-stork-medium text-primary-text"
+              className="font-acvila-medium text-primary-text"
             >
               {props.allVisibleSelected ? gt`Deselect all` : gt`Select all`}
             </AppText>
@@ -619,7 +619,7 @@ function ThreadListSelectionBar(props: {
               textRole="footnote"
               numberOfLines={1}
               className={cn(
-                "min-w-0 shrink font-stork-medium",
+                "min-w-0 shrink font-acvila-medium",
                 primaryMeta.disabled ? "text-foreground-muted" : "text-primary-foreground",
               )}
             >

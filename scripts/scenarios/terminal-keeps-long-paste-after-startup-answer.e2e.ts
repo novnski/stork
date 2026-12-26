@@ -5,8 +5,8 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ACVILA_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./acvila.ts";
 
 const PROBE = String.raw`import { watchFile, writeFileSync } from "node:fs";
 const file = (name) => new URL(name, import.meta.url);
@@ -44,9 +44,9 @@ const LINE = `echo ${"x".repeat(5_000)}`;
 test(
   "A long paste stays intact after answering a startup prompt",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const cwd = await t3.project("demo", { "startup.mjs": PROBE });
-    const thread = await t3.thread({
+  async ({ acvila, app, browser, screen }) => {
+    const cwd = await acvila.project("demo", { "startup.mjs": PROBE });
+    const thread = await acvila.thread({
       project: cwd,
       title: "Slow shell startup",
       messages: ["hello"],
@@ -66,20 +66,20 @@ test(
         .pipe(Effect.andThen(fs.chmod(shell, 0o755))),
     );
     await runPromise(
-      rpcClient(T3_HOME, app.baseUrl ?? "").pipe(
+      rpcClient(ACVILA_HOME, app.baseUrl ?? "").pipe(
         Effect.flatMap((client) =>
           client["terminal.open"]({
             threadId,
             terminalId: DEFAULT_TERMINAL_ID,
             cwd,
-            env: { STORK_TERMINAL_SHELL: shell },
+            env: { ACVILA_TERMINAL_SHELL: shell },
           }),
         ),
         Effect.scoped,
       ),
     );
     await expect.poll(() => read("ready")).toBe("ready");
-    await t3.open(thread);
+    await acvila.open(thread);
     await screen.getByRole("button", "Toggle terminal drawer").tap();
     const input = screen.getByLabel("Terminal input");
     await expect
@@ -93,7 +93,7 @@ test(
 
     await runPromise(
       Effect.gen(function* () {
-        const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
+        const client = yield* rpcClient(ACVILA_HOME, app.baseUrl ?? "");
         const target = { threadId, terminalId: DEFAULT_TERMINAL_ID };
         const long = yield* client["terminal.write"]({ ...target, data: `${LINE}\r` }).pipe(
           Effect.forkScoped({ startImmediately: true }),

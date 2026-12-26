@@ -296,7 +296,7 @@ export class LinkMcp extends Context.Service<
       address: string,
     ) => Effect.Effect<LinkMcpAuthRefreshResult, LinkMcpError>;
   }
->()("stork/mcp/LinkMcp") {}
+>()("acvila/mcp/LinkMcp") {}
 
 interface ResolvedLinkBinary {
   readonly path: string;

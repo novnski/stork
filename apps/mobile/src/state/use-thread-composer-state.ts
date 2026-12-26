@@ -352,7 +352,7 @@ export function useThreadComposerState(input: {
       projectedMessages: selectedThreadMessages,
     },
   );
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- prunes the app-wide acknowledged atom when the mounted thread catches up
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- prunes the app-wide acknowledged atom when the mounted thread catches up
   useEffect(() => {
     if (selectedThreadKey === null || !hasAcknowledgedForThread) return;
     pruneCaughtUpAcknowledgedThreadMessages(selectedThreadKey, {

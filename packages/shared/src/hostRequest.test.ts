@@ -17,7 +17,7 @@ describe("hostRequest", () => {
   it("binds a stable code to both the request and the key", () => {
     const code = hostRequestCode({ requestId: "hr_aaaaaaaaaaaaaaaa", hostKeyThumbprint: "k1" });
     // Pinned: host and clients must agree across releases.
-    expect(code).toBe("CYPP-M4EE");
+    expect(code).toBe("SVPV-YE6R");
     expect(hostRequestCode({ requestId: "hr_aaaaaaaaaaaaaaab", hostKeyThumbprint: "k1" })).not.toBe(
       code,
     );
@@ -27,6 +27,6 @@ describe("hostRequest", () => {
   });
 
   it("masks addresses", () => {
-    expect(maskHostRequestAddress("theo@example.com")).toBe("t***@example.com");
+    expect(maskHostRequestAddress("taylor@example.com")).toBe("t***@example.com");
   });
 });

@@ -183,14 +183,14 @@ export function isDirectUploadConnection(
 }
 
 /** The kind of route that holds uploads to the usual size cap; null when direct or not connected. */
-export type IndirectUploadRoute = "stork-connect" | "other";
+export type IndirectUploadRoute = "acvila-connect" | "other";
 
 export function indirectUploadRoute(
   connection: Pick<PreparedConnection, "target" | "httpBaseUrl"> | null,
   tailscalePeer = false,
 ): IndirectUploadRoute | null {
   if (connection === null || isDirectUploadConnection(connection, tailscalePeer)) return null;
-  return connection.target._tag === "RelayConnectionTarget" ? "stork-connect" : "other";
+  return connection.target._tag === "RelayConnectionTarget" ? "acvila-connect" : "other";
 }
 
 /** A loopback or LAN host answers within a few seconds or is not there. */
@@ -261,7 +261,7 @@ function routeAddressKey(route: ConnectionRoute): string | null {
   }
 }
 
-export const STORK_CONNECT_NAME = "Stork Connect";
+export const ACVILA_CONNECT_NAME = "Acvila Connect";
 
 /** What a direct address is called; a public one by its hostname. */
 export function addressLabelText(
@@ -295,7 +295,7 @@ export function connectionRouteLabelText(route: ConnectionRoute, resolve: M = mS
   const kind = connectionRouteKind(route);
   switch (kind) {
     case "relay":
-      return STORK_CONNECT_NAME;
+      return ACVILA_CONNECT_NAME;
     case "ssh": {
       const profile = Option.getOrNull(route.profile);
       return profile?._tag === "SshConnectionProfile"
@@ -344,8 +344,8 @@ export function mergeLearnedRoutes(input: {
   const authorization =
     active._tag === "RelayConnectionTarget" ||
     (activeProfile?._tag === "BearerConnectionProfile" &&
-      activeProfile.authorization === "stork-connect")
-      ? ("stork-connect" as const)
+      activeProfile.authorization === "acvila-connect")
+      ? ("acvila-connect" as const)
       : undefined;
   const sharedCredential =
     authorization === undefined && active._tag === "BearerConnectionTarget"
@@ -462,7 +462,7 @@ export function sendsTokenInClear(
   tailscale?: boolean,
 ): boolean {
   const profile = Option.getOrNull(route.profile);
-  if (profile?._tag !== "BearerConnectionProfile" || profile.authorization === "stork-connect") {
+  if (profile?._tag !== "BearerConnectionProfile" || profile.authorization === "acvila-connect") {
     return false;
   }
   if ((tailscale ?? profile.network === "tailscale") || !profile.httpBaseUrl.startsWith("http:")) {
@@ -534,11 +534,11 @@ export function isRelayLearnedRoute(route: ConnectionRoute): boolean {
   return (
     profile?._tag === "BearerConnectionProfile" &&
     profile.learned === true &&
-    profile.authorization === "stork-connect"
+    profile.authorization === "acvila-connect"
   );
 }
 
-/** A route that signs in through Stork Connect, so a code minted over it belongs to that account. */
+/** A route that signs in through Acvila Connect, so a code minted over it belongs to that account. */
 export function signsInThroughConnect(route: ConnectionRoute | undefined): boolean {
   return (
     route !== undefined &&
@@ -548,11 +548,11 @@ export function signsInThroughConnect(route: ConnectionRoute | undefined): boole
 
 export function isPairedOverConnect(route: ConnectionRoute): boolean {
   const profile = Option.getOrNull(route.profile);
-  return profile?._tag === "BearerConnectionProfile" && profile.pairedOver === "stork-connect";
+  return profile?._tag === "BearerConnectionProfile" && profile.pairedOver === "acvila-connect";
 }
 
 /**
- * What a Stork Connect sign-out leaves: no Connect route, nothing learned through it, and no
+ * What an Acvila Connect sign-out leaves: no Connect route, nothing learned through it, and no
  * address paired with a code minted over it, so the next account inherits none of them.
  */
 export function routesAfterSignOut(
@@ -568,7 +568,7 @@ export function routesAfterSignOut(
 
 /**
  * A learned route borrows the credential of the route it was learned over, so
- * it cannot outlive that route: removing Stork Connect also removes routes learned
+ * it cannot outlive that route: removing Acvila Connect also removes routes learned
  * through it, and removing a paired address removes routes that borrow its
  * token.
  */
@@ -618,7 +618,7 @@ export function pendingRouteOrder(
   return pending.some((id, index) => id !== savedIds[index]) ? pending : null;
 }
 
-/** Whether a Stork Connect sign-out removes the whole environment. */
+/** Whether an Acvila Connect sign-out removes the whole environment. */
 export function removedWithRelay(entry: ConnectionCatalogEntry): boolean {
   return routesAfterSignOut(connectionRoutes(entry)).length === 0;
 }

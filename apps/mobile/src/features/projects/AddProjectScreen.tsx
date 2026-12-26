@@ -187,8 +187,8 @@ function SectionTitle(props: { readonly children: string }) {
     <Text
       className={
         Platform.OS === "android"
-          ? "px-4 text-sm font-stork-medium text-primary-text"
-          : "px-1 text-2xs font-stork-bold tracking-[0.7px] uppercase text-foreground-muted"
+          ? "px-4 text-sm font-acvila-medium text-primary-text"
+          : "px-1 text-2xs font-acvila-bold tracking-[0.7px] uppercase text-foreground-muted"
       }
     >
       {props.children}
@@ -307,7 +307,7 @@ function ListRow(props: {
           {props.icon}
         </View>
         <View className="flex-1 gap-0.5">
-          <Text className="text-base leading-snug font-stork-bold">{props.title}</Text>
+          <Text className="text-base leading-snug font-acvila-bold">{props.title}</Text>
           {props.subtitle ? (
             <Text className="text-sm leading-snug text-foreground-muted" numberOfLines={2}>
               {props.subtitle}
@@ -442,7 +442,7 @@ function useBrowsePathInput(
     return committed;
   };
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- invalidates the browse navigation coordinator on unmount so in-flight browses do not commit
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- invalidates the browse navigation coordinator on unmount so in-flight browses do not commit
   useEffect(
     () => () => {
       browseNavigation.invalidate();
@@ -550,7 +550,7 @@ function EmptyEnvironmentState() {
 
   return (
     <View className="items-center gap-3 rounded-2xl bg-grouped-card px-5 py-8">
-      <Text className="text-center text-lg font-stork-bold">{gt`Environment unavailable`}</Text>
+      <Text className="text-center text-lg font-acvila-bold">{gt`Environment unavailable`}</Text>
       <Text className="text-center text-sm leading-normal text-foreground-muted">
         {gt`Start or reconnect an environment before adding a project.`}
       </Text>
@@ -1001,7 +1001,7 @@ export function AddProjectRepositoryScreen(props: {
   const gt = useGT();
   const messages = useMessages();
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- cancels the repository lookup when its screen unmounts
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- cancels the repository lookup when its screen unmounts
   useEffect(() => () => pendingLookup.current?.abort(), []);
 
   const changeRepositoryInput = (nextInput: string) => {
@@ -1814,7 +1814,7 @@ export function AddProjectDestinationScreen(props: {
       {error ? <ErrorBanner message={error} /> : null}
       {repositoryTitle ? (
         <View className="rounded-[24px] bg-grouped-card px-4 py-3">
-          <Text className="text-base font-stork-bold">{repositoryTitle}</Text>
+          <Text className="text-base font-acvila-bold">{repositoryTitle}</Text>
           <Text className="mt-0.5 text-xs text-foreground-muted" numberOfLines={2}>
             {remoteUrl}
           </Text>

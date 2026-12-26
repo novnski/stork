@@ -44,7 +44,7 @@ export class DeviceToolchainInstallError extends Schema.TaggedError<DeviceToolch
 ) {
   override get message(): string {
     if (this.reason === "npm_not_found")
-      return "Device support needs npm, which is not on the Stork server's PATH. Install npm (it comes with Node.js from nodejs.org), restart Stork, then retry.";
+      return "Device support needs npm, which is not on the Acvila server's PATH. Install npm (it comes with Node.js from nodejs.org), restart Acvila, then retry.";
     const suffix = this.exitCode === undefined ? "" : ` (exit code ${this.exitCode})`;
     return `Installing ${this.tool} failed while ${this.step}${suffix}.`;
   }

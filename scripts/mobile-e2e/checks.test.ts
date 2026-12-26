@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { layoutChecks, type Snapshot, type SnapshotNode } from "./checks.ts";
 
-const APP = "com.novnski.stork.dev";
+const APP = "com.novnski.acvila.dev";
 const node = (index: number, fields: Omit<SnapshotNode, "index">): SnapshotNode => ({
   index,
   hittable: true,

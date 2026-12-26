@@ -114,7 +114,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       return yield* new OutdatedHostUpdateError({
         environmentId,
         ...translatableMessage(
-          msg`Update Stork on ${{ host: descriptor.label }} manually; it cannot update itself.`,
+          msg`Update Acvila on ${{ host: descriptor.label }} manually; it cannot update itself.`,
         ),
       });
     }
@@ -236,7 +236,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       return yield* new OutdatedHostUpdateError({
         environmentId,
         ...translatableMessage(
-          msg`${{ host: descriptor.label }} did not come back on a compatible Stork version.`,
+          msg`${{ host: descriptor.label }} did not come back on a compatible Acvila version.`,
         ),
       });
     }

@@ -68,7 +68,7 @@ export class AnalyticsService extends Context.Service<
       observedBy: "server" | "client",
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()("stork/telemetry/AnalyticsService") {}
+>()("acvila/telemetry/AnalyticsService") {}
 
 const noopAnalyticsService = AnalyticsService.of({
   status: Effect.succeed(DISABLED_STATUS),

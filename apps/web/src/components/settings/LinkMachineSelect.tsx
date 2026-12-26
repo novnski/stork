@@ -17,7 +17,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 
-const STORK_CONNECT_NAME = "Acvila Connect";
+const ACVILA_CONNECT_NAME = "Acvila Connect";
 
 /**
  * Shown wherever a link goes to an address this app does not already have for a
@@ -115,7 +115,7 @@ export function LinkMachineBadge({ machine }: { readonly machine: LinkableMachin
   if (machine.connected) return null;
   return (
     <Badge variant="outline" size="sm">
-      {machine.connectOnly ? STORK_CONNECT_NAME : gt`Not connected`}
+      {machine.connectOnly ? ACVILA_CONNECT_NAME : gt`Not connected`}
     </Badge>
   );
 }

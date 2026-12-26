@@ -16,8 +16,8 @@ it.effect("keeps artifacts private and limits CI reader credentials to reads", (
   Effect.gen(function* () {
     const cache = yield* Cache.Cache;
     const context = { waitUntil: () => {} };
-    const blob = "https://cache.example/projects/stork/blob/12345678-1234-1234-1234-123456789abc";
-    for (const url of [blob, "https://cache.example/projects/stork/fetch"]) {
+    const blob = "https://cache.example/projects/acvila/blob/12345678-1234-1234-1234-123456789abc";
+    for (const url of [blob, "https://cache.example/projects/acvila/fetch"]) {
       const method = url === blob ? "GET" : "POST";
       expect((yield* cache.handle(new Request(url, { method }), context)).status).toBe(401);
       expect(
@@ -36,7 +36,7 @@ it.effect("keeps artifacts private and limits CI reader credentials to reads", (
     expect((yield* cache.handle(new Request(blob, { headers }), context)).status).toBe(200);
     expect(
       (yield* cache.handle(
-        new Request("https://cache.example/projects/stork/store", { method: "POST", headers }),
+        new Request("https://cache.example/projects/acvila/store", { method: "POST", headers }),
         context,
       )).status,
     ).toBe(403);
@@ -73,7 +73,7 @@ it.effect("rejects anonymous and invalid Basic requests before admission", () =>
     for (const operation of ["store", "telemetry", "fetch"]) {
       for (const authorization of [undefined, `Basic ${btoa("attacker:invalid")}`]) {
         const response = yield* cache.handle(
-          new Request(`https://cache.example/projects/stork/${operation}`, {
+          new Request(`https://cache.example/projects/acvila/${operation}`, {
             method: "POST",
             headers: authorization ? { authorization } : {},
           }),

@@ -328,7 +328,7 @@ export class ExternalLauncherNoDesktopSessionError extends Schema.TaggedError<Ex
   },
 ) {
   override get message(): string {
-    return "File Explorer cannot open because the Stork server runs outside the Windows desktop session";
+    return "File Explorer cannot open because the Acvila server runs outside the Windows desktop session";
   }
 }
 

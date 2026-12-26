@@ -1,11 +1,11 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./acvila.ts";
 
-test("Thread search starts snippets with a whole emoji", WEB, async ({ t3, app, screen }) => {
-  const project = await t3.project("demo");
-  const thread = await t3.thread({ project, title: "Weekly notes", messages: ["Start"] });
-  await t3.open(thread);
+test("Thread search starts snippets with a whole emoji", WEB, async ({ acvila, app, screen }) => {
+  const project = await acvila.project("demo");
+  const thread = await acvila.thread({ project, title: "Weekly notes", messages: ["Start"] });
+  await acvila.open(thread);
 
   const composer = screen.getByRole("textbox");
   await composer.fill(`x${"👩‍💻".repeat(6)}--needlesample`);

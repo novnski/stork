@@ -115,7 +115,7 @@ describe("connection routes", () => {
     ).toBe("Tailscale");
   });
 
-  it("places a new route after faster kinds and ahead of Stork Connect", () => {
+  it("places a new route after faster kinds and ahead of Acvila Connect", () => {
     expect(insertRoute([RELAY], LAN)).toEqual([LAN, RELAY]);
     expect(insertRoute([LAN, RELAY], TAILNET)).toEqual([LAN, TAILNET, RELAY]);
     expect(insertRoute([TAILNET], LAN)).toEqual([LAN, TAILNET]);
@@ -140,7 +140,7 @@ describe("learned routes", () => {
     routes?.map((route) => connectionRouteId(route.target)) ?? null;
   const profileOf = (route: ConnectionRoute) => Option.getOrThrow(route.profile);
 
-  it("learns a LAN address over Stork Connect, ahead of it, using the Stork Connect credential", () => {
+  it("learns a LAN address over Acvila Connect, ahead of it, using the Acvila Connect credential", () => {
     const routes = mergeLearnedRoutes({
       entry: relayOnly,
       activeRoute: RELAY,
@@ -150,7 +150,7 @@ describe("learned routes", () => {
     expect(ids(routes)).toEqual([`learned:${ENVIRONMENT_ID}:http://192.168.1.10:3773`, "relay"]);
     expect(profileOf(routes![0]!)).toMatchObject({
       learned: true,
-      authorization: "stork-connect",
+      authorization: "acvila-connect",
       wsBaseUrl: "ws://192.168.1.10:3773/",
     });
   });
@@ -246,9 +246,9 @@ describe("learned routes", () => {
       reported: [{ kind: "lan", httpBaseUrl: `${lanOrigin}/` }],
       allowInsecure: true,
     });
-    // The stale route is gone; the address is learned again with Stork Connect's credential.
+    // The stale route is gone; the address is learned again with Acvila Connect's credential.
     expect(ids(routes)).toEqual([`learned:${ENVIRONMENT_ID}:${lanOrigin}`, "public", "relay"]);
-    expect(profileOf(routes![0]!)).toMatchObject({ authorization: "stork-connect" });
+    expect(profileOf(routes![0]!)).toMatchObject({ authorization: "acvila-connect" });
   });
 
   it("learns plain HTTP LAN addresses over a token paired over plain HTTP", () => {
@@ -323,7 +323,7 @@ describe("learned routes", () => {
     );
   });
 
-  it("keeps the Stork Connect credential when learning over a learned Stork Connect route", () => {
+  it("keeps the Acvila Connect credential when learning over a learned Acvila Connect route", () => {
     const first = mergeLearnedRoutes({
       entry: relayOnly,
       activeRoute: RELAY,
@@ -347,7 +347,7 @@ describe("learned routes", () => {
       allowInsecure: true,
     })!;
     for (const route of next.filter((candidate) => connectionRouteKind(candidate) !== "relay")) {
-      expect(profileOf(route)).toMatchObject({ authorization: "stork-connect" });
+      expect(profileOf(route)).toMatchObject({ authorization: "acvila-connect" });
       expect(connectionRouteId(route.target)).not.toContain("@");
     }
   });

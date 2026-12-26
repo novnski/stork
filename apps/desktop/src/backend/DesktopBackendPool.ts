@@ -292,7 +292,7 @@ export const layer = Layer.effect(
               Effect.map((owner) => DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir)),
               Effect.provideContext(homeOwnerContext),
             )
-          : Effect.succeed(DesktopHomeOwner.unknownHomeOwnerMessage(run.wslT3Home ?? null))
+          : Effect.succeed(DesktopHomeOwner.unknownHomeOwnerMessage(run.wslAcvilaHome ?? null))
         ).pipe(
           Effect.flatMap((message) =>
             electronDialog.showErrorBox(m(msg("This Acvila home is unavailable")), message),

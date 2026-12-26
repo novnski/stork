@@ -103,7 +103,7 @@ export class SecretRequests extends Context.Service<
       } & ({ readonly value: string } | { readonly reference: SecretReference }),
     ) => Effect.Effect<string, SecretRequestError>;
   }
->()("stork/secrets/SecretRequests") {}
+>()("acvila/secrets/SecretRequests") {}
 
 const make = Effect.gen(function* () {
   const store = yield* ServerSecretStore.ServerSecretStore;

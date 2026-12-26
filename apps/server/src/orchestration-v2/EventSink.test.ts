@@ -905,7 +905,7 @@ describe("EventSinkV2 batching and isolation", () => {
         Effect.withTracerEnabled(true),
         Effect.provideService(
           ConfigProvider.ConfigProvider,
-          ConfigProvider.fromUnknown({ STORK_PROVIDER_COMMIT_BATCHING: true }),
+          ConfigProvider.fromUnknown({ ACVILA_PROVIDER_COMMIT_BATCHING: true }),
         ),
       );
     },

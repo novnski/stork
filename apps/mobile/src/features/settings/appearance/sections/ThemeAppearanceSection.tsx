@@ -197,7 +197,7 @@ function ThemeCard(props: {
         {choice("dark", props.darkSelected)}
       </View>
       <Text
-        className="min-w-0 flex-1 px-1 text-lg font-stork-medium"
+        className="min-w-0 flex-1 px-1 text-lg font-acvila-medium"
         numberOfLines={1}
         pointerEvents="none"
       >
@@ -299,7 +299,7 @@ function ModeCard(props: {
       <Text
         className={
           props.selected
-            ? "text-center text-base font-stork-bold text-foreground"
+            ? "text-center text-base font-acvila-bold text-foreground"
             : "text-center text-base text-foreground-muted"
         }
       >
@@ -332,7 +332,7 @@ const ACCENT_PRESET_LABELS: Readonly<
 };
 
 function SectionLabel({ children }: { readonly children: string }) {
-  return <Text className="px-2 text-sm font-stork-medium text-foreground-muted">{children}</Text>;
+  return <Text className="px-2 text-sm font-acvila-medium text-foreground-muted">{children}</Text>;
 }
 
 export function ThemeAppearanceSection() {
@@ -393,7 +393,7 @@ export function ThemeAppearanceSection() {
                 <Text
                   className={
                     selected
-                      ? "text-center text-sm font-stork-bold text-foreground"
+                      ? "text-center text-sm font-acvila-bold text-foreground"
                       : "text-center text-sm text-foreground-muted"
                   }
                 >

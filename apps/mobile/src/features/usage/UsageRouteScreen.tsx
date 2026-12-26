@@ -552,7 +552,7 @@ function ChartCard(props: {
       className={`gap-4 rounded-[24px] border-continuous bg-grouped-card p-4${props.fill ? " flex-1" : ""}`}
     >
       {props.title ? (
-        <Text className="text-sm font-stork-medium text-foreground">{props.title}</Text>
+        <Text className="text-sm font-acvila-medium text-foreground">{props.title}</Text>
       ) : (
         <UsageSummary merged={merged} metric={metric} />
       )}
@@ -622,7 +622,7 @@ function UsageSummary({
       className="gap-0.5"
     >
       <Text
-        className="text-4xl font-stork-bold tabular-nums text-foreground"
+        className="text-4xl font-acvila-bold tabular-nums text-foreground"
         adjustsFontSizeToFit
         numberOfLines={1}
       >
@@ -700,7 +700,7 @@ function UsageRows({
           >
             <ProviderIcon provider={provider === "claude" ? "claudeAgent" : provider} size={20} />
             <View className="min-w-0 flex-1 gap-0.5">
-              <Text className="text-base font-stork-medium text-foreground" numberOfLines={2}>
+              <Text className="text-base font-acvila-medium text-foreground" numberOfLines={2}>
                 {name}
               </Text>
               <View className="flex-row items-center gap-1.5">
@@ -716,7 +716,7 @@ function UsageRows({
               </View>
             </View>
             <View className="max-w-[46%] items-end gap-0.5">
-              <Text className="text-base font-stork-medium tabular-nums text-foreground">
+              <Text className="text-base font-acvila-medium tabular-nums text-foreground">
                 {cost ? amount : tokens}
               </Text>
               <Text className="text-sm tabular-nums text-foreground-muted">
@@ -968,7 +968,7 @@ function MetricCell(props: {
   return (
     <View accessible className="gap-0.5 px-2" style={{ width: `${100 / props.columns}%` }}>
       <Text className="text-sm text-foreground-muted">{props.label}</Text>
-      <Text className="text-xl font-stork-medium tabular-nums text-foreground">{props.value}</Text>
+      <Text className="text-xl font-acvila-medium tabular-nums text-foreground">{props.value}</Text>
       {props.detail ? (
         <Text className="text-xs text-foreground-tertiary">{props.detail}</Text>
       ) : null}

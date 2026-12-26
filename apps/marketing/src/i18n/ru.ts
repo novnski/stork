@@ -10,8 +10,6 @@ export const ru: Messages = {
     docs: "Документация",
     webApp: "Веб-версия",
     download: "Скачать",
-    starsLabel: "Поставить звезду Acvila на GitHub, звёзд: {stars}",
-    githubStars: "{stars} звёзд на GitHub",
     language: "Язык",
     mitLicensed: "Лицензия MIT",
     iosApp: "Приложение для iOS",
@@ -33,10 +31,8 @@ export const ru: Messages = {
     downloadForAndroid: "Скачать для Android",
     desktop: "Компьютер",
     heroSource: "Украдите наш код",
-    appOfTheYear: "Приложение года",
     sourceLink: "Украдите наш код (легально)",
     screenshotAlt: "Acvila запускает субагентов Claude, Codex, Muse и Gemini в одном треде",
-    endorsementsTitle: "Более {users} разработчиков не против",
     harnessTitle: ["Со своей", "подпиской."],
     googleSignIn: "Вход через Google",
     browserSignIn: "Вход в браузере",
@@ -72,7 +68,7 @@ export const ru: Messages = {
   download: {
     title: "Скачать Acvila для macOS, Windows и Linux | Acvila",
     description:
-      "Скачайте официальное десктопное приложение Acvila для macOS, Windows или Linux либо приложения для iOS и Android. Единственный официальный сайт для загрузки: stork.codes.",
+      "Скачайте официальное десктопное приложение Acvila для macOS, Windows или Linux либо приложения для iOS и Android. Официальные сборки публикуются в GitHub Releases.",
     breadcrumb: "Скачать",
     heading: "Скачать Acvila",
     channelLabel: "Канал релизов",

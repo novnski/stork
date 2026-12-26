@@ -55,10 +55,10 @@ const SETTINGS = "Settings → Source control & issues";
 
 /**
  * Follows the access hint in errors an agent reads. Without it an agent that gets the work done
- * through gh in a shell says nothing, and the repository stays unreachable from Stork.
+ * through gh in a shell says nothing, and the repository stays unreachable from Acvila.
  */
 export const ACCESS_HINT_STAKES =
-  "Until then Stork's own features stay broken for this repository, even if gh in a shell works, so the user needs to know.";
+  "Until then Acvila's own features stay broken for this repository, even if gh in a shell works, so the user needs to know.";
 
 /** A GitHub login, with the underscore enterprise-managed ones carry. Tokens are longer. */
 const LOGIN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$/;
@@ -76,13 +76,13 @@ export function credentialAccessHint(input: {
   const as = account === undefined ? "" : ` (account ${account})`;
   switch (source) {
     case "gh":
-      return `Stork used ${account === undefined ? "the active gh account" : `the gh account ${account}`} for ${host}. If another account can see it, pick that account in ${SETTINGS}.`;
+      return `Acvila used ${account === undefined ? "the active gh account" : `the gh account ${account}`} for ${host}. If another account can see it, pick that account in ${SETTINGS}.`;
     case "settings":
-      return `Stork used the token saved in Settings for ${host}${as}. If another account can see it, replace the token in ${SETTINGS}.`;
+      return `Acvila used the token saved in Settings for ${host}${as}. If another account can see it, replace the token in ${SETTINGS}.`;
     case "env":
-      return `Stork used the server's environment token for ${host}${as}, which outranks the account picked in ${SETTINGS}. If another account can see it, change or unset that token.`;
+      return `Acvila used the server's environment token for ${host}${as}, which outranks the account picked in ${SETTINGS}. If another account can see it, change or unset that token.`;
     case "app":
-      return `Stork used its ${GitHubClient.APP_SIGN_IN.appName} sign-in for ${host}${as}, which reaches only repositories where the app is installed. Change how Stork signs in under ${SETTINGS}.`;
+      return `Acvila used its ${GitHubClient.APP_SIGN_IN.appName} sign-in for ${host}${as}, which reaches only repositories where the app is installed. Change how Acvila signs in under ${SETTINGS}.`;
     case undefined:
       return `If another GitHub account can see it, pick that account in ${SETTINGS}.`;
   }

@@ -509,7 +509,7 @@ describe("settings mutation authorization", () => {
   );
 
   it.effect(
-    "does not let a settings grant manage providers or turn off Stork Connect device approval",
+    "does not let a settings grant manage providers or turn off Acvila Connect device approval",
     () =>
       Effect.gen(function* () {
         let handled = false;

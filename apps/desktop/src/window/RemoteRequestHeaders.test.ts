@@ -6,13 +6,13 @@ import {
 } from "./RemoteRequestHeaders.ts";
 
 const packagedPolicy: MainWindowRequestHeaderPolicy = {
-  desktopOrigin: "stork://app",
+  desktopOrigin: "acvila://app",
   mainWebContentsId: 42,
   isDevelopment: false,
 };
 
 describe("RemoteRequestHeaders", () => {
-  it.each(["https://remote.example.com/.well-known/stork/environment"])(
+  it.each(["https://remote.example.com/.well-known/acvila/environment"])(
     "strips Origin and Sec-Fetch-* on outbound main-window %s requests",
     (url) => {
       const headers = stripDesktopOriginHeaders(packagedPolicy, {
@@ -20,7 +20,7 @@ describe("RemoteRequestHeaders", () => {
         webContentsId: 42,
         frame: { parent: null },
         requestHeaders: {
-          Origin: "stork://app",
+          Origin: "acvila://app",
           "Sec-Fetch-Site": "cross-site",
           "Sec-Fetch-Mode": "cors",
           "Sec-Fetch-Dest": "empty",
@@ -43,7 +43,7 @@ describe("RemoteRequestHeaders", () => {
       webContentsId: 42,
       frame: null,
       requestHeaders: {
-        origin: "stork://app",
+        origin: "acvila://app",
         "Sec-Fetch-Site": "cross-site",
         Upgrade: "websocket",
       },
@@ -73,7 +73,7 @@ describe("RemoteRequestHeaders", () => {
         webContentsId: 42,
         frame: { parent: {} },
         requestHeaders: {
-          Origin: "stork://app",
+          Origin: "acvila://app",
           "Sec-Fetch-Site": "cross-site",
         },
       }),
@@ -85,7 +85,7 @@ describe("RemoteRequestHeaders", () => {
         webContentsId: 99,
         frame: { parent: null },
         requestHeaders: {
-          Origin: "stork://app",
+          Origin: "acvila://app",
           "Sec-Fetch-Site": "cross-site",
         },
       }),
@@ -97,7 +97,7 @@ describe("RemoteRequestHeaders", () => {
         webContentsId: undefined,
         frame: null,
         requestHeaders: {
-          Origin: "stork://app",
+          Origin: "acvila://app",
           "Sec-Fetch-Site": "cross-site",
         },
       }),

@@ -2,16 +2,16 @@
 import { writeFakeCli } from "@novnski/provider-testing/fakeCli";
 import { expect } from "e2e";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ACVILA_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./t3.ts";
+import { runPromise, test, WEB } from "./acvila.ts";
 
 test(
   "A merged request recognizes a local branch already at its recorded head",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo", {
-      "stork.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
+  async ({ acvila, app, browser, screen }) => {
+    const project = await acvila.project("demo", {
+      "acvila.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
     });
     const upstream = `${project}-upstream.git`;
     const git = (...args: string[]) => runPromise(run("git", args, { cwd: project }));
@@ -58,7 +58,7 @@ test(
       target_branch: "main",
     };
     writeFakeCli({
-      directory: `${T3_HOME}/bin`,
+      directory: `${ACVILA_HOME}/bin`,
       name: "glab",
       source: `
         const [command, subcommand] = process.argv.slice(2);
@@ -66,7 +66,7 @@ test(
           ? JSON.stringify(${JSON.stringify(mergeRequest)}) : "[]");
       `,
     });
-    await t3.open("/");
+    await acvila.open("/");
     await browser
       .locator('[data-slot="combobox-trigger"][aria-label^="Branch:"]:visible')
       .first()

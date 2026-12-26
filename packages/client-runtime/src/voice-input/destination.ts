@@ -2,7 +2,7 @@ import { VoiceTranscriptionDestination } from "@novnski/contracts/settings";
 import * as Schema from "effect/Schema";
 
 /** Where this device's microphone audio may go: the consent grant every web client stores. */
-export const VOICE_AUDIO_GRANT_STORAGE_KEY = "stork:voice-audio-grant:v1";
+export const VOICE_AUDIO_GRANT_STORAGE_KEY = "acvila:voice-audio-grant:v1";
 
 /** A pending cloud choice counts once this key, for its grant id, holds `true`. */
 export const voiceAudioGrantSavedKey = (id: string) =>

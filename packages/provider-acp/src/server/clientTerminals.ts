@@ -258,8 +258,8 @@ export const makeAcpClientTerminals = Effect.fn("makeAcpClientTerminals")(functi
           const inheritedEnvironment = Object.fromEntries(
             Object.entries(options.environment ?? (yield* HostProcess.Environment)).filter(
               ([name]) =>
-                !name.toUpperCase().startsWith("T3_ACP_MCP_") &&
-                name.toUpperCase() !== "STORK_THREAD_ID",
+                !name.toUpperCase().startsWith("ACVILA_ACP_MCP_") &&
+                name.toUpperCase() !== "ACVILA_THREAD_ID",
             ),
           );
           const sessionEnvironment = options.environmentForSession?.(request.sessionId);
@@ -299,7 +299,7 @@ export const makeAcpClientTerminals = Effect.fn("makeAcpClientTerminals")(functi
               ),
           ).pipe(Effect.onError(() => Scope.close(terminalScope, Exit.void)));
 
-          const terminalId = `t3-term-${nextTerminalNumber}`;
+          const terminalId = `acvila-term-${nextTerminalNumber}`;
           nextTerminalNumber += 1;
           const record: ManagedAcpTerminal = {
             terminalId,

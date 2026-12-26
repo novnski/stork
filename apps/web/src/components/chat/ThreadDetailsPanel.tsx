@@ -7,7 +7,7 @@ import { scopeProjectRef } from "@novnski/client-runtime/environment";
 import { isScratchProject } from "@novnski/client-runtime/state/projects";
 
 import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
-import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
+import { useAcvilaProjectFileState } from "../../hooks/useAcvilaProjectFileScripts";
 import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
 import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
@@ -113,7 +113,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
-  const t3File = useT3ProjectFileState(
+  const acvilaFile = useAcvilaProjectFileState(
     props.environmentId,
     props.activeProjectScripts && visible.scripts ? props.gitCwd : null,
   );
@@ -265,8 +265,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 displayMode="panel"
                 workingDirectory={props.gitCwd}
                 scripts={props.activeProjectScripts}
-                fileScripts={t3File.scripts}
-                onActionsMenuOpen={t3File.refresh}
+                fileScripts={acvilaFile.scripts}
+                onActionsMenuOpen={acvilaFile.refresh}
                 preferredScriptId={props.preferredScriptId}
                 onRunScript={props.onRunProjectScript}
                 onAddScript={props.onAddProjectScript}

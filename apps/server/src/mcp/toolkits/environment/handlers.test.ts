@@ -108,7 +108,7 @@ const layerEnvironment = (
   } = {},
 ) => {
   const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
-    prefix: "t3-mcp-environment-",
+    prefix: "acvila-mcp-environment-",
     name: "mcp-environment",
     environmentDescriptor: {
       environmentId,
@@ -166,14 +166,14 @@ const layerEnvironment = (
   );
 };
 
-it.effect("stork_mcp_server_update saves a secretRef as a secret and never shows it back", () => {
+it.effect("acvila_mcp_server_update saves a secretRef as a secret and never shows it back", () => {
   const ref = SecretRef.make("secret-ref:linear");
   const clientRef = SecretRef.make("secret-ref:linear-client");
   return Effect.gen(function* () {
     const toolkit = yield* EnvironmentToolkit;
     const settings = yield* Settings.ServerSettingsService;
     const result = yield* toolkit
-      .handle("stork_mcp_server_update", {
+      .handle("acvila_mcp_server_update", {
         name: "linear",
         server: {
           url: "https://mcp.linear.app/mcp",
@@ -228,7 +228,7 @@ it.effect("stork_mcp_server_update saves a secretRef as a secret and never shows
   );
 });
 
-it.effect("stork_mcp_server_update refuses to keep a secret across a change of transport", () => {
+it.effect("acvila_mcp_server_update refuses to keep a secret across a change of transport", () => {
   const existing = {
     enabled: true,
     transport: {
@@ -241,7 +241,7 @@ it.effect("stork_mcp_server_update refuses to keep a secret across a change of t
     const toolkit = yield* EnvironmentToolkit;
     const settings = yield* Settings.ServerSettingsService;
     const result = yield* toolkit
-      .handle("stork_mcp_server_update", {
+      .handle("acvila_mcp_server_update", {
         name: "linear",
         server: { command: "linear-mcp", env: { Authorization: { stored: true } } },
       })
@@ -259,7 +259,7 @@ it.effect("stork_mcp_server_update refuses to keep a secret across a change of t
   );
 });
 
-it.effect("stork_mcp_server_update with projectId switches the environment's server there", () => {
+it.effect("acvila_mcp_server_update with projectId switches the environment's server there", () => {
   const linear = {
     enabled: true,
     transport: {
@@ -272,7 +272,7 @@ it.effect("stork_mcp_server_update with projectId switches the environment's ser
     const toolkit = yield* EnvironmentToolkit;
     const settings = yield* Settings.ServerSettingsService;
     const result = yield* toolkit
-      .handle("stork_mcp_server_update", { projectId, name: "docs", server: { enabled: false } })
+      .handle("acvila_mcp_server_update", { projectId, name: "docs", server: { enabled: false } })
       .pipe(Stream.unwrap, Stream.runCollect);
 
     const saved = yield* settings.getSettings;
@@ -309,7 +309,7 @@ it.effect("stork_mcp_server_update with projectId switches the environment's ser
   );
 });
 
-it.effect("stork_mcp_server_update sets how a command server starts, in its own scope", () =>
+it.effect("acvila_mcp_server_update sets how a command server starts, in its own scope", () =>
   Effect.gen(function* () {
     const toolkit = yield* EnvironmentToolkit;
     const settings = yield* Settings.ServerSettingsService;
@@ -318,7 +318,7 @@ it.effect("stork_mcp_server_update sets how a command server starts, in its own 
       readonly server: { readonly command: string; readonly eager?: boolean };
     }) {
       const result = yield* toolkit
-        .handle("stork_mcp_server_update", { name: "watcher", ...input })
+        .handle("acvila_mcp_server_update", { name: "watcher", ...input })
         .pipe(Stream.unwrap, Stream.runCollect);
       return result.at(-1)?.result;
     });
@@ -357,7 +357,7 @@ it("preferences cuts writing-style instructions at a whole grapheme", () => {
   });
 });
 
-it.effect("stork_link_status and stork_link_setup delegate to LinkMcp", () => {
+it.effect("acvila_link_status and acvila_link_setup delegate to LinkMcp", () => {
   const sampleStatus = {
     installed: true,
     installSource: "system" as const,
@@ -395,7 +395,7 @@ it.effect("stork_link_status and stork_link_setup delegate to LinkMcp", () => {
   return Effect.gen(function* () {
     const toolkit = yield* EnvironmentToolkit;
     const statusResult = yield* toolkit
-      .handle("stork_link_status", {})
+      .handle("acvila_link_status", {})
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(statusResult.at(-1)?.result).toMatchObject({
       installed: true,
@@ -403,13 +403,13 @@ it.effect("stork_link_status and stork_link_setup delegate to LinkMcp", () => {
       toolsCount: 14,
     });
     const disableResult = yield* toolkit
-      .handle("stork_link_setup", { action: "disable" })
+      .handle("acvila_link_setup", { action: "disable" })
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(disableResult.at(-1)?.result).toMatchObject({
       status: { enabledInAcvila: false },
     });
     const authResult = yield* toolkit
-      .handle("stork_link_setup", {
+      .handle("acvila_link_setup", {
         action: "refresh_auth",
         address: "tools.cloudflare_mcp.user.default",
       })

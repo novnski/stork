@@ -108,7 +108,7 @@ export function CommandOutputPanel(props: {
   const gt = useGT();
   const { resolvedTheme } = useTheme();
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- pins the output scroller's scrollTop to the bottom after each commit while the user follows
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- pins the output scroller's scrollTop to the bottom after each commit while the user follows
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (element && followRef.current) element.scrollTop = element.scrollHeight;
@@ -227,7 +227,7 @@ function OutputResizeHandle({
   const maxHeight = Math.min(MAX_OUTPUT_HEIGHT, Math.floor(viewport.height * 0.6));
   const resize = (next: number) => onResize(Math.max(minHeight, Math.min(maxHeight, next)));
   const label = gt`Resize command output`;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- track the actual panel size, including any horizontal scrollbar, for keyboard resizing
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- track the actual panel size, including any horizontal scrollbar, for keyboard resizing
   useLayoutEffect(() => {
     const log = output.current;
     if (!log) return;

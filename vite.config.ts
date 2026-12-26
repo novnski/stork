@@ -4,11 +4,11 @@ import * as NodeURL from "node:url";
 import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
 import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
-import legacyMockSoupAllowlist from "./oxlint-plugin-stork/legacy-mock-soup-allowlist.json" with { type: "json" };
+import legacyMockSoupAllowlist from "./oxlint-plugin-acvila/legacy-mock-soup-allowlist.json" with { type: "json" };
 
 const TEST_EXCLUDE = [
   "**/.repos/**",
-  "**/.stork/**",
+  "**/.acvila/**",
   "**/node_modules/**",
   "**/dist/**",
   "**/dist-electron/**",
@@ -316,14 +316,14 @@ export const untranslatedCopy = {
     "apps/mobile/src/features/development/**",
     "packages/client-runtime/src/rpc/**",
   ],
-  rules: { "stork/no-untranslated-copy": "error" as const },
+  rules: { "acvila/no-untranslated-copy": "error" as const },
 };
 
 export default defineConfig({
   run: {
     cache: taskCacheConfig,
     tasks: {
-      ...cachedTestTasks(process.env.T3_CACHED_TESTS_FILE),
+      ...cachedTestTasks(process.env.ACVILA_CACHED_TESTS_FILE),
     },
   },
   resolve: {
@@ -334,7 +334,7 @@ export default defineConfig({
   test: {
     environment: "node",
     // Fixture subprocesses must not inherit the outer task runner’s cache policy.
-    env: { VP_REMOTE_CACHE: "off", VP_REMOTE_CACHE_URL: "", T3_CACHED_TEST_INCLUDE: "" },
+    env: { VP_REMOTE_CACHE: "off", VP_REMOTE_CACHE_URL: "", ACVILA_CACHED_TEST_INCLUDE: "" },
     include: cachedInclude ?? ["**/*.{test,spec,story}.?(c|m)[jt]s?(x)"],
     exclude: TEST_EXCLUDE,
     hookTimeout: 60_000,
@@ -415,11 +415,11 @@ export default defineConfig({
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
       // Vendored and generated C.
-      "apps/mobile/modules/t3-highlights/Vendor/**",
-      "apps/mobile/modules/t3-highlights/cpp/generated/**",
-      "apps/mobile/modules/t3-highlights/nitrogen/generated/**",
-      "apps/mobile-nitro/Modules/T3Highlights/lexer/Vendor/**",
-      "apps/mobile-nitro/Modules/T3Highlights/lexer/generated/**",
+      "apps/mobile/modules/acvila-highlights/Vendor/**",
+      "apps/mobile/modules/acvila-highlights/cpp/generated/**",
+      "apps/mobile/modules/acvila-highlights/nitrogen/generated/**",
+      "apps/mobile-nitro/Modules/AcvilaHighlights/lexer/Vendor/**",
+      "apps/mobile-nitro/Modules/AcvilaHighlights/lexer/generated/**",
       "*.icon/**",
     ],
     sortPackageJson: {},
@@ -451,7 +451,7 @@ export default defineConfig({
       // Only the Effect build of Oxlint knows this plugin, so lint runs through `effect-tsgo vp`.
       "effecttsgo" as never,
     ],
-    jsPlugins: ["./oxlint-plugin-stork/index.ts", "@shadcn/lint"],
+    jsPlugins: ["./oxlint-plugin-acvila/index.ts", "@shadcn/lint"],
     settings: {
       shadcn: { ui: "~/components/ui" },
     },
@@ -534,29 +534,29 @@ export default defineConfig({
         { paths: [...RESTRICTED_IMPORT_PATHS, RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS] },
       ],
       ...EFFECT_RULES,
-      "stork/no-global-process-runtime": "error",
-      "stork/no-inline-schema-compile": "error",
-      "stork/no-low-value-comments": "error",
-      "stork/no-manual-effect-runtime-in-tests": "error",
-      "stork/no-native-title-tooltip": "error",
+      "acvila/no-global-process-runtime": "error",
+      "acvila/no-inline-schema-compile": "error",
+      "acvila/no-low-value-comments": "error",
+      "acvila/no-manual-effect-runtime-in-tests": "error",
+      "acvila/no-native-title-tooltip": "error",
       // Test files only (the rule checks the filename).
-      "stork/no-polling-loop-in-tests": "error",
-      "stork/no-layout-command-approval-writes": "error",
-      "stork/no-raw-mcp-registration": "error",
-      "stork/no-real-time-wait-in-tests": "error",
-      "stork/no-test-in-loop": "error",
-      "stork/no-test-timeout-or-unreasoned-skip": "error",
-      "stork/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }],
-      "stork/no-unbounded-retry": "error",
-      "stork/no-unscoped-has": "error",
-      "stork/no-wall-clock-in-tests": "error",
-      "stork/namespace-node-imports": "error",
-      "stork/prefer-catch-tags": "error",
-      "stork/prefer-effect-fn": "error",
-      "stork/prefer-redacted-config": "error",
-      "stork/require-centered-scroll-gutter": "error",
-      "stork/require-error-cause": "error",
-      "stork/require-suppression-reason": "error",
+      "acvila/no-polling-loop-in-tests": "error",
+      "acvila/no-layout-command-approval-writes": "error",
+      "acvila/no-raw-mcp-registration": "error",
+      "acvila/no-real-time-wait-in-tests": "error",
+      "acvila/no-test-in-loop": "error",
+      "acvila/no-test-timeout-or-unreasoned-skip": "error",
+      "acvila/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }],
+      "acvila/no-unbounded-retry": "error",
+      "acvila/no-unscoped-has": "error",
+      "acvila/no-wall-clock-in-tests": "error",
+      "acvila/namespace-node-imports": "error",
+      "acvila/prefer-catch-tags": "error",
+      "acvila/prefer-effect-fn": "error",
+      "acvila/prefer-redacted-config": "error",
+      "acvila/require-centered-scroll-gutter": "error",
+      "acvila/require-error-cause": "error",
+      "acvila/require-suppression-reason": "error",
     },
     overrides: [
       {
@@ -565,7 +565,7 @@ export default defineConfig({
           "**/{test,tests,testkit,testing,fixtures}/**",
           "packages/provider-testing/**",
         ],
-        rules: { "stork/prefer-effect-fn": "off" },
+        rules: { "acvila/prefer-effect-fn": "off" },
       },
       {
         files: [
@@ -616,29 +616,29 @@ export default defineConfig({
           "**/testkit/**/*.{ts,tsx}",
         ],
         excludeFiles: legacyMockSoupAllowlist,
-        rules: { "stork/no-mock-soup-in-tests": "error" },
+        rules: { "acvila/no-mock-soup-in-tests": "error" },
       },
       {
         files: ["apps/web/src/**", "apps/mobile/src/**", "apps/desktop/src/**"],
         // Users still pick their own project icon from the full Lucide set.
         excludeFiles: ["apps/web/src/projectIconOptions.ts"],
-        rules: { "stork/no-sparkles-icon": "error" },
+        rules: { "acvila/no-sparkles-icon": "error" },
       },
       {
         files: ["apps/web/**/*.test.{ts,tsx}"],
-        rules: { "stork/require-disposable-render": "error" },
+        rules: { "acvila/require-disposable-render": "error" },
       },
       {
         files: ["apps/web/src/**/*.browser.test.{ts,tsx}"],
-        rules: { "stork/no-frame-waits-in-browser-tests": "error" },
+        rules: { "acvila/no-frame-waits-in-browser-tests": "error" },
       },
       {
         files: ["apps/**/src/**", "packages/**/src/**"],
-        rules: { "stork/no-dom-test-environment": "error" },
+        rules: { "acvila/no-dom-test-environment": "error" },
       },
       {
         files: ["packages/client-runtime/src/state/**", "apps/{web,mobile,desktop}/src/**"],
-        rules: { "stork/no-rpc-permission-bypass": ["error", { allowRawClientAccess: false }] },
+        rules: { "acvila/no-rpc-permission-bypass": ["error", { allowRawClientAccess: false }] },
       },
       {
         files: [
@@ -646,7 +646,7 @@ export default defineConfig({
           "packages/client-runtime/src/state/vcsAction.ts",
         ],
         rules: {
-          "stork/no-rpc-permission-bypass": [
+          "acvila/no-rpc-permission-bypass": [
             "error",
             { allowGuardInstallation: true, allowRawClientAccess: false },
           ],
@@ -659,34 +659,34 @@ export default defineConfig({
           "apps/web/src/components/device/DevicePhoneViewport.tsx",
           "apps/web/src/components/device/DeviceDuoViewport.tsx",
         ],
-        rules: { "stork/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }] },
+        rules: { "acvila/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }] },
       },
       {
         files: ["packages/client-runtime/src/connection/outdatedHostUpdate.ts"],
-        rules: { "stork/no-rpc-permission-bypass": "off" },
+        rules: { "acvila/no-rpc-permission-bypass": "off" },
       },
       {
         files: [
           "packages/client-runtime/src/rpc/**",
           "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
         ],
-        rules: { "stork/no-rpc-permission-bypass": "off" },
+        rules: { "acvila/no-rpc-permission-bypass": "off" },
       },
       {
         files: ["packages/shared/src/HostProcess.ts"],
-        rules: { "stork/no-global-process-runtime": "off" },
+        rules: { "acvila/no-global-process-runtime": "off" },
       },
       {
-        // The `t3` npm launcher is published as plain, dependency-free Node.
+        // The `acvila` npm launcher is published as plain, dependency-free Node.
         files: ["scripts/npm-launcher/**"],
         rules: {
-          "stork/no-global-process-runtime": "off",
-          "stork/namespace-node-imports": "off",
+          "acvila/no-global-process-runtime": "off",
+          "acvila/namespace-node-imports": "off",
         },
       },
       {
         files: ["apps/server/src/mcp/McpHttpServer.ts"],
-        rules: { "stork/no-raw-mcp-registration": "off" },
+        rules: { "acvila/no-raw-mcp-registration": "off" },
       },
       {
         // The client RPC, the layer that builds it, and the tests that stand in for a person.
@@ -696,7 +696,7 @@ export default defineConfig({
           "apps/server/src/ws.test.ts",
           "apps/server/src/workspace/TaskFolders.testkit.ts",
         ],
-        rules: { "stork/no-layout-command-approval-writes": "off" },
+        rules: { "acvila/no-layout-command-approval-writes": "off" },
       },
       {
         files: ["apps/web/src/**"],
@@ -783,8 +783,8 @@ export default defineConfig({
       {
         files: ["apps/mobile/src/**"],
         rules: {
-          "stork/no-mobile-uniwind-theme-escape-hatches": "error",
-          "stork/require-registered-list-scroll": "error",
+          "acvila/no-mobile-uniwind-theme-escape-hatches": "error",
+          "acvila/require-registered-list-scroll": "error",
         },
       },
       {
@@ -794,12 +794,12 @@ export default defineConfig({
           "apps/mobile/src/components/ui/AppSymbol.android.tsx",
           "apps/mobile/src/features/pull-requests/pullRequestGlyphs.ts",
         ],
-        rules: { "stork/no-mobile-pull-request-glyph-literals": "error" },
+        rules: { "acvila/no-mobile-pull-request-glyph-literals": "error" },
       },
       {
         files: ["apps/mobile/src/**"],
         excludeFiles: ["**/*.test.{ts,tsx}"],
-        rules: { "stork/no-ambiguous-detail-navigation": "error" },
+        rules: { "acvila/no-ambiguous-detail-navigation": "error" },
       },
       {
         // Raw ResizeObserver state commits miss the paint; observeResize flushes derived layout together.
@@ -808,7 +808,7 @@ export default defineConfig({
           "apps/web/src/lib/observeResize.ts",
           "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
         ],
-        rules: { "stork/no-raw-resize-observer": "error" },
+        rules: { "acvila/no-raw-resize-observer": "error" },
       },
       {
         files: ["apps/web/src/**"],
@@ -816,11 +816,11 @@ export default defineConfig({
       },
       {
         files: ["apps/web/src/**"],
-        rules: { "stork/no-outset-state-indicators": "error" },
+        rules: { "acvila/no-outset-state-indicators": "error" },
       },
       {
         files: ["apps/web/src/**"],
-        rules: { "stork/max-settings-description-length": "error" },
+        rules: { "acvila/max-settings-description-length": "error" },
       },
       {
         files: ["apps/*/src/**", "packages/*/src/**"],
@@ -831,7 +831,7 @@ export default defineConfig({
           // Real user quotes stay verbatim.
           "apps/marketing/src/lib/tweets.ts",
         ],
-        rules: { "stork/no-em-dash-copy": "error" },
+        rules: { "acvila/no-em-dash-copy": "error" },
       },
       {
         files: ["apps/web/src/**"],
@@ -907,7 +907,7 @@ export default defineConfig({
           "react/set-state-in-render": "error",
           "react/static-components": "error",
           "react/unsupported-syntax": "error",
-          "stork/no-manual-memo": "error",
+          "acvila/no-manual-memo": "error",
         },
       },
       {
@@ -919,22 +919,22 @@ export default defineConfig({
           "packages/shared/src/**",
         ],
         excludeFiles: ["**/*.{test,story}.{ts,tsx}"],
-        rules: { "stork/no-hermes-unsupported-apis": "error" },
+        rules: { "acvila/no-hermes-unsupported-apis": "error" },
       },
       {
         // Directives hide bailouts from mobile's compiler-coverage check; retain hooks until its allowlist is empty.
         files: ["apps/mobile/src/**/*.{ts,tsx}"],
-        rules: { "stork/no-manual-memo": ["error", { allowMemoHooks: true }] },
+        rules: { "acvila/no-manual-memo": ["error", { allowMemoHooks: true }] },
       },
       {
         files: ["apps/web/src/**", "apps/mobile/src/**", "packages/*/src/**"],
-        rules: { "stork/no-unreasoned-state-sync": "error" },
+        rules: { "acvila/no-unreasoned-state-sync": "error" },
       },
       {
         // React Compiler caches use* functions only if they call a hook.
         files: ["apps/web/src/**/*.{ts,tsx}", "apps/mobile/src/**/*.{ts,tsx}"],
         excludeFiles: ["**/*.{test,story}.{ts,tsx}"],
-        rules: { "stork/no-hookless-use-function": "error" },
+        rules: { "acvila/no-hookless-use-function": "error" },
       },
       {
         files: [
@@ -957,13 +957,13 @@ export default defineConfig({
           "apps/mobile/src/features/threads/thread-list-items.tsx",
           "apps/mobile/src/components/ui/SecretTextInput.android.tsx",
           "apps/mobile/src/lib/useMobileNavigationTheme.ts",
-          "apps/mobile/src/native/T3ComposerEditor.ios.tsx",
-          "apps/mobile/src/native/T3ComposerEditor.native.tsx",
+          "apps/mobile/src/native/AcvilaComposerEditor.ios.tsx",
+          "apps/mobile/src/native/AcvilaComposerEditor.native.tsx",
           "apps/mobile/src/native/SelectableMarkdownText.tsx",
           "apps/mobile/src/native/useEnrichedLinkVariants.ts",
         ],
         rules: {
-          "stork/no-mobile-uniwind-theme-escape-hatches": ["error", { allowUniwindTheme: true }],
+          "acvila/no-mobile-uniwind-theme-escape-hatches": ["error", { allowUniwindTheme: true }],
         },
       },
     ],

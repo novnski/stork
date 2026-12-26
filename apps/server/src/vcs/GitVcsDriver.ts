@@ -185,7 +185,7 @@ export interface CreateWorktreeProgress {
   }) => Effect.Effect<void, never>;
   readonly onSubmodulesStarted?: () => Effect.Effect<void, never>;
   readonly onSubmodulesDisabled?: (input: {
-    source: "settings" | "stork.json";
+    source: "settings" | "acvila.json";
   }) => Effect.Effect<void, never>;
   readonly onSubmoduleLine?: (line: string) => Effect.Effect<void, never>;
   readonly onSubmodulesFinished?: (input: {
@@ -196,7 +196,7 @@ export interface CreateWorktreeProgress {
 
 export interface CreateWorktreeOptions {
   readonly progress?: CreateWorktreeProgress;
-  /** Null or omitted defers to the checkout's stork.json. */
+  /** Null or omitted defers to the checkout's acvila.json. */
   readonly submodules?: WorktreeSubmodules | null;
   readonly worktreesDirectory?: string;
   /** Clone the checkout from the macOS worktree checkout cache. */
@@ -390,7 +390,7 @@ export interface GitRemoteStatusOptions {
  * slow status fetch land. Its status read waits for a running fetch instead of using the last
  * fetched references after five seconds. The fetch keeps its own safety limit.
  */
-export const AwaitStatusFetch = Context.Reference<boolean>("t3/vcs/AwaitStatusFetch", {
+export const AwaitStatusFetch = Context.Reference<boolean>("acvila/vcs/AwaitStatusFetch", {
   defaultValue: () => false,
 });
 
@@ -438,9 +438,12 @@ export type RepositoryHooksPolicy =
   | { readonly _tag: "none" }
   | { readonly _tag: "approved-push"; readonly digest: string | null };
 
-export const RepositoryHooks = Context.Reference<RepositoryHooksPolicy>("t3/vcs/RepositoryHooks", {
-  defaultValue: () => ({ _tag: "all" }),
-});
+export const RepositoryHooks = Context.Reference<RepositoryHooksPolicy>(
+  "acvila/vcs/RepositoryHooks",
+  {
+    defaultValue: () => ({ _tag: "all" }),
+  },
+);
 
 export const BackgroundGitWork = VcsProcess.BackgroundGitWork;
 
@@ -530,7 +533,7 @@ export class GitVcsDriver extends Context.Service<
       key: string,
     ) => Effect.Effect<string | null, GitCommandError>;
     /**
-     * The branch, named as on the host, that T3 recorded `branch` was cut from. Null when none
+     * The branch, named as on the host, that Acvila recorded `branch` was cut from. Null when none
      * was recorded.
      */
     readonly readBranchBase: (
@@ -648,7 +651,7 @@ export class GitVcsDriver extends Context.Service<
     readonly invalidateRefs: (cwd: string) => Effect.Effect<void>;
     readonly listLocalBranchNames: (cwd: string) => Effect.Effect<string[], GitCommandError>;
   }
->()("stork/vcs/GitVcsDriver") {}
+>()("acvila/vcs/GitVcsDriver") {}
 
 const WORKSPACE_FILES_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 const FLAGGED_INDEX_ENTRIES_MAX_BYTES = 1024 * 1024;
@@ -656,7 +659,7 @@ const CHECKPOINT_RECOVERY_MAX_CANDIDATES = 64;
 const CHECKPOINT_RECOVERY_TIMEOUT = "5 seconds";
 const CHECKPOINT_PREPARATION_TIMEOUT_MS = 5 * 60_000;
 const STALE_CHECKPOINT_SCRATCH_MAX_AGE_MS = 60 * 60_000;
-const CHECKPOINT_INDEX_PREFIX = "t3-checkpoint-index-t";
+const CHECKPOINT_INDEX_PREFIX = "acvila-checkpoint-index-t";
 const parseCheckpointIndexCreatedAt = (name: string): number | null => {
   if (!name.startsWith(CHECKPOINT_INDEX_PREFIX)) return null;
   const rest = name.slice(CHECKPOINT_INDEX_PREFIX.length);
@@ -806,7 +809,7 @@ const gitCommand = Effect.fn("GitVcsDriver.gitCommand")(
 );
 
 const HEAD_MOVES_SCAN_LIMIT = 512;
-const HEAD_MARK_TRAILER = "T3-Head-Moved-At";
+const HEAD_MARK_TRAILER = "Acvila-Head-Moved-At";
 const HEAD_MARK_TRAILER_PATTERN = new RegExp(`^${HEAD_MARK_TRAILER}: (\\d+) (\\d+)$`, "m");
 
 // Parses "git version 2.34.1" or "git version 2.45.1.windows.1".
@@ -1339,10 +1342,10 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
     (excludePaths ?? []).map((relativePath) => `:(exclude,literal)${relativePath}`);
 
   const checkpointIdentity: NodeJS.ProcessEnv = {
-    GIT_AUTHOR_NAME: "Stork",
-    GIT_AUTHOR_EMAIL: "stork@users.noreply.github.com",
-    GIT_COMMITTER_NAME: "Stork",
-    GIT_COMMITTER_EMAIL: "stork@users.noreply.github.com",
+    GIT_AUTHOR_NAME: "Acvila",
+    GIT_AUTHOR_EMAIL: "acvila@users.noreply.github.com",
+    GIT_COMMITTER_NAME: "Acvila",
+    GIT_COMMITTER_EMAIL: "acvila@users.noreply.github.com",
   };
 
   const captureIndexes = CheckpointCaptureIndex.make(execute, fileSystem, path);
@@ -1501,7 +1504,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
       const directory = yield* fileSystem.makeTempDirectoryScoped({
         // TMPDIR can be inside the project and get staged by a concurrent capture.
         directory: gitCommonDir,
-        prefix: "t3-checkpoint-prep-",
+        prefix: "acvila-checkpoint-prep-",
       });
       const workTree = path.join(directory, "worktree");
       yield* fileSystem.makeDirectory(workTree);
@@ -1603,7 +1606,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
         Effect.orElseSucceed(() => false),
       );
     for (const [dir, prefix, recursive] of [
-      [sharedObjects, "tmp_objdir-t3-checkpoint-", true],
+      [sharedObjects, "tmp_objdir-acvila-checkpoint-", true],
       [gitCommonDir, CHECKPOINT_INDEX_PREFIX, false],
     ] as const) {
       const entries = yield* fileSystem
@@ -1687,7 +1690,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
       // Isolate bulk-checkin packs so cleanup cannot remove another Git writer's objects.
       const privateObjects = yield* Effect.acquireRelease(
         fileSystem
-          .makeTempDirectory({ directory: sharedObjects, prefix: "tmp_objdir-t3-checkpoint-" })
+          .makeTempDirectory({ directory: sharedObjects, prefix: "tmp_objdir-acvila-checkpoint-" })
           .pipe(
             Effect.tap((directory) =>
               Effect.sync(() => {
@@ -1786,10 +1789,10 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
         GIT_ALTERNATE_OBJECT_DIRECTORIES: quotedObjects.startsWith('"')
           ? quotedObjects
           : `"${quotedObjects}"`,
-        GIT_AUTHOR_NAME: "Stork",
-        GIT_AUTHOR_EMAIL: "stork@users.noreply.github.com",
-        GIT_COMMITTER_NAME: "Stork",
-        GIT_COMMITTER_EMAIL: "stork@users.noreply.github.com",
+        GIT_AUTHOR_NAME: "Acvila",
+        GIT_AUTHOR_EMAIL: "acvila@users.noreply.github.com",
+        GIT_COMMITTER_NAME: "Acvila",
+        GIT_COMMITTER_EMAIL: "acvila@users.noreply.github.com",
         // Any command on the scratch index can run the clean filter, not just add.
         ...VcsProcess.gitConfigEnv(hostEnv, "lfs.storage", privateLfs, hostPlatform),
       };
@@ -2655,7 +2658,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
                     "-p",
                     commit,
                     "-m",
-                    `t3 checkpoint turn start ref=${input.checkpointRef}`,
+                    `acvila checkpoint turn start ref=${input.checkpointRef}`,
                   ],
                   // listAuthoredPaths reads commits newer than the start as the turn's own.
                   env: { ...commitEnv, GIT_COMMITTER_DATE: `${capturedAt} +0000` },
@@ -2672,7 +2675,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
                 ),
               );
 
-        const message = `t3 checkpoint ref=${input.checkpointRef}${
+        const message = `acvila checkpoint ref=${input.checkpointRef}${
           headMark === undefined ? "" : `\n\n${HEAD_MARK_TRAILER}: ${headMark}`
         }`;
         // Git before 2.31 leaves `head` unread; a range names the parent the commit got.
@@ -2845,7 +2848,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
             "-p",
             input.head,
             "-m",
-            `t3 checkpoint ref=${input.checkpointRef}${
+            `acvila checkpoint ref=${input.checkpointRef}${
               headMark === undefined ? "" : `\n\n${HEAD_MARK_TRAILER}: ${headMark}`
             }`,
           ],
@@ -3245,7 +3248,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
           located.stdout.replace(/\n$/, ""),
         );
         const directory = yield* Effect.acquireRelease(
-          fileSystem.makeTempDirectory({ directory: path.dirname(index), prefix: "t3-index-" }),
+          fileSystem.makeTempDirectory({ directory: path.dirname(index), prefix: "acvila-index-" }),
           (created) =>
             fileSystem.remove(created, { recursive: true }).pipe(Effect.ignore({ log: "Warn" })),
         );

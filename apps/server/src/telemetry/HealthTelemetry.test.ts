@@ -21,8 +21,8 @@ describe("HealthTelemetry", () => {
 describe("tool names", () => {
   it("counts a name from the closed list, and any other name as other", () => {
     assert.equal(toolNameKey("Read"), "Read");
-    assert.equal(toolNameKey("mcp__stork__delegate_task"), "t3.delegate_task");
-    assert.equal(toolNameKey("stork.delegate_task"), "t3.delegate_task");
+    assert.equal(toolNameKey("mcp__acvila__delegate_task"), "acvila.delegate_task");
+    assert.equal(toolNameKey("acvila.delegate_task"), "acvila.delegate_task");
     for (const custom of ["mcp__acme-internal__deploy", "acme.deploy", "Run manage_task", null]) {
       assert.equal(toolNameKey(custom), "other");
     }

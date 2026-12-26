@@ -114,9 +114,9 @@ describe("colon-namespaced labels typed as a search", () => {
   });
 
   it("leaves a pasted link alone rather than naming a label after its scheme", () => {
-    const parsed = parsePullRequestQuery("https://github.com/novnski/stork/pull/1");
+    const parsed = parsePullRequestQuery("https://github.com/novnski/acvila/pull/1");
     expect(parsed.filters.labels).toBeUndefined();
-    expect(parsed.text).toBe("https://github.com/novnski/stork/pull/1");
+    expect(parsed.text).toBe("https://github.com/novnski/acvila/pull/1");
   });
 });
 

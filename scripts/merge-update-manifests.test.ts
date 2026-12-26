@@ -12,13 +12,13 @@ describe("merge-update-manifests", () => {
       "mac",
       `version: 0.0.4
 files:
-  - url: Stork-0.0.4-arm64.zip
+  - url: Acvila-0.0.4-arm64.zip
     sha512: arm64zip
     size: 125621344
-  - url: Stork-0.0.4-arm64.dmg
+  - url: Acvila-0.0.4-arm64.dmg
     sha512: arm64dmg
     size: 131754935
-path: Stork-0.0.4-arm64.zip
+path: Acvila-0.0.4-arm64.zip
 sha512: arm64zip
 releaseDate: '2026-03-07T10:32:14.587Z'
 `,
@@ -29,13 +29,13 @@ releaseDate: '2026-03-07T10:32:14.587Z'
       "mac",
       `version: 0.0.4
 files:
-  - url: Stork-0.0.4-x64.zip
+  - url: Acvila-0.0.4-x64.zip
     sha512: x64zip
     size: 132000112
-  - url: Stork-0.0.4-x64.dmg
+  - url: Acvila-0.0.4-x64.dmg
     sha512: x64dmg
     size: 138148807
-path: Stork-0.0.4-x64.zip
+path: Acvila-0.0.4-x64.zip
 sha512: x64zip
 releaseDate: '2026-03-07T10:36:07.540Z'
 `,
@@ -49,10 +49,10 @@ releaseDate: '2026-03-07T10:36:07.540Z'
     assert.deepStrictEqual(
       merged.files.map((file) => file.url),
       [
-        "Stork-0.0.4-arm64.zip",
-        "Stork-0.0.4-arm64.dmg",
-        "Stork-0.0.4-x64.zip",
-        "Stork-0.0.4-x64.dmg",
+        "Acvila-0.0.4-arm64.zip",
+        "Acvila-0.0.4-arm64.dmg",
+        "Acvila-0.0.4-x64.zip",
+        "Acvila-0.0.4-x64.dmg",
       ],
     );
 
@@ -66,7 +66,7 @@ releaseDate: '2026-03-07T10:36:07.540Z'
       "win",
       `version: 0.0.4
 files:
-  - url: Stork-0.0.4-arm64.exe
+  - url: Acvila-0.0.4-arm64.exe
     sha512: arm64exe
     size: 1
 releaseDate: '2026-03-07T10:32:14.587Z'
@@ -78,7 +78,7 @@ releaseDate: '2026-03-07T10:32:14.587Z'
       "win",
       `version: 0.0.5
 files:
-  - url: Stork-0.0.5-x64.exe
+  - url: Acvila-0.0.5-x64.exe
     sha512: x64exe
     size: 1
 releaseDate: '2026-03-07T10:36:07.540Z'

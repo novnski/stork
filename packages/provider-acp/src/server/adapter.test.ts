@@ -33,17 +33,17 @@ describe("acpMcpContext", () => {
           fingerprint: "",
         },
       },
-      { command: "/usr/bin/t3", entrypoint: undefined },
+      { command: "/usr/bin/acvila", entrypoint: undefined },
       true,
       undefined,
       undefined,
     );
     const bridged = context.servers.find((server) => server.name === "notes");
     expect(bridged).toMatchObject({
-      command: "/usr/bin/t3",
+      command: "/usr/bin/acvila",
       env: expect.arrayContaining([
-        { name: "T3_ACP_MCP_ENDPOINT", value: `${endpoint}/up/notes` },
-        { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer session" },
+        { name: "ACVILA_ACP_MCP_ENDPOINT", value: `${endpoint}/up/notes` },
+        { name: "ACVILA_ACP_MCP_AUTHORIZATION", value: "Bearer session" },
       ]),
     });
     // An agent that takes HTTP gets the gateway address directly.

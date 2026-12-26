@@ -8,7 +8,7 @@ import type {
 } from "@novnski/contracts/baseSchemas";
 import { errorDisplayMessage } from "@novnski/client-runtime/errors";
 import { writeAgentMcpServerOff } from "@novnski/client-runtime/state/server";
-import { isT3McpServer } from "@novnski/shared/agentTools";
+import { isAcvilaMcpServer } from "@novnski/shared/agentTools";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -35,7 +35,7 @@ export type McpSignInTarget =
       readonly providerThreadId: ProviderThreadId;
       readonly server: string;
     }
-  /** A server of the environment's or a project's, signed in from Settings → Tools; T3 keeps it. */
+  /** A server of the environment's or a project's, signed in from Settings → Tools; Acvila keeps it. */
   | { readonly gateway: true; readonly server: string; readonly projectId?: ProjectId };
 
 /**
@@ -82,10 +82,10 @@ export function McpSignInSheet(props: {
   const canDismiss = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const dismissedServers = settings?.dismissedMcpSignIns;
-  // A server T3 gives agents is switched in Settings; the agent's own one is turned off.
+  // A server Acvila gives agents is switched in Settings; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
   const ownServer =
-    !gateway && settings != null && !isT3McpServer(settings, server) && !server.includes(".");
+    !gateway && settings != null && !isAcvilaMcpServer(settings, server) && !server.includes(".");
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
     label: "stop MCP sign-in notices",
     reportFailure: false,

@@ -284,7 +284,7 @@ export async function openThreadPopout(
   cancelPendingOpens.add(cancel);
   try {
     openedPopouts += 1;
-    const name = `stork-thread-popout:${openedPopouts}`;
+    const name = `acvila-thread-popout:${openedPopouts}`;
     await window.desktopBridge?.allowThreadPopout(name);
     if (cancelled) return true;
     const child = window.open("about:blank", name, "popup");

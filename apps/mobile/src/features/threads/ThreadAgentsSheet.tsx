@@ -662,7 +662,7 @@ function AgentRowBody(props: {
           <Text
             textRole="label"
             className={cn(
-              "shrink-0 font-stork-medium",
+              "shrink-0 font-acvila-medium",
               SUBAGENT_TONE_TEXT_CLASS[presentation.tone],
             )}
           >

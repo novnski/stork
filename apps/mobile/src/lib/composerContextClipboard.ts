@@ -62,7 +62,7 @@ const nativeClipboard = () =>
       fragment: string,
       expectedText?: string,
     ) => Promise<void>;
-  }>("T3ComposerEditor");
+  }>("AcvilaComposerEditor");
 
 export function writeComposerContextClipboard(
   text: string,

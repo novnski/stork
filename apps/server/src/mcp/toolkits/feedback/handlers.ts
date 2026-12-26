@@ -11,7 +11,7 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { FeedbackToolkit } from "./tools.ts";
 
 export const layer = McpToolAccess.toLayer(FeedbackToolkit, {
-  stork_feedback: McpToolAccess.writes(
+  acvila_feedback: McpToolAccess.writes(
     (input) =>
       Effect.gen(function* () {
         const scope = yield* McpInvocationContext.McpInvocationContext;

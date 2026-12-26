@@ -32,7 +32,7 @@ interface Setup {
   readonly connect: null;
   readonly connectRevoked: false;
   readonly lan: boolean;
-  /** An installed service with no STORK_LAN or STORK_HOST keeps the old default: on. */
+  /** An installed service with no ACVILA_LAN or ACVILA_HOST keeps the old default: on. */
   readonly lanFromOldDefault: boolean;
   readonly host: string | undefined;
 }
@@ -42,7 +42,7 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
   const service = yield* (yield* BootService.BootService).status;
   const { entries } = yield* CliService.readServiceEnv(baseDir);
   // Parsed as the server parses it.
-  const lan = yield* Config.Boolean("STORK_LAN")
+  const lan = yield* Config.Boolean("ACVILA_LAN")
     .pipe(Config.option)
     .parse(ConfigProvider.fromEnv({ env: entries }));
   // Another home's service doesn't read this home's service.env.
@@ -52,14 +52,14 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
     connect: null,
     connectRevoked: false,
     lan: Option.getOrElse(lan, () => servesThisHome),
-    lanFromOldDefault: Option.isNone(lan) && servesThisHome && entries.STORK_HOST === undefined,
-    host: entries.STORK_HOST,
+    lanFromOldDefault: Option.isNone(lan) && servesThisHome && entries.ACVILA_HOST === undefined,
+    host: entries.ACVILA_HOST,
   } satisfies Setup;
 });
 
 /**
- * The routes `stork up` starts from. With no route flag it asks about every
- * route, starting a machine with no service from Stork Connect. Any route flag
+ * The routes `acvila up` starts from. With no route flag it asks about every
+ * route, starting a machine with no service from Acvila Connect. Any route flag
  * means it asks nothing and keeps the routes not named as they are.
  */
 export const planRoutes = (
@@ -82,13 +82,13 @@ export const planRoutes = (
   };
 };
 
-/** A running service reads STORK_LAN and its Stork Connect link only when it starts. */
+/** A running service reads ACVILA_LAN and its Acvila Connect link only when it starts. */
 const needsRestart = (before: Routes, after: Routes) =>
   after.lan !== before.lan || (after.connect && !before.connect);
 
 const CHOICES = {
   connect: {
-    title: "Stork Connect",
+    title: "Acvila Connect",
     description: "Your signed-in devices, from anywhere. Direct on the same network.",
   },
   lan: { title: "Local network", description: "Any device on your LAN or tailnet, with a code." },
@@ -117,7 +117,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
   // This home's access settings reach no service, so only the service is shown.
   if (service.otherBaseDir !== undefined) {
     return [
-      `  ${"Service".padEnd(15)}installed for another Stork home · ${service.otherBaseDir}`,
+      `  ${"Service".padEnd(15)}installed for another Acvila home · ${service.otherBaseDir}`,
       "",
       `Pass \`${BootService.formatBootServiceBaseDirOption(service.otherBaseDir)}\` to manage it.`,
     ].join("\n");
@@ -128,16 +128,16 @@ const formatSetup = (setup: Setup, hints: Hints) => {
       !service.supported
         ? "unavailable"
         : service.installed
-          ? `installed · stork@${service.installedVersion ?? packageJson.version}`
+          ? `installed · acvila@${service.installedVersion ?? packageJson.version}`
           : "not installed",
     ],
     ...(setup.connect === null
       ? []
       : [
           [
-            "Stork Connect",
+            "Acvila Connect",
             setup.connect
-              ? "on · your Stork account"
+              ? "on · your Acvila account"
               : setup.connectRevoked
                 ? `off · link revoked. Run \`${hints.connect}\`.`
                 : "off",
@@ -146,13 +146,13 @@ const formatSetup = (setup: Setup, hints: Hints) => {
     [
       "Local network",
       setup.host !== undefined
-        ? `overridden · STORK_HOST=${setup.host}`
+        ? `overridden · ACVILA_HOST=${setup.host}`
         : setup.lanFromOldDefault
           ? "on · kept from an older install"
           : setup.lan
             ? "on · pairing code only"
             : setup.connect
-              ? "Stork Connect devices only"
+              ? "Acvila Connect devices only"
               : "off",
     ],
   ];
@@ -173,15 +173,15 @@ const formatSetup = (setup: Setup, hints: Hints) => {
 const formatNextSteps = (routes: Routes, serviceInstalled: boolean, hints: Hints) =>
   [
     ...(routes.connect
-      ? ["On your other device, sign in to Stork Connect with the same account."]
+      ? ["On your other device, sign in to Acvila Connect with the same account."]
       : []),
     ...(routes.lan ? [`Run \`${hints.pair}\`. Use the code on your other device.`] : []),
     ...(routes.connect || routes.lan
       ? []
       : [
           serviceInstalled
-            ? "Remote access is off. Stork still runs here in the background."
-            : `Remote access is off. Run \`${hints.run}\` to use Stork here.`,
+            ? "Remote access is off. Acvila still runs here in the background."
+            : `Remote access is off. Run \`${hints.run}\` to use Acvila here.`,
         ]),
   ].join("\n");
 
@@ -237,7 +237,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     return yield* new CliError.UserError({
       cause: "routes",
       userMessage:
-        "No terminal. Choose access with --lan, or use --yes for the default. See `stork up --help`.",
+        "No terminal. Choose access with --lan, or use --yes for the default. See `acvila up --help`.",
     });
   }
   if (routes.lan && !current.lan) {
@@ -248,7 +248,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   }
   // Nothing to run in the background, but a route left on still gets turned off.
   if (!before.service.installed && !routes.lan) {
-    if (current.lan) yield* CliService.writeServiceEnv(baseDir, { STORK_LAN: "false" });
+    if (current.lan) yield* CliService.writeServiceEnv(baseDir, { ACVILA_LAN: "false" });
     return yield* Console.log(formatNextSteps(routes, false, hints));
   }
   const { installedVersion } = before.service;
@@ -265,7 +265,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     const confirmed = yield* Prompt.run(
       Prompt.Confirm({
         message: update
-          ? "Update and restart Stork? Running agent turns will stop."
+          ? "Update and restart Acvila? Running agent turns will stop."
           : "Apply changes and restart? Running agent turns will stop.",
         initial: true,
       }),
@@ -274,11 +274,11 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   }
 
   const unlinkFailed = false;
-  const previousLan = (yield* CliService.readServiceEnv(baseDir)).entries.STORK_LAN;
-  // Also with no service manager: the file records the choice that `stork status` shows.
-  yield* CliService.writeServiceEnv(baseDir, { STORK_LAN: String(routes.lan) });
+  const previousLan = (yield* CliService.readServiceEnv(baseDir)).entries.ACVILA_LAN;
+  // Also with no service manager: the file records the choice that `acvila status` shows.
+  yield* CliService.writeServiceEnv(baseDir, { ACVILA_LAN: String(routes.lan) });
   const restoreServiceEnv = before.service.installed
-    ? CliService.writeServiceEnv(baseDir, { STORK_LAN: previousLan })
+    ? CliService.writeServiceEnv(baseDir, { ACVILA_LAN: previousLan })
     : Effect.void;
   // A failed update or restart may still have started the service with the new
   // settings, so restart it once more on the old ones.
@@ -287,22 +287,22 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     : Effect.void;
   if (before.host !== undefined) {
     yield* Console.warn(
-      `STORK_HOST=${before.host} in service.env overrides the network choice. Remove it to apply it.`,
+      `ACVILA_HOST=${before.host} in service.env overrides the network choice. Remove it to apply it.`,
     );
   }
 
   const printServeCommand = Effect.fn(function* (reason: string) {
     const { command } = yield* resolveHostCliCommand("serve", [
       ...baseDirArgs,
-      // Explicit either way, so a STORK_LAN in the shell cannot override the choice.
+      // Explicit either way, so a ACVILA_LAN in the shell cannot override the choice.
       routes.lan ? "--lan" : "--no-lan",
     ]);
     yield* Console.log(`${reason} Keep this command running:\n  ${command}`);
     // A host wins over --lan and --no-lan, as it does in service.env.
-    const shellHost = (yield* HostProcess.Environment).STORK_HOST;
+    const shellHost = (yield* HostProcess.Environment).ACVILA_HOST;
     if (shellHost !== undefined) {
       yield* Console.warn(
-        `STORK_HOST=${shellHost} in this shell overrides that choice. Unset it before you run the command.`,
+        `ACVILA_HOST=${shellHost} in this shell overrides that choice. Unset it before you run the command.`,
       );
     }
   });
@@ -311,10 +311,10 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     yield* printServeCommand("Background service unavailable.");
   } else {
     if (newer) {
-      yield* Console.log(`Keeping installed service version stork@${installedVersion}.`);
+      yield* Console.log(`Keeping installed service version acvila@${installedVersion}.`);
     }
     if (update && !interactive) {
-      yield* Console.log("Updating Stork. Running agent turns will stop.");
+      yield* Console.log("Updating Acvila. Running agent turns will stop.");
     }
     const progress = createUpdateProgress();
     const result = newer
@@ -345,16 +345,16 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
         (yield* Prompt.run(
           Prompt.Confirm({
             message:
-              "The running service still has Stork Connect on. Restart it? Running agent turns will stop.",
+              "The running service still has Acvila Connect on. Restart it? Running agent turns will stop.",
             initial: true,
           }),
         ).pipe(Effect.catchTags({ QuitError: () => Effect.succeed(false) })));
       if (!confirmed) {
         const { command } = yield* resolveHostCliCommand("service restart", baseDirArgs);
-        yield* Console.log(`Run \`${command}\` to turn Stork Connect off.`);
+        yield* Console.log(`Run \`${command}\` to turn Acvila Connect off.`);
       } else {
         if (!interactive && !stopped) {
-          yield* Console.log("Restarting Stork. Running agent turns will stop.");
+          yield* Console.log("Restarting Acvila. Running agent turns will stop.");
         }
         const outcome = yield* service.restart.pipe(Effect.tapError(() => rollBack));
         if (outcome === "queued") {
@@ -362,7 +362,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
         }
         if (outcome === "skipped") {
           yield* Console.log(
-            "The installed service was not restarted. Run `stork service status` to see why.",
+            "The installed service was not restarted. Run `acvila service status` to see why.",
           );
         }
         started = outcome === "restarted";
@@ -397,16 +397,16 @@ export const upCommand = Command.make("up", {
     Flag.withDefault(false),
   ),
 }).pipe(
-  Command.withShortDescription("Set up remote access and the Stork background service."),
+  Command.withShortDescription("Set up remote access and the Acvila background service."),
   Command.withDescription(
-    "Set up remote access and the Stork background service. Access flags skip the question, and routes not named keep their settings. Without a terminal, a needed restart runs without asking and stops running agent turns.",
+    "Set up remote access and the Acvila background service. Access flags skip the question, and routes not named keep their settings. Without a terminal, a needed restart runs without asking and stops running agent turns.",
   ),
   Command.withExamples([
-    { command: "stork up", description: "Choose remote access." },
-    { command: "stork up --lan", description: "Allow LAN access with pairing codes." },
-    { command: "stork up --no-lan", description: "Stop LAN access." },
-    { command: "stork up --yes", description: "Take the defaults with no questions." },
-    { command: "stork status --json", description: "Read the settings from a script." },
+    { command: "acvila up", description: "Choose remote access." },
+    { command: "acvila up --lan", description: "Allow LAN access with pairing codes." },
+    { command: "acvila up --no-lan", description: "Stop LAN access." },
+    { command: "acvila up --yes", description: "Take the defaults with no questions." },
+    { command: "acvila status --json", description: "Read the settings from a script." },
   ]),
   Command.withHandler(
     Effect.fn("cli.up.handler")(function* (flags) {
@@ -426,7 +426,7 @@ export const upCommand = Command.make("up", {
   ),
 );
 
-/** `stork status --json`, for scripts and agents. */
+/** `acvila status --json`, for scripts and agents. */
 const setupJson = (setup: Setup) =>
   JSON.stringify(
     {
@@ -457,15 +457,15 @@ export const statusCommand = Command.make("status", {
 }).pipe(
   Command.withDescription("Show service setup and remote access settings."),
   Command.withExamples([
-    { command: "stork status", description: "Show the settings." },
-    { command: "stork status --json", description: "Print them for scripts and agents." },
+    { command: "acvila status", description: "Show the settings." },
+    { command: "acvila status --json", description: "Print them for scripts and agents." },
   ]),
   Command.withHandler(
     Effect.fn("cli.status")(function* (flags) {
       const config = yield* resolveCliAuthConfig(flags, yield* GlobalFlag.LogLevel, {
         quietLogs: flags.json,
       });
-      // Only what readSetup reads: no database, unlike the Stork Connect commands.
+      // Only what readSetup reads: no database, unlike the Acvila Connect commands.
       const setup = yield* readSetup().pipe(
         Effect.provide(
           Layer.merge(CliService.layer(config), ServerSecretStore.layer).pipe(

@@ -435,7 +435,7 @@ export function buildResourceTelemetryHistory(
       }
     }
     let deltas: ReadonlyArray<ProcessDelta>;
-    let allT3: SampleTotals;
+    let allAcvila: SampleTotals;
     let backend: SampleTotals;
     if (layout !== undefined && layoutMatches(layout, snapshot)) {
       const sampledAt = DateTime.makeUnsafe(snapshot.sampledAtUnixMs);
@@ -473,7 +473,7 @@ export function buildResourceTelemetryHistory(
         }
       }
       deltas = replayedDeltas;
-      allT3 = { cpuPercent, rssBytes, processCount: replayedDeltas.length };
+      allAcvila = { cpuPercent, rssBytes, processCount: replayedDeltas.length };
       backend = {
         cpuPercent: backendCpuPercent,
         rssBytes: backendRssBytes,
@@ -498,10 +498,10 @@ export function buildResourceTelemetryHistory(
         previous.set(identityKey, state);
       }
       deltas = merged.deltas;
-      allT3 = {
-        cpuPercent: merged.groups.allT3.currentCpuPercent,
-        rssBytes: merged.groups.allT3.currentRssBytes,
-        processCount: merged.groups.allT3.processCount,
+      allAcvila = {
+        cpuPercent: merged.groups.allAcvila.currentCpuPercent,
+        rssBytes: merged.groups.allAcvila.currentRssBytes,
+        processCount: merged.groups.allAcvila.processCount,
       };
       backend = {
         cpuPercent: merged.groups.backend.currentCpuPercent,
@@ -562,7 +562,7 @@ export function buildResourceTelemetryHistory(
     processSampleCount += deltas.length;
     aggregateSamples.push({
       sampledAtMs: snapshot.sampledAtUnixMs,
-      ...allT3,
+      ...allAcvila,
       ioReadBytes: ioReadTotal,
       ioWriteBytes: ioWriteTotal,
     });

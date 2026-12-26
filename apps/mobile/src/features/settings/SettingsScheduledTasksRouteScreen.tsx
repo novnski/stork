@@ -302,7 +302,7 @@ function WebhookFilterRows(props: {
             <FormField
               label={filter.op === "in" ? gt`Values, comma-separated` : gt`Value`}
               value={filter.value}
-              // oxlint-disable-next-line stork/no-untranslated-copy -- webhook action values
+              // oxlint-disable-next-line acvila/no-untranslated-copy -- webhook action values
               placeholder={filter.op === "in" ? "opened, reopened" : "opened"}
               disabled={props.disabled}
               onChange={(value) => update(filter.id, { value })}
@@ -554,7 +554,7 @@ function SettingsScheduledTaskEditorScreen({ title }: { readonly title: string }
     disabled: saving,
   });
   const discardDictation = voiceInput.discard;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- the shared recorder must release this draft when its editor closes or changes environments
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- the shared recorder must release this draft when its editor closes or changes environments
   useEffect(() => discardDictation, [discardDictation]);
   const preventRemove = hasChanges || saving || voiceInput.isBusy;
   usePreventRemove(preventRemove, ({ data }) => {
@@ -1459,7 +1459,7 @@ function TaskForm({
               <FormField
                 label={gt`Gate script (optional)`}
                 value={draft.gateScript}
-                // oxlint-disable-next-line stork/no-untranslated-copy -- example shell command
+                // oxlint-disable-next-line acvila/no-untranslated-copy -- example shell command
                 placeholder='test -n "$(git status --porcelain)"'
                 disabled={saving}
                 borderTop
@@ -1806,7 +1806,7 @@ function ScheduledTaskTemplates({
   const m = useMessages();
   return (
     <View className="border-t border-border-subtle">
-      <Text className="px-4 pt-3 text-sm font-stork-medium text-foreground-muted">
+      <Text className="px-4 pt-3 text-sm font-acvila-medium text-foreground-muted">
         <T>Start from an example</T>
       </Text>
       {SCHEDULED_TASK_TEMPLATES.map((template, index) => (

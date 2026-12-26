@@ -57,16 +57,16 @@ const BITBUCKET_API_REQUEST_TIMEOUT = "30 seconds";
 const CONCURRENCY = 4;
 
 const BitbucketApiEnvConfig = Config.all({
-  baseUrl: Config.String("STORK_BITBUCKET_API_BASE_URL").pipe(
+  baseUrl: Config.String("ACVILA_BITBUCKET_API_BASE_URL").pipe(
     Config.withDefault(DEFAULT_API_BASE_URL),
   ),
-  accessToken: Config.Redacted("STORK_BITBUCKET_ACCESS_TOKEN").pipe(Config.option),
-  email: Config.String("STORK_BITBUCKET_EMAIL").pipe(Config.option),
-  apiToken: Config.Redacted("STORK_BITBUCKET_API_TOKEN").pipe(Config.option),
+  accessToken: Config.Redacted("ACVILA_BITBUCKET_ACCESS_TOKEN").pipe(Config.option),
+  email: Config.String("ACVILA_BITBUCKET_EMAIL").pipe(Config.option),
+  apiToken: Config.Redacted("ACVILA_BITBUCKET_API_TOKEN").pipe(Config.option),
 });
 
 // Server and Data Center use a different API; a custom Cloud endpoint must be explicit.
-export const BitbucketServesHost = Config.String("STORK_BITBUCKET_API_BASE_URL").pipe(
+export const BitbucketServesHost = Config.String("ACVILA_BITBUCKET_API_BASE_URL").pipe(
   Config.option,
   Config.map(
     (baseUrl) => (host: string) =>
@@ -573,7 +573,7 @@ function checkoutBranchName(input: {
     return input.headBranch;
   }
 
-  return `stork/pr-${input.pullRequestId}/${sanitizeBranchFragment(input.headBranch)}`;
+  return `acvila/pr-${input.pullRequestId}/${sanitizeBranchFragment(input.headBranch)}`;
 }
 
 function repositoryNameWithOwner(
@@ -651,7 +651,7 @@ function authFromCredential(credential: BitbucketCredential | null): SourceContr
     account: Option.none(),
     host: Option.some("bitbucket.org"),
     detail: Option.some(
-      "Add a Bitbucket token in Settings → Source control & issues, or set the STORK_BITBUCKET_* environment variables on the server.",
+      "Add a Bitbucket token in Settings → Source control & issues, or set the ACVILA_BITBUCKET_* environment variables on the server.",
     ),
   };
 }

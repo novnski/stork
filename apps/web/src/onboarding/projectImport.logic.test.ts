@@ -48,18 +48,18 @@ describe("partitionOnboardingProjects", () => {
 
 describe("groupOnboardingProjects", () => {
   it("groups clones by origin, keeps local repos separate, and folds non-git folders away", () => {
-    const main = candidate("/code/stork", {
-      git: github("novnski/stork"),
+    const main = candidate("/code/acvila", {
+      git: github("novnski/acvila"),
       threadCount: 79,
       lastActiveAt: "2026-08-21T12:00:00.000Z",
     });
-    const clone = candidate("/code/clones/stork-2", {
-      git: github("novnski/stork"),
+    const clone = candidate("/code/clones/acvila-2", {
+      git: github("novnski/acvila"),
       threadCount: 13,
       lastActiveAt: "2026-08-10T12:00:00.000Z",
     });
     const older = candidate("/code/fleet", {
-      git: github("t3dotgg/fleet"),
+      git: github("novnski/fleet"),
       threadCount: 295,
       lastActiveAt: "2026-08-22T00:00:00.000Z",
     });
@@ -78,14 +78,14 @@ describe("groupOnboardingProjects", () => {
       })),
     ).toEqual([
       {
-        label: "t3dotgg/fleet",
+        label: "novnski/fleet",
         paths: ["/code/fleet"],
         threadCount: 295,
         lastActiveAt: "2026-08-22T00:00:00.000Z",
       },
       {
-        label: "novnski/stork",
-        paths: ["/code/stork", "/code/clones/stork-2"],
+        label: "novnski/acvila",
+        paths: ["/code/acvila", "/code/clones/acvila-2"],
         threadCount: 92,
         lastActiveAt: "2026-08-21T12:00:00.000Z",
       },

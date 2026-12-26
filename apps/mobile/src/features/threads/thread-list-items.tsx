@@ -362,7 +362,7 @@ export function ThreadRowStatus(props: {
         />
         <Text
           className={cn(
-            "text-xs font-stork-bold",
+            "text-xs font-acvila-bold",
             selected ? selectedThreadRowColors.foregroundClassName : "text-adaptive-sky-600-400",
           )}
         >
@@ -385,7 +385,7 @@ export function ThreadRowStatus(props: {
       />
       <Text
         className={cn(
-          "text-xs font-stork-bold",
+          "text-xs font-acvila-bold",
           selected ? selectedThreadRowColors.foregroundClassName : label.className,
         )}
       >
@@ -464,7 +464,7 @@ function ThreadListSection(props: {
     >
       <Text
         className={cn(
-          "text-xs font-stork-medium",
+          "text-xs font-acvila-medium",
           sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-tertiary",
         )}
       >
@@ -556,7 +556,7 @@ function ThreadListShelfHeader(
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
       <Text
-        className={cn("min-w-0 flex-1 text-xs font-stork-medium", textToneClassName)}
+        className={cn("min-w-0 flex-1 text-xs font-acvila-medium", textToneClassName)}
         numberOfLines={1}
       >
         {m(copy.label)}
@@ -744,7 +744,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
           />
           <Text
             className={cn(
-              "min-w-0 flex-1 text-base font-stork-medium",
+              "min-w-0 flex-1 text-base font-acvila-medium",
               sidebarPane ? "text-drawer-foreground" : "text-foreground",
             )}
             numberOfLines={1}
@@ -1075,7 +1075,7 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
           {heading.group.icon ? <ThreadGroupIcon icon={heading.group.icon} size={18} /> : null}
           <Text
             className={cn(
-              "min-w-0 flex-1 text-sm font-stork-medium",
+              "min-w-0 flex-1 text-sm font-acvila-medium",
               heading.active && (sidebarPane ? "text-drawer-foreground" : "text-foreground"),
             )}
             style={heading.active ? undefined : { color: inactiveNameColor }}
@@ -1398,7 +1398,7 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
     environmentId: pendingTask.environmentId,
     title: pendingTask.title,
     titleClassName: cn(
-      "text-base font-stork-medium",
+      "text-base font-acvila-medium",
       selected ? selectedThreadRowColors.foregroundClassName : rowAppearance.foregroundClassName,
     ),
     project: props.project,
@@ -1441,7 +1441,7 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
       />
       <Text
         className={cn(
-          "text-xs font-stork-bold",
+          "text-xs font-acvila-bold",
           selected ? selectedThreadRowColors.foregroundClassName : "text-adaptive-amber-700-300",
         )}
       >
@@ -2450,7 +2450,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     title: thread.title,
     titleClassName: cn(
       "text-base",
-      !recede && "font-stork-medium",
+      !recede && "font-acvila-medium",
       titleColor,
       isRegeneratingTitle && "opacity-55",
     ),
@@ -2835,7 +2835,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
             <Text
               className={cn(
                 "text-base",
-                inFolder && !recede && "font-stork-medium",
+                inFolder && !recede && "font-acvila-medium",
                 inFolder || selected ? titleColor : rowAppearance.mutedForegroundClassName,
                 (isRegeneratingTitle || (inFolder && fadeCard)) && "opacity-55",
               )}

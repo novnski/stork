@@ -56,10 +56,10 @@ export class ResourceMonitorBinary extends Context.Service<
   {
     readonly resolve: Effect.Effect<string, ResourceMonitorBinaryError>;
   }
->()("stork/resourceTelemetry/ResourceMonitorBinary") {}
+>()("acvila/resourceTelemetry/ResourceMonitorBinary") {}
 
 function binaryName(platform: NodeJS.Platform): string {
-  return platform === "win32" ? "t3-resource-monitor.exe" : "t3-resource-monitor";
+  return platform === "win32" ? "acvila-resource-monitor.exe" : "acvila-resource-monitor";
 }
 
 function resourceMonitorPlatformKey(
@@ -119,7 +119,7 @@ const make = Effect.fn("resourceTelemetry.resourceMonitorBinary.make")(function*
   const platformKey = resourceMonitorPlatformKey(platform, architecture);
   const rustTarget = resourceMonitorRustTarget(platform, architecture, linuxLibc);
   const overrideCandidates = [
-    environment.STORK_RESOURCE_MONITOR_PATH,
+    environment.ACVILA_RESOURCE_MONITOR_PATH,
     config.resourceMonitorPath,
   ].filter((candidate): candidate is string => Boolean(candidate));
   const cargoOutputDirectories =

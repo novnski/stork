@@ -17,7 +17,7 @@ vi.mock("electron", async (importOriginal) => ({
   ...(await importOriginal<typeof import("electron")>()),
   session: {
     fromPartition: vi.fn(() => ({
-      getUserAgent: vi.fn(() => "Mozilla/5.0 Electron/41.5.0 stork/1.2.3"),
+      getUserAgent: vi.fn(() => "Mozilla/5.0 Electron/41.5.0 acvila/1.2.3"),
       setPermissionRequestHandler: vi.fn(),
       setUserAgent: vi.fn(),
     })),
@@ -87,7 +87,7 @@ function makeFakeBrowserWindow() {
     copyImageAt: vi.fn(),
     focus: vi.fn(),
     isDestroyed: vi.fn(() => false),
-    getURL: vi.fn(() => "stork-dev://app/"),
+    getURL: vi.fn(() => "acvila-dev://app/"),
     getZoomLevel: vi.fn(() => zoomLevel),
     getZoomFactor: vi.fn(() => 1.2 ** zoomLevel),
     setZoomLevel: vi.fn((level: number) => {
@@ -228,7 +228,7 @@ const layerDesktopEnvironmentFor = (platform: NodeJS.Platform) =>
       Layer.mergeAll(
         NodeServices.layer,
         DesktopConfig.layerTest({
-          STORK_PORT: "3773",
+          ACVILA_PORT: "3773",
           VITE_DEV_SERVER_URL: "http://127.0.0.1:5733",
         }),
       ),
@@ -390,8 +390,8 @@ function layerTest(input: {
           getBrowserSession: () => Effect.succeed({} as Electron.Session),
           setMainWindow: input.setPreviewMainWindow ?? (() => Effect.void),
           prepareWebview: () => Effect.void,
-          isBrowserPartition: (partition) => partition.startsWith("persist:stork-preview-"),
-          getBrowserPartition: () => Effect.succeed("persist:stork-preview-test"),
+          isBrowserPartition: (partition) => partition.startsWith("persist:acvila-preview-"),
+          getBrowserPartition: () => Effect.succeed("persist:acvila-preview-test"),
           reapplyZoom: () =>
             Effect.sync(() => {
               input.previewZoomReapplies?.push(input.window.webContents.getZoomLevel());
@@ -425,7 +425,7 @@ describe("DesktopWindow", () => {
   });
 
   it("rejects renderer navigations whose origin only serializes as null", () => {
-    for (const applicationUrl of ["stork://app/", "stork-dev://app/"]) {
+    for (const applicationUrl of ["acvila://app/", "acvila-dev://app/"]) {
       assert.isTrue(
         DesktopWindow.isSameOriginRendererNavigation({
           applicationUrl,
@@ -435,21 +435,21 @@ describe("DesktopWindow", () => {
       );
     }
     for (const navigationUrl of [
-      "stork://other/",
-      "stork://app.example/",
-      "stork://app:8080/",
-      "stork://user@other/",
-      "stork:app",
-      "stork-dev://app/",
+      "acvila://other/",
+      "acvila://app.example/",
+      "acvila://app:8080/",
+      "acvila://user@other/",
+      "acvila:app",
+      "acvila-dev://app/",
       "file:///etc/passwd",
       "data:text/html,<p>hi</p>",
       "javascript:alert(1)",
       "about:blank",
-      "blob:stork://app/0b5e2c4a",
+      "blob:acvila://app/0b5e2c4a",
     ]) {
       assert.isFalse(
         DesktopWindow.isSameOriginRendererNavigation({
-          applicationUrl: "stork://app/",
+          applicationUrl: "acvila://app/",
           navigationUrl,
         }),
         navigationUrl,
@@ -849,7 +849,7 @@ describe("DesktopWindow", () => {
           }
           const webPreferences: Electron.WebPreferences = { preload: "/repo/elsewhere/other.cjs" };
           willAttachWebview({ preventDefault: () => {} }, webPreferences, {
-            partition: "persist:stork-preview-test",
+            partition: "persist:acvila-preview-test",
           });
 
           assert.deepEqual(webPreferences.additionalArguments, expected);
@@ -885,9 +885,9 @@ describe("DesktopWindow", () => {
           return yield* Effect.die("will-navigate listener was not registered");
         }
         for (const [url, expectedPrevented] of [
-          ["stork-dev://app/threads?id=1#latest", false],
-          ["stork-dev://other/", true],
-          ["stork://app/", true],
+          ["acvila-dev://app/threads?id=1#latest", false],
+          ["acvila-dev://other/", true],
+          ["acvila://app/", true],
         ] as const) {
           const preventDefault = vi.fn();
           willNavigate({ preventDefault }, url);
@@ -953,10 +953,10 @@ describe("DesktopWindow", () => {
         // A thread pop-out needs a ticket for its exact name, and a ticket buys one window.
         const popout = {
           url: "about:blank",
-          frameName: "t3-thread-popout:1",
+          frameName: "acvila-thread-popout:1",
         } as Electron.HandlerDetails;
         assert.deepEqual(openHandler(popout), { action: "deny" });
-        yield* desktopWindow.allowThreadPopout("t3-thread-popout:1");
+        yield* desktopWindow.allowThreadPopout("acvila-thread-popout:1");
         assert.deepEqual(openHandler({ ...popout, frameName: "other" }), { action: "deny" });
         const admitted = openHandler(popout);
         assert.strictEqual(admitted.action, "allow");
@@ -1003,7 +1003,7 @@ describe("DesktopWindow", () => {
         createCount,
         mainWindow,
         onReveal: () => {
-          foreground = "Stork";
+          foreground = "Acvila";
           operations.push("reveal");
         },
       });
@@ -1016,7 +1016,7 @@ describe("DesktopWindow", () => {
         operations.length = 0;
         foreground = "Discord";
         yield* desktopWindow.dispatchSnapShotEvent({ type: "started", id: captureOne });
-        assert.equal(foreground, "Stork");
+        assert.equal(foreground, "Acvila");
         foreground = "Explorer";
         yield* desktopWindow.dispatchSnapShotEvent({ type: "ready", id: captureOne });
         yield* desktopWindow.dispatchSnapShotEvent({ type: "failed", id: captureTwo });
@@ -1082,7 +1082,7 @@ describe("DesktopWindow", () => {
         if (!didCreateWindow) {
           return yield* Effect.die("did-create-window listener was not registered");
         }
-        didCreateWindow(popout.window, { frameName: "t3-thread-popout:1" });
+        didCreateWindow(popout.window, { frameName: "acvila-thread-popout:1" });
 
         const popoutBeforeInput = popout.webContentsListeners.get("before-input-event");
         if (!popoutBeforeInput) {
@@ -1201,7 +1201,7 @@ describe("DesktopWindow", () => {
           if (!didCreateWindow) {
             return yield* Effect.die("did-create-window listener was not registered");
           }
-          didCreateWindow(popout.window, { frameName: "t3-thread-popout:1" });
+          didCreateWindow(popout.window, { frameName: "acvila-thread-popout:1" });
 
           const afterRestoreEvent = Effect.callback<void>((resume) => {
             setImmediate(() => resume(Effect.void));

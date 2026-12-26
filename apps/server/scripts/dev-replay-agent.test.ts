@@ -29,7 +29,7 @@ const decodeSettings = Schema.decodeEffect(AcpRegistryDriver.configSchema);
 const openReplayV2 = Effect.fn("openReplayV2")(function* (scenario: string) {
   const path = yield* Path.Path;
   const cwd = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({
-    prefix: "t3-dev-replay-",
+    prefix: "acvila-dev-replay-",
   });
   const instanceId = ProviderInstanceId.make("devReplayV2");
   const settings = yield* decodeSettings({
@@ -44,7 +44,7 @@ const openReplayV2 = Effect.fn("openReplayV2")(function* (scenario: string) {
     selfInvocation: yield* resolveSelfInvocation(),
     instanceId,
     settings,
-    environment: { T3_DEV_REPLAY_MAX_DELAY_MS: "20" },
+    environment: { ACVILA_DEV_REPLAY_MAX_DELAY_MS: "20" },
     continuationRequests: { offer: () => Effect.void },
   });
   const harness = yield* AdapterHarness.open(adapter, {

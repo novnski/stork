@@ -265,7 +265,7 @@ export class IssueService extends Context.Service<
       IssueError
     >;
   }
->()("stork/issue/IssueService") {}
+>()("acvila/issue/IssueService") {}
 
 const make = Effect.gen(function* () {
   const registry = yield* IssueTrackerRegistry.IssueTrackerRegistry;
@@ -1029,7 +1029,7 @@ const make = Effect.gen(function* () {
         if (found === null) {
           return yield* new IssueOperationError({
             operation: "resolveUrl",
-            detail: `No project in Stork is on ${link.host}. Add any ${link.host} project to read its issues.`,
+            detail: `No project in Acvila is on ${link.host}. Add any ${link.host} project to read its issues.`,
           });
         }
         return found.resolved;

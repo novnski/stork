@@ -25,7 +25,7 @@ import {
 import { AuthAccessWriteScope, type AuthMcpClientAccess } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { OrchestrationV2ProjectedTurnItem } from "@novnski/contracts/orchestrationV2";
-import { T3UIKit } from "app-t3uikit";
+import { AcvilaUIKit } from "app-acvilauikit";
 import { msg } from "gt-i18n";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
@@ -214,9 +214,9 @@ const sheetTargetAtom = Atom.make<(SheetTarget & { readonly session: number }) |
   Atom.keepAlive,
 );
 let sheet: ViewController | undefined;
-let native: T3UIKit | undefined;
+let native: AcvilaUIKit | undefined;
 let sessions = 0;
-const uikit = () => (native ??= new T3UIKit());
+const uikit = () => (native ??= new AcvilaUIKit());
 
 function openLinkRequestSheet(target: SheetTarget) {
   const session = ++sessions;

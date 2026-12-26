@@ -20,8 +20,8 @@ const user = (id: string, displayName: string) => ({
   email: `${displayName}@acme.test`,
   avatarUrl: null,
 });
-const JULIUS = user("usr_julius", "julius");
-const THEO = user("usr_theo", "theo");
+const ALEX = user("usr_alex", "alex");
+const TAYLOR = user("usr_taylor", "taylor");
 
 const state = (name: string, type: string, position = 0) => ({
   id: `st_${name.toLowerCase().replaceAll(" ", "-")}`,
@@ -57,9 +57,9 @@ const issue = (
       ],
     },
   },
-  creator: JULIUS,
+  creator: ALEX,
   botActor: null,
-  assignee: THEO,
+  assignee: TAYLOR,
   labels: { nodes: [{ id: "lbl_bug", name: "Bug", color: "#f00" }] },
   // The detail query's own read of every label; a listing ignores it.
   allLabels: { nodes: [{ id: "lbl_bug", name: "Bug", color: "#f00" }] },
@@ -181,19 +181,19 @@ describe("LinearIssueTracker", () => {
   it.effect("lists a team's issues as summaries keyed by identifier", () =>
     Effect.gen(function* () {
       const { tracker, requests } = fakeLinear({
-        T3Viewer: () => ({
-          viewer: JULIUS,
+        AcvilaViewer: () => ({
+          viewer: ALEX,
           organization: { urlKey: "acme" },
           teams: { nodes: [] },
         }),
-        T3Issues: (variables) => {
+        AcvilaIssues: (variables) => {
           expect(variables.filter).toMatchObject({
             team: { key: { eq: "ENG" } },
             state: { type: { nin: ["completed", "canceled", "duplicate"] } },
             // "Assigned to me" survives an assignee filter: both must hold.
-            assignee: { displayName: { eq: "julius" } },
+            assignee: { displayName: { eq: "alex" } },
             and: [
-              { assignee: { displayName: { eq: "theo" } } },
+              { assignee: { displayName: { eq: "taylor" } } },
               { labels: { some: { name: { eq: "Bug" } } } },
             ],
           });
@@ -220,9 +220,9 @@ describe("LinearIssueTracker", () => {
         ...target,
         state: "open",
         involvement: "assigned",
-        viewer: "julius",
+        viewer: "alex",
         labels: ["Bug"],
-        assignee: "theo",
+        assignee: "taylor",
         sort: "created",
         limit: 50,
       });
@@ -235,8 +235,8 @@ describe("LinearIssueTracker", () => {
       expect(page.items.map((item) => item.commentCount)).toEqual([0, 0]);
       expect(page.items[0]).toMatchObject({
         closedAt: "2026-07-03T00:00:00.000Z",
-        author: { login: "julius", name: "julius" },
-        assignees: [{ login: "theo", name: "theo" }],
+        author: { login: "alex", name: "alex" },
+        assignees: [{ login: "taylor", name: "taylor" }],
         labels: [{ name: "Bug", color: "#f00" }],
       });
       // The stored key goes in as-is, not as a bearer token.
@@ -247,7 +247,7 @@ describe("LinearIssueTracker", () => {
       // Linear's reset header is an absolute time in epoch milliseconds.
       const resetAt = 4_102_444_800_000;
       const limited = fakeLinear({
-        T3Issues: () =>
+        AcvilaIssues: () =>
           new Response(JSON.stringify({ errors: [{ message: "Rate limited" }] }), {
             status: 429,
             headers: {
@@ -272,12 +272,12 @@ describe("LinearIssueTracker", () => {
   it.effect("reads an issue with its comments, reactions, history and linked pull requests", () =>
     Effect.gen(function* () {
       const { tracker } = fakeLinear({
-        T3Viewer: () => ({
-          viewer: JULIUS,
+        AcvilaViewer: () => ({
+          viewer: ALEX,
           organization: { urlKey: "acme" },
           teams: { nodes: [] },
         }),
-        T3Issue: () => ({
+        AcvilaIssue: () => ({
           issue: issue("ENG-7", {
             comments: {
               nodes: [
@@ -286,17 +286,17 @@ describe("LinearIssueTracker", () => {
                   body: "hi",
                   createdAt: "2026-07-02T01:00:00.000Z",
                   url: "https://linear.app/acme/issue/ENG-7#comment-cmt_1",
-                  user: THEO,
+                  user: TAYLOR,
                   botActor: null,
-                  reactions: [{ id: "r1", emoji: "+1", user: JULIUS }],
+                  reactions: [{ id: "r1", emoji: "+1", user: ALEX }],
                 },
               ],
               pageInfo: { hasNextPage: true, endCursor: "cmt_cur" },
             },
             reactions: [
-              { id: "r2", emoji: "🚀", user: THEO },
-              { id: "r3", emoji: "rocket", user: JULIUS },
-              { id: "r4", emoji: "🤷", user: THEO },
+              { id: "r2", emoji: "🚀", user: TAYLOR },
+              { id: "r3", emoji: "rocket", user: ALEX },
+              { id: "r4", emoji: "🤷", user: TAYLOR },
             ],
             attachments: {
               nodes: [
@@ -320,7 +320,7 @@ describe("LinearIssueTracker", () => {
                   fromState: state("Todo", "unstarted"),
                   toState: state("Done", "completed"),
                   fromAssignee: null,
-                  toAssignee: JULIUS,
+                  toAssignee: ALEX,
                   addedLabels: [{ id: "lbl_bug", name: "Bug", color: "#f00" }],
                   removedLabels: null,
                   fromTitle: null,
@@ -333,7 +333,7 @@ describe("LinearIssueTracker", () => {
       });
       const api = yield* tracker;
       const detail = yield* api.getIssue({ ...target, key: "eng-7" });
-      expect(detail.viewer).toBe("julius");
+      expect(detail.viewer).toBe("alex");
       expect(detail.body).toBe("body");
       expect((yield* api.probeCredential({ token: "token", fields: {} })).workspace).toBe("acme");
       // The team's own workflow, in Linear's order, with the category each state falls in.
@@ -349,12 +349,12 @@ describe("LinearIssueTracker", () => {
       ]);
       // Grouped per emoji, the viewer left out of the names; an emoji outside the vocabulary is dropped.
       expect(detail.reactions).toEqual([
-        { content: "rocket", count: 2, actors: ["theo"], viewerHasReacted: true },
+        { content: "rocket", count: 2, actors: ["taylor"], viewerHasReacted: true },
       ]);
       expect(detail.events.map((event) => [event.kind, event.detail])).toEqual([
         ["closed", "Done"],
         ["labeled", "Bug"],
-        ["assigned", "julius"],
+        ["assigned", "alex"],
       ]);
       expect(detail.events[0]?.actor).toEqual({
         isBot: true,
@@ -376,20 +376,20 @@ describe("LinearIssueTracker", () => {
       let limited = true;
       const deleted: unknown[] = [];
       const { tracker } = fakeLinear({
-        T3Issue: () => ({ issue: bareDetail("ENG-7") }),
-        T3IssueReactions: () => ({
+        AcvilaIssue: () => ({ issue: bareDetail("ENG-7") }),
+        AcvilaIssueReactions: () => ({
           issue: {
             reactions: [
-              { id: "theirs", emoji: "rocket", user: THEO },
-              { id: "mine", emoji: "rocket", user: JULIUS },
+              { id: "theirs", emoji: "rocket", user: TAYLOR },
+              { id: "mine", emoji: "rocket", user: ALEX },
             ],
           },
         }),
-        T3Viewer: () =>
+        AcvilaViewer: () =>
           limited
             ? new Response(null, { status: 429 })
-            : { viewer: JULIUS, organization: { urlKey: "acme" }, teams: { nodes: [] } },
-        T3ReactionDelete: ({ id }) => {
+            : { viewer: ALEX, organization: { urlKey: "acme" }, teams: { nodes: [] } },
+        AcvilaReactionDelete: ({ id }) => {
           deleted.push(id);
           return { reactionDelete: { success: true } };
         },
@@ -424,19 +424,19 @@ describe("LinearIssueTracker", () => {
       const pageInfo = { hasNextPage: false, endCursor: null };
       const updates: Array<unknown> = [];
       const { tracker } = fakeLinear({
-        T3Viewer: () => ({
-          viewer: JULIUS,
+        AcvilaViewer: () => ({
+          viewer: ALEX,
           organization: { urlKey: "acme" },
           teams: { nodes: [] },
         }),
-        T3Issue: () => ({
+        AcvilaIssue: () => ({
           issue: {
             ...bareDetail("ENG-7"),
             labels: { nodes: labels.slice(0, 50) },
             allLabels: { nodes: labels },
           },
         }),
-        T3Team: () => ({
+        AcvilaTeam: () => ({
           teams: {
             nodes: [
               {
@@ -455,7 +455,7 @@ describe("LinearIssueTracker", () => {
           },
           issueLabels: { nodes: [], pageInfo },
         }),
-        T3IssueUpdate: (variables) => {
+        AcvilaIssueUpdate: (variables) => {
           updates.push(variables.input);
           return { issueUpdate: { success: true } };
         },
@@ -483,8 +483,8 @@ describe("LinearIssueTracker", () => {
       const updates: Array<unknown> = [];
       const { tracker, requests } = fakeLinear(
         {
-          T3Issue: (variables) => ({ issue: bareDetail(String(variables.id)) }),
-          T3Team: () => ({
+          AcvilaIssue: (variables) => ({ issue: bareDetail(String(variables.id)) }),
+          AcvilaTeam: () => ({
             teams: {
               nodes: [
                 {
@@ -496,14 +496,14 @@ describe("LinearIssueTracker", () => {
                     nodes: [{ id: "lbl_bug", name: "Bug", color: "#f00", description: null }],
                     pageInfo,
                   },
-                  members: { nodes: [THEO], pageInfo },
+                  members: { nodes: [TAYLOR], pageInfo },
                   templates: { nodes: [] },
                 },
               ],
             },
             issueLabels: { nodes: [], pageInfo },
           }),
-          T3IssueUpdate: (variables) => {
+          AcvilaIssueUpdate: (variables) => {
             updates.push(variables.input);
             return { issueUpdate: { success: true } };
           },
@@ -511,9 +511,9 @@ describe("LinearIssueTracker", () => {
         "lin_api_stored",
         (operation) => {
           const started =
-            operation === "T3Issue"
+            operation === "AcvilaIssue"
               ? issueStarted
-              : operation === "T3Team"
+              : operation === "AcvilaTeam"
                 ? teamStarted
                 : undefined;
           return started === undefined
@@ -528,7 +528,7 @@ describe("LinearIssueTracker", () => {
       expect(requests).toEqual([]);
 
       const updateFiber = yield* Effect.forkChild(
-        api.update({ ...target, key: "ENG-7", labels: ["Bug"], assignees: ["theo"] }),
+        api.update({ ...target, key: "ENG-7", labels: ["Bug"], assignees: ["taylor"] }),
         { startImmediately: true },
       );
 
@@ -538,7 +538,7 @@ describe("LinearIssueTracker", () => {
       yield* Deferred.succeed(release, undefined);
 
       yield* Fiber.join(updateFiber);
-      expect(updates).toEqual([{ labelIds: ["lbl_bug"], assigneeId: "usr_theo" }]);
+      expect(updates).toEqual([{ labelIds: ["lbl_bug"], assigneeId: "usr_taylor" }]);
     }),
   );
 
@@ -547,7 +547,7 @@ describe("LinearIssueTracker", () => {
       const updates: Array<Record<string, unknown>> = [];
       const { tracker } = fakeLinear(
         {
-          T3IssueUpdate: (variables) => {
+          AcvilaIssueUpdate: (variables) => {
             updates.push(variables);
             return { issueUpdate: { success: true } };
           },
@@ -561,8 +561,8 @@ describe("LinearIssueTracker", () => {
       expect(unauthenticated.reason).toBe("unauthenticated");
 
       const connected = fakeLinear({
-        T3Issue: (variables) => ({ issue: bareDetail(String(variables.id)) }),
-        T3IssueUpdate: (variables) => {
+        AcvilaIssue: (variables) => ({ issue: bareDetail(String(variables.id)) }),
+        AcvilaIssueUpdate: (variables) => {
           updates.push(variables);
           return { issueUpdate: { success: true } };
         },
@@ -582,7 +582,7 @@ describe("LinearIssueTracker", () => {
         { stateId: "st_canceled" },
         { stateId: "st_todo" },
       ]);
-      expect(connected.requests.map((request) => request.operation)).not.toContain("T3Team");
+      expect(connected.requests.map((request) => request.operation)).not.toContain("AcvilaTeam");
     }),
   );
 });

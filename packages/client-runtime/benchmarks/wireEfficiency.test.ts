@@ -105,8 +105,8 @@ const CLIENT_WIRE_CEILINGS = {
   "thread-link-lookups-per-message": 1,
 } as const;
 
-const CLIENT_WIRE_REPORT_PATH_ENV = "STORK_CLIENT_WIRE_BENCHMARK_REPORT_PATH";
-const CLIENT_WIRE_RESULT_PATH_ENV = "STORK_CLIENT_WIRE_BENCHMARK_RESULT_PATH";
+const CLIENT_WIRE_REPORT_PATH_ENV = "ACVILA_CLIENT_WIRE_BENCHMARK_REPORT_PATH";
+const CLIENT_WIRE_RESULT_PATH_ENV = "ACVILA_CLIENT_WIRE_BENCHMARK_RESULT_PATH";
 
 const ENV_ID = EnvironmentId.make("environment-wire-efficiency");
 const PROJECT_ID = ProjectId.make("project-wire-efficiency");
@@ -490,7 +490,7 @@ function makeRichCommandProjection(): OrchestrationV2ThreadProjection {
     parentCheckpointId: null,
     ordinalWithinScope: 1,
     appRunOrdinal: 1,
-    ref: CheckpointRef.make("refs/t3/checkpoints/cp-1"),
+    ref: CheckpointRef.make("refs/acvila/checkpoints/cp-1"),
     status: "ready",
     files: Array.from({ length: 12 }, (_, index) => ({
       path: `src/changed-${index}.ts`,
@@ -839,10 +839,10 @@ const measurePullRequestUnrelatedRefreshRefetches = Effect.fn(
   const makeSummary = (number: number): PullRequestSummary => ({
     provider: SourceControlProviderKind.make("github"),
     projectId: PROJECT_ID,
-    repository: "novnski/stork",
+    repository: "novnski/acvila",
     number,
     title: `PR #${number}`,
-    url: `https://github.com/novnski/stork/pull/${number}`,
+    url: `https://github.com/novnski/acvila/pull/${number}`,
     state: "open",
     headBranch: `feat/pr-${number}`,
     baseBranch: "main",
@@ -884,7 +884,7 @@ const measurePullRequestUnrelatedRefreshRefetches = Effect.fn(
           const linkedSummaries = createLinkedPullRequestSummaryAtomFamily(runtime);
           const refs = prNumbers.map((number): PullRequestRef => ({
             projectId: PROJECT_ID,
-            repository: "novnski/stork",
+            repository: "novnski/acvila",
             number,
           }));
           const atoms = refs.map((input) => linkedSummaries({ environmentId: ENV_ID, input }));
@@ -909,7 +909,7 @@ const measurePullRequestUnrelatedRefreshRefetches = Effect.fn(
                   scope: {
                     projectId: PROJECT_ID,
                     projectIds: [PROJECT_ID],
-                    repositories: [{ host: "github.com", repository: "novnski/stork" }],
+                    repositories: [{ host: "github.com", repository: "novnski/acvila" }],
                     reference: refs[0],
                   },
                   reason: "mutation",

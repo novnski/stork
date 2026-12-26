@@ -135,7 +135,7 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
   ): Effect.Effect<string, TextGenerationError> =>
     fileSystem
       .makeTempFile({
-        prefix: `stork-${prefix}-${process.pid}-`,
+        prefix: `acvila-${prefix}-${process.pid}-`,
       })
       .pipe(
         // Codex cannot open a path that runs through a symlinked temp directory (Arch's /tmp),

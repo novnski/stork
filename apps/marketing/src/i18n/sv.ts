@@ -10,8 +10,6 @@ export const sv: Messages = {
     docs: "Dokumentation",
     webApp: "Webbapp",
     download: "Ladda ned",
-    starsLabel: "Ge Acvila en stjärna på GitHub, {stars} stjärnor",
-    githubStars: "{stars} GitHub-stjärnor",
     language: "Språk",
     mitLicensed: "MIT-licensierad",
     iosApp: "App för iOS",
@@ -33,10 +31,8 @@ export const sv: Messages = {
     downloadForAndroid: "Ladda ned för Android",
     desktop: "Dator",
     heroSource: "Sno koden",
-    appOfTheYear: "Årets app",
     sourceLink: "Sno koden (lagligt)",
     screenshotAlt: "Acvila kör subagenter från Claude, Codex, Muse och Gemini i samma tråd",
-    endorsementsTitle: "Tolererat av över {users} utvecklare",
     harnessTitle: ["Ta med eget", "abonnemang."],
     googleSignIn: "Inloggning med Google",
     browserSignIn: "Inloggning i webbläsaren",
@@ -75,7 +71,7 @@ export const sv: Messages = {
   download: {
     title: "Ladda ned Acvila för macOS, Windows och Linux | Acvila",
     description:
-      "Ladda ned den officiella skrivbordsappen Acvila för macOS, Windows eller Linux, eller hämta apparna för iOS och Android. stork.codes är den enda officiella webbplatsen för nedladdning.",
+      "Ladda ned den officiella skrivbordsappen Acvila för macOS, Windows eller Linux, eller hämta apparna för iOS och Android. Officiella versioner publiceras på GitHub Releases.",
     breadcrumb: "Ladda ned",
     heading: "Ladda ned Acvila",
     channelLabel: "Releasekanal",

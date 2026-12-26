@@ -26,8 +26,8 @@ export function compareAntigravityVersions(
 // `agy acp` 1.5.1 offers every model to every ACP client; older runtimes allowlist editors.
 export const OPEN_MODEL_ACCESS_RELEASE = [1, 5, 1] as const;
 
-/** Whether a runtime that reported its version serves Stork, not only allowlisted editors. */
-export const antigravityServesStork = (version: string) => {
+/** Whether a runtime that reported its version serves Acvila, not only allowlisted editors. */
+export const antigravityServesAcvila = (version: string) => {
   const parsed = parseAntigravityVersion(version);
   return parsed === undefined || compareAntigravityVersions(parsed, OPEN_MODEL_ACCESS_RELEASE) >= 0;
 };

@@ -29,11 +29,11 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const cwd = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-test-",
+        prefix: "acvila-repository-identity-test-",
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@github.com:Novnski/stork.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@github.com:Novnski/acvila.git"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
@@ -43,12 +43,12 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const resolvedCwd = NodeFS.realpathSync.native(cwd);
 
       expect(identity).not.toBeNull();
-      expect(identity?.canonicalKey).toBe("github.com/novnski/stork");
+      expect(identity?.canonicalKey).toBe("github.com/novnski/acvila");
       expect(normalizeResolvedPath(resolvedIdentityRoot)).toBe(normalizeResolvedPath(resolvedCwd));
-      expect(identity?.displayName).toBe("Novnski/stork");
+      expect(identity?.displayName).toBe("Novnski/acvila");
       expect(identity?.provider).toBe("github");
       expect(identity?.owner).toBe("Novnski");
-      expect(identity?.name).toBe("stork");
+      expect(identity?.name).toBe("acvila");
       expect(yield* resolver.resolve(path.join(cwd, ".git"))).toBeNull();
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -57,10 +57,10 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const aliasDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-ssh-alias-test-",
+        prefix: "acvila-repository-identity-ssh-alias-test-",
       });
       const plainDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-ssh-plain-test-",
+        prefix: "acvila-repository-identity-ssh-plain-test-",
       });
 
       yield* git(aliasDir, ["init"]);
@@ -103,7 +103,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const cwd = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-credentials-test-",
+        prefix: "acvila-repository-identity-credentials-test-",
       });
 
       yield* git(cwd, ["init"]);
@@ -111,19 +111,19 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         "remote",
         "add",
         "origin",
-        "https://me:origin-secret@github.com/me/stork.git",
+        "https://me:origin-secret@github.com/me/acvila.git",
       ]);
       yield* git(cwd, [
         "remote",
         "add",
         "upstream",
-        "https://x-access-token:upstream-secret@github.com/Novnski/stork.git?token=query-secret",
+        "https://x-access-token:upstream-secret@github.com/Novnski/acvila.git?token=query-secret",
       ]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
-      expect(identity?.locator.remoteUrl).toBe("https://github.com/Novnski/stork.git");
-      expect(identity?.origin?.remoteUrl).toBe("https://github.com/me/stork.git");
+      expect(identity?.locator.remoteUrl).toBe("https://github.com/Novnski/acvila.git");
+      expect(identity?.origin?.remoteUrl).toBe("https://github.com/me/acvila.git");
       expect(JSON.stringify(identity)).not.toContain("secret");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -132,7 +132,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const cwd = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-cleared-url-test-",
+        prefix: "acvila-repository-identity-cleared-url-test-",
       });
 
       yield* git(cwd, ["init"]);
@@ -142,7 +142,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         "config",
         "--add",
         "remote.origin.url",
-        "https://github.com/Novnski/stork.git",
+        "https://github.com/Novnski/acvila.git",
       ]);
       yield* git(cwd, ["config", "url.https://mirror.example/.insteadOf", "https://github.com/"]);
       // Git 2.46+ treats the empty value as a reset; older Git still fetches from the first URL.
@@ -153,7 +153,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       expect(identity?.canonicalKey).toBe(
         fetchUrl.includes("/old-owner/")
           ? "github.com/old-owner/old-repo"
-          : "github.com/novnski/stork",
+          : "github.com/novnski/acvila",
       );
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -163,14 +163,14 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const tempDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-nested-root-test-",
+        prefix: "acvila-repository-identity-nested-root-test-",
       });
       const repoRoot = path.join(tempDir, "repo");
       const nestedWorkspace = path.join(repoRoot, "packages", "web");
 
       yield* fileSystem.makeDirectory(nestedWorkspace, { recursive: true });
       yield* git(repoRoot, ["init"]);
-      yield* git(repoRoot, ["remote", "add", "origin", "git@github.com:Novnski/stork.git"]);
+      yield* git(repoRoot, ["remote", "add", "origin", "git@github.com:Novnski/acvila.git"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(nestedWorkspace);
@@ -179,7 +179,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const resolvedRepoRoot = NodeFS.realpathSync.native(repoRoot);
 
       expect(identity).not.toBeNull();
-      expect(identity?.canonicalKey).toBe("github.com/novnski/stork");
+      expect(identity?.canonicalKey).toBe("github.com/novnski/acvila");
       expect(normalizeResolvedPath(resolvedIdentityRoot)).toBe(
         normalizeResolvedPath(resolvedRepoRoot),
       );
@@ -193,10 +193,10 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const nonGitDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-repository-identity-non-git-",
+          prefix: "acvila-repository-identity-non-git-",
         });
         const gitDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-repository-identity-no-remote-",
+          prefix: "acvila-repository-identity-no-remote-",
         });
 
         yield* git(gitDir, ["init"]);
@@ -231,7 +231,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const path = yield* Path.Path;
       const makeRepository = Effect.fnUntraced(function* (name: string) {
         const dir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: `t3-repository-identity-${name}-`,
+          prefix: `acvila-repository-identity-${name}-`,
         });
         yield* git(dir, ["init"]);
         return dir;
@@ -308,7 +308,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const cwd = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-relative-global-",
+        prefix: "acvila-repository-identity-relative-global-",
       });
       yield* git(cwd, ["init"]);
 
@@ -330,12 +330,12 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
           "config",
           "--global",
           "remote.origin.url",
-          "git@github.com:Novnski/stork.git",
+          "git@github.com:Novnski/acvila.git",
         ],
         env: { ...process.env, ...env },
       });
       yield* TestClock.adjust("2 minutes");
-      expect((yield* resolver.resolve(cwd))?.canonicalKey).toBe("github.com/novnski/stork");
+      expect((yield* resolver.resolve(cwd))?.canonicalKey).toBe("github.com/novnski/acvila");
     }).pipe(Effect.provide(ProcessRunner.layer)),
   );
 
@@ -345,11 +345,11 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const cwd = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-repository-identity-upstream-test-",
+          prefix: "acvila-repository-identity-upstream-test-",
         });
 
         yield* git(cwd, ["init"]);
-        yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/stork.git"]);
+        yield* git(cwd, ["remote", "add", "origin", "git@github.com:alex/acvila.git"]);
         if (change === "replace") {
           yield* git(cwd, ["remote", "add", "upstream", "git@github.com:Novnski/previous.git"]);
         }
@@ -357,22 +357,22 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const initialIdentity = yield* resolver.resolve(cwd);
         expect(initialIdentity?.canonicalKey).toBe(
-          change === "add" ? "github.com/julius/stork" : "github.com/novnski/previous",
+          change === "add" ? "github.com/alex/acvila" : "github.com/novnski/previous",
         );
 
         yield* git(cwd, [
           "remote",
           change === "add" ? "add" : "set-url",
           "upstream",
-          "git@github.com:Novnski/stork.git",
+          "git@github.com:Novnski/acvila.git",
         ]);
         expect(yield* resolver.resolve(cwd)).toEqual(initialIdentity);
         const identity = yield* resolver.resolve(cwd, { refresh: true });
 
         expect(identity).not.toBeNull();
         expect(identity?.locator.remoteName).toBe("upstream");
-        expect(identity?.canonicalKey).toBe("github.com/novnski/stork");
-        expect(identity?.displayName).toBe("Novnski/stork");
+        expect(identity?.canonicalKey).toBe("github.com/novnski/acvila");
+        expect(identity?.displayName).toBe("Novnski/acvila");
         expect(yield* resolver.resolve(cwd)).toEqual(identity);
       }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -381,22 +381,22 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const cwd = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-fork-test-",
+        prefix: "acvila-repository-identity-fork-test-",
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/stork-fork.git"]);
-      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:Novnski/stork.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@github.com:alex/acvila-fork.git"]);
+      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:Novnski/acvila.git"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
-      expect(identity?.canonicalKey).toBe("github.com/novnski/stork");
-      expect(identity?.displayName).toBe("Novnski/stork");
+      expect(identity?.canonicalKey).toBe("github.com/novnski/acvila");
+      expect(identity?.displayName).toBe("Novnski/acvila");
       expect(identity?.origin).toEqual({
-        canonicalKey: "github.com/julius/stork-fork",
-        remoteUrl: "git@github.com:julius/stork-fork.git",
-        displayName: "julius/stork-fork",
+        canonicalKey: "github.com/alex/acvila-fork",
+        remoteUrl: "git@github.com:alex/acvila-fork.git",
+        displayName: "alex/acvila-fork",
       });
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -405,18 +405,18 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const cwd = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-gh-default-test-",
+        prefix: "acvila-repository-identity-gh-default-test-",
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/stork-fork.git"]);
-      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:Novnski/stork.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@github.com:alex/acvila-fork.git"]);
+      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:Novnski/acvila.git"]);
       yield* git(cwd, ["config", "remote.origin.gh-resolved", "base"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
-      expect(identity?.canonicalKey).toBe("github.com/julius/stork-fork");
+      expect(identity?.canonicalKey).toBe("github.com/alex/acvila-fork");
       expect(identity?.locator.remoteName).toBe("origin");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -425,20 +425,20 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const cwd = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-repository-identity-nested-group-test-",
+        prefix: "acvila-repository-identity-nested-group-test-",
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@gitlab.com:Novnski/platform/stork.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@gitlab.com:Novnski/platform/acvila.git"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
       expect(identity).not.toBeNull();
-      expect(identity?.canonicalKey).toBe("gitlab.com/novnski/platform/stork");
-      expect(identity?.displayName).toBe("Novnski/platform/stork");
+      expect(identity?.canonicalKey).toBe("gitlab.com/novnski/platform/acvila");
+      expect(identity?.displayName).toBe("Novnski/platform/acvila");
       expect(identity?.owner).toBe("Novnski");
-      expect(identity?.name).toBe("stork");
+      expect(identity?.name).toBe("acvila");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
 
@@ -450,10 +450,10 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const cwd = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-repository-identity-timeout-test-",
+          prefix: "acvila-repository-identity-timeout-test-",
         });
         yield* git(cwd, ["init"]);
-        yield* git(cwd, ["remote", "add", "origin", "git@github.com:Novnski/stork.git"]);
+        yield* git(cwd, ["remote", "add", "origin", "git@github.com:Novnski/acvila.git"]);
 
         const runner = yield* ProcessRunner.ProcessRunner;
         let stalled = false;
@@ -476,7 +476,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         );
 
         const resolved = yield* resolver.resolve(cwd);
-        expect(resolved?.canonicalKey).toBe("github.com/novnski/stork");
+        expect(resolved?.canonicalKey).toBe("github.com/novnski/acvila");
 
         stalled = true;
         const exit = yield* Effect.exit(resolver.resolve(cwd, { refresh: true }));

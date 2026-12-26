@@ -28,7 +28,7 @@ import {
 
 export const ANTIGRAVITY_AUTH_STDOUT_PREFIX =
   "Open the following link to authenticate the ACP server: ";
-export const ANTIGRAVITY_AUTH_BROWSER_MARKER = "__T3_ANTIGRAVITY_AUTH_URL__";
+export const ANTIGRAVITY_AUTH_BROWSER_MARKER = "__ACVILA_ANTIGRAVITY_AUTH_URL__";
 export const ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE =
   "Sign in to Antigravity in Settings before you continue.";
 
@@ -59,7 +59,7 @@ const browserHelperSource =
   `process.stderr.on("error",()=>process.exit(0)).write(` +
   `"${ANTIGRAVITY_AUTH_BROWSER_MARKER}"+JSON.stringify(process.argv[1])+"\\n",` +
   `()=>process.exit(0))`;
-const browserPreflightUrl = "https://example.invalid/t3-antigravity-browser-preflight";
+const browserPreflightUrl = "https://example.invalid/acvila-antigravity-browser-preflight";
 
 const removedEnvironmentKeys = new Set([
   "GEMINI_API_KEY",
@@ -428,7 +428,7 @@ const syncAntigravityUserSkillsConfig = Effect.fn("syncAntigravityUserSkillsConf
           );
       if (current !== undefined && current !== "" && current !== desired) {
         const legacyCopy = yield* fs
-          .readFileString(path.join(input.profileDirectory, ".t3-rule-copies.json"))
+          .readFileString(path.join(input.profileDirectory, ".acvila-rule-copies.json"))
           .pipe(
             Effect.map(
               (text) => Option.getOrUndefined(decodeRuleCopies(text))?.["config/skills.json"],
@@ -469,7 +469,7 @@ const syncAntigravityUserSkillsConfig = Effect.fn("syncAntigravityUserSkillsConf
           Effect.gen(function* () {
             const tempPath = yield* fs.makeTempFileScoped({
               directory: path.dirname(profileSkillsJson),
-              prefix: "t3-skills-",
+              prefix: "acvila-skills-",
             });
             yield* fs.writeFileString(tempPath, desired);
             yield* fs.rename(tempPath, profileSkillsJson);
@@ -579,7 +579,7 @@ const copyAntigravityUserConfigFiles = Effect.fn("copyAntigravityUserConfigFiles
   }): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path> {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const manifestPath = path.join(input.profileDirectory, ".t3-rule-copies.json");
+    const manifestPath = path.join(input.profileDirectory, ".acvila-rule-copies.json");
     const readOptional = (file: string) =>
       fs.readFileString(file).pipe(Effect.orElseSucceed((): string | undefined => undefined));
     const manifestText = yield* readOptional(manifestPath);
@@ -677,7 +677,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
     helperExecutable.includes("%s")
   ) {
     return yield* authSupportError(
-      "The Stork runtime path cannot be used to suppress Antigravity browser launches.",
+      "The Acvila runtime path cannot be used to suppress Antigravity browser launches.",
     );
   }
 

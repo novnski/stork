@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AcvilaVoiceTranscriptionModule"],
+    "podspecPath": "ios/AcvilaVoiceTranscription.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.acvilavoicetranscription.AcvilaVoiceTranscriptionModule"]
+  }
+}

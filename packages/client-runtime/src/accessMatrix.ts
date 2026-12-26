@@ -131,7 +131,7 @@ export interface AccessPlace {
   readonly environment: AccessEnvironment;
   /** The one connected last comes first. */
   readonly sessions: ReadonlyArray<AccessClientSession>;
-  /** The Stork Connect approval, which lets a device in even while it has no session. */
+  /** The Acvila Connect approval, which lets a device in even while it has no session. */
   readonly approved: AuthConnectDevice | null;
 }
 
@@ -216,7 +216,7 @@ function accessPlaceName(
   return session === undefined ? deviceName(approved, resolve) : clientSessionName(session);
 }
 
-/** What a Stork Connect device calls itself. */
+/** What an Acvila Connect device calls itself. */
 export const deviceName = (
   device: { readonly client?: AuthClientMetadata | undefined } | null | undefined,
   resolve: M,
@@ -293,7 +293,7 @@ export function clientPageNote(
   const unanswered = row.places.filter(isUnanswered).map(({ environment }) => environment);
   if (unanswered.length > 0) {
     lines.push(
-      msg`It may still have access to ${{ environments: labels([...new Set(unanswered)]) }}. Stork can't check until the connection is back.`,
+      msg`It may still have access to ${{ environments: labels([...new Set(unanswered)]) }}. Acvila can't check until the connection is back.`,
     );
   }
   const locked =
@@ -307,7 +307,7 @@ export function clientPageNote(
     // A browser without secure storage or a secure address has no key to compare with.
     lines.push(
       msg(
-        "Stork can't tell whether this is the device you're using. To revoke it, open one of these environments.",
+        "Acvila can't tell whether this is the device you're using. To revoke it, open one of these environments.",
       ),
     );
   } else if (row.kind === "self") {
@@ -850,7 +850,7 @@ export function deviceRevocationCopy(
         ? []
         : [
             resolve(
-              msg`Any access it has to ${{ environments: labels(offline) }} stays, because Stork can't reach that now.`,
+              msg`Any access it has to ${{ environments: labels(offline) }} stays, because Acvila can't reach that now.`,
             ),
           ]),
       ...(unread.length === 0

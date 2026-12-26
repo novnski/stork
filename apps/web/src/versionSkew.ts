@@ -19,7 +19,7 @@ export interface VersionMismatch {
   readonly hint: string;
 }
 
-const VERSION_MISMATCH_DISMISSALS_STORAGE_KEY = "stork:version-mismatch-dismissals:v1";
+const VERSION_MISMATCH_DISMISSALS_STORAGE_KEY = "acvila:version-mismatch-dismissals:v1";
 
 const dismissedServerUpdateFailures = new WeakSet<ServerUpdateState>();
 
@@ -107,15 +107,15 @@ export function manualServerUpdateCommand(
 ): string {
   const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
   if (installation?.kind === "npm-global") {
-    return `npm install --global --prefix ${quote(installation.prefix)} stork@${targetVersion}`;
+    return `npm install --global --prefix ${quote(installation.prefix)} acvila@${targetVersion}`;
   }
-  if (installation?.kind === "t3-launcher") {
-    // An inherited STORK_HOME would otherwise send the update to a home the launcher is not in.
+  if (installation?.kind === "acvila-launcher") {
+    // An inherited ACVILA_HOME would otherwise send the update to a home the launcher is not in.
     return `${quote(installation.launcher)} update --base-dir ${quote(installation.baseDir)} ${targetVersion}`;
   }
   const runner =
     installation?.kind === "pnpm-dlx" ? "pnpm dlx" : installation?.kind === "bunx" ? "bunx" : "npx";
-  return `${runner} stork@${targetVersion}`;
+  return `${runner} acvila@${targetVersion}`;
 }
 
 export function buildVersionMismatchDismissalKey(

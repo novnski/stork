@@ -39,9 +39,9 @@ const {
 
 const TEST_PR_LINK: ThreadPullRequestLink = {
   host: "github.com",
-  repository: "novnski/stork",
+  repository: "novnski/acvila",
   number: 42,
-  url: "https://github.com/novnski/stork/pull/42",
+  url: "https://github.com/novnski/acvila/pull/42",
   source: "manual",
   linkedAt: "2026-06-20T00:00:00.000Z",
   snapshot: null,
@@ -51,7 +51,7 @@ const TEST_PR_LINK: ThreadPullRequestLink = {
 const STALE_PR_LINK: ThreadPullRequestLink = {
   ...TEST_PR_LINK,
   number: 99,
-  url: "https://github.com/novnski/stork/pull/99",
+  url: "https://github.com/novnski/acvila/pull/99",
 };
 
 describe("Spec: Environment Shell Synchronization", () => {

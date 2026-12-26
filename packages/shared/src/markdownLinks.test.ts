@@ -252,14 +252,14 @@ describe("resolveMarkdownFileLinkTarget", () => {
   });
 
   it("does not treat filename line references as external schemes", () => {
-    expect(resolveMarkdownFileLinkTarget("script.ts:10", "/Users/julius/project")).toBe(
-      "/Users/julius/project/script.ts:10",
+    expect(resolveMarkdownFileLinkTarget("script.ts:10", "/Users/alex/project")).toBe(
+      "/Users/alex/project/script.ts:10",
     );
   });
 
   it("maps #L line anchors to editor line suffixes", () => {
-    expect(resolveMarkdownFileLinkTarget("/Users/julius/project/src/main.ts#L42C7")).toBe(
-      "/Users/julius/project/src/main.ts:42:7",
+    expect(resolveMarkdownFileLinkTarget("/Users/alex/project/src/main.ts#L42C7")).toBe(
+      "/Users/alex/project/src/main.ts:42:7",
     );
   });
 
@@ -277,9 +277,9 @@ describe("resolveMarkdownFileLinkTarget", () => {
   it("normalizes slash-prefixed windows drive paths before resolving", () => {
     expect(
       resolveMarkdownFileLinkTarget(
-        "/D:/Programme/stork/apps/web/src/components/chat/OpenInPicker.tsx#L69",
+        "/D:/Programme/acvila/apps/web/src/components/chat/OpenInPicker.tsx#L69",
       ),
-    ).toBe("D:/Programme/stork/apps/web/src/components/chat/OpenInPicker.tsx:69");
+    ).toBe("D:/Programme/acvila/apps/web/src/components/chat/OpenInPicker.tsx:69");
   });
 });
 

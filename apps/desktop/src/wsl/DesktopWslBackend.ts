@@ -128,7 +128,7 @@ export const layer = Layer.effect(
             failure.kind === "incompatible-database" ? recordRefusal(failure.reason) : Effect.void,
           onStateDirOwned: () =>
             recordRefusal(
-              "Another Acvila server is using this distro's Acvila home, or an older background service is set up for it. Stop that server or pair with it, or try `stork update` in the distro. If the older launcher cannot update, run `stork service uninstall` and optionally reinstall with `stork service install` from a current CLI in the distro. Use `npx stork@latest` if `stork` is missing or outdated, and pass `--base-dir` with the service's Acvila home to each command.",
+              "Another Acvila server is using this distro's Acvila home, or an older background service is set up for it. Stop that server or pair with it, or try `acvila update` in the distro. If the older launcher cannot update, run `acvila service uninstall` and optionally reinstall with `acvila service install` from a current CLI in the distro. Use `npx acvila@latest` if `acvila` is missing or outdated, and pass `--base-dir` with the service's Acvila home to each command.",
             ),
           onReady: () =>
             Ref.set(refusedInstanceRef, Option.none()).pipe(

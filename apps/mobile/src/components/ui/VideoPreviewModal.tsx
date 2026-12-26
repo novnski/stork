@@ -34,7 +34,7 @@ const NativeControls = requireNativeModule<{
     event: "videoPlaybackChange",
     listener: (event: { identifier: string; isPlaying: boolean }) => void,
   ): { remove(): void };
-}>("T3NativeControls");
+}>("AcvilaNativeControls");
 
 function NativeVideoPreview(props: {
   readonly source: VideoPreviewSource;
@@ -70,7 +70,7 @@ function NativeVideoPreview(props: {
     }
   });
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- presents the native fullscreen video and owns its audio session and file lease until cleanup
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- presents the native fullscreen video and owns its audio session and file lease until cleanup
   useEffect(() => {
     const controller = new AbortController();
     let token: ReturnType<typeof acquireAudioSession> | null = null;

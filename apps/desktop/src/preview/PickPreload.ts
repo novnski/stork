@@ -52,11 +52,11 @@ import {
   START_PICK_CHANNEL,
   THUMB_PRESS_CHANNEL,
 } from "./GuestProtocol.ts";
-const OVERLAY_ATTRIBUTE = "data-stork-annotation-ui";
-const INPUT_LAYER_ATTRIBUTE = "data-stork-annotation-input";
+const OVERLAY_ATTRIBUTE = "data-acvila-annotation-ui";
+const INPUT_LAYER_ATTRIBUTE = "data-acvila-annotation-input";
 const Z_INDEX_OVERLAY = 2147483646;
-const PRIMARY = "var(--stork-primary)";
-const PRIMARY_FILL = "color-mix(in srgb, var(--stork-primary) 10%, transparent)";
+const PRIMARY = "var(--acvila-primary)";
+const PRIMARY_FILL = "color-mix(in srgb, var(--acvila-primary) 10%, transparent)";
 const MAX_MARQUEE_ELEMENTS = 20;
 const ELEMENT_CONTEXT_TIMEOUT_MS = 5_000;
 const CONTENT_LAYER_Z_INDEX = 1;
@@ -177,22 +177,22 @@ const applyAnnotationTheme = (
   if (!theme) return;
   host.style.colorScheme = theme.colorScheme;
   const variables = {
-    "--stork-radius": theme.radius,
-    "--stork-background": theme.background,
-    "--stork-foreground": theme.foreground,
-    "--stork-popover": theme.popover,
-    "--stork-popover-foreground": theme.popoverForeground,
-    "--stork-primary": theme.primary,
-    "--stork-primary-foreground": theme.primaryForeground,
-    "--stork-muted": theme.muted,
-    "--stork-muted-foreground": theme.mutedForeground,
-    "--stork-accent": theme.accent,
-    "--stork-accent-foreground": theme.accentForeground,
-    "--stork-border": theme.border,
-    "--stork-input": theme.input,
-    "--stork-ring": theme.ring,
-    "--stork-font-sans": theme.fontSans,
-    "--stork-font-mono": theme.fontMono,
+    "--acvila-radius": theme.radius,
+    "--acvila-background": theme.background,
+    "--acvila-foreground": theme.foreground,
+    "--acvila-popover": theme.popover,
+    "--acvila-popover-foreground": theme.popoverForeground,
+    "--acvila-primary": theme.primary,
+    "--acvila-primary-foreground": theme.primaryForeground,
+    "--acvila-muted": theme.muted,
+    "--acvila-muted-foreground": theme.mutedForeground,
+    "--acvila-accent": theme.accent,
+    "--acvila-accent-foreground": theme.accentForeground,
+    "--acvila-border": theme.border,
+    "--acvila-input": theme.input,
+    "--acvila-ring": theme.ring,
+    "--acvila-font-sans": theme.fontSans,
+    "--acvila-font-mono": theme.fontMono,
   };
   for (const [name, value] of Object.entries(variables)) {
     host.style.setProperty(name, value);
@@ -612,7 +612,7 @@ function startAnnotation(
   root.style.cssText = "pointer-events:none";
   const cursorSheet = new CSSStyleSheet();
   cursorSheet.replaceSync(
-    `[${OVERLAY_ATTRIBUTE}]::backdrop { display:none !important; } html[data-stork-annotation-tool] body, html[data-stork-annotation-tool] body * { cursor: crosshair !important; } [${OVERLAY_ATTRIBUTE}], [${OVERLAY_ATTRIBUTE}] * { cursor: default !important; } [${OVERLAY_ATTRIBUTE}] input[type=number]::-webkit-inner-spin-button, [${OVERLAY_ATTRIBUTE}] input[type=number]::-webkit-outer-spin-button { appearance:none; margin:0; }`,
+    `[${OVERLAY_ATTRIBUTE}]::backdrop { display:none !important; } html[data-acvila-annotation-tool] body, html[data-acvila-annotation-tool] body * { cursor: crosshair !important; } [${OVERLAY_ATTRIBUTE}], [${OVERLAY_ATTRIBUTE}] * { cursor: default !important; } [${OVERLAY_ATTRIBUTE}] input[type=number]::-webkit-inner-spin-button, [${OVERLAY_ATTRIBUTE}] input[type=number]::-webkit-outer-spin-button { appearance:none; margin:0; }`,
   );
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, cursorSheet];
   shadowRoot.appendChild(root);
@@ -741,7 +741,7 @@ function startAnnotation(
   voiceRow.hidden = true;
   const voiceStatusText = document.createElement("span");
   voiceStatusText.className = "min-w-0 flex-1 truncate text-right text-sm";
-  voiceStatusText.style.color = "var(--stork-destructive)";
+  voiceStatusText.style.color = "var(--acvila-destructive)";
   voiceStatusText.setAttribute("role", "status");
   const voiceCancel = createButton("", "Dismiss voice input error");
   voiceCancel.setAttribute("aria-label", "Dismiss voice input error");
@@ -920,7 +920,7 @@ function startAnnotation(
                       width: "8",
                       height: "8",
                       rx: "1.5",
-                      fill: "var(--stork-destructive)",
+                      fill: "var(--acvila-destructive)",
                     },
                   ],
                 ],
@@ -1068,7 +1068,7 @@ function startAnnotation(
     }
     if (tool !== "select") clearHoverOutline();
     if (tool !== "marquee") marqueeBox.style.display = "none";
-    document.documentElement.setAttribute("data-stork-annotation-tool", tool);
+    document.documentElement.setAttribute("data-acvila-annotation-tool", tool);
   };
 
   const longhandsOf = (property: string): string[] => {
@@ -1739,7 +1739,7 @@ function startAnnotation(
           regions.push(region);
           const regionBox = createBox(
             PRIMARY,
-            "color-mix(in srgb, var(--stork-primary) 6%, transparent)",
+            "color-mix(in srgb, var(--acvila-primary) 6%, transparent)",
           );
           regionBox.setAttribute("data-region-id", region.id);
           positionBox(regionBox, rect);
@@ -1846,7 +1846,7 @@ function startAnnotation(
     ipcRenderer.off(CANCEL_PICK_CHANNEL, onCancel);
     ipcRenderer.off(ANNOTATION_CAPTURED_CHANNEL, onCaptured);
     ipcRenderer.off(ANNOTATION_VOICE_STATE_CHANNEL, onVoiceState);
-    document.documentElement.removeAttribute("data-stork-annotation-tool");
+    document.documentElement.removeAttribute("data-acvila-annotation-tool");
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
       (sheet) => sheet !== cursorSheet,
     );

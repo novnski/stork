@@ -30,7 +30,7 @@ export function I18nProvider(props: { readonly children: ReactNode }) {
   const [displayedFormat, setDisplayedFormat] = useState<string>();
   const started = useRef(false);
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- GT's native store can start with a different language from the saved T3 preference.
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- GT's native store can start with a different language from the saved Acvila preference.
   useEffect(() => {
     if (waiting) return;
     let cancelled = false;

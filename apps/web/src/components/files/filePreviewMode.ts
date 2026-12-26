@@ -12,8 +12,8 @@ export function resolveFilePreviewPath(path: string | null, cwd: string): string
   return path === "." || workspaceRelativeFilePath(path, cwd) === "." ? null : path;
 }
 
-export const RENDER_MARKDOWN_STORAGE_KEY = "stork.renderMarkdown";
-export const RENDER_MARKDOWN_IN_DIALOG_STORAGE_KEY = "stork.renderMarkdownInDialog";
+export const RENDER_MARKDOWN_STORAGE_KEY = "acvila.renderMarkdown";
+export const RENDER_MARKDOWN_IN_DIALOG_STORAGE_KEY = "acvila.renderMarkdownInDialog";
 
 export const isMarkdownPreviewFile = (path: string): boolean =>
   /\.(?:md|mdx|markdown|mdown|mkd)$/i.test(path);

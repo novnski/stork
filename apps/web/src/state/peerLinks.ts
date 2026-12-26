@@ -60,7 +60,7 @@ export function useLinkedEnvironments(
   );
   const registry = useContext(RegistryContext);
   const queried = offered ? environmentId : null;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- links made outside this client are not pushed, so meeting an unknown machine asks the server again
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- links made outside this client are not pushed, so meeting an unknown machine asks the server again
   useEffect(() => {
     if (queried === null || wanted === undefined) return;
     peerLinkEnvironment.refreshNamesLacking(registry, queried, [wanted]);
@@ -89,7 +89,7 @@ export function useLinkedEnvironmentLabel(
   const localLabel = useEnvironmentLabel(active ? targetEnvironmentId : null);
   const registry = useContext(RegistryContext);
   const queried = active ? environmentId : null;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- links made outside this client are not pushed, so meeting an unknown machine asks the server again
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- links made outside this client are not pushed, so meeting an unknown machine asks the server again
   useEffect(() => {
     if (queried === null) return;
     peerLinkEnvironment.refreshNamesLacking(registry, queried, [targetEnvironmentId]);

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { onAppStateChange } from "../../platform/deviceSignals.ts";
-import { t3Platform } from "../../platform/native.ts";
+import { acvilaPlatform } from "../../platform/native.ts";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { showAlert } from "../../ui/uikit.ts";
 import {
@@ -18,7 +18,7 @@ async function alertOpenSettings(title: string, message: string): Promise<void> 
     { title: mNow(msg("Cancel")), style: "cancel" as const },
     { title: mNow(msg("Open Settings")) },
   ];
-  if ((await showAlert(title, message, buttons)) === 1) t3Platform().openAppSettings();
+  if ((await showAlert(title, message, buttons)) === 1) acvilaPlatform().openAppSettings();
 }
 
 /** Settings -> Notifications: Device notification permissions. */

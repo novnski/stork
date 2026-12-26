@@ -159,7 +159,7 @@ const setUserTools = Effect.fn("setUserTools")(function* (
     threadId,
     providerSessionId: `mcp-${threadId}`,
     providerInstanceId: ProviderInstanceId.make("opencode-test"),
-    endpoint: "http://t3.invalid/mcp",
+    endpoint: "http://acvila.invalid/mcp",
     authorizationHeader: "Bearer test",
     browserToolsAvailable: false,
     tools: { ...EMPTY_MCP_PROVIDER_SESSION_TOOLS, ...tools },
@@ -1318,7 +1318,7 @@ it.layer(testLayer)("OpenCodeAdapter", (it) => {
           yield* Fiber.join(opened);
           return added;
         });
-        assert.deepEqual(yield* register("mcp-owned", true), ["stork", "hangs", "reports"]);
+        assert.deepEqual(yield* register("mcp-owned", true), ["acvila", "hangs", "reports"]);
         assert.deepEqual(yield* register("mcp-ext", false), []);
 
         const enabled = yield* Ref.make(true);
@@ -2661,7 +2661,7 @@ it.layer(testLayer)("OpenCodeAdapter", (it) => {
                 type: "text",
                 text: "since",
                 synthetic: true,
-                metadata: { t3CompactedFrom: { id: head, count: msgs.length, snapshot } },
+                metadata: { acvilaCompactedFrom: { id: head, count: msgs.length, snapshot } },
               },
             ],
           },

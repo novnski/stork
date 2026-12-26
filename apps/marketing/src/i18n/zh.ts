@@ -10,8 +10,6 @@ export const zh: Messages = {
     docs: "文档",
     webApp: "网页版",
     download: "下载",
-    starsLabel: "在 GitHub 上为 Acvila 加星标，已有 {stars} 个星标",
-    githubStars: "{stars} GitHub 星标",
     language: "语言",
     mitLicensed: "MIT 许可证",
     iosApp: "iOS 应用",
@@ -33,10 +31,8 @@ export const zh: Messages = {
     downloadForAndroid: "下载 Android 版",
     desktop: "桌面版",
     heroSource: "来偷我们的代码",
-    appOfTheYear: "年度应用",
     sourceLink: "来偷我们的代码（合法地）",
     screenshotAlt: "Acvila 在同一个线程中运行 Claude、Codex、Muse 和 Gemini 子智能体",
-    endorsementsTitle: "超过 {users} 名开发者觉得还行",
     harnessTitle: ["自带", "订阅。"],
     googleSignIn: "Google 登录",
     browserSignIn: "浏览器登录",
@@ -72,7 +68,7 @@ export const zh: Messages = {
   download: {
     title: "下载 Acvila：macOS、Windows 和 Linux 版 | Acvila",
     description:
-      "下载 Acvila 官方桌面应用（macOS、Windows 或 Linux），或获取 iOS 和 Android 应用。stork.codes 是唯一的官方下载网站。",
+      "下载 Acvila 官方桌面应用（macOS、Windows 或 Linux），或获取 iOS 和 Android 应用。官方构建版本发布在 GitHub Releases 上。",
     breadcrumb: "下载",
     heading: "下载 Acvila",
     channelLabel: "发布通道",

@@ -78,7 +78,7 @@ it.effect("serves a writer's multipart upload to readers with its digest", () =>
     CLIENTS: bucket,
     credentials: {
       get: async (key: string) =>
-        key === "writer/julius" || key === "reader/ci-reader" ? tokenDigest : null,
+        key === "writer/alex" || key === "reader/ci-reader" ? tokenDigest : null,
     },
     readLimit: { limit: async () => ({ success: true }) },
     storeLimit: { limit: async () => ({ success: true }) },
@@ -88,20 +88,20 @@ it.effect("serves a writer's multipart upload to readers with its digest", () =>
     const denied = yield* request("/uploads", {
       name: "ci-reader",
       method: "POST",
-      headers: { "x-stork-digest": digest },
+      headers: { "x-acvila-digest": digest },
     });
     expect(denied.status).toBe(403);
 
     const created = yield* request("/uploads", {
-      name: "julius",
+      name: "alex",
       method: "POST",
-      headers: { "x-stork-digest": digest, "x-stork-build-ms": "540000" },
+      headers: { "x-acvila-digest": digest, "x-acvila-build-ms": "540000" },
     });
     const { uploadId } = (yield* Effect.promise(() => created.json())) as { uploadId: string };
     const parts = [];
     for (const [index, chunk] of ["native ", "client"].entries()) {
       const response = yield* request(`/uploads/${encodeURIComponent(uploadId)}/${index + 1}`, {
-        name: "julius",
+        name: "alex",
         method: "PUT",
         body: chunk,
         headers: { "content-length": String(chunk.length) },
@@ -110,7 +110,7 @@ it.effect("serves a writer's multipart upload to readers with its digest", () =>
       parts.push({ partNumber: index + 1, etag });
     }
     const completed = yield* request(`/uploads/${encodeURIComponent(uploadId)}/complete`, {
-      name: "julius",
+      name: "alex",
       method: "POST",
       body: JSON.stringify({ parts }),
       headers: { "content-length": String(JSON.stringify({ parts }).length) },
@@ -119,15 +119,15 @@ it.effect("serves a writer's multipart upload to readers with its digest", () =>
 
     const download = yield* request("", { name: "ci-reader", method: "GET" });
     expect(download.status).toBe(200);
-    expect(download.headers.get("x-stork-digest")).toBe(digest);
-    expect(download.headers.get("x-stork-build-ms")).toBe("540000");
+    expect(download.headers.get("x-acvila-digest")).toBe(digest);
+    expect(download.headers.get("x-acvila-build-ms")).toBe("540000");
     expect(download.headers.get("content-disposition")).toMatch(/filename="[a-f0-9]+\.tgz"$/);
     expect(yield* Effect.promise(() => download.text())).toBe("native client");
 
     const again = yield* request("/uploads", {
-      name: "julius",
+      name: "alex",
       method: "POST",
-      headers: { "x-stork-digest": digest },
+      headers: { "x-acvila-digest": digest },
     });
     expect(yield* Effect.promise(() => again.json())).toEqual({ exists: true });
     expect(bucket.uploads.size).toBe(0);

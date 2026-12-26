@@ -32,7 +32,7 @@ export function FileMetadataThreadProvider(props: {
     checkpoints: OrchestrationV2ThreadProjection["checkpoints"];
   } | null>(null);
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- invalidates the server file metadata cache for files whose checkpoints changed
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- invalidates the server file metadata cache for files whose checkpoints changed
   useEffect(() => {
     if (!threadRef || !cwd || !checkpoints) {
       previous.current = null;

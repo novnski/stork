@@ -199,7 +199,7 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
 
   const layerEnvironment = DesktopEnvironment.layer({
     dirname: "/repo/apps/desktop/src",
-    homeDirectory: `/tmp/stork-desktop-updates-home-${process.pid}`,
+    homeDirectory: `/tmp/acvila-desktop-updates-home-${process.pid}`,
     platform: options.platform ?? "darwin",
     processArch: "x64",
     appVersion: options.appVersion ?? "1.2.3",
@@ -212,9 +212,9 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
       Layer.mergeAll(
         NodeServices.layer,
         DesktopConfig.layerTest({
-          STORK_HOME: `/tmp/stork-desktop-updates-test-${process.pid}`,
-          STORK_DESKTOP_MOCK_UPDATES: "true",
-          STORK_DESKTOP_MOCK_UPDATE_SERVER_PORT: "4141",
+          ACVILA_HOME: `/tmp/acvila-desktop-updates-test-${process.pid}`,
+          ACVILA_DESKTOP_MOCK_UPDATES: "true",
+          ACVILA_DESKTOP_MOCK_UPDATE_SERVER_PORT: "4141",
           ...options.env,
         }),
       ),
@@ -356,9 +356,9 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
     Layer.provideMerge(layerSettings),
     Layer.provideMerge(
       DesktopConfig.layerTest({
-        STORK_HOME: `/tmp/stork-desktop-updates-test-${process.pid}`,
-        STORK_DESKTOP_MOCK_UPDATES: "true",
-        STORK_DESKTOP_MOCK_UPDATE_SERVER_PORT: "4141",
+        ACVILA_HOME: `/tmp/acvila-desktop-updates-test-${process.pid}`,
+        ACVILA_DESKTOP_MOCK_UPDATES: "true",
+        ACVILA_DESKTOP_MOCK_UPDATE_SERVER_PORT: "4141",
         ...options.env,
       }),
     ),

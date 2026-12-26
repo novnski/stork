@@ -1,6 +1,6 @@
 import { cutLineNoteStart } from "@novnski/shared/diffCutLines";
 
-const HIGHLIGHT_NAME = "stork-cut-line-note";
+const HIGHLIGHT_NAME = "acvila-cut-line-note";
 
 let highlight: Highlight | null = null;
 

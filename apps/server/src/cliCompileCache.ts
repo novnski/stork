@@ -8,9 +8,9 @@ export function enableCliCompileCache(): void {
   try {
     const cacheRoot =
       process.env.XDG_CACHE_HOME ||
-      // oxlint-disable-next-line stork/no-global-process-runtime -- Runs before the CLI's Effect runtime loads.
+      // oxlint-disable-next-line acvila/no-global-process-runtime -- Runs before the CLI's Effect runtime loads.
       (process.platform === "linux" ? NodePath.join(NodeOS.homedir(), ".cache") : NodeOS.tmpdir());
-    const directory = NodePath.join(cacheRoot, "stork", "compile-cache");
+    const directory = NodePath.join(cacheRoot, "acvila", "compile-cache");
     if (process.env.APPIMAGE) {
       // AppImage paths change each launch. Older shims cached anyway, filling Node's engine folders.
       for (const entry of NodeFS.readdirSync(directory, { withFileTypes: true })) {

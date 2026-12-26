@@ -153,14 +153,14 @@ export function useAddedServerSignIn(
       });
     }
   }
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- a timer ends a request no report answers
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- a timer ends a request no report answers
   useEffect(() => {
     if (added === null) return;
     const timer = setTimeout(() => setAdded(null), ADDED_SIGN_IN_LIMIT_MS);
     return () => clearTimeout(timer);
   }, [added]);
   const unshown = signingIn !== null && !signingIn.shown ? signingIn.request : null;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- a sheet the system never presented reports nothing, so a timer gives up on it
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- a sheet the system never presented reports nothing, so a timer gives up on it
   useEffect(() => {
     if (unshown === null) return;
     const timer = setTimeout(() => setSigningIn(null), ADDED_SIGN_IN_LIMIT_MS);

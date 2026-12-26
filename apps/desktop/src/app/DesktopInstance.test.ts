@@ -15,7 +15,7 @@ import * as Ref from "effect/Ref";
 import { afterAll, beforeEach, vi } from "vite-plus/test";
 
 const instanceStateDir = NodeFS.mkdtempSync(
-  NodePath.join(NodeOS.tmpdir(), "stork-desktop-instance-"),
+  NodePath.join(NodeOS.tmpdir(), "acvila-desktop-instance-"),
 );
 afterAll(() => {
   NodeFS.rmSync(instanceStateDir, { recursive: true, force: true });
@@ -126,25 +126,25 @@ describe("DesktopInstance", () => {
       name: "packaged macOS",
       isDevelopment: false,
       platform: "darwin" as const,
-      userData: "/tmp/app-data/stork-v2",
+      userData: "/tmp/app-data/acvila-v2",
     },
     {
       name: "packaged Windows",
       isDevelopment: false,
       platform: "win32" as const,
-      userData: "/tmp/app-data/stork-v2",
+      userData: "/tmp/app-data/acvila-v2",
     },
     {
       name: "development",
       isDevelopment: true,
       platform: "win32" as const,
-      userData: "/tmp/app-data/stork-dev",
+      userData: "/tmp/app-data/acvila-dev",
     },
   ])(
     "creates the bridge before startup can yield to the event loop ($name)",
     ({ isDevelopment, platform, userData }) => {
       const events: string[] = [];
-      // oxlint-disable-next-line stork/no-manual-effect-runtime-in-tests -- The assertion IS that the layer builds synchronously; it.effect would mask a regression to async.
+      // oxlint-disable-next-line acvila/no-manual-effect-runtime-in-tests -- The assertion IS that the layer builds synchronously; it.effect would mask a regression to async.
       Effect.runSync(
         Effect.scoped(
           Layer.build(
@@ -184,11 +184,11 @@ describe("DesktopInstance", () => {
 
       return Effect.gen(function* () {
         const instance = yield* DesktopInstance.DesktopInstance;
-        if (entry === "before configure") listeners.get("second-instance")?.({}, ["t3"]);
+        if (entry === "before configure") listeners.get("second-instance")?.({}, ["acvila"]);
         yield* instance.configure();
 
         assert.equal(quit.mock.calls.length, 0);
-        if (entry === "after configure") listeners.get("second-instance")!({}, ["t3"]);
+        if (entry === "after configure") listeners.get("second-instance")!({}, ["acvila"]);
         assert.strictEqual(yield* Effect.promise(() => revealed.promise), window);
       }).pipe(
         Effect.scoped,
@@ -222,7 +222,7 @@ describe("DesktopInstance", () => {
           revealed.resolve();
         }),
     } as unknown as ElectronWindow.ElectronWindow["Service"];
-    const launcher = { stageLabel: "Dev", execPath: "/opt/Stork/stork" };
+    const launcher = { stageLabel: "Dev", execPath: "/opt/Acvila/acvila" };
 
     return Effect.gen(function* () {
       const instance = yield* DesktopInstance.DesktopInstance;
@@ -230,14 +230,14 @@ describe("DesktopInstance", () => {
       yield* instance.configure();
       // A restart or update install also sets quitting, but keeps the window and owns the exit.
       yield* Ref.set(state.quitting, true);
-      listeners.get("second-instance")!({}, ["stork"], "/tmp", launcher);
+      listeners.get("second-instance")!({}, ["acvila"], "/tmp", launcher);
       yield* Effect.promise(() => revealed.promise);
       assert.deepEqual(relaunches, []);
       assert.equal(reveal.mock.calls.length, 1);
 
       yield* Ref.set(state.quitClosedWindows, true);
-      listeners.get("second-instance")!({}, ["stork", "--flag"], "/tmp", launcher);
-      listeners.get("second-instance")!({}, ["stork", "--again"], "/tmp", launcher);
+      listeners.get("second-instance")!({}, ["acvila", "--flag"], "/tmp", launcher);
+      listeners.get("second-instance")!({}, ["acvila", "--again"], "/tmp", launcher);
 
       assert.deepEqual(relaunches, [{ execPath: launcher.execPath, args: ["--flag"] }]);
       assert.equal(reveal.mock.calls.length, 1);
@@ -255,10 +255,10 @@ describe("DesktopInstance", () => {
   it.effect("delivers each queued startup link once, before later links", () => {
     const listeners = new Map<string, (...args: unknown[]) => void>();
     const received: string[] = [];
-    const first = "stork://new?prompt=first";
-    const second = "stork://threads/env-1/thread-1";
-    const later = "stork://new?prompt=later";
-    const launchPair = "stork://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
+    const first = "acvila://new?prompt=first";
+    const second = "acvila://threads/env-1/thread-1";
+    const later = "acvila://new?prompt=later";
+    const launchPair = "acvila://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
     const delivered = Promise.withResolvers<void>();
     const electronApp = {
       on: (name: string, listener: (...args: unknown[]) => void) =>
@@ -269,14 +269,14 @@ describe("DesktopInstance", () => {
 
     return Effect.gen(function* () {
       const instance = yield* DesktopInstance.DesktopInstance;
-      listeners.get("second-instance")?.({}, ["t3", first]);
-      listeners.get("second-instance")?.({}, ["t3", second]);
+      listeners.get("second-instance")?.({}, ["acvila", first]);
+      listeners.get("second-instance")?.({}, ["acvila", second]);
       listeners.get("open-url")?.({ preventDefault: () => undefined }, launchPair);
       listeners.get("open-file")?.({ preventDefault: () => undefined }, "/tmp/page.html");
       assert.deepEqual(received, []);
 
       yield* instance.configure();
-      listeners.get("second-instance")!({}, ["t3", later]);
+      listeners.get("second-instance")!({}, ["acvila", later]);
       yield* Effect.promise(() => delivered.promise);
 
       assert.deepEqual(received, [launchPair, "file:///tmp/page.html", first, second, later]);
@@ -323,7 +323,7 @@ describe("DesktopInstance", () => {
 
         assert.isTrue(Exit.hasInterrupts(exit));
         assert.deepEqual(events, [
-          "setPath:userData:/tmp/app-data/stork-v2",
+          "setPath:userData:/tmp/app-data/acvila-v2",
           "requestSingleInstanceLock",
           "quit",
         ]);
@@ -359,20 +359,20 @@ describe("DesktopInstance", () => {
     } as unknown as ElectronWindow.ElectronWindow["Service"];
     const nightly = {
       stageLabel: "Nightly",
-      execPath: NodePath.join(instanceStateDir, "Stork (Nightly)"),
+      execPath: NodePath.join(instanceStateDir, "Acvila (Nightly)"),
     };
 
     return Effect.gen(function* () {
       const instance = yield* DesktopInstance.DesktopInstance;
       assert.deepEqual(requestSingleInstanceLockMock.mock.calls, [
-        [{ stageLabel: "Beta", execPath: "/opt/T3-Beta.AppImage" }],
+        [{ stageLabel: "Beta", execPath: "/opt/Acvila-Beta.AppImage" }],
       ]);
       yield* instance.configure({ relaunch });
 
       // Clerk OAuth callbacks on the app scheme never trigger a channel-switch prompt.
       listeners.get("second-instance")!(
         {},
-        ["nightly", "stork://app/?__clerk_oauth_attempt=abc"],
+        ["nightly", "acvila://app/?__clerk_oauth_attempt=abc"],
         "/tmp",
         nightly,
       );
@@ -414,7 +414,7 @@ describe("DesktopInstance", () => {
           NodePathLayer.layer,
         ),
       ),
-      Effect.provideService(HostProcess.Environment, { APPIMAGE: "/opt/T3-Beta.AppImage" }),
+      Effect.provideService(HostProcess.Environment, { APPIMAGE: "/opt/Acvila-Beta.AppImage" }),
       Effect.provideService(ElectronApp.ElectronApp, electronApp),
       Effect.provideService(ElectronDialog.ElectronDialog, electronDialog),
       Effect.provideService(ElectronWindow.ElectronWindow, electronWindow),
@@ -445,19 +445,19 @@ it.effect(
       const instance = yield* DesktopInstance.DesktopInstance;
       yield* instance.configure();
       const event = { preventDefault: vi.fn() };
-      listeners.get("open-url")!(event, "stork-dev://app/auth/callback?code=clerk-code");
-      listeners.get("open-url")!(event, "stork://app/welcome");
+      listeners.get("open-url")!(event, "acvila-dev://app/auth/callback?code=clerk-code");
+      listeners.get("open-url")!(event, "acvila://app/welcome");
       assert.equal(loadURL.mock.calls.length, 0);
       assert.equal(event.preventDefault.mock.calls.length, 0);
       listeners.get("second-instance")!({}, [
-        "t3",
-        "stork-dev://app/settings/providers?instanceId=work&code=never-forward",
+        "acvila",
+        "acvila-dev://app/settings/providers?instanceId=work&code=never-forward",
       ]);
       yield* Effect.promise(() => revealed.promise);
       assert.deepEqual(loadURL.mock.calls, [
-        ["stork-dev://app/settings/providers?instanceId=work"],
+        ["acvila-dev://app/settings/providers?instanceId=work"],
       ]);
-      listeners.get("open-url")!(event, "stork-dev://app/welcome#agents:machine-id");
+      listeners.get("open-url")!(event, "acvila-dev://app/welcome#agents:machine-id");
       assert.equal(event.preventDefault.mock.calls.length, 1);
     }).pipe(
       Effect.scoped,
@@ -494,7 +494,7 @@ it.effect.each(["startup", "open-url", "early-second-instance"] as const)(
       }).toString();
       const request = {
         authorizationUrl: authorize.toString(),
-        returnUrl: "https://app.stork.codes/welcome#agents:remote-one",
+        returnUrl: "http://127.0.0.1:3773/welcome#agents:remote-one",
         environmentId: EnvironmentId.make("remote-one"),
         instanceId: ProviderInstanceId.make("work"),
         flowId: "flow-one",
@@ -530,7 +530,7 @@ it.effect.each(["startup", "open-url", "early-second-instance"] as const)(
       yield* Effect.gen(function* () {
         const instance = yield* DesktopInstance.DesktopInstance;
         if (entry === "early-second-instance") {
-          listeners.get("second-instance")?.({}, ["t3", link]);
+          listeners.get("second-instance")?.({}, ["acvila", link]);
         }
         yield* instance.configure();
         if (entry === "open-url") {
@@ -545,7 +545,10 @@ it.effect.each(["startup", "open-url", "early-second-instance"] as const)(
         assert.strictEqual(delivery?.returnUrl, request.returnUrl);
       }).pipe(
         Effect.provide(layerDesktopInstance(true, [], "darwin", undefined, shell, listeners)),
-        Effect.provideService(HostProcess.Arguments, entry === "startup" ? ["t3", link] : ["t3"]),
+        Effect.provideService(
+          HostProcess.Arguments,
+          entry === "startup" ? ["acvila", link] : ["acvila"],
+        ),
         Effect.provideService(ElectronApp.ElectronApp, electronApp),
         Effect.provideService(ElectronDialog.ElectronDialog, ignoreDialog),
         Effect.provideService(
@@ -569,7 +572,7 @@ it.effect("hands web and app links to the renderer and leaves other links alone"
         }),
     } as unknown as ElectronApp.ElectronApp["Service"];
     const received: Array<string> = [];
-    const pairLink = "stork://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
+    const pairLink = "acvila://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
     yield* Effect.gen(function* () {
       const instance = yield* DesktopInstance.DesktopInstance;
       yield* instance.configure();
@@ -580,23 +583,23 @@ it.effect("hands web and app links to the renderer and leaves other links alone"
       };
       assert.strictEqual(open("https://example.com/page"), 1);
       assert.strictEqual(open("http://localhost:3000/"), 1);
-      assert.strictEqual(open("stork://new?prompt=hi"), 1);
-      assert.strictEqual(open("stork://threads/env-1/thread-1"), 1);
+      assert.strictEqual(open("acvila://new?prompt=hi"), 1);
+      assert.strictEqual(open("acvila://threads/env-1/thread-1"), 1);
       assert.strictEqual(open(pairLink), 1);
-      assert.strictEqual(open("stork://pair"), 0);
+      assert.strictEqual(open("acvila://pair"), 0);
       assert.strictEqual(open("mailto:hello@example.com"), 0);
-      assert.strictEqual(open("stork://somewhere-else"), 0);
+      assert.strictEqual(open("acvila://somewhere-else"), 0);
       yield* Effect.yieldNow;
       assert.deepStrictEqual(received, [
         "https://example.com/page",
         "http://localhost:3000/",
-        "stork://new?prompt=hi",
-        "stork://threads/env-1/thread-1",
+        "acvila://new?prompt=hi",
+        "acvila://threads/env-1/thread-1",
         pairLink,
       ]);
     }).pipe(
       Effect.provide(layerDesktopInstance(true, [], "darwin", undefined, undefined, listeners)),
-      Effect.provideService(HostProcess.Arguments, ["t3"]),
+      Effect.provideService(HostProcess.Arguments, ["acvila"]),
       Effect.provideService(ElectronApp.ElectronApp, electronApp),
       Effect.provideService(ElectronDialog.ElectronDialog, ignoreDialog),
       Effect.provideService(

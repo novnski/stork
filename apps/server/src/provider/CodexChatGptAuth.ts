@@ -501,7 +501,7 @@ export const makeCodexChatGptAuth = Effect.fn("makeCodexChatGptAuth")(function* 
       .pipe(
         Effect.mapError(
           () =>
-            // oxlint-disable-next-line stork/require-error-cause -- the transport error holds the token request, whose body carries the authorization code or refresh token
+            // oxlint-disable-next-line acvila/require-error-cause -- the transport error holds the token request, whose body carries the authorization code or refresh token
             new TransientExchangeError({
               detail: "ChatGPT sign-in is temporarily unavailable. Try again.",
             }),
@@ -679,7 +679,7 @@ export const makeCodexChatGptAuth = Effect.fn("makeCodexChatGptAuth")(function* 
               ? { prompt: "consent" }
               : {}),
           }
-        : { agent_name_hint: "Stork" }),
+        : { agent_name_hint: "Acvila" }),
       ext_agent_host_id: hostId,
       response_type: "code",
       redirect_uri: redirectUri,

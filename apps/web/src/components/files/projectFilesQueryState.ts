@@ -7,7 +7,7 @@ import {
   type ProjectReadFileResult,
   ProjectReadFileError,
 } from "@novnski/contracts/project";
-import { T3_PROJECT_FILE_NAME } from "@novnski/contracts/t3ProjectFile";
+import { ACVILA_PROJECT_FILE_NAME } from "@novnski/contracts/acvilaProjectFile";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -85,7 +85,7 @@ export function getProjectFileQueryAtom(
     input: {
       cwd,
       relativePath: relativePath ?? EMPTY_PROJECT_FILE_PATH,
-      ...(relativePath === T3_PROJECT_FILE_NAME ? { allowMissing: true } : {}),
+      ...(relativePath === ACVILA_PROJECT_FILE_NAME ? { allowMissing: true } : {}),
     },
   });
 }

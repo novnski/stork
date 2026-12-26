@@ -11,7 +11,7 @@ import {
   type WorktreeSetupStage,
 } from "@novnski/contracts/worktreeSetup";
 import { formatDuration, formatLiveDuration } from "@novnski/shared/orchestrationTimingCopy";
-import { T3UIKit } from "app-t3uikit";
+import { AcvilaUIKit } from "app-acvilauikit";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, type Msg } from "gt-i18n";
@@ -146,9 +146,9 @@ const detailsAtom = Atom.make<(WorktreeSetupCardProps & { readonly session: numb
   null,
 ).pipe(Atom.keepAlive);
 let detailsSheet: ViewController | undefined;
-let detailsNative: T3UIKit | undefined;
+let detailsNative: AcvilaUIKit | undefined;
 let detailsSessions = 0;
-const uikit = () => (detailsNative ??= new T3UIKit());
+const uikit = () => (detailsNative ??= new AcvilaUIKit());
 
 export function syncWorktreeSetupDetails(props: WorktreeSetupCardProps | null) {
   const current = appAtomRegistry.get(detailsAtom);

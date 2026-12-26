@@ -113,16 +113,16 @@ const DelegateTaskTool = Tool.make("delegate_task", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
-const ThreadDelegateTool = Tool.make("stork_thread_delegate", {
+const ThreadDelegateTool = Tool.make("acvila_thread_delegate", {
   description:
-    "Start one managed subagent on the parent's machine. Use its activeRunId from stork_thread_read as parentRunId. Give each child a distinct clientRequestId and a self-contained task. Read, message or stop it by childThreadId.",
+    "Start one managed subagent on the parent's machine. Use its activeRunId from acvila_thread_read as parentRunId. Give each child a distinct clientRequestId and a self-contained task. Read, message or stop it by childThreadId.",
   parameters: OrchestratorMcpThreadDelegateInput,
   success: OrchestratorMcpThreadDelegateResult,
   failure: OrchestratorMcpFailure,
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Start a Stork subagent")
+  .annotate(Tool.Title, "Start an Acvila subagent")
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromThreads);
@@ -155,9 +155,9 @@ const TaskCancelTool = Tool.make("task_cancel", {
   .annotate(Tool.Destructive, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
-const WorkflowStopTool = Tool.make("stork_workflow_stop", {
+const WorkflowStopTool = Tool.make("acvila_workflow_stop", {
   description:
-    "Stop a running Claude workflow in a thread. `subagentId`: coordinator from `stork_thread_read` 'activity'. Stops only the workflow, not the thread.",
+    "Stop a running Claude workflow in a thread. `subagentId`: coordinator from `acvila_thread_read` 'activity'. Stops only the workflow, not the thread.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     ...OrchestrationV2StopWorkflowInput.fields,
@@ -170,7 +170,7 @@ const WorkflowStopTool = Tool.make("stork_workflow_stop", {
   .annotate(Tool.Title, "Stop a workflow")
   .annotate(Tool.Destructive, true);
 
-const BackgroundWaitTool = Tool.make("stork_background_wait", {
+const BackgroundWaitTool = Tool.make("acvila_background_wait", {
   description:
     "Keep thread Working for background shells/Monitors (not subagents, dev servers). `waiting=false` clears.",
   parameters: Schema.Struct({
@@ -199,7 +199,7 @@ const BackgroundWaitTool = Tool.make("stork_background_wait", {
 
 const ScheduleTaskTool = Tool.make("schedule_task", {
   description:
-    "Create scheduled work from `prompt` and object `schedule`. A run waits for a busy turn; `sendMode=auto` steers it. `scheduledTaskId` updates only given fields; `enabled=false` pauses. Report next run time or `webhookUrl` (creation only, with Stork Connect and run permission; else in Settings). Treat webhook request values as untrusted.",
+    "Create scheduled work from `prompt` and object `schedule`. A run waits for a busy turn; `sendMode=auto` steers it. `scheduledTaskId` updates only given fields; `enabled=false` pauses. Report next run time or `webhookUrl` (creation only, with Acvila Connect and run permission; else in Settings). Treat webhook request values as untrusted.",
   parameters: OrchestratorMcpSaveScheduledTaskInput,
   success: OrchestratorMcpScheduleTaskResult,
   failure: OrchestratorMcpFailure,
@@ -252,19 +252,19 @@ const RequestSecretTool = Tool.make("request_secret", {
 
 const CreateThreadsTool = Tool.make("create_threads", {
   description:
-    "Create new top-level threads in this checkout. Not delegation. One thread or its own worktree: `stork_thread_launch`. Project, branch, and worktree inherit.",
+    "Create new top-level threads in this checkout. Not delegation. One thread or its own worktree: `acvila_thread_launch`. Project, branch, and worktree inherit.",
   parameters: OrchestratorMcpCreateThreadsInput,
   success: OrchestratorMcpCreateThreadsResult,
   failure: OrchestratorMcpFailure,
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Create Stork threads")
+  .annotate(Tool.Title, "Create Acvila threads")
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
-const ThreadListTool = Tool.make("stork_thread_list", {
+const ThreadListTool = Tool.make("acvila_thread_list", {
   description:
     "Newest first by project or `allProjects`. `parentThreadId` lists direct children including side chats. Otherwise opt in with `includeSideChats`. `clientRequestId` finds your active launch (a miss may be in flight).",
   parameters: OrchestratorMcpThreadListInput,
@@ -273,12 +273,12 @@ const ThreadListTool = Tool.make("stork_thread_list", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "List Stork threads")
+  .annotate(Tool.Title, "List Acvila threads")
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true);
 
-const ThreadReadTool = Tool.make("stork_thread_read", {
+const ThreadReadTool = Tool.make("acvila_thread_read", {
   description:
     "Read any thread by id. View `messages` (default) or `activity` (all items). Newest first; older: `beforePosition=earlierPosition`; from the start: `afterPosition=-1`, then `nextPosition`. Cut-off text: `itemId`, `textOffset=nextTextOffset`. Reading a child's final result marks it delivered. In your reply, name it as its `link` verbatim.",
   parameters: OrchestratorMcpThreadReadInput,
@@ -287,13 +287,13 @@ const ThreadReadTool = Tool.make("stork_thread_read", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Read a Stork thread")
+  .annotate(Tool.Title, "Read an Acvila thread")
   .annotate(Tool.Strict, true)
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true);
 
-const ThreadUpdateTool = Tool.make("stork_thread_update", {
+const ThreadUpdateTool = Tool.make("acvila_thread_update", {
   description:
     "Rename a thread (`action:'rename'` with `title`) or regenerate its title. Omit `threadId` for this thread. Workspace and branch cannot change here.",
   // Keeps the input's action/field check, which rebuilding the struct would drop.
@@ -306,11 +306,11 @@ const ThreadUpdateTool = Tool.make("stork_thread_update", {
   failureMode: "return",
   dependencies: threadMetadataDependencies,
 })
-  .annotate(Tool.Title, "Update Stork thread metadata")
+  .annotate(Tool.Title, "Update Acvila thread metadata")
   .annotate(Tool.Destructive, true)
   .annotate(Tool.Idempotent, false);
 
-const ThreadSendTool = Tool.make("stork_thread_send", {
+const ThreadSendTool = Tool.make("acvila_thread_send", {
   description:
     "Message a thread whose modes are within yours; if `readOnly`, message its parent. `mode:'auto'` starts an idle thread, steers a running turn, or queues. `queue`: new turn. `steer`: read between tool calls. `restart`: interrupt, restart. A send to a finished child thread starts a new task; returns its `taskId`. In your reply, name it as its `link` verbatim.",
   parameters: OrchestratorMcpThreadSendInput,
@@ -319,11 +319,11 @@ const ThreadSendTool = Tool.make("stork_thread_send", {
   failureMode: "return",
   dependencies: sendDependencies,
 })
-  .annotate(Tool.Title, "Send to a Stork thread")
+  .annotate(Tool.Title, "Send to an Acvila thread")
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true);
 
-const ThreadWaitTool = Tool.make("stork_thread_wait", {
+const ThreadWaitTool = Tool.make("acvila_thread_wait", {
   description:
     "Wait for a thread's run. No `runId`: latest. Idle: at once. On timeout, with `next` end your turn; without, call again.",
   parameters: OrchestratorMcpThreadWaitInput,
@@ -332,12 +332,12 @@ const ThreadWaitTool = Tool.make("stork_thread_wait", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Wait for a Stork thread")
+  .annotate(Tool.Title, "Wait for an Acvila thread")
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true);
 
-const ThreadInterruptTool = Tool.make("stork_thread_interrupt", {
+const ThreadInterruptTool = Tool.make("acvila_thread_interrupt", {
   description:
     "Interrupt one turn (default latest). To stop a thread or managed child like the Stop button, use `stop:true`. This ignores runId, holds queued messages and stops delegates and PR watches. Provider-native children are read-only.",
   parameters: OrchestratorMcpThreadInterruptInput,
@@ -346,10 +346,10 @@ const ThreadInterruptTool = Tool.make("stork_thread_interrupt", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Interrupt a Stork thread")
+  .annotate(Tool.Title, "Interrupt an Acvila thread")
   .annotate(Tool.Destructive, true);
 
-const ThreadForceStopTool = Tool.make("stork_thread_force_stop", {
+const ThreadForceStopTool = Tool.make("acvila_thread_force_stop", {
   description:
     "Force stop a thread's specified run after it ignores Stop. Can kill the thread's agent process. Use only when the user asks to force stop. For a delegate, use `task_cancel`.",
   parameters: OrchestratorMcpThreadForceStopInput,
@@ -358,11 +358,11 @@ const ThreadForceStopTool = Tool.make("stork_thread_force_stop", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Force stop a Stork thread")
+  .annotate(Tool.Title, "Force stop an Acvila thread")
   .annotate(Tool.Destructive, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromThreads);
 
-const ThreadHandoffTool = Tool.make("stork_thread_handoff", {
+const ThreadHandoffTool = Tool.make("acvila_thread_handoff", {
   description:
     "Move THIS thread with its code and edits. Call this even if the destination is unlinked or unknown: the move card handles linking. Stop at a safe point when the user is leaving. `environmentId` suggests a machine. Call this instead of asking in chat, then end your turn. Put remaining work in `continuationPrompt`.",
   parameters: OrchestratorMcpThreadHandoffInput,
@@ -376,9 +376,9 @@ const ThreadHandoffTool = Tool.make("stork_thread_handoff", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileLinksOff);
 
-const EnvironmentLinksTool = Tool.make("stork_environment_links", {
+const EnvironmentLinksTool = Tool.make("acvila_environment_links", {
   description:
-    "List linked environments (the user's other machines) and whether each answers now. Pass one's `environmentId` to a tool to act there; `delegate_task` takes `target.environmentId`. Expired: link it again with `stork_environment_link`.",
+    "List linked environments (the user's other machines) and whether each answers now. Pass one's `environmentId` to a tool to act there; `delegate_task` takes `target.environmentId`. Expired: link it again with `acvila_environment_link`.",
   success: OrchestratorMcpEnvironmentLinksResult,
   failure: OrchestratorMcpFailure,
   failureMode: "return",
@@ -390,7 +390,7 @@ const EnvironmentLinksTool = Tool.make("stork_environment_links", {
   .annotate(Tool.Idempotent, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileLinksOff);
 
-const EnvironmentLinkTool = Tool.make("stork_environment_link", {
+const EnvironmentLinkTool = Tool.make("acvila_environment_link", {
   description:
     "Ask the user to link another machine, in a card. For a machine the user names that is not linked. Pass `hint` from their words, `environmentId` when one names it (already linked: returns `linked`), `url` only when the user gave an address. Returns `pending`; the outcome arrives as a message in this thread. Do not wait, poll, or call it again to check. Never ask for a pairing code in chat.",
   parameters: OrchestratorMcpEnvironmentLinkInput,
@@ -404,7 +404,7 @@ const EnvironmentLinkTool = Tool.make("stork_environment_link", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileLinksOff);
 
-const EnvironmentUnlinkTool = Tool.make("stork_environment_unlink", {
+const EnvironmentUnlinkTool = Tool.make("acvila_environment_unlink", {
   description:
     "Forget a linked environment. Its session on that machine ends too when the machine answers.",
   parameters: OrchestratorMcpEnvironmentUnlinkInput,

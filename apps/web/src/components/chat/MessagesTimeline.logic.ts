@@ -85,7 +85,7 @@ import type { WorktreeSetupSnapshot } from "@novnski/contracts/worktreeSetup";
 import type { ThreadRunSummary } from "@novnski/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@novnski/client-runtime/state/threads";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
-import { resolveT3McpToolDefinition } from "@novnski/shared/t3McpToolPresentation";
+import { resolveAcvilaMcpToolDefinition } from "@novnski/shared/acvilaMcpToolPresentation";
 import { compactDynamicToolOutput } from "@novnski/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@novnski/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@novnski/shared/mcpApp";
@@ -1755,7 +1755,7 @@ function withoutSubagentDelegationRows(entries: ReadonlyArray<TimelineEntry>) {
       item?.type !== "dynamic_tool" ||
       item.runId === null ||
       (item.status !== "running" && item.status !== "completed") ||
-      resolveT3McpToolDefinition(item.toolName)?.summaryAction !== "delegate"
+      resolveAcvilaMcpToolDefinition(item.toolName)?.summaryAction !== "delegate"
     )
       return true;
     const output = compactDynamicToolOutput(item.output);

@@ -1154,9 +1154,9 @@ export class PullRequestUnavailableError extends Schema.TaggedError<PullRequestU
         return "Change requests cannot be browsed for this project's host yet.";
       case "repository-without-project":
         if (this.host !== undefined) {
-          return `No project in Stork is on ${this.host}. Add any ${this.host} project to read its change requests.`;
+          return `No project in Acvila is on ${this.host}. Add any ${this.host} project to read its change requests.`;
         }
-        return `${this.repository ?? "This repository"} is not a project in Stork. Add it as a project to read its change requests.`;
+        return `${this.repository ?? "This repository"} is not a project in Acvila. Add it as a project to read its change requests.`;
     }
   }
 }
@@ -1170,7 +1170,7 @@ export class PullRequestOperationError extends Schema.TaggedError<PullRequestOpe
     listResult: Schema.optional(PullRequestListResult),
     cause: Schema.optional(Schema.Defect()),
   },
-  // Not 502: Cloudflare, in front of Stork Connect, swaps an origin 502 for its own page.
+  // Not 502: Cloudflare, in front of Acvila Connect, swaps an origin 502 for its own page.
   { httpApiStatus: 503 },
 ) {
   [HttpServerRespondable.symbol]() {

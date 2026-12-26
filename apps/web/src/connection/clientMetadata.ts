@@ -77,7 +77,7 @@ export function clientPresentationMetadata(input: {
 }): AuthClientPresentationMetadata {
   if (input.desktopBridge !== undefined) {
     return {
-      // oxlint-disable-next-line stork/no-untranslated-copy -- client label stored on the server
+      // oxlint-disable-next-line acvila/no-untranslated-copy -- client label stored on the server
       label: "Acvila Desktop",
       deviceType: "desktop",
       os: clientOsFromElectronPlatform(input.desktopBridge.getClientPlatform()),
@@ -87,7 +87,7 @@ export function clientPresentationMetadata(input: {
   }
 
   return {
-    // oxlint-disable-next-line stork/no-untranslated-copy -- client label stored on the server
+    // oxlint-disable-next-line acvila/no-untranslated-copy -- client label stored on the server
     label: "Acvila Web",
     deviceType: browserDeviceType(input.identity),
     os: browserClientOs(input.identity),

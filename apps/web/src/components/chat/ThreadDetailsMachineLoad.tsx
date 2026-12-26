@@ -55,7 +55,7 @@ function DiskTooltip({
   const diskCount = storage.disks.length;
   const hasWarning = diskPressure === "severe" || diskPressure === "elevated";
   const warningFreeBytes =
-    storage.primarySource === "t3"
+    storage.primarySource === "acvila"
       ? pressureFreeBytes != null
         ? Math.min(storage.primary.freeBytes, pressureFreeBytes)
         : storage.primary.freeBytes
@@ -131,7 +131,7 @@ function DiskTooltip({
                 >
                   {disk.displayName}
                 </span>
-                {disk.isT3Storage ? (
+                {disk.isAcvilaStorage ? (
                   <span className="shrink-0 text-3xs text-muted-foreground">Acvila</span>
                 ) : null}
               </span>

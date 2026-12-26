@@ -312,7 +312,7 @@ it("opens Edit on the first destination prompt and only offers a conversation re
         parentCheckpointId: null,
         ordinalWithinScope: 1,
         appRunOrdinal: null,
-        ref: CheckpointRef.make("refs/t3/baseline"),
+        ref: CheckpointRef.make("refs/acvila/baseline"),
         status: "ready" as const,
         files: [],
         capturedAt,
@@ -434,13 +434,13 @@ describe("MessagesTimeline work rows", () => {
       });
       const projectedItem = v2Item("dynamic_tool", {
         runId: null,
-        toolName: "mcp__stork__t3_thread_read",
+        toolName: "mcp__acvila__acvila_thread_read",
         input: { threadId: "older-thread" },
         output: {
           thread: {
             threadId: "older-thread",
             title: "Recorded title",
-            link: `[Recorded title](t3-thread://v2/${targetEnvironment}/older-thread)`,
+            link: `[Recorded title](acvila-thread://v2/${targetEnvironment}/older-thread)`,
           },
         },
         outputOmitted: true,
@@ -1339,22 +1339,22 @@ describe("MessagesTimeline messages", () => {
 
   it("renders unsafe user HTML as inert source text", async () => {
     const source =
-      '<script>globalThis.__t3Xss = 1</script><img src="x" onerror="globalThis.__t3Xss = 2">';
+      '<script>globalThis.__acvilaXss = 1</script><img src="x" onerror="globalThis.__acvilaXss = 2">';
     await using screen = await renderTimeline([message(source)]);
     expect(screen.text()).toContain(source);
     expect(screen.container.querySelector("script, img")).toBeNull();
-    expect((globalThis as { __t3Xss?: number }).__t3Xss).toBeUndefined();
+    expect((globalThis as { __acvilaXss?: number }).__acvilaXss).toBeUndefined();
   });
 
   it("renders sanitized raw HTML in assistant messages", async () => {
     await using screen = await renderTimeline([
       message(
         [
-          '<details onclick="globalThis.__t3Xss = 1">',
+          '<details onclick="globalThis.__acvilaXss = 1">',
           "<summary>Safe details</summary>",
-          "<script>globalThis.__t3Xss = 2</script>",
-          '<img src="x" onerror="globalThis.__t3Xss = 3">',
-          '<a href="javascript:globalThis.__t3Xss = 4">Unsafe link</a>',
+          "<script>globalThis.__acvilaXss = 2</script>",
+          '<img src="x" onerror="globalThis.__acvilaXss = 3">',
+          '<a href="javascript:globalThis.__acvilaXss = 4">Unsafe link</a>',
           "</details>",
         ].join(""),
         { role: "assistant" },
@@ -1367,7 +1367,7 @@ describe("MessagesTimeline messages", () => {
     expect(screen.container.querySelector("script, [onclick], [onerror]")).toBeNull();
     expect(screen.container.innerHTML).not.toContain("javascript:");
     await click(screen.button("Safe details"));
-    expect((globalThis as { __t3Xss?: number }).__t3Xss).toBeUndefined();
+    expect((globalThis as { __acvilaXss?: number }).__acvilaXss).toBeUndefined();
   });
 
   const disclosureModes = ["inline", "delayed"];
@@ -2597,7 +2597,7 @@ it("shows an approval's characters that a screen would not draw, and the beginni
   expect(cut!.textContent).not.toContain("Scroll to read");
 });
 
-it("shows Stork's push hooks approval as its own question and another server's as before", async () => {
+it("shows Acvila's push hooks approval as its own question and another server's as before", async () => {
   setup();
   const fixture = makeStreamingTimelineFixture();
   const sentence =
@@ -2629,7 +2629,7 @@ it("shows Stork's push hooks approval as its own question and another server's a
       requestKind: "mcp-elicitation",
       createdAt: fixture.time(6),
       detail: "Deploy web to production?",
-      appName: "stork",
+      appName: "acvila",
       options,
       responseCapability: "live",
     },
@@ -2651,7 +2651,7 @@ it("shows Stork's push hooks approval as its own question and another server's a
     .element(own.getByText("Run this repository's push hooks?", { exact: true }))
     .toBeVisible();
   // The sentence another client would show, the digest and a server name are not on the card.
-  expect(own.element().textContent).not.toMatch(/contents|7b6cd23a|stork|Push feature/);
+  expect(own.element().textContent).not.toMatch(/contents|7b6cd23a|acvila|Push feature/);
   const details = own.element().querySelector('[data-approval-detail="push-hooks"]')!;
   expect(
     [...details.querySelectorAll("dt")].map((term, index) => [
@@ -2676,7 +2676,7 @@ it("shows Stork's push hooks approval as its own question and another server's a
   await expect
     .element(other.getByLabelText("App access request", { exact: true }))
     .toHaveTextContent("Deploy web to production?");
-  await expect.element(other.getByText("stork", { exact: true })).toBeVisible();
+  await expect.element(other.getByText("acvila", { exact: true })).toBeVisible();
   expect(other.element().querySelector('[data-approval-detail="push-hooks"]')).toBeNull();
   await other.getByRole("button", { name: "Decline", exact: true }).click();
   expect(onRespondToApproval).toHaveBeenLastCalledWith(otherRequest, "decline");

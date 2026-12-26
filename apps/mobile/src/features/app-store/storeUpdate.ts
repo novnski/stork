@@ -24,7 +24,7 @@ export const storeUpdateAtom = Atom.make<string | null>(null).pipe(
 async function readStoreUpdate(): Promise<string | null> {
   if (Platform.OS === "android") {
     const playStore = requireNativeModule<{ readVersionCode: () => Promise<number | null> }>(
-      "T3StoreUpdate",
+      "AcvilaStoreUpdate",
     );
     const versionCode = await playStore.readVersionCode();
     return versionCode === null ? null : String(versionCode);

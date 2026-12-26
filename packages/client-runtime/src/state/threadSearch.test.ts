@@ -39,7 +39,7 @@ it("matches thread titles regardless of accents and case, like the server search
   expect(threadTitleMatchesQuery("Fix mobile sidebar scroll", '"mobile  sidebar"')).toBe(true);
   expect(threadTitleMatchesQuery("Fix mobile sidebar scroll", '"fix scroll"')).toBe(false);
   expect(threadTitleMatchesQuery("Fix mobile sidebar scroll", "fix invoice")).toBe(false);
-  expect(threadTitleMatchesQuery("Julius\u2019s PR", "julius's")).toBe(true);
+  expect(threadTitleMatchesQuery("Alex\u2019s PR", "alex's")).toBe(true);
 
   const toLocaleLowerCase = String.prototype.toLocaleLowerCase;
   String.prototype.toLocaleLowerCase = function () {
@@ -215,7 +215,7 @@ describe("searchThreadList", () => {
       },
     ];
     const result = searchThreadList(multiEnvThreads, "beebox auth", new Map(), now, {
-      projectTitleOf: () => "stork",
+      projectTitleOf: () => "acvila",
       environmentLabelOf: (thread) => (thread.environmentId === envB ? "BeeBox" : "MacBook"),
     });
     expect(result.results.map((thread) => thread.id)).toEqual(["thread-remote"]);

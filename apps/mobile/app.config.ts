@@ -11,12 +11,14 @@ Object.assign(process.env, repoEnv);
 process.env.EXPO_NO_TYPESCRIPT_SETUP = "1";
 
 const APP_VARIANT = resolveAppVariant(repoEnv.APP_VARIANT);
-const isIosPersonalTeamBuild = repoEnv.STORK_IOS_PERSONAL_TEAM === "1";
+const isIosPersonalTeamBuild = repoEnv.ACVILA_IOS_PERSONAL_TEAM === "1";
+const appleTeamId = repoEnv.ACVILA_APPLE_TEAM_ID?.trim();
+const easProjectId = repoEnv.ACVILA_EAS_PROJECT_ID?.trim();
 const runtimeVersionPolicy =
   process.env.MOBILE_VERSION_POLICY ??
   (APP_VARIANT === "development" ? "appVersion" : "fingerprint");
 
-const personalTeamBundleIdentifier = repoEnv.STORK_IOS_PERSONAL_TEAM_BUNDLE_ID?.trim();
+const personalTeamBundleIdentifier = repoEnv.ACVILA_IOS_PERSONAL_TEAM_BUNDLE_ID?.trim();
 const IOS_BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
 
 const fromRepoRoot = (relativePath: string) => `../../${relativePath}`;
@@ -28,7 +30,7 @@ if (
     !IOS_BUNDLE_IDENTIFIER_PATTERN.test(personalTeamBundleIdentifier))
 ) {
   throw new Error(
-    "STORK_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.stork when STORK_IOS_PERSONAL_TEAM=1.",
+    "ACVILA_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.acvila when ACVILA_IOS_PERSONAL_TEAM=1.",
   );
 }
 
@@ -68,26 +70,23 @@ const RELEASE_ASSETS = {
 const VARIANT_CONFIG = {
   development: {
     appName: "Acvila Dev",
-    scheme: "stork-dev",
-    iosBundleIdentifier: "com.novnski.stork.dev",
-    androidPackage: "com.novnski.stork.dev",
-    relyingParty: "clerk.stork.codes",
+    scheme: "acvila-dev",
+    iosBundleIdentifier: "com.novnski.acvila.dev",
+    androidPackage: "com.novnski.acvila.dev",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
     appName: "Acvila Preview",
-    scheme: "stork-preview",
-    iosBundleIdentifier: "com.novnski.stork.preview",
-    androidPackage: "com.novnski.stork.preview",
-    relyingParty: "clerk.stork.codes",
+    scheme: "acvila-preview",
+    iosBundleIdentifier: "com.novnski.acvila.preview",
+    androidPackage: "com.novnski.acvila.preview",
     assets: PREVIEW_ASSETS,
   },
   production: {
     appName: "Acvila",
-    scheme: "stork",
-    iosBundleIdentifier: "com.novnski.stork",
-    androidPackage: "com.novnski.stork",
-    relyingParty: "clerk.stork.codes",
+    scheme: "acvila",
+    iosBundleIdentifier: "com.novnski.acvila",
+    androidPackage: "com.novnski.acvila",
     assets: RELEASE_ASSETS,
   },
 } as const;
@@ -106,8 +105,6 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. app.stork.codes/.well-known lists every variant's identifiers.
-const HOSTED_APP_HOST = "app.stork.codes";
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -232,10 +229,10 @@ const microphonePermission =
 
 const config: ExpoConfig = {
   name: variant.appName,
-  slug: "stork",
+  slug: "acvila",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.STORK_MOBILE_VERSION ?? "2.6.3",
+  version: repoEnv.ACVILA_MOBILE_VERSION ?? "2.6.3",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -244,23 +241,17 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    enabled: repoEnv.STORK_MOBILE_UPDATES_ENABLED !== "0",
-    url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+    enabled: repoEnv.ACVILA_MOBILE_UPDATES_ENABLED !== "0" && Boolean(easProjectId),
+    ...(easProjectId ? { url: `https://u.expo.dev/${easProjectId}` } : {}),
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
   },
   ios: {
     icon: variant.assets.iosIcon,
     supportsTablet: true,
-    requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
+    requireFullScreen: process.env.ACVILA_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
-    // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-    appleTeamId: "ARK85ZXQ4Z",
-    associatedDomains: [
-      `applinks:${variant.relyingParty}`,
-      `webcredentials:${variant.relyingParty}`,
-      `applinks:${HOSTED_APP_HOST}`,
-    ],
+    ...(appleTeamId ? { appleTeamId } : {}),
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${iosBundleIdentifier}`],
     },
@@ -283,7 +274,7 @@ const config: ExpoConfig = {
       UIBackgroundModes: ["audio"],
       ITSAppUsesNonExemptEncryption: false,
       // Capture builds disable multitasking because iPadOS otherwise ignores orientation requests.
-      ...(process.env.T3_SHOWCASE_CAPTURE_BUILD === "1"
+      ...(process.env.ACVILA_SHOWCASE_CAPTURE_BUILD === "1"
         ? {
             "UISupportedInterfaceOrientations~ipad": [
               "UIInterfaceOrientationPortrait",
@@ -298,8 +289,8 @@ const config: ExpoConfig = {
   android: {
     icon: variant.assets.appIcon,
     package: variant.androidPackage,
-    ...(repoEnv.STORK_ANDROID_GOOGLE_SERVICES_FILE
-      ? { googleServicesFile: repoEnv.STORK_ANDROID_GOOGLE_SERVICES_FILE }
+    ...(repoEnv.ACVILA_ANDROID_GOOGLE_SERVICES_FILE
+      ? { googleServicesFile: repoEnv.ACVILA_ANDROID_GOOGLE_SERVICES_FILE }
       : {}),
     adaptiveIcon: {
       backgroundColor: variant.assets.androidAdaptiveBackgroundColor,
@@ -313,14 +304,6 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: true,
     // expo-sensors declares this for its pedometer, which the app does not use.
     blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],
-    intentFilters: [
-      {
-        action: "VIEW",
-        autoVerify: true,
-        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],
-        category: ["BROWSABLE", "DEFAULT"],
-      },
-    ],
   },
   web: {
     favicon: variant.assets.appIcon,
@@ -487,9 +470,7 @@ const config: ExpoConfig = {
   extra: {
     appVariant: APP_VARIANT,
     iosPersonalTeamBuild: isIosPersonalTeamBuild,
-    eas: {
-      projectId: "d763fcb8-d37c-41ea-a773-b54a0ab4a454",
-    },
+    ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
   },
   owner: "novnski",
   experiments: {

@@ -43,7 +43,7 @@ function renderedText(node: MarkdownNode, restoreMath: (value: string) => string
 
 function citationText(markdown: string): string {
   const formulas = markdownMathRanges(markdown);
-  let marker = "\ue000t3math";
+  let marker = "\ue000acvilamath";
   while (markdown.includes(marker)) marker += "_";
   const tokens = formulas.map((_, index) => `${marker}${index}\ue001`);
   let cursor = 0;

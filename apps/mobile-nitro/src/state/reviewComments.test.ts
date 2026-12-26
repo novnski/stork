@@ -36,7 +36,7 @@ const storage = vi.hoisted(() => {
 vi.mock("../connection/environmentOwnedData.ts", () => ({ clearWhenEnvironmentRemoved: () => {} }));
 vi.mock("../platform/native.ts", () => ({
   randomUUID: storage.nextUuid,
-  t3Platform: () => ({
+  acvilaPlatform: () => ({
     readCacheFile: storage.readCacheFile,
     writeCacheFile: storage.writeCacheFile,
   }),

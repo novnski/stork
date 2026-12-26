@@ -217,7 +217,7 @@ it.effect(
         disableProvider: unsupported,
       });
 
-      const baseLayer = makeMcpTestBaseLayer({ prefix: "t3-acp-sessions-" });
+      const baseLayer = makeMcpTestBaseLayer({ prefix: "acvila-acp-sessions-" });
       const depsLayer = Layer.mergeAll(
         AcpRegistryRuntimeCoordinator.layer,
         Layer.succeed(
@@ -278,7 +278,7 @@ it.effect(
           ran: false,
           archived: true,
         });
-        const owned = yield* seedAcpThread("existing-t3-thread", {
+        const owned = yield* seedAcpThread("existing-acvila-thread", {
           imported: false,
           ran: true,
           nativeId: "owned-session",
@@ -340,7 +340,7 @@ it.effect(
           })
           .pipe(Effect.flip);
         assert.strictEqual(ownershipRefusal._tag, "AcpRegistryOperationError");
-        assert.include(ownershipRefusal.message, "Delete the imported Stork thread");
+        assert.include(ownershipRefusal.message, "Delete the imported Acvila thread");
         assert.deepEqual(deleted, []);
 
         const unownedDeletion = yield* acpSessions.deleteSession({

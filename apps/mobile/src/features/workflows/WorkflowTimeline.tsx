@@ -173,7 +173,7 @@ function TimelineRow(props: {
           numberOfLines={1}
           className={cn(
             "max-w-[60%] text-sm",
-            live ? "font-stork-medium text-foreground" : "text-foreground-secondary",
+            live ? "font-acvila-medium text-foreground" : "text-foreground-secondary",
           )}
         >
           {props.name}

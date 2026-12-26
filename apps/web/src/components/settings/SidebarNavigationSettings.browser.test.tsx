@@ -5,7 +5,7 @@ import "~/index.css";
 import { render } from "../../../test/render";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 
-const STORAGE_KEY = "stork.hiddenNavigationEntries";
+const STORAGE_KEY = "acvila.hiddenNavigationEntries";
 
 function withCleanHiddenEntries(): Disposable {
   localStorage.removeItem(STORAGE_KEY);

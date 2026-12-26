@@ -3,10 +3,10 @@ import type { DarkSurfaceStyle } from "@novnski/contracts/settings";
 import { deriveAccentPalette } from "./accentColor.ts";
 import {
   BUILT_IN_THEMES,
-  STORK_CHAT_THEME,
-  STORK_LIGHT_THEME_COLORS,
-  STORK_DARK_THEME_COLORS,
-  STORK_TRUE_BLACK_DARK_THEME_COLORS,
+  GROVE_THEME,
+  ACVILA_LIGHT_THEME_COLORS,
+  ACVILA_DARK_THEME_COLORS,
+  ACVILA_TRUE_BLACK_DARK_THEME_COLORS,
   getThemeColorsForAppearance,
   MOBILE_DEFAULT_THEME_ID,
   MOBILE_THEME_IDS as SHARED_MOBILE_THEME_IDS,
@@ -51,7 +51,7 @@ export const MOBILE_THEME_OPTIONS: ReadonlyArray<{
   readonly id: MobileThemeId;
   readonly label: string;
 }> = [
-  { id: DEFAULT_MOBILE_THEME_ID, label: "Stork" },
+  { id: DEFAULT_MOBILE_THEME_ID, label: "Acvila" },
   { id: "material-you", label: "Material You" },
   ...BUILT_IN_THEMES.map((theme) => ({ id: theme.id as MobileThemeId, label: theme.label })),
 ];
@@ -664,11 +664,11 @@ export function getMobileThemeColors(
     base =
       appearance === "dark"
         ? darkSurfaceStyle === "black"
-          ? STORK_TRUE_BLACK_DARK_THEME_COLORS
-          : STORK_DARK_THEME_COLORS
-        : STORK_LIGHT_THEME_COLORS;
+          ? ACVILA_TRUE_BLACK_DARK_THEME_COLORS
+          : ACVILA_DARK_THEME_COLORS
+        : ACVILA_LIGHT_THEME_COLORS;
   } else {
-    const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId) ?? STORK_CHAT_THEME;
+    const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId) ?? GROVE_THEME;
     base = getThemeColorsForAppearance(theme, appearance) ?? theme.colors;
   }
   if (accentColor === null) return base;
@@ -706,11 +706,7 @@ export function getMobileThemeVariables(
       ? appearance === "light"
         ? colors.toolbarControlHover
         : colors.sidebarRowActive
-      : themeId === "stork-chat"
-        ? appearance === "light"
-          ? colors.toolbarControl
-          : colors.surface
-        : colors.muted;
+      : colors.muted;
   const mobileColors =
     themeId === DEFAULT_MOBILE_THEME_ID && accentColor === null
       ? {
@@ -734,11 +730,9 @@ export function getMobileThemeVariables(
     groupedCard,
     accentPalette !== null
       ? [accentPalette.primary, accentPalette.primaryForeground]
-      : themeId === "stork-chat" && appearance === "dark"
-        ? [colors.messageActionForeground, colors.messageAction]
-        : themeId !== DEFAULT_MOBILE_THEME_ID && themeId !== "stork-chat"
-          ? [colors.messageAction, colors.messageActionForeground]
-          : undefined,
+      : themeId !== DEFAULT_MOBILE_THEME_ID
+        ? [colors.messageAction, colors.messageActionForeground]
+        : undefined,
   );
 
   return overrides ? ({ ...baseVariables, ...overrides } as MobileThemeVariables) : baseVariables;
@@ -750,7 +744,7 @@ export function getMobileThemePreviewColors(
 ): ThemePreviewColors {
   if (themeId === DEFAULT_MOBILE_THEME_ID || themeId === "material-you")
     return STANDARD_THEME_PREVIEW_COLORS[appearance];
-  const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId) ?? STORK_CHAT_THEME;
+  const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId) ?? GROVE_THEME;
   const colors = getThemeColorsForAppearance(theme, appearance) ?? theme.colors;
   return {
     canvas: themeColorToNativeColor(colors.canvas),

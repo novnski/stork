@@ -43,7 +43,7 @@ export function ListToggleRow(
             className="rounded-full bg-subtle px-3 py-2 active:opacity-70"
             onPress={() => pick(!picked)}
           >
-            <AppText className="text-sm font-stork-medium text-foreground">
+            <AppText className="text-sm font-acvila-medium text-foreground">
               {picked ? <T>Mixed · Set off</T> : <T>Mixed · Set on</T>}
             </AppText>
           </Pressable>

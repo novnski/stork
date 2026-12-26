@@ -126,9 +126,9 @@ describe("applyShellStreamEvent", () => {
 describe("reuseUnchangedThreadShells", () => {
   const link: ThreadPullRequestLink = {
     host: "github.com",
-    repository: "novnski/stork",
+    repository: "novnski/acvila",
     number: 3,
-    url: "https://github.com/novnski/stork/pull/3",
+    url: "https://github.com/novnski/acvila/pull/3",
     source: "agent",
     linkedAt: "2026-06-20T00:00:00.000Z",
     snapshot: null,
@@ -360,9 +360,9 @@ describe("decodeShellSnapshotDeferringPullRequests with compact wire", () => {
   const decodeHttp = Schema.decodeUnknownSync(Schema.toCodecJson(OrchestrationV2ShellHttpSnapshot));
   const link: ThreadPullRequestLink = {
     host: "github.com",
-    repository: "novnski/stork",
+    repository: "novnski/acvila",
     number: 99,
-    url: "https://github.com/novnski/stork/pull/99",
+    url: "https://github.com/novnski/acvila/pull/99",
     source: "agent",
     linkedAt: "2026-06-20T00:00:00.000Z",
     snapshot: null,

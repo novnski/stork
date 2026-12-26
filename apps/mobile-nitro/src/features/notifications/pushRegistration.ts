@@ -1,4 +1,4 @@
-import { t3Platform } from "../../platform/native.ts";
+import { acvilaPlatform } from "../../platform/native.ts";
 
 export type NotificationPermission = "granted" | "denied" | "undetermined";
 
@@ -7,11 +7,11 @@ function toPermission(value: string): NotificationPermission {
 }
 
 export async function readNotificationPermission(): Promise<NotificationPermission> {
-  return toPermission(await t3Platform().getNotificationPermission());
+  return toPermission(await acvilaPlatform().getNotificationPermission());
 }
 
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
-  return toPermission(await t3Platform().requestNotificationPermission());
+  return toPermission(await acvilaPlatform().requestNotificationPermission());
 }
 
 export function armLiveActivityForLocalWork(_input?: unknown): void {}

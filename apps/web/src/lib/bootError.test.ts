@@ -14,18 +14,18 @@ const notOnPath = (launcherPath: string | null): DesktopCliCommandState => ({
 });
 
 describe("resolveTriageCommand", () => {
-  it("prefers t3 on PATH, then the desktop launcher", async () => {
-    const onPath = { ...notOnPath("/home/me/.stork/bin/t3"), onPath: true };
+  it("prefers acvila on PATH, then the desktop launcher", async () => {
+    const onPath = { ...notOnPath("/home/me/.acvila/bin/acvila"), onPath: true };
     await expect(resolveTriageCommand(desktopWith(async () => onPath))).resolves.toBe(
-      "stork triage",
+      "acvila triage",
     );
     await expect(
-      resolveTriageCommand(desktopWith(async () => notOnPath("/home/me/.stork/bin/t3"))),
-    ).resolves.toBe("/home/me/.stork/bin/t3 triage");
+      resolveTriageCommand(desktopWith(async () => notOnPath("/home/me/.acvila/bin/acvila"))),
+    ).resolves.toBe("/home/me/.acvila/bin/acvila triage");
   });
 
   it("in WSL-only mode runs the Windows launcher whatever the distro's PATH says", async () => {
-    const launcher = "C:\\Users\\me\\.t3\\bin\\t3.cmd";
+    const launcher = "C:\\Users\\me\\.acvila\\bin\\acvila.cmd";
     for (const onPath of [false, true]) {
       const state = { ...notOnPath(launcher), onPath, wslDistro: "Ubuntu" };
       await expect(resolveTriageCommand(desktopWith(async () => state))).resolves.toBe(

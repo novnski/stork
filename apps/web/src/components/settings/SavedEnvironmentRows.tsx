@@ -122,7 +122,7 @@ function useCopyMcpUrl() {
       toastManager.add({
         type: "success",
         title: gt`MCP URL copied`,
-        description: gt`Add it to an agent, e.g. claude mcp add --transport http stork ${{ url }}`,
+        description: gt`Add it to an agent, e.g. claude mcp add --transport http acvila ${{ url }}`,
       });
     },
     onError: (error) => {

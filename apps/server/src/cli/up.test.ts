@@ -24,8 +24,8 @@ const SERVICE = {
   supported: true,
   installed: true,
   current: true,
-  unitPath: "/home/me/.config/systemd/user/stork.service",
-  logPath: "/home/me/.stork/userdata/logs/boot-service.log",
+  unitPath: "/home/me/.config/systemd/user/acvila.service",
+  logPath: "/home/me/.acvila/userdata/logs/boot-service.log",
 };
 
 // Prompts run only when both streams are terminals.
@@ -65,7 +65,7 @@ const answering = (text: string) =>
 
 it.layer(
   Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer, FetchHttpClient.layer),
-)("stork up", (it) => {
+)("acvila up", (it) => {
   it.effect.each<{
     readonly label: string;
     readonly installed: boolean;
@@ -89,21 +89,21 @@ it.layer(
     {
       label: "nothing changed",
       installed: true,
-      env: "STORK_LAN=false\n",
+      env: "ACVILA_LAN=false\n",
       args: ["--no-lan"],
       installs: 0,
       restarts: 0,
-      envAfter: "STORK_LAN=false\n",
+      envAfter: "ACVILA_LAN=false\n",
     },
     {
       label: "the local network opens",
-      prints: ["Run `stork pair --base-dir <baseDir>`."],
+      prints: ["Run `acvila pair --base-dir <baseDir>`."],
       installed: true,
-      env: "STORK_LAN=false\n",
+      env: "ACVILA_LAN=false\n",
       args: ["--lan"],
       installs: 0,
       restarts: 1,
-      envAfter: "STORK_LAN=true\n",
+      envAfter: "ACVILA_LAN=true\n",
     },
     {
       label: "a new service starts with its settings",
@@ -112,22 +112,22 @@ it.layer(
       args: ["--lan"],
       installs: 1,
       restarts: 0,
-      envAfter: "STORK_LAN=true\n",
+      envAfter: "ACVILA_LAN=true\n",
     },
     {
       label: "preserves multiline values under keys with punctuation",
       installed: false,
-      env: 'build.profile="local\nSTORK_LAN=false\n"\napp:mode="dev\nSTORK_LAN=false\n"\n',
+      env: 'build.profile="local\nACVILA_LAN=false\n"\napp:mode="dev\nACVILA_LAN=false\n"\n',
       args: ["--lan"],
       installs: 1,
       restarts: 0,
       envAfter:
-        'build.profile="local\nSTORK_LAN=false\n"\napp:mode="dev\nSTORK_LAN=false\n"\nSTORK_LAN=true\n',
+        'build.profile="local\nACVILA_LAN=false\n"\napp:mode="dev\nACVILA_LAN=false\n"\nACVILA_LAN=true\n',
     },
     {
       label: "a failed update keeps service.env matching the old service",
       // The old service still runs, so no foreground server is offered.
-      prints: ["Fix that, then run `stork up --base-dir <baseDir>` again."],
+      prints: ["Fix that, then run `acvila up --base-dir <baseDir>` again."],
       installed: true,
       status: { current: false },
       installFails: true,
@@ -141,22 +141,22 @@ it.layer(
       label: "a failed restart puts service.env back and restarts on it",
       installed: true,
       restartFails: true,
-      env: "STORK_LAN=false\n",
+      env: "ACVILA_LAN=false\n",
       args: ["--lan"],
       installs: 0,
       restarts: 2,
-      envAfter: "STORK_LAN=false\n",
+      envAfter: "ACVILA_LAN=false\n",
     },
     {
       label: "declining an update changes nothing",
       installed: true,
       status: { current: false },
       answer: "n",
-      env: "STORK_LAN=false\n",
+      env: "ACVILA_LAN=false\n",
       args: ["--lan"],
       installs: 0,
       restarts: 0,
-      envAfter: "STORK_LAN=false\n",
+      envAfter: "ACVILA_LAN=false\n",
     },
     {
       label: "no service manager still records the choice",
@@ -166,7 +166,7 @@ it.layer(
       args: ["--lan"],
       installs: 0,
       restarts: 0,
-      envAfter: "STORK_LAN=true\n",
+      envAfter: "ACVILA_LAN=true\n",
     },
     {
       label: "the old default is kept",
@@ -175,12 +175,12 @@ it.layer(
       args: ["--yes"],
       installs: 0,
       restarts: 0,
-      envAfter: "STORK_LAN=true\n",
+      envAfter: "ACVILA_LAN=true\n",
     },
   ])("keeps service changes and access settings consistent: $label", (input) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-up-test-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-up-test-" });
       yield* fs.writeFileString(`${baseDir}/service.env`, input.env);
       let installs = 0;
       let restarts = 0;
@@ -215,7 +215,7 @@ it.layer(
               : Effect.sync(() => {
                   installs++;
                   return {
-                    program: ["t3"],
+                    program: ["acvila"],
                     baseDir,
                     unitPath: status.unitPath,
                     logPath: status.logPath,
@@ -268,23 +268,23 @@ it.layer(
 });
 
 it("rewrites only the named service.env keys and keeps the user's lines", () => {
-  const before = ["# my settings", "STORK_PORT=4000", "export STORK_LAN=0", "STORK_LAN=1", ""];
-  expect(upsertServiceEnv(before.join("\n"), { STORK_LAN: "true", STORK_HOST: undefined })).toBe(
-    ["# my settings", "STORK_PORT=4000", "STORK_LAN=true", ""].join("\n"),
+  const before = ["# my settings", "ACVILA_PORT=4000", "export ACVILA_LAN=0", "ACVILA_LAN=1", ""];
+  expect(upsertServiceEnv(before.join("\n"), { ACVILA_LAN: "true", ACVILA_HOST: undefined })).toBe(
+    ["# my settings", "ACVILA_PORT=4000", "ACVILA_LAN=true", ""].join("\n"),
   );
-  expect(upsertServiceEnv("", { STORK_LAN: "false" })).toBe("STORK_LAN=false\n");
+  expect(upsertServiceEnv("", { ACVILA_LAN: "false" })).toBe("ACVILA_LAN=false\n");
   expect(
-    upsertServiceEnv('STORK_LAN="a\nb"\nCUSTOM="x\nSTORK_LAN=y"\nSTORK_LAN=true\n', {
-      STORK_LAN: "false",
+    upsertServiceEnv('ACVILA_LAN="a\nb"\nCUSTOM="x\nACVILA_LAN=y"\nACVILA_LAN=true\n', {
+      ACVILA_LAN: "false",
     }),
-  ).toBe('STORK_LAN=false\nCUSTOM="x\nSTORK_LAN=y"\n');
+  ).toBe('ACVILA_LAN=false\nCUSTOM="x\nACVILA_LAN=y"\n');
   expect(
-    upsertServiceEnv('STORK_LAN=\u00a0"unused\nCUSTOM=keep\nEND="\nSTORK_LAN=true\n', {
-      STORK_LAN: "false",
+    upsertServiceEnv('ACVILA_LAN=\u00a0"unused\nCUSTOM=keep\nEND="\nACVILA_LAN=true\n', {
+      ACVILA_LAN: "false",
     }),
-  ).toBe('STORK_LAN=false\nCUSTOM=keep\nEND="\n');
+  ).toBe('ACVILA_LAN=false\nCUSTOM=keep\nEND="\n');
   const long = `CUSTOM="${"\n".repeat(130_000)}"\n`;
-  expect(upsertServiceEnv(`${long}STORK_LAN=true\n`, { STORK_LAN: "false" })).toBe(
-    `${long}STORK_LAN=false\n`,
+  expect(upsertServiceEnv(`${long}ACVILA_LAN=true\n`, { ACVILA_LAN: "false" })).toBe(
+    `${long}ACVILA_LAN=false\n`,
   );
 });

@@ -46,10 +46,10 @@ function worktreeKey(root: string, directory: string) {
 }
 
 export function desktopFrontendPlugin(
-  keyDirectory = NodePath.join(NodeOS.homedir(), ".stork", "frontend-keys"),
+  keyDirectory = NodePath.join(NodeOS.homedir(), ".acvila", "frontend-keys"),
 ): Plugin {
   return {
-    name: "stork:desktop-frontend",
+    name: "acvila:desktop-frontend",
     apply: "serve",
     configureServer(server) {
       let identity: ReturnType<typeof worktreeKey> | undefined;
@@ -69,7 +69,7 @@ export function desktopFrontendPlugin(
         res.setHeader("Cache-Control", "no-store");
         res.setHeader(DESKTOP_FRONTEND_HEADER, instance);
         if (url === DESKTOP_FRONTEND_WATCH_PATH) {
-          server.config.logger.info(`[Stork] Frontend fingerprint ${fingerprint}`);
+          server.config.logger.info(`[Acvila] Frontend fingerprint ${fingerprint}`);
           res.setHeader(DESKTOP_FRONTEND_KEY, publicKey);
           res.setHeader(
             DESKTOP_FRONTEND_PROOF,

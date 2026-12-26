@@ -1,13 +1,13 @@
 (() => {
   const finish = () => {
-    globalThis.__storkPreviewComposition?.resolve();
-    delete globalThis.__storkPreviewComposition;
+    globalThis.__acvilaPreviewComposition?.resolve();
+    delete globalThis.__acvilaPreviewComposition;
   };
   document.addEventListener(
     "compositionstart",
     () => {
       finish();
-      globalThis.__storkPreviewComposition = Promise.withResolvers();
+      globalThis.__acvilaPreviewComposition = Promise.withResolvers();
     },
     true,
   );

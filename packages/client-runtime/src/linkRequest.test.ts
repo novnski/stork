@@ -120,8 +120,8 @@ const discovered = (
     environmentId: EnvironmentId.make(id),
     label,
     endpoint: {
-      httpBaseUrl: `https://${id}.t3.example`,
-      wsBaseUrl: `wss://${id}.t3.example`,
+      httpBaseUrl: `https://${id}.acvila.example`,
+      wsBaseUrl: `wss://${id}.acvila.example`,
       providerKind: "cloudflare_tunnel",
     },
     linkedAt: "2026-10-01T00:00:00.000Z",
@@ -133,8 +133,8 @@ const discovered = (
       : Option.some({
           environmentId: EnvironmentId.make(id),
           endpoint: {
-            httpBaseUrl: `https://${id}.t3.example`,
-            wsBaseUrl: `wss://${id}.t3.example`,
+            httpBaseUrl: `https://${id}.acvila.example`,
+            wsBaseUrl: `wss://${id}.acvila.example`,
             providerKind: "cloudflare_tunnel",
           },
           status: "online",
@@ -215,7 +215,7 @@ describe("linkableMachines", () => {
     ]);
   });
 
-  it("reaches a machine saved only over Stork Connect at its Connect address", () => {
+  it("reaches a machine saved only over Acvila Connect at its Connect address", () => {
     const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
     const box = presentation("environment-box", "Box");
     const [listed] = linkableMachines({
@@ -224,7 +224,7 @@ describe("linkableMachines", () => {
       links: [],
       connect: new Map([[box.environmentId, discovered(box.environmentId, "Box")]]),
     });
-    expect(listed?.urls).toEqual(["https://environment-box.t3.example"]);
+    expect(listed?.urls).toEqual(["https://environment-box.acvila.example"]);
     // Until discovery has found it, there is no address to offer.
     expect(
       linkableMachines({
@@ -236,7 +236,7 @@ describe("linkableMachines", () => {
     ).toEqual([]);
   });
 
-  it("offers machines only on Stork Connect after the saved ones, at their Connect address", () => {
+  it("offers machines only on Acvila Connect after the saved ones, at their Connect address", () => {
     const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
     const vps = presentation("environment-vps", "VPS", { saved: ["https://vps.ts.net"] });
     const listed = linkableMachines({
@@ -264,7 +264,7 @@ describe("linkableMachines", () => {
       connectOnly: true,
       linked: false,
       saved: null,
-      urls: ["https://environment-mini.t3.example"],
+      urls: ["https://environment-mini.acvila.example"],
     });
     expect(listed[2]).toMatchObject({ machine: "server", linked: true });
 
@@ -378,7 +378,7 @@ describe("linkRequestTarget", () => {
     connectOnly: false,
     linked: false,
     saved: null,
-    urls: ["http://10.0.0.2:3773", "https://box.storkconnect.example/"],
+    urls: ["http://10.0.0.2:3773", "https://box.acvilaconnect.example/"],
   } as const;
 
   it("takes a machine from an address the agent gave only where this app already reaches it", () => {
@@ -392,12 +392,12 @@ describe("linkRequestTarget", () => {
     expect(linkRequestTarget(unfamiliar, [box], box.environmentId)).toEqual({ kind: "address" });
     expect(linkRequestTargetName(unfamiliar)).toBe("https://other.example");
     // A username in the address must not pass for the host the code goes to.
-    expect(linkRequestTargetName({ url: "https://box.storkconnect.example@other.example/x" })).toBe(
-      "https://other.example",
-    );
+    expect(
+      linkRequestTargetName({ url: "https://box.acvilaconnect.example@other.example/x" }),
+    ).toBe("https://other.example");
     // A known address in another spelling is the box, linked at its own addresses only.
     expect(
-      linkRequestTarget({ url: "https://BOX.storkconnect.example:443/mcp" }, [box], null),
+      linkRequestTarget({ url: "https://BOX.acvilaconnect.example:443/mcp" }, [box], null),
     ).toEqual({
       kind: "machine",
       environmentId: box.environmentId,
@@ -405,12 +405,12 @@ describe("linkRequestTarget", () => {
       urls: box.urls,
       linked: false,
     });
-    expect(linkRequestTarget({ url: "http://box.storkconnect.example" }, [box], null)).toEqual({
+    expect(linkRequestTarget({ url: "http://box.acvilaconnect.example" }, [box], null)).toEqual({
       kind: "address",
     });
     expect(linkRequestTarget({ url: "not a url" }, [box], null)).toEqual({ kind: "address" });
     expect(
-      linkRequestTarget({ url: "blob:https://box.storkconnect.example/1" }, [box], null),
+      linkRequestTarget({ url: "blob:https://box.acvilaconnect.example/1" }, [box], null),
     ).toEqual({ kind: "address" });
     // A private address two machines share names neither.
     const mini = { ...box, environmentId: EnvironmentId.make("environment-mini") };

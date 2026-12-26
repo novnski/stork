@@ -4,17 +4,17 @@ import { fileBreadcrumbChildren, fileBreadcrumbs, joinHostPath } from "./filePat
 
 describe("fileBreadcrumbs", () => {
   it("starts host paths outside the workspace at the filesystem root", () => {
-    expect(fileBreadcrumbs("stork", "/tmp/t3-cleanup/report.md")).toEqual([
+    expect(fileBreadcrumbs("acvila", "/tmp/acvila-cleanup/report.md")).toEqual([
       { label: "tmp", path: "/tmp", kind: "directory" },
-      { label: "t3-cleanup", path: "/tmp/t3-cleanup", kind: "directory" },
-      { label: "report.md", path: "/tmp/t3-cleanup/report.md", kind: "file" },
+      { label: "acvila-cleanup", path: "/tmp/acvila-cleanup", kind: "directory" },
+      { label: "report.md", path: "/tmp/acvila-cleanup/report.md", kind: "file" },
     ]);
-    expect(fileBreadcrumbs("stork", "C:\\Temp\\report.md")).toEqual([
+    expect(fileBreadcrumbs("acvila", "C:\\Temp\\report.md")).toEqual([
       { label: "C:", path: "C:\\", kind: "directory" },
       { label: "Temp", path: "C:\\Temp", kind: "directory" },
       { label: "report.md", path: "C:\\Temp\\report.md", kind: "file" },
     ]);
-    expect(fileBreadcrumbs("stork", "\\\\server\\share\\report.md").map((c) => c.path)).toEqual([
+    expect(fileBreadcrumbs("acvila", "\\\\server\\share\\report.md").map((c) => c.path)).toEqual([
       "\\\\server",
       "\\\\server\\share",
       "\\\\server\\share\\report.md",

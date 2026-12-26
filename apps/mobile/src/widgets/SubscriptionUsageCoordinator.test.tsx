@@ -19,7 +19,7 @@ vi.mock("react-native", () => ({
 }));
 
 vi.mock("expo-linking", () => ({
-  createURL: (path: string) => `stork://${path}`,
+  createURL: (path: string) => `acvila://${path}`,
 }));
 
 vi.mock("../features/settings/appearance/AppearancePreferencesProvider", () => ({

@@ -154,7 +154,7 @@ describe("persistClientSettingsPatch", () => {
       const otherTabSettings = { ...DEFAULT_CLIENT_SETTINGS, timestampFormat: "12-hour" as const };
       persistenceMocks.getClientSettings.mockResolvedValue(otherTabSettings);
       window.dispatchEvent(
-        Object.assign(new Event("storage"), { key: "stork:client-settings:v1" }),
+        Object.assign(new Event("storage"), { key: "acvila:client-settings:v1" }),
       );
 
       await persistClientSettingsPatch({ wordWrap: false });

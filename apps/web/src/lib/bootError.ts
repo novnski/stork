@@ -1,9 +1,9 @@
 import type { DesktopBridge, DesktopUpdateState } from "@novnski/contracts/ipc";
 
-const FALLBACK_TRIAGE_COMMAND = "npx stork triage";
-const DOWNLOAD_URL = "https://stork.codes/download";
-const ISSUE_URL = "https://github.com/novnski/stork/issues/new";
-const LAST_FAILURE_KEY = "stork:boot-failed-at";
+const FALLBACK_TRIAGE_COMMAND = "npx acvila triage";
+const DOWNLOAD_URL = "https://github.com/novnski/acvila/releases";
+const ISSUE_URL = "https://github.com/novnski/acvila/issues/new";
+const LAST_FAILURE_KEY = "acvila:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;
 const MAX_CAUSES = 3;
 const MAX_ERROR_CHARS = 6_000;
@@ -31,7 +31,7 @@ export async function resolveTriageCommand(bridge: DesktopBridge | undefined) {
     if (state?.launcherPath) {
       // In WSL-only mode onPath describes the distro, not the host shell this command is pasted into.
       return state.onPath && state.wslDistro === undefined
-        ? "stork triage"
+        ? "acvila triage"
         : `${launcherCommand(state.launcherPath)} triage`;
     }
   } catch (error) {
@@ -303,11 +303,11 @@ export function showBootError(error: unknown) {
   const copyCommand = element("button", {
     className: "boot-error-icon",
     type: "button",
-    // oxlint-disable-next-line stork/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+    // oxlint-disable-next-line acvila/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
     title: "Copy command",
     innerHTML: COPY_ICON,
   });
-  // oxlint-disable-next-line stork/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+  // oxlint-disable-next-line acvila/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
   copyCommand.setAttribute("aria-label", "Copy command");
   copyCommand.addEventListener("click", () =>
     copyText(
@@ -315,9 +315,9 @@ export function showBootError(error: unknown) {
       () => {
         copyCommand.innerHTML = CHECK_ICON;
         copyCommand.title = "Copied";
-        // oxlint-disable-next-line stork/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+        // oxlint-disable-next-line acvila/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
         copyCommand.setAttribute("aria-label", "Copied");
-        // oxlint-disable-next-line stork/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+        // oxlint-disable-next-line acvila/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
         announce("Copied to clipboard.");
       },
       (hint) => {
@@ -343,7 +343,7 @@ export function showBootError(error: unknown) {
       details,
       () => {
         copyDetails.textContent = "Copied";
-        // oxlint-disable-next-line stork/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+        // oxlint-disable-next-line acvila/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
         announce("Copied to clipboard.");
       },
       (hint) => {

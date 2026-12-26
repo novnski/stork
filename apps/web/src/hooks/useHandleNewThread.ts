@@ -7,7 +7,7 @@ import type { ThreadId } from "@novnski/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@novnski/contracts/environment";
 import type { ThreadGroup } from "@novnski/contracts/orchestrationV2";
 import { DEFAULT_SERVER_SETTINGS } from "@novnski/contracts/settings";
-import type { T3ProjectFile } from "@novnski/contracts/t3ProjectFile";
+import type { AcvilaProjectFile } from "@novnski/contracts/acvilaProjectFile";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import {
   composerDraftHasUserContent,
@@ -44,7 +44,7 @@ import {
 } from "../lib/chatThreadActions";
 import type { EnvironmentProject } from "@novnski/client-runtime/state/shell";
 import { trackPendingWorkspaceDefault } from "../lib/draftWorkspaceDefaults";
-import { peekT3ProjectFile, readT3ProjectFile } from "../lib/t3ProjectFileDefaults";
+import { peekAcvilaProjectFile, readAcvilaProjectFile } from "../lib/acvilaProjectFileDefaults";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentSummaries } from "../state/presentation";
 import { environmentServerConfigsAtom } from "../state/server";
@@ -60,7 +60,7 @@ import { readUnloadedThreadCount } from "../state/olderSettledShelf";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
 import { resolveNewThreadModelSelection } from "@novnski/shared/usageLimits";
 
-export const LAST_USED_PROJECT_STORAGE_KEY = "stork:last-used-project:v1";
+export const LAST_USED_PROJECT_STORAGE_KEY = "acvila:last-used-project:v1";
 export const lastUsedProjectKeySchema = Schema.NullOr(Schema.String);
 
 export function readLastUsedProjectKey(): string | null {
@@ -211,7 +211,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           currentRouteTarget?.kind === "draft" ? currentRouteTarget.draftId : null,
         destinationDraftId,
       });
-    const envModeFor = (projectFile: T3ProjectFile | null): DraftThreadEnvMode =>
+    const envModeFor = (projectFile: AcvilaProjectFile | null): DraftThreadEnvMode =>
       resolveNewThreadEnvMode({
         projectSettings: resolveProjectSettings(
           targetServerSettings,
@@ -237,7 +237,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         envMode,
         newWorktreesStartFromOrigin: projectSettings.settings.newWorktreesStartFromOrigin,
       });
-    // The draft opens without waiting on stork.json: a cold read takes seconds on a loaded host.
+    // The draft opens without waiting on acvila.json: a cold read takes seconds on a loaded host.
     // Its workspace default lands afterwards unless the user picked a workspace or sent first.
     const resolveDefaultEnvMode = () => {
       // Environment queries wait for a connection, so an offline machine's file is never read.
@@ -248,8 +248,8 @@ export function createNewThreadHandler(router: AnyRouter) {
           .get(environmentSummaries.connectedEnvironmentIdsAtom)
           .includes(project.environmentId);
       if (!consultProjectFile) return { envMode: envModeFor(null), applyProjectFile: () => {} };
-      const projectFileRead = readT3ProjectFile(project.environmentId, project.workspaceRoot);
-      const cachedProjectFile = peekT3ProjectFile(project.environmentId, project.workspaceRoot);
+      const projectFileRead = readAcvilaProjectFile(project.environmentId, project.workspaceRoot);
+      const cachedProjectFile = peekAcvilaProjectFile(project.environmentId, project.workspaceRoot);
       if (cachedProjectFile !== undefined) {
         return { envMode: envModeFor(cachedProjectFile), applyProjectFile: () => {} };
       }

@@ -65,7 +65,7 @@ const AUTH = {
   policy: "remote-reachable",
   bootstrapMethods: ["one-time-token"],
   sessionMethods: ["dpop-access-token"],
-  sessionCookieName: "stork_session",
+  sessionCookieName: "acvila_session",
 } satisfies AuthSessionState["auth"];
 const THREAD = {
   snapshotSequence: 2,
@@ -403,7 +403,7 @@ const assertDpopProofs = (
 };
 
 const descriptorCount = (fakeHost: FakeHost) =>
-  fakeHost.httpRequests.filter((r) => r.pathname === "/.well-known/stork/environment").length;
+  fakeHost.httpRequests.filter((r) => r.pathname === "/.well-known/acvila/environment").length;
 
 const buildRuntimeAuthInput = Effect.fn("HttpAuthStory.buildRuntimeAuthInput")(function* (
   state: ClientStoryState,

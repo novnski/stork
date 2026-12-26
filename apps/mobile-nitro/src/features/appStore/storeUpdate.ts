@@ -7,7 +7,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { Platform } from "nitro-ui-core";
 
 import { onAppStateChange } from "../../platform/deviceSignals.ts";
-import { openUrl, t3Platform } from "../../platform/native.ts";
+import { openUrl, acvilaPlatform } from "../../platform/native.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 
 export const storePlatform = Platform.OS === "ios" ? "ios" : "android";
@@ -20,10 +20,10 @@ export const storeUpdateAtom = Atom.make<string | null>(null).pipe(
 
 async function readStoreUpdate(): Promise<string | null> {
   if (Platform.OS === "android") {
-    const versionCode = await t3Platform().readPlayStoreUpdate();
+    const versionCode = await acvilaPlatform().readPlayStoreUpdate();
     return versionCode === undefined ? null : String(versionCode);
   }
-  const build = t3Platform().getAppBuild();
+  const build = acvilaPlatform().getAppBuild();
   return fetchAppStoreUpdate({
     bundleId: build.bundleId,
     appVersion: build.version,

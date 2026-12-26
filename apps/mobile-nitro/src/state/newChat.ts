@@ -280,7 +280,7 @@ export function projectSettingsOf(config: ServerConfig | null, project: Environm
 /**
  * The model a new thread starts on when the composer has no pick, as apps/mobile resolves it:
  * the project's default, else the provider default, swapped for the fallback while its limit is
- * spent. The stork.json project file's overrides are not read.
+ * spent. The acvila.json project file's overrides are not read.
  */
 export function defaultNewThreadModel(
   config: ServerConfig | null,

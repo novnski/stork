@@ -37,12 +37,15 @@ describe("capToolItemForStorage", () => {
     const item = tool({}, [{ type: "text", text }]);
     expect(capToolItemForStorage(item)).toBe(item);
     expect(
-      compactDynamicToolOutput([{ type: "text", text }], "stork_thread_read")?.thread?.title,
+      compactDynamicToolOutput([{ type: "text", text }], "acvila_thread_read")?.thread?.title,
     ).toBe("Read");
   });
 
   it("leaves an MCP app's call whole, because its frame receives it", () => {
-    const item = tool({ html: "x".repeat(200_000) }, { t3McpApp: {}, result: "x".repeat(200_000) });
+    const item = tool(
+      { html: "x".repeat(200_000) },
+      { acvilaMcpApp: {}, result: "x".repeat(200_000) },
+    );
     expect(capToolItemForStorage(item)).toBe(item);
   });
 });

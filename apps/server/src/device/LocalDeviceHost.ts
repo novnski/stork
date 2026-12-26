@@ -8,7 +8,7 @@ import {
   type DevicePlatform,
   type DevicePlatformAvailability,
 } from "@novnski/contracts/device";
-// The hub runs at origin root; T3 strips its prefix and the Device panel derives stream URLs from it.
+// The hub runs at origin root; Acvila strips its prefix and the Device panel derives stream URLs from it.
 import { waitForHttpReady } from "@novnski/shared/httpReadiness";
 import * as HostProcess from "@novnski/shared/HostProcess";
 import {

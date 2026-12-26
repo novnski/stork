@@ -89,7 +89,7 @@ export function BranchNamingSettings() {
           serverScoped
           settingKeys={["branchNamePrefix"]}
           title={gt`Branch prefix`}
-          description={gt`For example, stork or stork/ produces stork/add-search. Leave empty for no prefix.`}
+          description={gt`For example, acvila or acvila/ produces acvila/add-search. Leave empty for no prefix.`}
           resetAction={
             prefixMixed ||
             settings.branchNamePrefix !== DEFAULT_SERVER_SETTINGS.branchNamePrefix ? (
@@ -152,7 +152,7 @@ export function BranchNamingSettings() {
               placeholder={
                 instructionsMixed
                   ? gt`Mixed. Enter instructions to apply to all selected targets.`
-                  : gt`Use julius/ followed by the issue ID and a short description.`
+                  : gt`Use dev/ followed by the issue ID and a short description.`
               }
               onBlur={(event) => {
                 const value = event.target.value.trim();

@@ -498,7 +498,7 @@ function VariableRow({
           value={variable.name}
           autoComplete="off"
           spellCheck={false}
-          // oxlint-disable-next-line stork/no-untranslated-copy -- example names, which stay English
+          // oxlint-disable-next-line acvila/no-untranslated-copy -- example names, which stay English
           placeholder={http ? "Authorization" : "API_KEY"}
           aria-label={http ? gt`Header name` : gt`Variable name`}
           aria-invalid={problem?.reason === "name" || problem?.reason === "duplicate"}

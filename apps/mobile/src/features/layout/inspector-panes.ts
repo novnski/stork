@@ -33,7 +33,7 @@ export function useMountedInspectorPanes(content: InspectorContent | undefined) 
     setOpened(new Set([...opened, active]));
   }
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- prewarms the other panes on a timer after one opens
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- prewarms the other panes on a timer after one opens
   useEffect(() => {
     if (prewarmSignature === "") return;
     const timeout = setTimeout(() => {

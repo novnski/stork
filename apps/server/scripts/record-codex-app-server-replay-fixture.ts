@@ -56,7 +56,7 @@ import { codexReplayRecordingOutputRecords } from "./codexReplayRecordingRecords
 import { makeReplayRecorderDeferredRegistry } from "./replayRecorderDeferredRegistry.ts";
 
 const CODEX_REPLAY_PLAN_MODE_DEVELOPER_INSTRUCTIONS =
-  process.env.STORKX_REPLAY_PLAN_DEVELOPER_INSTRUCTIONS ??
+  process.env.CODEX_REPLAY_PLAN_DEVELOPER_INSTRUCTIONS ??
   "You are in Plan mode. Prefer request_user_input for clarifying questions. When presenting a complete plan, wrap it in <proposed_plan> and </proposed_plan>.";
 // Match adapter frames so recordings replay unchanged.
 const CODEX_CLIENT_CAPABILITIES = {
@@ -65,7 +65,7 @@ const CODEX_CLIENT_CAPABILITIES = {
   extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } },
 } as const;
 const CODEX_REPLAY_DEFAULT_MODEL = "gpt-6-luna";
-const CODEX_REPLAY_MODEL_OVERRIDE = readArgValue("--model") ?? process.env.STORKX_REPLAY_MODEL;
+const CODEX_REPLAY_MODEL_OVERRIDE = readArgValue("--model") ?? process.env.CODEX_REPLAY_MODEL;
 
 const SCENARIO_NAMES = [
   "simple",
@@ -182,7 +182,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function parseScenarios(): ReadonlyArray<ScenarioName> {
   const rawValues = [
     ...readArgValues("--scenario"),
-    ...(process.env.STORKX_REPLAY_SCENARIOS ? [process.env.STORKX_REPLAY_SCENARIOS] : []),
+    ...(process.env.CODEX_REPLAY_SCENARIOS ? [process.env.CODEX_REPLAY_SCENARIOS] : []),
   ];
   const requested = rawValues.length > 0 ? rawValues : ["simple"];
   const names = requested.flatMap((value) =>
@@ -1005,7 +1005,7 @@ function layerCodex({ recorder }: { readonly recorder: Recorder }) {
       const { VP_TOOL_RECURSION: _vpToolRecursion, ...environment } =
         yield* HostProcess.Environment;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const commandName = environment.STORKX_BIN ?? environment.CODEX_BIN ?? "codex";
+      const commandName = environment.CODEX_BIN ?? environment.CODEX_BIN ?? "codex";
       const spawnCommand = yield* resolveSpawnCommand(commandName, ["app-server"], {
         env: environment,
       });
@@ -1388,11 +1388,11 @@ const runScenario = Effect.fn("record-codex-app-server-replay-fixture.runScenari
 });
 
 const RecorderEnv = Config.all({
-  STORKX_REPLAY_OUT_DIR: Config.String("STORKX_REPLAY_OUT_DIR").pipe(
+  CODEX_REPLAY_OUT_DIR: Config.String("CODEX_REPLAY_OUT_DIR").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  STORKX_REPLAY_OUT: Config.String("STORKX_REPLAY_OUT").pipe(
+  CODEX_REPLAY_OUT: Config.String("CODEX_REPLAY_OUT").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
@@ -1403,15 +1403,15 @@ const program = Effect.gen(function* () {
   const path = yield* Path.Path;
   const requestedScenarios = parseScenarios();
   const allScenarios = scenarios();
-  const outDir = readArgValue("--out-dir") ?? recorderEnv.STORKX_REPLAY_OUT_DIR;
-  const singleOutPath = readArgValue("--out") ?? recorderEnv.STORKX_REPLAY_OUT;
+  const outDir = readArgValue("--out-dir") ?? recorderEnv.CODEX_REPLAY_OUT_DIR;
+  const singleOutPath = readArgValue("--out") ?? recorderEnv.CODEX_REPLAY_OUT;
   const selected = allScenarios.filter((scenario) => requestedScenarios.includes(scenario.name));
 
   if (selected.length === 0) {
     throw new Error("No replay scenarios selected.");
   }
   if (singleOutPath && selected.length !== 1) {
-    throw new Error("--out / STORKX_REPLAY_OUT can only be used with exactly one --scenario.");
+    throw new Error("--out / CODEX_REPLAY_OUT can only be used with exactly one --scenario.");
   }
 
   yield* Effect.forEach(

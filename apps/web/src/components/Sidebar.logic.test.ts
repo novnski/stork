@@ -106,7 +106,7 @@ function makeLatestRun(overrides?: {
 }
 
 describe("withoutRemovedCheckout", () => {
-  const worktree = { branch: "t3/task", worktreePath: "/worktrees/task" };
+  const worktree = { branch: "acvila/task", worktreePath: "/worktrees/task" };
   const removed = { branch: null, worktreePath: null };
 
   it.each([
@@ -1001,8 +1001,8 @@ describe("resolveSidebarRouteReveal", () => {
 describe("groupSidebarThreadsByProject", () => {
   it("puts each thread in its project's folder and drops empty projects unless kept", () => {
     const remoteEnvironmentId = EnvironmentId.make("environment-remote");
-    const stork = ProjectId.make("stork");
-    const storkRemote = ProjectId.make("stork-remote");
+    const acvila = ProjectId.make("acvila");
+    const acvilaRemote = ProjectId.make("acvila-remote");
     const fleet = ProjectId.make("fleet");
     const thread = (id: string, environmentId: EnvironmentId, projectId: ProjectId) => ({
       id,
@@ -1011,10 +1011,10 @@ describe("groupSidebarThreadsByProject", () => {
     });
     const groups = [
       {
-        projectKey: "stork",
+        projectKey: "acvila",
         memberProjectRefs: [
-          { environmentId: localEnvironmentId, projectId: stork },
-          { environmentId: remoteEnvironmentId, projectId: storkRemote },
+          { environmentId: localEnvironmentId, projectId: acvila },
+          { environmentId: remoteEnvironmentId, projectId: acvilaRemote },
         ],
       },
       {
@@ -1030,9 +1030,9 @@ describe("groupSidebarThreadsByProject", () => {
     ];
 
     const threads = [
-      thread("a", localEnvironmentId, stork),
+      thread("a", localEnvironmentId, acvila),
       thread("orphan", localEnvironmentId, ProjectId.make("deleted")),
-      thread("b", remoteEnvironmentId, storkRemote),
+      thread("b", remoteEnvironmentId, acvilaRemote),
     ];
     const summarize = (keepEmpty: (group: (typeof groups)[number]) => boolean) =>
       groupSidebarThreadsByProject(groups, threads, keepEmpty).map((folder) => ({
@@ -1041,14 +1041,14 @@ describe("groupSidebarThreadsByProject", () => {
       }));
 
     expect(summarize(() => true)).toEqual([
-      { projectKey: "stork", threads: ["a", "b"] },
+      { projectKey: "acvila", threads: ["a", "b"] },
       { projectKey: "fleet", threads: [] },
       { projectKey: "notes", threads: [] },
     ]);
-    expect(summarize(() => false)).toEqual([{ projectKey: "stork", threads: ["a", "b"] }]);
+    expect(summarize(() => false)).toEqual([{ projectKey: "acvila", threads: ["a", "b"] }]);
     // A pinned project keeps its empty folder while other empty projects drop out.
     expect(summarize((group) => group.projectKey === "fleet")).toEqual([
-      { projectKey: "stork", threads: ["a", "b"] },
+      { projectKey: "acvila", threads: ["a", "b"] },
       { projectKey: "fleet", threads: [] },
     ]);
   });

@@ -326,8 +326,8 @@ export type Preferences = typeof Preferences.Type;
 export const DEFAULT_PREFERENCES: Preferences = {
   language: "en",
   theme: "auto",
-  lightThemeId: "stork",
-  darkThemeId: "stork",
+  lightThemeId: "acvila",
+  darkThemeId: "acvila",
   darkSurfaceStyle: DEFAULT_DARK_SURFACE_STYLE,
   accentColor: DEFAULT_ACCENT_COLOR,
   toolCallVisibility: "showAll",

@@ -55,7 +55,7 @@ export class HandoffImport extends Context.Service<
       readonly subagentBranches?: OrchestratorMcpThreadImportInput["subagentBranches"];
     }) => Effect.Effect<ThreadImportService.ImportedWorkspace, OrchestratorMcpFailure>;
   }
->()("stork/peer/handoff/HandoffImport") {}
+>()("acvila/peer/handoff/HandoffImport") {}
 
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
@@ -72,7 +72,7 @@ const make = Effect.gen(function* () {
     if (parseThreadSegmentFromAttachmentId(attachmentId) !== "pending") {
       return yield* new OrchestratorMcpFailure({
         code: "invalid_request",
-        message: "The file must be a pending upload from stork_attachment_prepare_upload.",
+        message: "The file must be a pending upload from acvila_attachment_prepare_upload.",
       });
     }
     if (!uploadOwners.owns(attachmentId, uploadOwner)) {
@@ -166,7 +166,7 @@ const make = Effect.gen(function* () {
       const currentSettings = yield* settings.getSettings.pipe(
         Effect.mapError(
           () =>
-            // oxlint-disable-next-line stork/require-error-cause -- MCP wire failure with no cause field; the settings read error is not shown to the agent
+            // oxlint-disable-next-line acvila/require-error-cause -- MCP wire failure with no cause field; the settings read error is not shown to the agent
             new OrchestratorMcpFailure({
               // Known pre-import failure: let the source thread fail cleanly instead of retrying forever.
               code: "invalid_request",

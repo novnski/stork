@@ -18,8 +18,8 @@ describe("add project shared logic", () => {
     expect(normalizePastedCloneUrl("imputnet/helium")).toBe(
       "https://github.com/imputnet/helium.git",
     );
-    expect(normalizePastedCloneUrl("  novnski/stork  ")).toBe(
-      "https://github.com/novnski/stork.git",
+    expect(normalizePastedCloneUrl("  novnski/acvila  ")).toBe(
+      "https://github.com/novnski/acvila.git",
     );
   });
 
@@ -46,12 +46,12 @@ describe("add project shared logic", () => {
 
   it("clones the repository when given a page URL copied from the browser", () => {
     for (const [pageUrl, pageRoute, repository] of [
-      ["https://github.com/novnski/stork/tree/main", "/tree/", "stork"],
+      ["https://github.com/novnski/acvila/tree/main", "/tree/", "acvila"],
       ["https://gitlab.com/gitlab-org/gitlab-runner/-/tree/main", "/-/", "gitlab-runner"],
-      ["https://git.cafe/novnski/stork/tree/main", "/tree/", "stork"],
+      ["https://git.cafe/novnski/acvila/tree/main", "/tree/", "acvila"],
       ["https://gitlab.example.test/g/p/-/blob/main/src/branch/x", "/-/", "p"],
       ["https://code.company.test/g/p/-/tree/main", "/-/", "p"],
-      ["https://github.com/novnski/stork/tree/release.git", "/tree/", "stork"],
+      ["https://github.com/novnski/acvila/tree/release.git", "/tree/", "acvila"],
       ["https://github.com/novnski/pull/pull/3/files", "/pull/pull", "pull"],
     ] as const) {
       const cloneUrl = normalizePastedCloneUrl(pageUrl);
@@ -75,12 +75,12 @@ describe("add project shared logic", () => {
         "https://bitbucket.org/workspace/pull-requests",
         "https://bitbucket.org/workspace/pull-requests",
       ],
-      ["https://git.cafe/novnski/stork/pull/3", "https://git.cafe/novnski/stork"],
+      ["https://git.cafe/novnski/acvila/pull/3", "https://git.cafe/novnski/acvila"],
       [
-        "https://git.cafe/novnski/stork/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "https://git.cafe/novnski/stork",
+        "https://git.cafe/novnski/acvila/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "https://git.cafe/novnski/acvila",
       ],
-      ["https://git.cafe/novnski/stork/issues/3", "https://git.cafe/novnski/stork"],
+      ["https://git.cafe/novnski/acvila/issues/3", "https://git.cafe/novnski/acvila"],
       [
         "https://source.tanstack.com/@TanStack/router/pull/3",
         "https://source.tanstack.com/@TanStack/router",

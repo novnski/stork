@@ -142,7 +142,7 @@ describe("Spec: Onboarding, Pairing, SSH, and Direct Pairing", () => {
       });
 
       return Story.make({
-        name: "pair-directly-over-stork-connect",
+        name: "pair-directly-over-acvila-connect",
         initialCloudAccount: { accountId: "account-1" },
         hosts: [relayHost],
       })(
@@ -381,7 +381,7 @@ describe("Spec: Onboarding, Pairing, SSH, and Direct Pairing", () => {
   );
 
   it.effect(
-    "preserves manual routes on hybrid sign-out, removes stork-connect paired env, and rejects stale directPairing generations",
+    "preserves manual routes on hybrid sign-out, removes acvila-connect paired env, and rejects stale directPairing generations",
     () => {
       const hybridHost = Story.Host.define("env-hybrid", {
         label: "Hybrid Box",

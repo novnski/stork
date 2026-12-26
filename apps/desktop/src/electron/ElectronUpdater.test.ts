@@ -28,7 +28,7 @@ const nativeUpdater = vi.hoisted(() => {
   electronModule.exports = {
     app: {
       getVersion: () => "1.0.0",
-      getName: () => "Stork",
+      getName: () => "Acvila",
       isPackaged: true,
       quit: () => undefined,
       once: () => undefined,
@@ -119,9 +119,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-appimage-install-" });
-        const appImagePath = path.join(dir, "Stork.AppImage");
-        const stagedPath = path.join(dir, "Stork-1.0.1.AppImage");
+        const dir = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "acvila-appimage-install-",
+        });
+        const appImagePath = path.join(dir, "Acvila.AppImage");
+        const stagedPath = path.join(dir, "Acvila-1.0.1.AppImage");
         const fdReportPath = path.join(dir, "relaunched-fds.txt");
         yield* fileSystem.writeFileString(appImagePath, "old AppImage");
         yield* fileSystem.writeFileString(

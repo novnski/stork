@@ -7,7 +7,7 @@ const SECTIONS = [
   {
     title: "Connections",
     rows: [
-      { id: "account", label: "Stork Account" },
+      { id: "account", label: "Acvila Account" },
       { id: "SettingsEnvironments", label: "Environments" },
     ],
   },

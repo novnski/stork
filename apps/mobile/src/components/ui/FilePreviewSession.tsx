@@ -139,7 +139,7 @@ function ResolvedFilePreview(
     props.onRequestClose();
   });
   // Resolves once per presentation and holds local file leases until it closes.
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- resolves preview files and holds their local file leases until the preview closes
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- resolves preview files and holds their local file leases until the preview closes
   useEffect(() => {
     const controller = new AbortController();
     const leases: (() => void)[] = [];

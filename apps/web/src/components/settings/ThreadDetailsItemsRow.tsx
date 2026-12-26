@@ -124,7 +124,7 @@ export function ThreadDetailsItemsRow() {
         </div>
       ) : null,
     repositories: visibility.repositories ? (
-      <PreviewRow inset icon={<FolderGit2Icon className="size-3.5" />} label={<T>stork</T>} />
+      <PreviewRow inset icon={<FolderGit2Icon className="size-3.5" />} label={<T>acvila</T>} />
     ) : null,
     servers: visibility.servers ? (
       <div className="py-1.5">

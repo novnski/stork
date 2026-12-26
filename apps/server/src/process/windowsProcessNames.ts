@@ -4,7 +4,7 @@ import * as HostProcess from "@novnski/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 
-const KERNEL32 = "t3-process-name-kernel32";
+const KERNEL32 = "acvila-process-name-kernel32";
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 const IMAGE_NAME_MAX_CHARS = 32_768;
 
@@ -13,7 +13,7 @@ const requireForFfi = NodeModule.createRequire(import.meta.url);
 
 /** Lazily loads `ffi-rs` and opens kernel32 on first use; returns null if unavailable. */
 export const NativeBinding = Context.Reference<typeof import("ffi-rs") | null>(
-  "t3/process/windowsProcessNames/NativeBinding",
+  "acvila/process/windowsProcessNames/NativeBinding",
   {
     defaultValue: () => {
       try {

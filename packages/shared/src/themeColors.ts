@@ -5,9 +5,9 @@ import "culori/css";
 import { converter, parse } from "culori/fn";
 
 import {
-  STORK_CHAT_THEME,
-  STORK_DARK_THEME_COLORS,
-  STORK_LIGHT_THEME_COLORS,
+  ACVILA_DARK_THEME_COLORS,
+  ACVILA_LIGHT_THEME_COLORS,
+  GROVE_THEME,
   THEME_COLOR_ROLES,
   type ThemeAppearance,
   type ThemeColorRole,
@@ -23,11 +23,11 @@ export function isThemeColor(value: unknown): value is string {
 export function getStandardThemeColors(appearance: ThemeAppearance): ThemeColors {
   if (appearance === "dark") {
     return (standardDarkThemeColors ??= decodeThemeColors({
-      ...STORK_DARK_THEME_COLORS,
+      ...ACVILA_DARK_THEME_COLORS,
       canvas: "#000000",
     }));
   }
-  return (standardLightThemeColors ??= decodeThemeColors(STORK_LIGHT_THEME_COLORS));
+  return (standardLightThemeColors ??= decodeThemeColors(ACVILA_LIGHT_THEME_COLORS));
 }
 
 export type ThemeRgbColor = {
@@ -548,7 +548,7 @@ function standardMutedThemeText(
 }
 
 export function getDefaultThemeColors(appearance: ThemeAppearance): ThemeColors {
-  return appearance === "dark" ? STORK_CHAT_THEME.variants!.dark! : STORK_CHAT_THEME.colors;
+  return appearance === "dark" ? GROVE_THEME.variants!.dark! : GROVE_THEME.colors;
 }
 
 export function updateThemeColorFamily(

@@ -25,17 +25,17 @@ import {
 const latestAnnouncement = {
   target: "latest",
   roleId: "222222222222222222",
-  releaseName: "Stork v1.2.3",
+  releaseName: "Acvila v1.2.3",
   version: "1.2.3",
   tag: "v1.2.3",
-  releaseUrl: new URL("https://github.com/novnski/stork/releases/tag/v1.2.3"),
+  releaseUrl: new URL("https://github.com/novnski/acvila/releases/tag/v1.2.3"),
   timestamp: "2026-05-01T01:41:00.000Z",
 } as const;
 const nightlyAnnouncement = { ...latestAnnouncement, target: "prerelease" } as const;
 const webhookUrl = new URL("https://discord.com/api/webhooks/123456/test-secret-token");
-const intro = "A new Stork prerelease is available for nightly testers.";
-const notes = `## What's Changed\n* Fix remote reconnection by @contributor in https://github.com/novnski/stork/pull/10\n* Improve thread search in https://github.com/novnski/stork/pull/11\n\n**Full Changelog**: https://github.com/novnski/stork/compare/v1.2.2...v1.2.3`;
-const formattedNotes = `## What's Changed\n* [Fix remote reconnection](https://github.com/novnski/stork/pull/10) by [@contributor](https://github.com/contributor)\n* [Improve thread search](https://github.com/novnski/stork/pull/11)\n\n[Full Changelog](https://github.com/novnski/stork/compare/v1.2.2...v1.2.3)`;
+const intro = "A new Acvila prerelease is available for nightly testers.";
+const notes = `## What's Changed\n* Fix remote reconnection by @contributor in https://github.com/novnski/acvila/pull/10\n* Improve thread search in https://github.com/novnski/acvila/pull/11\n\n**Full Changelog**: https://github.com/novnski/acvila/compare/v1.2.2...v1.2.3`;
+const formattedNotes = `## What's Changed\n* [Fix remote reconnection](https://github.com/novnski/acvila/pull/10) by [@contributor](https://github.com/contributor)\n* [Improve thread search](https://github.com/novnski/acvila/pull/11)\n\n[Full Changelog](https://github.com/novnski/acvila/compare/v1.2.2...v1.2.3)`;
 const runCli = Command.runWith(notifyDiscordReleaseCommand, { version: "0.0.0" });
 const configLayer = ConfigProvider.layer(
   ConfigProvider.fromEnv({ env: { DISCORD_WEBHOOK_URL: webhookUrl.href } }),
@@ -108,7 +108,7 @@ it("splits long notes at line boundaries without dropping changes or the compari
   const longNotes =
     Array.from(
       { length: 150 },
-      (_, i) => `* Change ${i} in https://github.com/novnski/stork/pull/${i}\n`,
+      (_, i) => `* Change ${i} in https://github.com/novnski/acvila/pull/${i}\n`,
     ).join("") + notes;
   const payloads = buildDiscordReleaseAnnouncement({
     ...nightlyAnnouncement,
@@ -117,7 +117,7 @@ it("splits long notes at line boundaries without dropping changes or the compari
   assert.ok(payloads.length > 2);
   const formattedChanges = Array.from(
     { length: 150 },
-    (_, i) => `* [Change ${i}](https://github.com/novnski/stork/pull/${i})\n`,
+    (_, i) => `* [Change ${i}](https://github.com/novnski/acvila/pull/${i})\n`,
   ).join("");
   assert.equal(payloadDescription(payloads), `${intro}\n\n${formattedChanges}${formattedNotes}`);
   assertDiscordLimits(payloads);
@@ -139,7 +139,7 @@ it("splits long notes at line boundaries without dropping changes or the compari
 });
 
 it("links bare pull request numbers in generated summaries without rewriting existing links", () => {
-  const pull = "https://github.com/novnski/stork/pull";
+  const pull = "https://github.com/novnski/acvila/pull";
   const summary = `#1 first\n- Fix (#2) and #3, see [#4](${pull}/4) and [notes](https://example.com/#5); org/repo#6`;
   const payloads = buildDiscordReleaseAnnouncement({
     ...nightlyAnnouncement,
@@ -267,7 +267,7 @@ it.layer(NodeServices.layer)("Discord release CLI and workflow", (it) => {
         "needs.preflight.outputs.release_name": latestAnnouncement.releaseName,
         "needs.preflight.outputs.version": latestAnnouncement.version,
         "needs.preflight.outputs.tag": latestAnnouncement.tag,
-        "github.repository": "novnski/stork",
+        "github.repository": "novnski/acvila",
       };
       const announce = workflowRun(workflow, "Announce prerelease on Discord").replace(
         /\$\{\{ (.*?) \}\}/g,

@@ -7,10 +7,10 @@ import {
   type MobileThemeVariables,
 } from "./mobileTheme";
 
-import { STORK_CHAT_THEME } from "@novnski/shared/themePalettes";
+import { GROVE_THEME } from "@novnski/shared/themePalettes";
 
 const MOBILE_THEME_VARIABLE_NAMES = Object.keys(
-  createMobileThemeVariables(STORK_CHAT_THEME.colors, "light"),
+  createMobileThemeVariables(GROVE_THEME.colors, "light"),
 ) as ReadonlyArray<MobileThemeVariable>;
 
 export function readDefaultMobileThemeVariables(

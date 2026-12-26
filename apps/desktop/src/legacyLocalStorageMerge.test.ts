@@ -31,46 +31,46 @@ describe("mergeLegacyLocalStorage", () => {
   it("copies V1 keys into an empty profile, except the per-install client id", () => {
     const storage = memoryStorage();
     mergeLegacyLocalStorage(storage, {
-      "stork:theme": "dark",
-      "stork:prompt-stash:v2": stash("a"),
-      "t3.backgroundActivity.clientId": "v1-client",
+      "acvila:theme": "dark",
+      "acvila:prompt-stash:v2": stash("a"),
+      "acvila.backgroundActivity.clientId": "v1-client",
     });
-    assert.equal(storage.getItem("stork:theme"), "dark");
-    assert.equal(storage.getItem("stork:prompt-stash:v2"), stash("a"));
-    assert.equal(storage.getItem("t3.backgroundActivity.clientId"), null);
+    assert.equal(storage.getItem("acvila:theme"), "dark");
+    assert.equal(storage.getItem("acvila:prompt-stash:v2"), stash("a"));
+    assert.equal(storage.getItem("acvila.backgroundActivity.clientId"), null);
   });
 
   it("keeps V2 values for plain keys", () => {
-    const storage = memoryStorage({ "stork:theme": "light" });
-    mergeLegacyLocalStorage(storage, { "stork:theme": "dark" });
-    assert.equal(storage.getItem("stork:theme"), "light");
+    const storage = memoryStorage({ "acvila:theme": "light" });
+    mergeLegacyLocalStorage(storage, { "acvila:theme": "dark" });
+    assert.equal(storage.getItem("acvila:theme"), "light");
   });
 
   it("adds V1 drafts for other threads and keeps V2's draft for the same thread", () => {
     const storage = memoryStorage({
-      "stork:composer-drafts:v1": drafts(9, "env:shared", "v2 text"),
+      "acvila:composer-drafts:v1": drafts(9, "env:shared", "v2 text"),
     });
     const legacy = JSON.parse(drafts(9, "env:shared", "v1 text"));
     legacy.state.draftsByThreadKey["env:old"] = { prompt: "v1 only" };
-    mergeLegacyLocalStorage(storage, { "stork:composer-drafts:v1": JSON.stringify(legacy) });
-    const merged = JSON.parse(storage.getItem("stork:composer-drafts:v1")!);
+    mergeLegacyLocalStorage(storage, { "acvila:composer-drafts:v1": JSON.stringify(legacy) });
+    const merged = JSON.parse(storage.getItem("acvila:composer-drafts:v1")!);
     assert.equal(merged.state.draftsByThreadKey["env:shared"].prompt, "v2 text");
     assert.equal(merged.state.draftsByThreadKey["env:old"].prompt, "v1 only");
   });
 
   it("leaves V2 drafts alone when the stored shapes differ in version", () => {
     const current = drafts(10, "env:a", "v2");
-    const storage = memoryStorage({ "stork:composer-drafts:v1": current });
-    mergeLegacyLocalStorage(storage, { "stork:composer-drafts:v1": drafts(9, "env:b", "v1") });
-    assert.equal(storage.getItem("stork:composer-drafts:v1"), current);
+    const storage = memoryStorage({ "acvila:composer-drafts:v1": current });
+    mergeLegacyLocalStorage(storage, { "acvila:composer-drafts:v1": drafts(9, "env:b", "v1") });
+    assert.equal(storage.getItem("acvila:composer-drafts:v1"), current);
   });
 
   it("keeps up to 100 stashed prompts", () => {
     const v2Ids = Array.from({ length: 60 }, (_, index) => `v2-${index}`);
     const v1Ids = Array.from({ length: 45 }, (_, index) => `v1-${index}`);
-    const storage = memoryStorage({ "stork:prompt-stash:v2": stash(...v2Ids) });
-    mergeLegacyLocalStorage(storage, { "stork:prompt-stash:v2": stash(...v1Ids) });
-    const merged = JSON.parse(storage.getItem("stork:prompt-stash:v2")!);
+    const storage = memoryStorage({ "acvila:prompt-stash:v2": stash(...v2Ids) });
+    mergeLegacyLocalStorage(storage, { "acvila:prompt-stash:v2": stash(...v1Ids) });
+    const merged = JSON.parse(storage.getItem("acvila:prompt-stash:v2")!);
     assert.deepEqual(
       merged.state.entries.map((entry: { id: string }) => entry.id),
       [...v2Ids, ...v1Ids.slice(0, 40)],

@@ -5,30 +5,30 @@ vi.mock("./branding", () => branding);
 import { manualServerUpdateCommand, resolveVersionMismatch } from "./versionSkew";
 
 const MISMATCH_HINT =
-  "Version mismatch. Try syncing the client and server to the same Stork version.";
+  "Version mismatch. Try syncing the client and server to the same Acvila version.";
 
 describe("versionSkew", () => {
   it("updates only the proven install and safely quotes its paths", () => {
     expect(manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/node" })).toBe(
-      "npm install --global --prefix '/opt/node' stork@0.0.45",
+      "npm install --global --prefix '/opt/node' acvila@0.0.45",
     );
     expect(
       manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/maria's node" }),
-    ).toBe("npm install --global --prefix '/opt/maria'\\''s node' stork@0.0.45");
+    ).toBe("npm install --global --prefix '/opt/maria'\\''s node' acvila@0.0.45");
     expect(
       manualServerUpdateCommand("0.0.45", {
-        kind: "t3-launcher",
-        launcher: "t3",
-        baseDir: "/home/u/.stork",
+        kind: "acvila-launcher",
+        launcher: "acvila",
+        baseDir: "/home/u/.acvila",
       }),
-    ).toBe("'t3' update --base-dir '/home/u/.stork' 0.0.45");
+    ).toBe("'acvila' update --base-dir '/home/u/.acvila' 0.0.45");
     expect(
       manualServerUpdateCommand("0.0.45", {
-        kind: "t3-launcher",
-        launcher: "/opt/maria's bin/t3",
-        baseDir: "/data/t3 home",
+        kind: "acvila-launcher",
+        launcher: "/opt/maria's bin/acvila",
+        baseDir: "/data/acvila home",
       }),
-    ).toBe("'/opt/maria'\\''s bin/t3' update --base-dir '/data/t3 home' 0.0.45");
+    ).toBe("'/opt/maria'\\''s bin/acvila' update --base-dir '/data/acvila home' 0.0.45");
   });
   beforeEach(() => {
     branding.APP_VERSION = "0.0.34";

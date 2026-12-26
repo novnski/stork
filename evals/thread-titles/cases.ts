@@ -31,7 +31,7 @@ export const threadTitleEvaluationCases = [
     messages: [
       {
         role: "user",
-        text: "[xlsx: chart data labels use the cells' number format](t3-context://v1/thread/thread_labels) why could this thread not start up? [Run chart format tests on external target](t3-context://v1/thread/thread_tests) why did i have to say it like this over here to get it working?",
+        text: "[xlsx: chart data labels use the cells' number format](acvila-context://v1/thread/thread_labels) why could this thread not start up? [Run chart format tests on external target](acvila-context://v1/thread/thread_tests) why did i have to say it like this over here to get it working?",
       },
     ],
     rubric:
@@ -45,7 +45,7 @@ export const threadTitleEvaluationCases = [
     messages: [
       {
         role: "user",
-        text: "Continue [xlsx: chart data labels use the cells' number format](t3-context://v1/thread/thread_labels). Make the chart labels inherit the cells' number formats.",
+        text: "Continue [xlsx: chart data labels use the cells' number format](acvila-context://v1/thread/thread_labels). Make the chart labels inherit the cells' number formats.",
       },
     ],
     rubric:
@@ -53,15 +53,15 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "linked-reset-credits",
-    source: "https://github.com/novnski/stork/pull/10462",
+    source: "https://github.com/novnski/acvila/pull/10462",
     request: "Review the reset credit routing change.",
     previousTitle: "Review PR 10462",
-    messages: [{ role: "user", text: "Review https://github.com/novnski/stork/pull/10462" }],
+    messages: [{ role: "user", text: "Review https://github.com/novnski/acvila/pull/10462" }],
     rubric: "Name reset credit routing. Distinguish it from displaying credit balances.",
   },
   {
     id: "onboarding-merge",
-    source: "https://github.com/novnski/stork/pull/10465",
+    source: "https://github.com/novnski/acvila/pull/10465",
     request: "Make onboarding one shared wizard across computers, then merge when green.",
     previousTitle: "Finish onboarding PR",
     messages: [
@@ -214,10 +214,10 @@ export const threadTitleEvaluationCases = [
   {
     id: "research",
     source: "Maintainer title generation request",
-    request: "How can we improve title generation in Stork?",
+    request: "How can we improve title generation in Acvila?",
     previousTitle: "Research title gen improvements",
     messages: [
-      { role: "user", text: "How can we improve title gen further in Stork?" },
+      { role: "user", text: "How can we improve title gen further in Acvila?" },
       {
         role: "assistant",
         text: "Prioritize user messages, refine vague titles once, and resolve PR subjects.",
@@ -246,7 +246,7 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "project-name",
-    source: "https://github.com/novnski/stork/pull/33418",
+    source: "https://github.com/novnski/acvila/pull/33418",
     request: "Make hyperdrive init create a default config instead of crashing.",
     projectTitle: "Hyperdrive",
     previousTitle: "Hyperdrive Init Missing Config Crash",
@@ -264,7 +264,7 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "custom-title-scheme",
-    source: "https://github.com/novnski/stork/pull/37565",
+    source: "https://github.com/novnski/acvila/pull/37565",
     request: "Relay chat to the lead agent, titled with the user's naming scheme.",
     previousTitle: "Relay chat to lead agent",
     instructions: 'Title every thread "Owner: what it does (model effort)".',
@@ -279,13 +279,13 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "voice-message-audit",
-    source: "https://github.com/novnski/stork/issues/57456",
+    source: "https://github.com/novnski/acvila/issues/57456",
     request: "Audit the project's agent instructions and list what is missing, asked by voice.",
     previousTitle: "Unclear voice recording",
     messages: [
       {
         role: "user",
-        text: "[Voice](t3-context://v1/file/file_recording)",
+        text: "[Voice](acvila-context://v1/file/file_recording)",
         attachments: [
           {
             type: "file",

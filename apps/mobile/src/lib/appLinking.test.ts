@@ -14,25 +14,25 @@ import {
 } from "./appLinking";
 
 describe("shouldHandleAppLink", () => {
-  it.each(["stork://"])("ignores scheme-only URL %s", (url) => {
+  it.each(["acvila://"])("ignores scheme-only URL %s", (url) => {
     expect(shouldHandleAppLink(url, true)).toBe(false);
   });
 
-  it.each(["stork://threads/env-1/thread-1", "stork://pair?pairingUrl=x"])(
+  it.each(["acvila://threads/env-1/thread-1", "acvila://pair?pairingUrl=x"])(
     "handles path-bearing URL %s",
     (url) => {
       expect(shouldHandleAppLink(url, true)).toBe(true);
     },
   );
 
-  it.each(["stork://expo-sharing/anything"])("ignores lifecycle URL %s", (url) => {
+  it.each(["acvila://expo-sharing/anything"])("ignores lifecycle URL %s", (url) => {
     expect(shouldHandleAppLink(url, true)).toBe(false);
   });
 });
 
 describe("consumeInitialAppURL", () => {
   it("clears a handled Android launch URL once consumed so a later reload does not reopen it", async () => {
-    let activityUrl: string | null = "stork://threads/env-1/settled-thread";
+    let activityUrl: string | null = "acvila://threads/env-1/settled-thread";
     const clearInitialURL = vi.fn();
     const consumeNativeLaunchIntent = vi.fn(async () => {
       if (activityUrl === null) return false;
@@ -48,7 +48,7 @@ describe("consumeInitialAppURL", () => {
         isAndroid: true,
       });
 
-    await expect(read()).resolves.toBe("stork://threads/env-1/settled-thread");
+    await expect(read()).resolves.toBe("acvila://threads/env-1/settled-thread");
     expect(clearInitialURL).toHaveBeenCalledTimes(1);
     expect(consumeNativeLaunchIntent).toHaveBeenCalledTimes(1);
 
@@ -64,33 +64,33 @@ describe("consumeInitialAppURL", () => {
     await expect(
       consumeInitialAppURL({
         getInitialURL: async () =>
-          "stork-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1",
+          "acvila-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1",
         clearInitialURL,
         consumeNativeLaunchIntent,
         cloudConfigured: true,
         isAndroid: true,
       }),
-    ).resolves.toBe("stork-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1");
+    ).resolves.toBe("acvila-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1");
 
     await expect(
       consumeInitialAppURL({
-        getInitialURL: async () => "stork://expo-sharing/anything",
+        getInitialURL: async () => "acvila://expo-sharing/anything",
         clearInitialURL,
         consumeNativeLaunchIntent,
         cloudConfigured: true,
         isAndroid: true,
       }),
-    ).resolves.toBe("stork://expo-sharing/anything");
+    ).resolves.toBe("acvila://expo-sharing/anything");
 
     await expect(
       consumeInitialAppURL({
-        getInitialURL: async () => "stork://threads/env-1/thread-1",
+        getInitialURL: async () => "acvila://threads/env-1/thread-1",
         clearInitialURL,
         consumeNativeLaunchIntent,
         cloudConfigured: true,
         isAndroid: false,
       }),
-    ).resolves.toBe("stork://threads/env-1/thread-1");
+    ).resolves.toBe("acvila://threads/env-1/thread-1");
 
     expect(clearInitialURL).not.toHaveBeenCalled();
     expect(consumeNativeLaunchIntent).not.toHaveBeenCalled();
@@ -108,13 +108,13 @@ describe("consumeInitialAppURL", () => {
     try {
       await expect(
         consumeInitialAppURL({
-          getInitialURL: async () => "stork://threads/env-1/thread-1",
+          getInitialURL: async () => "acvila://threads/env-1/thread-1",
           clearInitialURL,
           consumeNativeLaunchIntent,
           cloudConfigured: true,
           isAndroid: true,
         }),
-      ).resolves.toBe("stork://threads/env-1/thread-1");
+      ).resolves.toBe("acvila://threads/env-1/thread-1");
 
       expect(clearInitialURL).toHaveBeenCalledTimes(1);
       expect(consumeNativeLaunchIntent).toHaveBeenCalledTimes(1);
@@ -138,7 +138,7 @@ describe("takeCachedAndroidNotificationPath", () => {
   }
 
   it("opens a notification tap that arrived before navigation was ready, once", () => {
-    const linking = cachedLinking("stork-preview://threads/env-1/thread-1");
+    const linking = cachedLinking("acvila-preview://threads/env-1/thread-1");
 
     expect(takeCachedAndroidNotificationPath(linking)).toBe("/threads/env-1/thread-1");
     expect(takeCachedAndroidNotificationPath(linking)).toBeUndefined();
@@ -146,12 +146,12 @@ describe("takeCachedAndroidNotificationPath", () => {
   });
 
   it("leaves other cached links and a newer cached tap alone", () => {
-    const other = cachedLinking("stork://pair?pairingUrl=x");
+    const other = cachedLinking("acvila://pair?pairingUrl=x");
     expect(takeCachedAndroidNotificationPath(other)).toBeUndefined();
 
-    const newer = cachedLinking("stork://threads/env-1/thread-2");
+    const newer = cachedLinking("acvila://threads/env-1/thread-2");
     expect(
-      takeCachedAndroidNotificationPath(newer, "stork://threads/env-1/thread-1"),
+      takeCachedAndroidNotificationPath(newer, "acvila://threads/env-1/thread-1"),
     ).toBeUndefined();
     expect(other.clearInitialURL).not.toHaveBeenCalled();
     expect(newer.clearInitialURL).not.toHaveBeenCalled();
@@ -185,12 +185,12 @@ describe("file deep links", () => {
 });
 
 describe("cloud-only deep links", () => {
-  it.each(["stork://connect-onboarding"])("ignores %s without cloud config", (url) => {
+  it.each(["acvila://connect-onboarding"])("ignores %s without cloud config", (url) => {
     expect(shouldHandleAppLink(url, false)).toBe(false);
     expect(shouldHandleAppLink(url, true)).toBe(true);
   });
 
-  it.each(["stork://settings"])("still handles %s without cloud config", (url) => {
+  it.each(["acvila://settings"])("still handles %s without cloud config", (url) => {
     expect(shouldHandleAppLink(url, false)).toBe(true);
   });
 });

@@ -310,7 +310,7 @@ function LinkMcpSectionContent({
           title={
             <span className="flex items-center gap-2">
               <Link2Icon aria-hidden className="size-4 text-muted-foreground" />
-              {/* oxlint-disable-next-line stork/no-untranslated-copy -- product name */}
+              {/* oxlint-disable-next-line acvila/no-untranslated-copy -- product name */}
               <span>Link</span>
               <span className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
                 <span aria-hidden className={cn("size-2 rounded-full", TONE_DOT_CLASSNAME.muted)} />
@@ -383,7 +383,7 @@ function LinkMcpSectionContent({
         title={
           <span className="flex flex-wrap items-center gap-2">
             <Link2Icon aria-hidden className="size-4 text-muted-foreground" />
-            {/* oxlint-disable-next-line stork/no-untranslated-copy -- product name */}
+            {/* oxlint-disable-next-line acvila/no-untranslated-copy -- product name */}
             <span>Link</span>
             <span className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <span

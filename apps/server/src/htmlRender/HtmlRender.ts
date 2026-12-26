@@ -15,8 +15,8 @@ import {
   type HtmlRenderReference,
 } from "@novnski/shared/htmlRender";
 import {
-  STORK_DARK_THEME_COLORS,
-  STORK_LIGHT_THEME_COLORS,
+  ACVILA_DARK_THEME_COLORS,
+  ACVILA_LIGHT_THEME_COLORS,
   type ThemeAppearance,
 } from "@novnski/shared/themePalettes";
 import * as Context from "effect/Context";
@@ -264,7 +264,7 @@ export class HtmlRender extends Context.Service<
       | HeadlessChrome.HtmlRenderBrowserError
     >;
   }
->()("stork/htmlRender/HtmlRender") {}
+>()("acvila/htmlRender/HtmlRender") {}
 
 const IMAGE_MIME_TYPES: Record<string, string> = {
   png: "image/png",
@@ -555,7 +555,7 @@ const MEASURE_WIDTHS = [
 ];
 
 const MEASURE_FRAGMENT = htmlRenderThemeFragment(
-  htmlRenderTheme(STORK_DARK_THEME_COLORS, "dark", HTML_RENDER_MEASURE_FONTS),
+  htmlRenderTheme(ACVILA_DARK_THEME_COLORS, "dark", HTML_RENDER_MEASURE_FONTS),
 );
 
 const make = Effect.gen(function* () {
@@ -809,7 +809,7 @@ const make = Effect.gen(function* () {
     const inlined = yield* inline(source, input.localImages);
     const executable = yield* previewBrowser.executable;
     const baseTheme = htmlRenderTheme(
-      appearance === "light" ? STORK_LIGHT_THEME_COLORS : STORK_DARK_THEME_COLORS,
+      appearance === "light" ? ACVILA_LIGHT_THEME_COLORS : ACVILA_DARK_THEME_COLORS,
       appearance,
       HTML_RENDER_MEASURE_FONTS,
     );

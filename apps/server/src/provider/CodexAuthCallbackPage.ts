@@ -21,9 +21,9 @@ export function codexAuthCallbackPage(
   const title = success ? "You're signed in" : "Sign-in couldn't finish";
   const description = success
     ? destination
-      ? "Returning to Stork. You're ready to continue."
-      : "Return to Stork to continue. You can close this tab."
-    : "Return to Stork and try signing in again.";
+      ? "Returning to Acvila. You're ready to continue."
+      : "Return to Acvila to continue. You can close this tab."
+    : "Return to Acvila and try signing in again.";
   const values: Record<string, string> = {
     title: escapeHtml(title),
     description,
@@ -34,7 +34,7 @@ export function codexAuthCallbackPage(
       success && destination
         ? `<meta http-equiv="refresh" content="1;url=${escapeHtml(destination)}">`
         : "",
-    link: destination ? `<a href="${escapeHtml(destination)}">Return to Stork</a>` : "",
+    link: destination ? `<a href="${escapeHtml(destination)}">Return to Acvila</a>` : "",
   };
   return template.replace(/__([a-z]+)__/g, (_, key: string) => values[key]!);
 }

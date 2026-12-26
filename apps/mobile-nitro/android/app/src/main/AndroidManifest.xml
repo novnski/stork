@@ -28,14 +28,8 @@
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="t3nitro" />
-        <data android:scheme="t3nitro-dev" />
-      </intent-filter>
-      <intent-filter android:autoVerify="true">
-        <action android:name="android.intent.action.VIEW" />
-        <category android:name="android.intent.category.DEFAULT" />
-        <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="https" android:host="app.stork.codes" />
+        <data android:scheme="acvilanitro" />
+        <data android:scheme="acvilanitro-dev" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.SEND" />
@@ -60,7 +54,7 @@
     </provider>
 
     <service
-      android:name="com.margelo.nitro.app.t3platform.T3FirebaseMessagingService"
+      android:name="com.margelo.nitro.app.acvilaplatform.AcvilaFirebaseMessagingService"
       android:exported="false">
       <intent-filter>
         <action android:name="com.google.firebase.MESSAGING_EVENT" />
@@ -130,7 +124,7 @@
     </activity>
 
     <receiver
-      android:name=".T3WidgetExpiryReceiver"
+      android:name=".AcvilaWidgetExpiryReceiver"
       android:exported="false">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -138,11 +132,11 @@
     </receiver>
 
     <receiver
-      android:name="com.margelo.nitro.app.t3platform.T3AgentActivityDismissReceiver"
+      android:name="com.margelo.nitro.app.acvilaplatform.AcvilaAgentActivityDismissReceiver"
       android:exported="false" />
 
     <receiver
-      android:name="com.margelo.nitro.app.t3platform.T3AgentActivityExpiryReceiver"
+      android:name="com.margelo.nitro.app.acvilaplatform.AcvilaAgentActivityExpiryReceiver"
       android:exported="false" />
   </application>
 </manifest>

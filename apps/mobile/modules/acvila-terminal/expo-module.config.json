@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AcvilaTerminalModule"],
+    "podspecPath": "AcvilaTerminalNative.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.acvilaterminal.AcvilaTerminalModule"]
+  }
+}

@@ -6,7 +6,7 @@ import { createMemoryStorage } from "./lib/storage";
 
 export type ThreadDetailsExpandableSection = "pullRequests" | "issues";
 
-const THREAD_DETAILS_EXPANDED_KEY_PREFIX = "stork:thread-details-expanded:v1:";
+const THREAD_DETAILS_EXPANDED_KEY_PREFIX = "acvila:thread-details-expanded:v1:";
 const SECTIONS: ReadonlyArray<ThreadDetailsExpandableSection> = ["pullRequests", "issues"];
 
 const fallbackStorage = createMemoryStorage();

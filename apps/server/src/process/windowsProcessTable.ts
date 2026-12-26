@@ -4,7 +4,7 @@ import * as HostProcess from "@novnski/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 
-const KERNEL32 = "t3-process-table-kernel32";
+const KERNEL32 = "acvila-process-table-kernel32";
 const TH32CS_SNAPPROCESS = 0x2;
 const ERROR_NO_MORE_FILES = 18;
 // PROCESSENTRY32W on 64-bit Windows: th32ProcessID at 8, th32ParentProcessID at 32,
@@ -23,7 +23,7 @@ export interface WindowsProcessTableEntry {
 
 /** Lazily loads `ffi-rs` and opens kernel32 on first use; returns null if unavailable. */
 export const NativeBinding = Context.Reference<typeof import("ffi-rs") | null>(
-  "t3/process/windowsProcessTable/NativeBinding",
+  "acvila/process/windowsProcessTable/NativeBinding",
   {
     defaultValue: () => {
       try {

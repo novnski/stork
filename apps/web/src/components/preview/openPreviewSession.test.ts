@@ -37,7 +37,7 @@ const snapshot: PreviewSessionSnapshot = {
   tabId: "tab-1",
   navStatus: {
     _tag: "Loading",
-    url: "https://stork.chat/",
+    url: "https://acvila.example/",
     title: "",
   },
   canGoBack: false,
@@ -76,7 +76,7 @@ describe("openPreviewSession", () => {
       environmentId: threadRef.environmentId,
       input: {
         threadId: threadRef.threadId,
-        url: "https://stork.chat/",
+        url: "https://acvila.example/",
         profileId: "work",
         viewport: source.viewport,
         runtime: "server",
@@ -124,7 +124,7 @@ describe("openPreviewSession", () => {
         browserProfiles: [{ id: "work", name: "Work", kind: "persistent" }],
       });
       const openPreview = vi.fn(async () => AsyncResult.success(snapshot));
-      const input = { openPreview, threadRef, url: "https://stork.chat/" };
+      const input = { openPreview, threadRef, url: "https://acvila.example/" };
       const open = entryPoint === "session" ? openPreviewSession : openUrlInPreview;
 
       const result = await open(input);
@@ -166,7 +166,11 @@ describe("openUrlInPreview from a link", () => {
       });
 
       if (entryPoint === "link") {
-        await openUrlInPreview({ openPreview, threadRef: sideChatRef, url: "https://stork.chat/" });
+        await openUrlInPreview({
+          openPreview,
+          threadRef: sideChatRef,
+          url: "https://acvila.example/",
+        });
       } else {
         await openFileInPreview({
           threadRef: sideChatRef,
@@ -201,7 +205,7 @@ describe("openUrlInPreview from a link", () => {
     await openUrlInPreview({
       openPreview: async () => AsyncResult.success(snapshot),
       threadRef,
-      url: "https://stork.chat/",
+      url: "https://acvila.example/",
       background: true,
     });
 

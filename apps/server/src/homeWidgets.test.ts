@@ -63,7 +63,7 @@ it.layer(layer)("HomeWidgetService", (it) => {
           content: { title: "Gone", elements: [{ type: "text", text: "x" }] },
         })
         .pipe(Effect.flip);
-      assert.include(missing.message, "stork_widget_list");
+      assert.include(missing.message, "acvila_widget_list");
     }),
   );
 

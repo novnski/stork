@@ -79,7 +79,7 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
 
   const setupCalls: Array<ProjectSetupScriptRunner.ProjectSetupScriptRunnerInput> = [];
   const base = McpToolkitSupport.makeMcpTestBaseLayer({
-    prefix: "t3-launch-test-",
+    prefix: "acvila-launch-test-",
     name: "thread-launch",
     baseDir: options.workspaceRoot,
     adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([codexAdapter]),
@@ -472,10 +472,10 @@ it.live(
         const path = yield* Path.Path;
         const ran = path.join(tmp, "ran");
         yield* fs.writeFileString(
-          path.join(repo, "stork.json"),
+          path.join(repo, "acvila.json"),
           JSON.stringify({
             worktreeLayout: {
-              create: `echo create >> "${ran}" && git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH"`,
+              create: `echo create >> "${ran}" && git worktree add -q -b "$ACVILA_WORKTREE_BRANCH" "$ACVILA_WORKTREE_PROJECT_PATH"`,
             },
           }),
         );
@@ -485,7 +485,7 @@ it.live(
           thread: null,
         };
         const layerGit = GitVcsDriver.layer.pipe(
-          Layer.provideMerge(ServerConfig.layerTest(repo, { prefix: "t3-launch-layout-" })),
+          Layer.provideMerge(ServerConfig.layerTest(repo, { prefix: "acvila-launch-layout-" })),
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         );
         const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(
@@ -684,7 +684,7 @@ const launchInExistingTaskFolder = <E>(
       const fixture = makeLaunchFixture({ workspaceRoot: repo });
       yield* Effect.gen(function* () {
         const folders = yield* TaskFolders.TaskFolders;
-        const branch = "t3/aaaa1111";
+        const branch = "acvila/aaaa1111";
         const plan = yield* folders.plan({ projectId });
         assert(plan !== null);
         const { taskFolder } = yield* folders.create({
@@ -787,10 +787,10 @@ it.live("a chosen thread or task title names the branch without asking a model",
         return yield* preparationSettled(launched.threadId);
       });
       const parent = yield* launch("first", "Expired sessions");
-      assert.equal(parent.thread.branch, "t3/expired-sessions");
+      assert.equal(parent.thread.branch, "acvila/expired-sessions");
       assert.equal(
         (yield* launch("second", "Expired sessions")).thread.branch,
-        "t3/expired-sessions-1",
+        "acvila/expired-sessions-1",
       );
       // The start of the prompt was not chosen, so the model still names it.
       assert.equal((yield* launch("prompt", "Fix the login")).thread.branch, "generated-branch");
@@ -819,7 +819,7 @@ it.live("a chosen thread or task title names the branch without asking a model",
         yield* launches.prepareRun({ commandId, threadId: child.threadId, runId: child.id });
         return (yield* preparationSettled(child.threadId)).thread.branch;
       });
-      assert.equal(yield* delegate("titled", "Session length"), "t3/session-length");
+      assert.equal(yield* delegate("titled", "Session length"), "acvila/session-length");
       assert.equal(yield* delegate("untitled"), "generated-branch-1");
     }).pipe(Effect.provide(makeLaunchFixture({ workspaceRoot: repo }).layer)),
   ),
@@ -857,7 +857,7 @@ it.live("a custom generated branch name that is taken gets a free suffix", () =>
 it.live("refuses a new worktree whose explicit branch already exists", () =>
   withGitRepo("launch-branch-exists-", ({ tmp, repo, git }) =>
     Effect.gen(function* () {
-      const temporaryBranch = "stork/0b5e7a1c-3f2d-4e8a-9b6c-1d2e3f4a5b6c";
+      const temporaryBranch = "acvila/0b5e7a1c-3f2d-4e8a-9b6c-1d2e3f4a5b6c";
       const command = (args: ReadonlyArray<string>) =>
         git.execute({ operation: "launch-test", cwd: repo, args });
       yield* command(["branch", "feature/idle"]);
@@ -933,7 +933,7 @@ it.live(
           thread: null,
         };
         const layerGit = GitVcsDriver.layer.pipe(
-          Layer.provideMerge(ServerConfig.layerTest(umbrella, { prefix: "t3-launch-many-" })),
+          Layer.provideMerge(ServerConfig.layerTest(umbrella, { prefix: "acvila-launch-many-" })),
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         );
         const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(
@@ -960,7 +960,7 @@ it.live(
             );
             // A layout command chooses its own checkouts from an empty selection.
             yield* fs.writeFileString(
-              path.join(umbrella, "stork.json"),
+              path.join(umbrella, "acvila.json"),
               JSON.stringify({ worktreeLayout: { create: "true" } }),
             );
             assert.isUndefined(
@@ -1003,7 +1003,7 @@ it.live(
           thread: null,
         };
         const layerGit = GitVcsDriver.layer.pipe(
-          Layer.provideMerge(ServerConfig.layerTest(umbrella, { prefix: "t3-launch-broken-" })),
+          Layer.provideMerge(ServerConfig.layerTest(umbrella, { prefix: "acvila-launch-broken-" })),
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         );
         const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(

@@ -60,10 +60,10 @@ describe("filesystem read access", () => {
 
 describe("filesystem browse model", () => {
   it("derives the browse target and navigation state", () => {
-    expect(getFilesystemBrowsePath("~/projects/t3")).toEqual({
+    expect(getFilesystemBrowsePath("~/projects/acvila")).toEqual({
       isBrowsing: true,
       directoryPath: "~/projects/",
-      filterQuery: "t3",
+      filterQuery: "acvila",
       parentPath: "~/",
       canBrowseUp: true,
     });
@@ -104,8 +104,8 @@ describe("filesystem browse model", () => {
     });
     expect(getFilesystemBrowseTabCompletion([], "x")).toBeNull();
     // The list also shows substring and fuzzy matches; Tab completes only the typed name.
-    expect(getFilesystemBrowseTabCompletion([entry("stork"), entry("my-stork")], "t3")).toEqual({
-      name: "stork",
+    expect(getFilesystemBrowseTabCompletion([entry("acvila"), entry("my-acvila")], "ac")).toEqual({
+      name: "acvila",
       isComplete: true,
     });
     expect(
@@ -114,7 +114,7 @@ describe("filesystem browse model", () => {
         "op",
       ),
     ).toEqual({ name: "Open", isComplete: false });
-    expect(getFilesystemBrowseTabCompletion([entry("stork")], "tcd")).toBeNull();
+    expect(getFilesystemBrowseTabCompletion([entry("acvila")], "tcd")).toBeNull();
     // A decomposed and a composed name share their composed prefix.
     expect(
       getFilesystemBrowseTabCompletion([entry("e\u0301clair"), entry("\u00e9cole")], "\u00e9"),
@@ -201,17 +201,19 @@ describe("browse navigation", () => {
 });
 
 describe("browse entry filtering", () => {
-  const entries = ["my-stork", "stork", "cotton", "Stork-old", ".stork", "docs"].map((name) => ({
-    name,
-    fullPath: `~/code/${name}`,
-  }));
+  const entries = ["my-acvila", "acvila", "cotton", "Acvila-old", ".acvila", "docs"].map(
+    (name) => ({
+      name,
+      fullPath: `~/code/${name}`,
+    }),
+  );
   const names = (query: string) =>
     filterFilesystemBrowseEntries(entries, query).visibleEntries.map((entry) => entry.name);
 
   it("matches substrings and subsequences, best match first", () => {
-    expect(names("code")).toEqual(["stork", "Stork-old", "my-stork"]);
-    expect(names("t3c")).toEqual(["stork", "Stork-old", "my-stork"]);
-    expect(names("tcd")).toEqual(["stork", "Stork-old", "my-stork"]);
+    expect(names("vila")).toEqual(["acvila", "Acvila-old", "my-acvila"]);
+    expect(names("acv")).toEqual(["acvila", "Acvila-old", "my-acvila"]);
+    expect(names("avl")).toEqual(["acvila", "Acvila-old", "my-acvila"]);
     expect(names("xyz")).toEqual([]);
   });
 

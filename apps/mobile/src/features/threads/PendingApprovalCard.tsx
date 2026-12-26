@@ -57,10 +57,10 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
     !pushHooks && props.approval.detail ? approvalTextParts(props.approval.detail) : null;
   return (
     <View className="gap-2.5 rounded-[20px] border border-border bg-card-alt p-4">
-      <Text className="font-stork-bold text-2xs tracking-[1.1px] text-foreground-secondary">
+      <Text className="font-acvila-bold text-2xs tracking-[1.1px] text-foreground-secondary">
         {gt`Approval needed`.toUpperCase()}
       </Text>
-      <Text className="font-stork-bold text-lg text-foreground">
+      <Text className="font-acvila-bold text-lg text-foreground">
         {pushHooks
           ? m(PUSH_HOOKS_APPROVAL_QUESTION)
           : (props.approval.appName ?? props.approval.requestKind)}
@@ -108,7 +108,7 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
           accessibilityState={{ expanded: explanationOpen }}
           onPress={() => setExplanationOpen((open) => !open)}
         >
-          <Text className="font-stork-bold text-xs text-foreground-secondary underline">
+          <Text className="font-acvila-bold text-xs text-foreground-secondary underline">
             {m(FULL_ACCESS_OVERRIDE_QUESTION)}
           </Text>
           {explanationOpen ? (

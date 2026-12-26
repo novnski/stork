@@ -127,7 +127,7 @@ describe("searchSettings", () => {
       "review-guide-model",
       "review-guide-instructions",
       "source-control-writing-style",
-      "stork-connect",
+      "acvila-connect",
       "hold-webhooks-while-offline",
       "tailscale-https",
       "wsl-backend",

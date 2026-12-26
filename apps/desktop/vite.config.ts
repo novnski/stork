@@ -11,18 +11,18 @@ const domTests = ["src/preview/PickPreload.test.ts"];
 // Install only bundle externals; the server bundle already carries its dependency tree.
 const isMainProcessExternal = (id: string) =>
   id === "electron" || id.startsWith("electron/") || isDesktopRuntimeExternalDependency(id);
-const shouldLaunchElectronAfterPack = process.env.STORK_DESKTOP_DEV === "1";
+const shouldLaunchElectronAfterPack = process.env.ACVILA_DESKTOP_DEV === "1";
 // tsdown runs onSuccess through a shell. dash forks instead of exec'ing the last command, which
 // would leave an `sh` between `vp pack` and the supervisor and hide `vp pack` dying from it.
 const devElectronCommand =
-  // oxlint-disable-next-line stork/no-global-process-runtime -- Build config has no Effect runtime.
+  // oxlint-disable-next-line acvila/no-global-process-runtime -- Build config has no Effect runtime.
   NodeOS.platform() === "win32"
     ? "node scripts/dev-electron.mjs"
     : "exec node scripts/dev-electron.mjs";
 
 // vp pack uses Rolldown directly, without Vite's ?raw loader.
 const rawAssets: Rolldown.Plugin = {
-  name: "stork:raw-assets",
+  name: "acvila:raw-assets",
   async load(id) {
     if (!id.endsWith("?raw")) return null;
     const file = id.slice(0, -4);
@@ -39,7 +39,7 @@ const PAGE_WORLD_MODULE = /[\\/]src[\\/]preview[\\/]PageWorld\.ts$/;
  * that text is complete on its own.
  */
 const pageWorldFunction = (): Rolldown.Plugin => ({
-  name: "stork:preview-page-world",
+  name: "acvila:preview-page-world",
   async load(id) {
     if (!PAGE_WORLD_MODULE.test(id)) return null;
     const bundle = await Rolldown.rolldown({ input: id, platform: "browser" });
@@ -59,19 +59,19 @@ export default defineConfig({
       build: {
         command:
           "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && vp pack",
-        dependsOn: ["stork#build"],
+        dependsOn: ["acvila#build"],
         cache: false,
       },
       // CI bundle jobs skip the Linux browser secret helper; packaging stages one per arch.
       "build:bundle": {
         command: "node scripts/build-preview-annotation-css.mjs && vp pack",
-        dependsOn: ["stork#build"],
+        dependsOn: ["acvila#build"],
         cache: false,
       },
       dev: {
         command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && cross-env STORK_DESKTOP_DEV=1 vp pack --watch",
-        dependsOn: ["stork#build"],
+          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && cross-env ACVILA_DESKTOP_DEV=1 vp pack --watch",
+        dependsOn: ["acvila#build"],
         cache: false,
       },
       "dev:bundle": {
@@ -81,7 +81,7 @@ export default defineConfig({
       },
       "dev:electron": {
         command: "node scripts/dev-electron.mjs",
-        dependsOn: ["stork#build"],
+        dependsOn: ["acvila#build"],
         cache: false,
       },
       test: {

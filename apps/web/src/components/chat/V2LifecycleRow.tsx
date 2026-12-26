@@ -82,7 +82,7 @@ import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { StorkWordmark } from "../StorkWordmark";
+import { AcvilaWordmark } from "../AcvilaWordmark";
 
 export type { HandoffTimelineRun } from "@novnski/client-runtime/handoff";
 
@@ -191,7 +191,7 @@ export function V2LifecycleRow(props: {
     return (
       <WorkLogRow
         data-v2-item-type={item.type}
-        icon={<StorkWordmark className="size-4 text-icon-muted" aria-hidden />}
+        icon={<AcvilaWordmark className="size-4 text-icon-muted" aria-hidden />}
         label={
           item.title ? (
             <T>

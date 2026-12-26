@@ -310,7 +310,7 @@ function SharePairingLink({
   const option = selectPairingShareOption(options, optionId, null);
   const nowMs = toServerClock(environmentId, useVisibleSecondClock(true));
   const hasEnded = createdPairingLinkEnded(created, snapshot, nowMs);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- drops the credential when the server or the clock ends the link
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- drops the credential when the server or the clock ends the link
   useEffect(() => {
     if (hasEnded) onEnded();
   }, [hasEnded, onEnded]);

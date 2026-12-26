@@ -1,0 +1,17 @@
+{
+  "name": "@novnski/mobile-terminal-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "AcvilaTerminalModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.acvilaterminal.AcvilaTerminalModule"
+      ]
+    }
+  }
+}

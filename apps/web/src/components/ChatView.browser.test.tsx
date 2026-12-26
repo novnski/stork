@@ -50,6 +50,7 @@ import {
   readVoiceRecording,
   saveVoiceRecording,
 } from "~/lib/voiceRecordingStore";
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { useRightPanelStore } from "~/rightPanelStore";
 import {
   addPreparingComposerImages,
@@ -1006,7 +1007,7 @@ it("pastes oversized local files as path chips in full access and keeps the limi
   }
   await vi.waitFor(() =>
     expect(readComposerDraftPrompt(threadRef)).toMatch(
-      /^check this \[note\.txt\]\(t3-context:\/\/v1\/file\/[^)]+\) \[Fight Night Round 3 \(USA\)\.7z\]\(\/tmp\/Fight%20Night%20Round%203%20%28USA%29\.7z\) please$/,
+      /^check this \[note\.txt\]\(acvila-context:\/\/v1\/file\/[^)]+\) \[Fight Night Round 3 \(USA\)\.7z\]\(\/tmp\/Fight%20Night%20Round%203%20%28USA%29\.7z\) please$/,
     ),
   );
   await act(() => {
@@ -1100,7 +1101,7 @@ it("a delegated thread names its source by the environment's current name in bot
   // The source was renamed after it delegated, and this client is connected to it.
   const delegated = {
     ...threadWithHistory("thread-delegated", 1),
-    linkOrigin: { sessionId: "session-source", label: "Stork · old-name", access: "full-access" },
+    linkOrigin: { sessionId: "session-source", label: "Acvila · old-name", access: "full-access" },
     delegatedFrom: {
       environmentId: ENVIRONMENT_ID,
       threadId: ThreadId.make("parent"),
@@ -1197,6 +1198,33 @@ it("recovers a saved voice recording from IndexedDB when reloaded mid-upload", a
     expect(recovered?.uploadedAttachmentId).toBe("upload-1");
   });
   await expect.element(page.getByText("Attach again")).not.toBeInTheDocument();
+});
+
+it("fits docked details to the chat canvas at fractional desktop zoom", async () => {
+  using _layout = installComposerLayout();
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await using _restore = {
+    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+  };
+  await page.viewport(1670, 1084);
+  const thread = threadWithHistory("docked-details", 1);
+  using _environment = installFakeEnvironment([thread]);
+  await using app = await openApp("/" + ENVIRONMENT_ID + "/" + thread.id, () => {
+    __setClientSettingsForTests({ ...getClientSettings(), rightPanelStyle: "docked" });
+    useRightPanelStore
+      .getState()
+      .setThreadPanelOpen(scopeThreadRef(ENVIRONMENT_ID, thread.id), "inline", true);
+  });
+  await expect.element(page.getByText("Answer 0 for docked-details.")).toBeVisible();
+  const column = app.container.querySelector<HTMLElement>("[data-chat-column]")!;
+  const canvas = column.querySelector<HTMLElement>("[data-chat-canvas]")!;
+  // One Electron zoom step. Rounding clientHeight up used to push the dock below its parent.
+  column.style.zoom = String(Math.sqrt(1.2));
+  await vi.waitFor(() => {
+    const dock = canvas.querySelector<HTMLElement>('[data-thread-details-panel="inline"]')!;
+    expect(dock.getBoundingClientRect().bottom).toBe(canvas.getBoundingClientRect().bottom);
+    expect(column.scrollHeight).toBe(column.clientHeight);
+  });
 });
 
 // regression: #57058 clicking the open thread's sidebar row again left focus on the row
@@ -1459,7 +1487,7 @@ async function openBootstrapThread(codex: Record<string, unknown>) {
   return stack.move();
 }
 
-// `t3` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
+// `acvila` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
 it("the empty thread the server made on Codex uses the agent that is set up", async () => {
   await using _app = await openBootstrapThread({
     ...CODEX_PROVIDER,
@@ -1516,10 +1544,7 @@ it("folds large logs containing thread links in both focused and redirected past
   const log = "retrying build job\n".repeat(2_000);
   const pasteLog = (target: Element, environment: string) => {
     const clipboardData = new DataTransfer();
-    clipboardData.setData(
-      "text/plain",
-      `see https://app.stork.codes/threads/${environment}/${thread.id}\n${log}`,
-    );
+    clipboardData.setData("text/plain", `see acvila://threads/${environment}/${thread.id}\n${log}`);
     target.dispatchEvent(
       new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
     );

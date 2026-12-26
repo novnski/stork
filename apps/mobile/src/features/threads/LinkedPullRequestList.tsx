@@ -215,7 +215,7 @@ export const LinkedPullRequestRow = memo(function LinkedPullRequestRow(props: {
           ) : null}
         </View>
         <Text
-          className="text-base leading-5 font-stork-medium text-foreground"
+          className="text-base leading-5 font-acvila-medium text-foreground"
           numberOfLines={2}
           ellipsizeMode="tail"
         >

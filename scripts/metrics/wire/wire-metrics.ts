@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs and compares Stork's bidirectional server wire transfer benchmark and client wire
+// Runs and compares Acvila's bidirectional server wire transfer benchmark and client wire
 // efficiency suite. See docs/internals/16_performance-regressions.md.
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -119,7 +119,7 @@ const runCommand = Command.make(
         const runServer = input.only === "all" || input.only === "server";
         const runClient = input.only === "all" || input.only === "client";
 
-        const workDir = yield* fs.makeTempDirectoryScoped({ prefix: "stork-wire-metrics-" });
+        const workDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-wire-metrics-" });
         const serverJsonPath = path.join(workDir, "wire-transfer-benchmark.json");
         const serverMdPath = path.join(workDir, "wire-transfer-benchmark.md");
         const clientJsonPath = path.join(workDir, "client-wire-benchmark.json");
@@ -134,8 +134,8 @@ const runCommand = Command.make(
             label: "server wire benchmark",
             testFile: SERVER_BENCHMARK_TEST,
             extraEnv: {
-              STORK_WIRE_BENCHMARK_RESULT_PATH: serverJsonPath,
-              STORK_WIRE_BENCHMARK_REPORT_PATH: serverMdPath,
+              ACVILA_WIRE_BENCHMARK_RESULT_PATH: serverJsonPath,
+              ACVILA_WIRE_BENCHMARK_REPORT_PATH: serverMdPath,
             },
           });
           if (code !== 0) failed = true;
@@ -158,8 +158,8 @@ const runCommand = Command.make(
             label: "client wire efficiency benchmark",
             testFile: CLIENT_BENCHMARK_TEST,
             extraEnv: {
-              STORK_CLIENT_WIRE_BENCHMARK_RESULT_PATH: clientJsonPath,
-              STORK_CLIENT_WIRE_BENCHMARK_REPORT_PATH: clientMdPath,
+              ACVILA_CLIENT_WIRE_BENCHMARK_RESULT_PATH: clientJsonPath,
+              ACVILA_CLIENT_WIRE_BENCHMARK_REPORT_PATH: clientMdPath,
             },
           });
           if (code !== 0) failed = true;
@@ -257,7 +257,7 @@ const summaryCommand = Command.make(
 
 const wireMetricsCommand = Command.make("wire-metrics").pipe(
   Command.withDescription(
-    `Measure and compare Stork wire bytes (RX + TX) and client wire efficiency.
+    `Measure and compare Acvila wire bytes (RX + TX) and client wire efficiency.
 
 Examples:
   vp run report:wire run --out /tmp/wire-before.json

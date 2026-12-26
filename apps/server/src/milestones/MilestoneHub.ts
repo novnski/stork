@@ -88,7 +88,7 @@ export class MilestoneHub extends Context.Service<
       Scope.Scope
     >;
   }
->()("stork/milestones/MilestoneHub") {}
+>()("acvila/milestones/MilestoneHub") {}
 
 interface Kept {
   readonly event: MilestoneEvent;

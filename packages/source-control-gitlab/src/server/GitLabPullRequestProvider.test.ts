@@ -686,7 +686,7 @@ describe("optional activity reads", () => {
         reactionsByNoteId: new Map(),
         editedAtByNoteId: new Map(),
         botLogins: new Set<string>(),
-        approvers: new Map([["julius", { login: "Julius", name: null, avatarUrl: null }]]),
+        approvers: new Map([["alex", { login: "Alex", name: null, avatarUrl: null }]]),
         approvalHeadSha: currentRefs.headSha,
       }),
   };
@@ -734,7 +734,7 @@ describe("optional activity reads", () => {
     Effect.gen(function* () {
       let commits = [commit];
       let truncated = false;
-      const approvals = ["Julius", "Sasha", "Julius"].map((login, index) => ({
+      const approvals = ["Alex", "Sasha", "Alex"].map((login, index) => ({
         ...comment,
         id: String(index),
         kind: "review" as const,
@@ -760,7 +760,7 @@ describe("optional activity reads", () => {
       ]);
       truncated = true;
       const partial = yield* provider.getChangeRequestActivity(reference);
-      expect(partial.currentApprovers?.map((actor) => actor.login)).toEqual(["Julius"]);
+      expect(partial.currentApprovers?.map((actor) => actor.login)).toEqual(["Alex"]);
       expect(partial.comments.some((entry) => entry.approvalConfirmed)).toBe(false);
       commits = [commit, { ...commit, oid: "head3" }];
       const moved = yield* provider.getChangeRequestActivity(reference);
@@ -959,7 +959,7 @@ describe("review decisions", () => {
     host: "gitlab.com",
     state: "open" as const,
     involvement: "all" as const,
-    viewer: "julius",
+    viewer: "alex",
     limit: 2,
   };
 

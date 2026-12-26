@@ -11,7 +11,7 @@ import { APP_DIR } from "../e2e.config.ts";
 import { SECOND_HOME } from "./second-server.ts";
 import { run } from "./shell.ts";
 import { prepareHome, SCENARIO_MACHINE_ENV, start } from "./start-app.ts";
-import { environmentId, makeState, runPromise, test, WEB } from "./t3.ts";
+import { environmentId, makeState, runPromise, test, WEB } from "./acvila.ts";
 
 const BACKUP = `${SECOND_HOME}-backup`;
 const freePort = () =>
@@ -47,7 +47,7 @@ const boot = (devUrl: string, port: number) => {
         env: {
           PATH: `${path.join(SECOND_HOME, "bin")}:${env.PATH ?? ""}`,
           HOME: env.HOME,
-          STORK_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "0",
+          ACVILA_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "0",
           ...SCENARIO_MACHINE_ENV,
         },
         onLine: (line) => {
@@ -65,8 +65,8 @@ const boot = (devUrl: string, port: number) => {
 test(
   "Restoring an older backup removes the turns it does not have",
   WEB,
-  async ({ t3, app, screen }) => {
-    await t3.project("local-demo");
+  async ({ acvila, app, screen }) => {
+    await acvila.project("local-demo");
     const devUrl = app.baseUrl ?? "";
     const machine = makeState(SECOND_HOME);
     const port = await freePort();
@@ -87,7 +87,7 @@ test(
       });
       const id = await runPromise(environmentId(`http://127.0.0.1:${port}`));
 
-      await t3.open("/settings/connections");
+      await acvila.open("/settings/connections");
       await screen.getByRole("button", "Add environment").tap();
       const dialog = screen.getByRole("dialog");
       await dialog.getByPlaceholder("backend.example.com").fill(`http://127.0.0.1:${port}`);

@@ -3,7 +3,7 @@ import { textDirection } from "../../textDirection";
 import { AuthSettingsWriteScope } from "@novnski/contracts/auth";
 import { isManagedSettingPath } from "@novnski/contracts/managedPolicy";
 import type { ServerSettings } from "@novnski/contracts/settings";
-import { T3_PROJECT_FILE_NAME } from "@novnski/contracts/t3ProjectFile";
+import { ACVILA_PROJECT_FILE_NAME } from "@novnski/contracts/acvilaProjectFile";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { useServerConfigs } from "../../state/entities";
@@ -476,8 +476,8 @@ export function SettingsRow({
       ? { state: "mixed", summary: gt`Mixed across selected environments` }
       : source === "project"
         ? { state: "overridden", summary: gt`Overridden for this project` }
-        : source === "stork.json"
-          ? { state: "inherited", summary: gt`Inherited from the repository's stork.json` }
+        : source === "acvila.json"
+          ? { state: "inherited", summary: gt`Inherited from the repository's acvila.json` }
           : source === "environment" && scopedKeys.length > 0
             ? {
                 state: "inherited",
@@ -517,9 +517,9 @@ export function SettingsRow({
       gt`Reset to default`
     ) : !fallback || !fallbackKey || !fallback.inheritedSources ? (
       gt`Reset to inherited value`
-    ) : fallback.inheritedSources[fallbackKey] === "stork.json" ? (
+    ) : fallback.inheritedSources[fallbackKey] === "acvila.json" ? (
       <>
-        {gt`Reset to inherited value`} · {T3_PROJECT_FILE_NAME}
+        {gt`Reset to inherited value`} · {ACVILA_PROJECT_FILE_NAME}
       </>
     ) : customized ? (
       <>

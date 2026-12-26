@@ -25,7 +25,7 @@ import { voiceMessageDuration } from "@novnski/shared/speech";
 import { videoMimeType } from "@novnski/shared/video";
 import { msg } from "gt-i18n";
 
-/** The working row while Stork's own compaction runs. */
+/** The working row while Acvila's own compaction runs. */
 export const IDLE_COMPACTING_LABELS = {
   beforeCacheExpires: msg("Compacting before the cache expires…"),
   onReturn: msg("Compacting…"),
@@ -147,7 +147,7 @@ export function resolveUserMessagePresentation(message: {
   readonly context?: { readonly guest?: GuestMessageAttribution | undefined } | undefined;
 }): {
   readonly text: string;
-  readonly attribution: "automation" | "agent" | "stork" | "guest" | null;
+  readonly attribution: "automation" | "agent" | "acvila" | "guest" | null;
   readonly scheduledTaskId: ScheduledTaskId | undefined;
   /** Set when `attribution` is "guest". */
   readonly guestName?: string;
@@ -190,7 +190,7 @@ export function resolveUserMessagePresentation(message: {
       message.createdBy !== "agent"
         ? null
         : message.creationSource === "server"
-          ? "stork"
+          ? "acvila"
           : "agent",
     scheduledTaskId: undefined,
   };

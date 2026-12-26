@@ -1,14 +1,14 @@
 {
-  "name": "stork",
+  "name": "acvila",
   "version": "0.1.17",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/novnski/stork",
+    "url": "https://github.com/novnski/acvila",
     "directory": "apps/server"
   },
   "bin": {
-    "stork": "./dist/bin.mjs"
+    "acvila": "./dist/bin.mjs"
   },
   "files": [
     "dist"

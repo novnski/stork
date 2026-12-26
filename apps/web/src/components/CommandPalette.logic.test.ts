@@ -304,7 +304,7 @@ describe("buildThreadActionItems", () => {
       environmentId: LOCAL_ENVIRONMENT_ID,
       title: "Web App",
       displayName: "Web App",
-      workspaceRoot: "/Users/theo/code/web-app",
+      workspaceRoot: "/Users/taylor/code/web-app",
       repositoryIdentity: null,
       defaultModelSelection: null,
       createdAt: "2026-03-01T00:00:00.000Z",
@@ -318,9 +318,9 @@ describe("buildThreadActionItems", () => {
       runProject: async () => undefined,
     });
 
-    expect(item?.description).toBe("/Users/theo/code/web-app");
+    expect(item?.description).toBe("/Users/taylor/code/web-app");
     expect(item?.searchTerms).toContain("code/web-app");
-    expect(item?.searchTerms.join(" ").toLowerCase()).not.toContain("theo");
+    expect(item?.searchTerms.join(" ").toLowerCase()).not.toContain("taylor");
     expect(item?.searchTerms.join(" ").toLowerCase()).not.toContain("users");
   });
 
@@ -353,7 +353,7 @@ describe("buildThreadActionItems", () => {
   });
 });
 
-it.each(["#10839", "https://github.com/novnski/stork/pull/10839"])(
+it.each(["#10839", "https://github.com/novnski/acvila/pull/10839"])(
   "finds linked threads from PR query %s",
   (query) => {
     const items = buildThreadActionItems({
@@ -363,9 +363,9 @@ it.each(["#10839", "https://github.com/novnski/stork/pull/10839"])(
           pullRequests: [
             {
               host: "github.com",
-              repository: "novnski/stork",
+              repository: "novnski/acvila",
               number: 10839,
-              url: "https://github.com/novnski/stork/pull/10839",
+              url: "https://github.com/novnski/acvila/pull/10839",
               source: "manual",
               linkedAt: "2026-09-08T00:00:00Z",
               snapshot: null,

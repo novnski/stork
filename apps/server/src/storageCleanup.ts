@@ -27,7 +27,7 @@ import { usageLimitNoticeResetAt } from "@novnski/shared/orchestrationV2ThreadEr
 import { writeFileStringAtomically } from "@novnski/shared/atomicWrite";
 import { unquoteGitPatchPath } from "@novnski/shared/gitPatchPath";
 import { resolveWorktreeCleanup } from "@novnski/shared/projectSettings";
-import { resolveWorktreeT3Home } from "@novnski/shared/devHome";
+import { resolveWorktreeAcvilaHome } from "@novnski/shared/devHome";
 import { makeDrainableWorker } from "@novnski/shared/DrainableWorker";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -335,7 +335,7 @@ export function storageCleanupPullRequestMerged(
     readonly defaultBranch: string;
     readonly headSha: string;
     readonly integrated: boolean;
-    /** T3 checked this pull request out onto the branch, under a fork-safe name. */
+    /** Acvila checked this pull request out onto the branch, under a fork-safe name. */
     readonly checkedOut?: boolean;
   },
 ): boolean {
@@ -356,7 +356,7 @@ export class StorageCleanup extends Context.Service<
     readonly reports: Stream.Stream<StorageCleanupReport | null>;
     readonly drain: Effect.Effect<void>;
   }
->()("stork/storageCleanup") {}
+>()("acvila/storageCleanup") {}
 
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
@@ -1311,7 +1311,7 @@ const make = Effect.gen(function* () {
             "--max-count=1",
             "HEAD",
             // Checkpoint refs hold workspace snapshots, not commits a user could lose.
-            "--exclude=refs/t3/*",
+            "--exclude=refs/acvila/*",
             "--all",
             "--reflog",
             "--not",
@@ -1499,7 +1499,7 @@ const make = Effect.gen(function* () {
     // A git worktree's dev home is seeded from real data, so its threads and any
     // copied settings can point at the developer's real worktrees.
     const isWorktreeDevHome =
-      (yield* resolveWorktreeT3Home(config.baseDir)) === path.resolve(config.baseDir);
+      (yield* resolveWorktreeAcvilaHome(config.baseDir)) === path.resolve(config.baseDir);
     for (const directory of isWorktreeDevHome
       ? [config.worktreesDir]
       : managedWorktreesDirectories(
@@ -2590,7 +2590,7 @@ const make = Effect.gen(function* () {
     const deletedThreadLogs = rotatedLogs ? yield* deletedThreadProviderLogs(root) : undefined;
     const expiredLogs: string[] = [];
     const logOwners = new Map<ThreadId, Owner>();
-    // A symlinked parent (a linked T3 home) is fine; a symlinked folder is not.
+    // A symlinked parent (a linked Acvila home) is fine; a symlinked folder is not.
     const realRoot = yield* fs.realPath(root);
     const realParent = yield* fs.realPath(path.dirname(root));
     if (realRoot !== path.join(realParent, path.basename(root))) return removed;
@@ -2727,8 +2727,8 @@ const make = Effect.gen(function* () {
     const cleanedScopeIds = new Set<string>();
     for (const row of rows) {
       // Derive ownership from tombstones, never from absence in this database:
-      // another T3 home can own refs in the same Git repository.
-      const prefixes = [`refs/t3/checkpoints/${Base64Url.encode(row.threadId)}/turn/`];
+      // another Acvila home can own refs in the same Git repository.
+      const prefixes = [`refs/acvila/checkpoints/${Base64Url.encode(row.threadId)}/turn/`];
       if (row.scopeId !== null) {
         prefixes.push(
           (yield* checkpointRefForScopeOrdinal({
@@ -2816,7 +2816,7 @@ const make = Effect.gen(function* () {
       const patterns =
         prefixes.size <= 64
           ? [...prefixes].map((prefix) => prefix.slice(0, -1))
-          : ["refs/t3/checkpoints/", "refs/t3/orchestration-v2/checkpoints/"];
+          : ["refs/acvila/checkpoints/", "refs/acvila/orchestration-v2/checkpoints/"];
       const result = yield* git
         .execute({
           operation: "StorageCleanup.listCheckpointRefs",

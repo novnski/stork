@@ -52,7 +52,7 @@ export class DesktopAppUpdate extends Context.Service<
       onHandoffAccepted?: () => Effect.Effect<void>,
     ) => Effect.Effect<never, ServerSelfUpdateError>;
   }
->()("stork/desktopUpdate/DesktopAppUpdate") {}
+>()("acvila/desktopUpdate/DesktopAppUpdate") {}
 
 export const make = Effect.fn("desktopUpdate.desktopAppUpdate.make")(function* () {
   const config = yield* ServerConfig.ServerConfig;
@@ -134,7 +134,7 @@ export const make = Effect.fn("desktopUpdate.desktopAppUpdate.make")(function* (
         return { targetVersion: report.state.currentVersion, method: "desktop-app" as const };
       }
       return yield* failWith(
-        `The Stork desktop app on this machine is already up to date on ${report.state.currentVersion}.`,
+        `The Acvila desktop app on this machine is already up to date on ${report.state.currentVersion}.`,
       );
     }
     const reason = report.reason ?? report.state.message ?? "The desktop app update failed.";
@@ -155,7 +155,7 @@ export const make = Effect.fn("desktopUpdate.desktopAppUpdate.make")(function* (
     function* (reportProgress, target) {
       if (!available) {
         return yield* failWith(
-          "This server was not started by the Stork desktop app, so it cannot drive a desktop update.",
+          "This server was not started by the Acvila desktop app, so it cannot drive a desktop update.",
         );
       }
       if (yield* Ref.getAndSet(inFlight, true)) {
@@ -177,7 +177,7 @@ export const make = Effect.fn("desktopUpdate.desktopAppUpdate.make")(function* (
             .requestDesktopUpdate(requestId, target)
             .pipe(
               Effect.mapError((error) =>
-                failWith("Could not reach the Stork desktop app on this machine.", error),
+                failWith("Could not reach the Acvila desktop app on this machine.", error),
               ),
             );
           return yield* consumeReports(
@@ -214,7 +214,7 @@ export const make = Effect.fn("desktopUpdate.desktopAppUpdate.make")(function* (
         });
         yield* Effect.uninterruptible(
           receiver.commitDesktopUpdate(requestId).pipe(
-            Effect.mapError((error) => failWith("Could not reach the Stork desktop app.", error)),
+            Effect.mapError((error) => failWith("Could not reach the Acvila desktop app.", error)),
             Effect.tap(() => onHandoffAccepted()),
           ),
         );

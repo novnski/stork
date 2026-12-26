@@ -7,7 +7,7 @@ export function authClientMetadata(appVersion?: string): AuthClientPresentationM
   const deviceModel = Device.modelName?.trim();
 
   return {
-    // oxlint-disable-next-line stork/no-untranslated-copy -- product name
+    // oxlint-disable-next-line acvila/no-untranslated-copy -- product name
     label: "Acvila Mobile",
     deviceType:
       Device.deviceType === Device.DeviceType.TABLET

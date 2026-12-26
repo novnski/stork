@@ -1,12 +1,16 @@
-import { DEFAULT_HOSTED_APP_URL } from "@novnski/shared/connectAuth";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-
-import appleAppSiteAssociation from "../web/public/.well-known/apple-app-site-association.json";
-import assetLinks from "../web/public/.well-known/assetlinks.json";
 
 // Keep config parsing independent of local env files and build credentials.
 vi.mock("../../scripts/lib/public-config.ts", () => ({
-  loadRepoEnv: () => ({ APP_VARIANT: process.env.APP_VARIANT }),
+  loadRepoEnv: () => ({
+    ...(process.env.APP_VARIANT !== undefined ? { APP_VARIANT: process.env.APP_VARIANT } : {}),
+    ...(process.env.ACVILA_APPLE_TEAM_ID !== undefined
+      ? { ACVILA_APPLE_TEAM_ID: process.env.ACVILA_APPLE_TEAM_ID }
+      : {}),
+    ...(process.env.ACVILA_EAS_PROJECT_ID !== undefined
+      ? { ACVILA_EAS_PROJECT_ID: process.env.ACVILA_EAS_PROJECT_ID }
+      : {}),
+  }),
 }));
 
 afterEach(() => {
@@ -26,20 +30,21 @@ it.each(["prod"])("rejects APP_VARIANT=%j before selecting production IDs", asyn
 });
 
 it.each([
-  [undefined, "com.novnski.stork"],
-  ["production", "com.novnski.stork"],
+  [undefined, "com.novnski.acvila"],
+  ["production", "com.novnski.acvila"],
 ])("keeps the iOS and Android identifiers for APP_VARIANT=%j", async (value, identifier) => {
   const config = await loadConfig(value);
   expect(config.ios?.bundleIdentifier).toBe(identifier);
   expect(config.android?.package).toBe(identifier);
-  // Copied thread links open this app only while app.stork.codes lists it.
-  const host = new URL(DEFAULT_HOSTED_APP_URL).host;
-  expect(config.ios?.associatedDomains).toContain(`applinks:${host}`);
-  expect(appleAppSiteAssociation.applinks.details[0]?.appIDs).toContain(
-    `${config.ios?.appleTeamId}.${identifier}`,
-  );
-  expect(config.android?.intentFilters?.[0]?.data).toEqual([
-    { scheme: "https", host, pathPrefix: "/threads/" },
-  ]);
-  expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
+  expect(config.ios?.appleTeamId).toBeUndefined();
+  expect(config.extra?.eas).toBeUndefined();
+});
+
+it("wires Apple Team ID and EAS project ID from environment when configured", async () => {
+  vi.stubEnv("ACVILA_APPLE_TEAM_ID", "TEAM123456");
+  vi.stubEnv("ACVILA_EAS_PROJECT_ID", "11111111-1111-4111-8111-111111111111");
+  const config = await loadConfig("production");
+  expect(config.ios?.appleTeamId).toBe("TEAM123456");
+  expect(config.extra?.eas).toEqual({ projectId: "11111111-1111-4111-8111-111111111111" });
+  expect(config.updates?.url).toBe("https://u.expo.dev/11111111-1111-4111-8111-111111111111");
 });

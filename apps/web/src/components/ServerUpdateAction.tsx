@@ -176,7 +176,7 @@ export function useServerUpdate() {
         description:
           selfUpdate === "desktop-managed"
             ? m(msg`Desktop app relaunched on ${{ version: result.value.targetVersion }}.`)
-            : m(msg`Reconnected on stork@${{ version: result.value.targetVersion }}.`),
+            : m(msg`Reconnected on acvila@${{ version: result.value.targetVersion }}.`),
       });
     }
     return { status: "updated" };
@@ -299,7 +299,7 @@ export function ServerUpdateAction({
   const updatesDenial = managedUpdatesDenial(useManagedPolicy(environmentId), messages);
   const update = useServerUpdate();
   const updatesInstall =
-    installation?.kind === "npm-global" || installation?.kind === "t3-launcher";
+    installation?.kind === "npm-global" || installation?.kind === "acvila-launcher";
   const { copyToClipboard } = useCopyToClipboard<{ command: string }>({
     target: updatesInstall
       ? {
@@ -317,8 +317,8 @@ export function ServerUpdateAction({
         type: "success",
         title: updatesInstall ? gt`Update command copied` : gt`Relaunch command copied`,
         description: updatesInstall
-          ? gt`Run \`${{ command }}\` on ${{ serverLabel }}, then restart stork with your usual options.`
-          : gt`Stop stork on ${{ serverLabel }}, then relaunch with \`${{ command }}\` using the same subcommand and options. This does not update an installed stork command.`,
+          ? gt`Run \`${{ command }}\` on ${{ serverLabel }}, then restart acvila with your usual options.`
+          : gt`Stop acvila on ${{ serverLabel }}, then relaunch with \`${{ command }}\` using the same subcommand and options. This does not update an installed acvila command.`,
       });
     },
     onError: (error) => {
@@ -468,7 +468,7 @@ export function OutdatedServerUpdateAction({
       type: "success",
       title: m(msg`${{ serverLabel }} updated`),
       ...(switchedOn
-        ? { description: m(msg`Reconnected on stork@${{ version: result.value.targetVersion }}.`) }
+        ? { description: m(msg`Reconnected on acvila@${{ version: result.value.targetVersion }}.`) }
         : {}),
     });
   };

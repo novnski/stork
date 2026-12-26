@@ -4,9 +4,9 @@ import * as Schema from "effect/Schema";
 
 import { OrchestratorToolkit } from "./tools.ts";
 
-it("refuses a stork_thread_update whose fields do not fit its action", () => {
+it("refuses a acvila_thread_update whose fields do not fit its action", () => {
   const decode = Schema.decodeUnknownExit(
-    OrchestratorToolkit.tools.stork_thread_update.parametersSchema,
+    OrchestratorToolkit.tools.acvila_thread_update.parametersSchema,
   );
   expect(Exit.isFailure(decode({ action: "rename" }))).toBe(true);
   expect(Exit.isFailure(decode({ action: "regenerate_title", title: "New" }))).toBe(true);

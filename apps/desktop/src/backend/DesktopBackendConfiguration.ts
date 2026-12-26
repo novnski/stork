@@ -81,34 +81,34 @@ const emptyBackendObservabilitySettings: BackendObservabilitySettings = {
 };
 
 const DESKTOP_BACKEND_ENV_NAMES = [
-  "STORK_PORT",
-  "STORK_MODE",
-  "STORK_NO_BROWSER",
-  "STORK_HOST",
-  "STORK_DESKTOP_WS_URL",
-  "STORK_DESKTOP_LAN_HOST",
-  "STORK_DESKTOP_HTTPS_ENDPOINTS",
-  "STORK_TAILSCALE_SERVE",
-  "STORK_TAILSCALE_SERVE_PORT",
+  "ACVILA_PORT",
+  "ACVILA_MODE",
+  "ACVILA_NO_BROWSER",
+  "ACVILA_HOST",
+  "ACVILA_DESKTOP_WS_URL",
+  "ACVILA_DESKTOP_LAN_HOST",
+  "ACVILA_DESKTOP_HTTPS_ENDPOINTS",
+  "ACVILA_TAILSCALE_SERVE",
+  "ACVILA_TAILSCALE_SERVE_PORT",
 ] as const;
 
 // Windows forwards these variables into WSL only through WSLENV.
 const WSL_FORWARDED_ENV_NAMES = [
   "OPENAI_API_KEY",
   "ANTHROPIC_API_KEY",
-  "STORK_TELEMETRY_ENABLED",
-  "STORK_TELEMETRY_TIER",
+  "ACVILA_TELEMETRY_ENABLED",
+  "ACVILA_TELEMETRY_TIER",
   "DO_NOT_TRACK",
-  "STORK_FEATURE_FLAGS",
+  "ACVILA_FEATURE_FLAGS",
   // Otherwise the WSL server keeps exporting to endpoints from the bootstrap.
-  "STORK_OTEL_SDK_DISABLED",
+  "ACVILA_OTEL_SDK_DISABLED",
   "OTEL_SDK_DISABLED",
-  "STORK_OTLP_HEADERS",
-  "STORK_OTLP_PROTOCOL",
+  "ACVILA_OTLP_HEADERS",
+  "ACVILA_OTLP_PROTOCOL",
   // Untranslated Acvila URLs must override bootstrap endpoints inside WSL, as they do on Windows.
-  "STORK_OTLP_TRACES_URL",
-  "STORK_OTLP_METRICS_URL",
-  "STORK_OTLP_LOGS_URL",
+  "ACVILA_OTLP_TRACES_URL",
+  "ACVILA_OTLP_METRICS_URL",
+  "ACVILA_OTLP_LOGS_URL",
   "OTEL_EXPORTER_OTLP_ENDPOINT",
   "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
   "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
@@ -184,7 +184,7 @@ const logBackendObservabilitySettingsReadFailure = (
 };
 
 function resourceMonitorBinaryName(platform: NodeJS.Platform): string {
-  return platform === "win32" ? "t3-resource-monitor.exe" : "t3-resource-monitor";
+  return platform === "win32" ? "acvila-resource-monitor.exe" : "acvila-resource-monitor";
 }
 
 const resolveResourceMonitorPath = Effect.fn(
@@ -265,7 +265,7 @@ interface SharedBootstrapInput {
 }
 
 // Matches the server's DESKTOP_HOST_SCOPE_ENV.
-const DESKTOP_HOST_SCOPE_ENV = "STORK_DESKTOP_HOST_SCOPE";
+const DESKTOP_HOST_SCOPE_ENV = "ACVILA_DESKTOP_HOST_SCOPE";
 const HOST_SCOPE_FILE_NAME = "desktop-host-scope";
 const HOST_SCOPE_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -311,7 +311,7 @@ interface WslPreflightSuccess {
   readonly windowsEntryPath: string;
   readonly runtime: WslPreflightRuntime;
   readonly resolvedPath: string;
-  readonly t3Home: string | null;
+  readonly acvilaHome: string | null;
   readonly runtimeId?: string;
 }
 
@@ -434,13 +434,13 @@ const runWslPreflight = Effect.fn("desktop.backendConfiguration.wslPreflight")(f
 
   if (input.runtimeArchive !== null) {
     // Staged runtimes bundle Node and node-pty; provider PATH discovery must not require them.
-    // Probe first: the runtime cache lives under the login shell's STORK_HOME.
+    // Probe first: the runtime cache lives under the login shell's ACVILA_HOME.
     const stagedProbe = yield* wslEnv.probeRuntime(runningDistro);
     if (stagedProbe.ok) {
       const runtime = yield* wslEnv.prepareRuntime(
         runningDistro,
         input.runtimeArchive,
-        stagedProbe.t3Home,
+        stagedProbe.acvilaHome,
       );
       if (runtime.ok) {
         yield* wslServerTree.cleanupLegacy;
@@ -448,9 +448,9 @@ const runWslPreflight = Effect.fn("desktop.backendConfiguration.wslPreflight")(f
           _tag: "Ready",
           runningDistro,
           windowsEntryPath: environment.backendEntryPath,
-          runtime: { kind: "executable", entryPath: `${runtime.linuxAppRoot}/t3` },
+          runtime: { kind: "executable", entryPath: `${runtime.linuxAppRoot}/acvila` },
           resolvedPath: stagedProbe.resolvedPath,
-          t3Home: stagedProbe.t3Home,
+          acvilaHome: stagedProbe.acvilaHome,
           runtimeId: input.runtimeArchive.runtimeId,
         } as const;
       }
@@ -498,7 +498,7 @@ const runWslPreflight = Effect.fn("desktop.backendConfiguration.wslPreflight")(f
       linuxEntryPath: `${mounted.linuxAppRoot}/apps/server/dist/bin.mjs`,
     },
     resolvedPath: nodePtyResult.resolvedPath,
-    t3Home: nodePtyResult.t3Home,
+    acvilaHome: nodePtyResult.acvilaHome,
   } as const;
 });
 
@@ -552,7 +552,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       mode: "desktop" as const,
       noBrowser: true,
       port: backendExposure.port,
-      t3Home: environment.baseDir,
+      acvilaHome: environment.baseDir,
       host: backendExposure.bindHost,
       desktopBootstrapToken: input.bootstrapToken,
       desktopBootstrapSecret: input.bootstrapSecret,
@@ -586,8 +586,8 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
         ...backendChildEnvPatch(),
         __COMPAT_LAYER: withoutWindowsDetectorLayers(hostEnv.__COMPAT_LAYER),
         ELECTRON_RUN_AS_NODE: "1",
-        STORK_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
-        STORK_CLI_PATH: Option.getOrUndefined(input.cliPath),
+        ACVILA_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
+        ACVILA_CLI_PATH: Option.getOrUndefined(input.cliPath),
         [DESKTOP_HOST_SCOPE_ENV]: input.hostScope,
       },
       extendEnv: true,
@@ -632,7 +632,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     mode: "desktop" as const,
     noBrowser: true,
     port: input.port,
-    // Omit t3Home to keep the Linux backend from sharing the primary's Windows SQLite file.
+    // Omit acvilaHome to keep the Linux backend from sharing the primary's Windows SQLite file.
     host: wslBindHost,
     desktopBootstrapToken: input.bootstrapToken,
     desktopBootstrapSecret: input.bootstrapSecret,
@@ -713,12 +713,12 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     }
   }
 
-  const parentEnvWithoutT3Home: Record<string, string | undefined> = {};
+  const parentEnvWithoutAcvilaHome: Record<string, string | undefined> = {};
   for (const [key, value] of Object.entries(env)) {
-    if (key === "STORK_HOME") continue;
-    parentEnvWithoutT3Home[key] = value;
+    if (key === "ACVILA_HOME") continue;
+    parentEnvWithoutAcvilaHome[key] = value;
   }
-  const wslEnv = mergeWslEnv(parentEnvWithoutT3Home.WSLENV, forwardedEnvNames);
+  const wslEnv = mergeWslEnv(parentEnvWithoutAcvilaHome.WSLENV, forwardedEnvNames);
 
   const baseConfig = {
     executablePath: "wsl.exe",
@@ -726,12 +726,12 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
       preflight._tag === "Ready" ? preflight.windowsEntryPath : environment.backendEntryPath,
     cwd: environment.backendCwd,
     env: {
-      ...parentEnvWithoutT3Home,
+      ...parentEnvWithoutAcvilaHome,
       ...backendChildEnvPatch(),
       ...forwardedEnv,
       ...(wslEnv !== undefined ? { WSLENV: wslEnv } : {}),
     },
-    // env already excludes STORK_HOME; merging the host env would restore it.
+    // env already excludes ACVILA_HOME; merging the host env would restore it.
     extendEnv: false,
     bootstrap,
     bootstrapDelivery: "stdin" as const,
@@ -789,7 +789,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
       "-u",
       "SHELL",
       `PATH=${launchPath}`,
-      ...(preflight.t3Home === null ? [] : [`STORK_HOME=${preflight.t3Home}`]),
+      ...(preflight.acvilaHome === null ? [] : [`ACVILA_HOME=${preflight.acvilaHome}`]),
       ...command,
       "--bootstrap-fd",
       "0",
@@ -798,7 +798,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     preflightFailure: Option.none(),
     ...(preflight.runtimeId === undefined
       ? {}
-      : { wslRuntimeId: preflight.runtimeId, wslT3Home: preflight.t3Home }),
+      : { wslRuntimeId: preflight.runtimeId, wslAcvilaHome: preflight.acvilaHome }),
   } satisfies DesktopBackendManager.DesktopBackendStartConfig;
 });
 

@@ -309,7 +309,7 @@ function storedServerConfig(cwd: string) {
         policy: "loopback-browser",
         bootstrapMethods: [],
         sessionMethods: ["browser-session-cookie"],
-        sessionCookieName: "stork_session",
+        sessionCookieName: "acvila_session",
       },
       cwd,
       keybindingsConfigPath: "/tmp/keybindings.json",
@@ -570,9 +570,9 @@ describe("mobile SQLite environment cache store", () => {
       );
       const link: ThreadPullRequestLink = {
         host: "github.com",
-        repository: "novnski/stork",
+        repository: "novnski/acvila",
         number: 42,
-        url: "https://github.com/novnski/stork/pull/42",
+        url: "https://github.com/novnski/acvila/pull/42",
         source: "agent",
         linkedAt: "2026-07-29T12:00:00.000Z",
         snapshot: null,

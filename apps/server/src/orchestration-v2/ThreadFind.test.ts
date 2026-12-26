@@ -413,7 +413,7 @@ describe("V2 thread find", () => {
         return {
           ...item(id, ordinal, ""),
           type: "dynamic_tool" as const,
-          toolName: "mcp__stork__html_render",
+          toolName: "mcp__acvila__html_render",
           input: { html: "hidden.example" },
           output: { htmlRender: { attachmentId, title: "Report", height: 140 } },
         };
@@ -454,7 +454,7 @@ describe("V2 thread find", () => {
     }).pipe(
       Effect.provide(
         layerTest.pipe(
-          Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-find-" })),
+          Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "acvila-find-" })),
           Layer.provideMerge(NodeServices.layer),
         ),
       ),

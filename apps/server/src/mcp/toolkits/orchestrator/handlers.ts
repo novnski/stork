@@ -41,7 +41,7 @@ const handlers = {
       return yield* service.delegateTask(scope, input);
     }),
   ),
-  stork_thread_delegate: McpToolAccess.writesThreads(
+  acvila_thread_delegate: McpToolAccess.writesThreads(
     (input) => [input.parentThreadId],
     (input) =>
       Effect.gen(function* () {
@@ -64,7 +64,7 @@ const handlers = {
       return yield* service.cancelTask(scope, input);
     }),
   ),
-  stork_workflow_stop: McpToolAccess.writesThreads(
+  acvila_workflow_stop: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {
@@ -84,11 +84,14 @@ const handlers = {
         );
       }),
   ),
-  // Claude can start a turn by itself before T3 starts its run, so a live-run check would refuse the mark.
-  stork_background_wait: McpToolAccess.readsAsCaller((input) =>
+  // Claude can start a turn by itself before Acvila starts its run, so a live-run check would refuse the mark.
+  acvila_background_wait: McpToolAccess.readsAsCaller((input) =>
     Effect.gen(function* () {
       const { scope, threads } = yield* readCaller();
-      const caller = yield* McpInvocationContext.requireThreadScope(scope, "stork_background_wait");
+      const caller = yield* McpInvocationContext.requireThreadScope(
+        scope,
+        "acvila_background_wait",
+      );
       return yield* threads
         .awaitBackgroundTasks({
           threadId: caller.thread.threadId,
@@ -192,7 +195,7 @@ const handlers = {
       return yield* service.createThreads(scope, input);
     }),
   ),
-  stork_thread_list: McpToolAccess.afterForwarding(
+  acvila_thread_list: McpToolAccess.afterForwarding(
     McpToolAccess.readsHistory((input) =>
       Effect.gen(function* () {
         const scope = yield* McpInvocationContext.McpInvocationContext;
@@ -205,7 +208,7 @@ const handlers = {
         hidden ? { ...listed, threads: listed.threads.map(withoutGroup) } : listed,
       ),
   ),
-  stork_thread_read: McpToolAccess.afterForwarding(
+  acvila_thread_read: McpToolAccess.afterForwarding(
     McpToolAccess.readsHistory((input) =>
       Effect.gen(function* () {
         const scope = yield* McpInvocationContext.McpInvocationContext;
@@ -218,7 +221,7 @@ const handlers = {
         hidden ? { ...read, thread: withoutGroup(read.thread) } : read,
       ),
   ),
-  stork_thread_update: McpToolAccess.writesThreads(
+  acvila_thread_update: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {
@@ -227,7 +230,7 @@ const handlers = {
         return yield* service.update(scope, input);
       }),
   ),
-  stork_thread_send: McpToolAccess.afterForwarding(
+  acvila_thread_send: McpToolAccess.afterForwarding(
     McpToolAccess.writesThreads(
       (input) => [input.threadId],
       (input) =>
@@ -245,14 +248,14 @@ const handlers = {
         return yield* remote.followUp(scope, environmentId, input, sent);
       }),
   ),
-  stork_thread_wait: McpToolAccess.reads((input) =>
+  acvila_thread_wait: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
       return yield* service.waitForThread(scope, input);
     }),
   ),
-  stork_thread_handoff: McpToolAccess.writesThreads(
+  acvila_thread_handoff: McpToolAccess.writesThreads(
     () => [],
     (input) =>
       Effect.gen(function* () {
@@ -289,7 +292,7 @@ const handlers = {
         };
       }),
   ),
-  stork_environment_links: McpToolAccess.reads(() =>
+  acvila_environment_links: McpToolAccess.reads(() =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const forwarding = yield* PeerForwarding.PeerForwarding;
@@ -298,14 +301,14 @@ const handlers = {
   ),
   // A link lets every agent here reach the other environment, so it is an
   // environment setting: full access, and never for linked work.
-  stork_environment_link: McpToolAccess.writesEnvironment((input) =>
+  acvila_environment_link: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const requests = yield* PeerLinkRequests.PeerLinkRequests;
       return yield* requests.request(scope, input);
     }),
   ),
-  stork_environment_unlink: McpToolAccess.writesEnvironment(({ environmentId }) =>
+  acvila_environment_unlink: McpToolAccess.writesEnvironment(({ environmentId }) =>
     Effect.gen(function* () {
       const links = yield* PeerLinks.PeerLinks;
       const result = yield* links
@@ -319,7 +322,7 @@ const handlers = {
       return { environmentId, ...result };
     }),
   ),
-  stork_thread_interrupt: McpToolAccess.writesThreads(
+  acvila_thread_interrupt: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {
@@ -328,7 +331,7 @@ const handlers = {
         return yield* service.interruptThread(scope, input);
       }),
   ),
-  stork_thread_force_stop: McpToolAccess.writesThreads(
+  acvila_thread_force_stop: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {

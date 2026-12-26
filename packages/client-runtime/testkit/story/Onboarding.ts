@@ -23,7 +23,7 @@ import { createStoryStore, type ClientStoryState, type HostRef, type StoryStep }
 const SSH_TARGET: DesktopSshEnvironmentTarget = {
   alias: "devbox",
   hostname: "devbox.internal",
-  username: "julius",
+  username: "alex",
   port: 22,
 };
 
@@ -243,7 +243,7 @@ export const Onboarding = {
                 label,
                 httpBaseUrl: options.httpBaseUrl,
                 wsBaseUrl: options.wsBaseUrl,
-                pairedOver: "stork-connect",
+                pairedOver: "acvila-connect",
               }),
               credential: new BearerConnectionCredential({ token: "stale-tok" }),
             }),
@@ -404,7 +404,7 @@ export const Onboarding = {
             (r) =>
               Option.isSome(r.profile) &&
               r.profile.value._tag === "BearerConnectionProfile" &&
-              r.profile.value.pairedOver === "stork-connect",
+              r.profile.value.pairedOver === "acvila-connect",
           );
           expect(paired).toBeDefined();
           if (

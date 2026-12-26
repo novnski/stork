@@ -101,7 +101,7 @@ function startClientAppearance(): void {
     if (previous?.darkSurfaceStyle !== settings.darkSurfaceStyle) {
       root.dataset.darkSurface = settings.darkSurfaceStyle;
       try {
-        window.localStorage.setItem("stork:dark-surface-style", settings.darkSurfaceStyle);
+        window.localStorage.setItem("acvila:dark-surface-style", settings.darkSurfaceStyle);
       } catch {
         // Without the stored copy the next cold launch paints the default charcoal dark background.
       }

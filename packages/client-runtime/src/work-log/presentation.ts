@@ -13,11 +13,11 @@ import {
 } from "@novnski/contracts/providerRuntime";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
 import {
-  resolveT3McpSummaryAction,
-  resolveT3McpToolDefinition,
-  type T3McpToolDefinition,
-  type T3McpToolSummaryAction,
-} from "@novnski/shared/t3McpToolPresentation";
+  resolveAcvilaMcpSummaryAction,
+  resolveAcvilaMcpToolDefinition,
+  type AcvilaMcpToolDefinition,
+  type AcvilaMcpToolSummaryAction,
+} from "@novnski/shared/acvilaMcpToolPresentation";
 import { classifyMarkdownImageSource } from "@novnski/client-runtime/markdown-images";
 import { formatConjunctionList } from "@novnski/client-runtime/list-format";
 import { resolveMediaSource } from "@novnski/client-runtime/media-source";
@@ -34,13 +34,13 @@ import {
 import { toolOutputIndicatesFailure } from "@novnski/shared/toolOutput";
 
 import {
-  summarizeT3ToolCalls,
-  t3ToolOutcomeLabel,
-  t3ToolResultIndicatesFailure,
-  type T3ToolSummaryCall,
-} from "@novnski/client-runtime/t3ToolSummary";
+  summarizeAcvilaToolCalls,
+  acvilaToolOutcomeLabel,
+  acvilaToolResultIndicatesFailure,
+  type AcvilaToolSummaryCall,
+} from "@novnski/client-runtime/acvilaToolSummary";
 import { mSource, msg, plural, part } from "gt-i18n";
-import { t3ToolSentence } from "./t3ToolSentences.ts";
+import { acvilaToolSentence } from "./acvilaToolSentences.ts";
 import type { M } from "gt-i18n";
 
 export type WorkLogToolLifecycleStatus = RuntimeItemStatus | "stopped" | "idle";
@@ -234,7 +234,7 @@ function workEntryToolName(
     return `${data.server}.${data.tool}`;
   }
   if (typeof data?.toolName === "string") return data.toolName;
-  return resolveT3McpToolDefinition(entry.toolTitle) ? entry.toolTitle : entry.label;
+  return resolveAcvilaMcpToolDefinition(entry.toolTitle) ? entry.toolTitle : entry.label;
 }
 
 function workEntryToolInput(
@@ -257,7 +257,7 @@ function workEntryToolOutput(
     : (data?.output ?? data?.result ?? data?.rawOutput ?? data?.content);
 }
 
-function t3ToolStatusKey(status: string | undefined) {
+function acvilaToolStatusKey(status: string | undefined) {
   return status === "inProgress" ||
     status === "completed" ||
     status === "failed" ||
@@ -267,8 +267,8 @@ function t3ToolStatusKey(status: string | undefined) {
     : "other";
 }
 
-function resolveT3McpToolPresentation(
-  definition: T3McpToolDefinition | null,
+function resolveAcvilaMcpToolPresentation(
+  definition: AcvilaMcpToolDefinition | null,
   status: string | undefined,
   data: unknown,
   resolve: M,
@@ -300,9 +300,9 @@ function resolveT3McpToolPresentation(
     number > 0
       ? number
       : null;
-  const sentence = t3ToolSentence(definition.labels);
-  const statusKey = t3ToolStatusKey(status);
-  // A tool added to the shared table after `t3ToolSentences.ts` was generated.
+  const sentence = acvilaToolSentence(definition.labels);
+  const statusKey = acvilaToolStatusKey(status);
+  // A tool added to the shared table after `acvilaToolSentences.ts` was generated.
   const [action, running, completed] = definition.labels;
   const fallbackVerb =
     status === "inProgress"
@@ -407,14 +407,14 @@ export function resolveWorkEntryToolPresentation(
   fallbackStatus?: "inProgress" | "completed",
   resolve: M = mSource,
 ) {
-  const definition = resolveT3McpToolDefinition(
+  const definition = resolveAcvilaMcpToolDefinition(
     workEntryToolName(entry),
     workEntryToolInput(entry),
   );
   const output = workEntryToolOutput(entry);
-  const failed = definition !== null && t3ToolResultIndicatesFailure(output);
+  const failed = definition !== null && acvilaToolResultIndicatesFailure(output);
   const status = entry.toolLifecycleStatus ?? fallbackStatus;
-  const presentation = resolveT3McpToolPresentation(
+  const presentation = resolveAcvilaMcpToolPresentation(
     definition,
     failed ? "failed" : status,
     entry.toolData,
@@ -423,7 +423,7 @@ export function resolveWorkEntryToolPresentation(
   if (definition === null || presentation === null || failed || status !== "completed") {
     return presentation;
   }
-  const outcomeLabel = t3ToolOutcomeLabel(
+  const outcomeLabel = acvilaToolOutcomeLabel(
     definition.summaryAction,
     { input: workEntryToolInput(entry), output, outcome: "completed" },
     resolve,
@@ -460,8 +460,8 @@ function workEntryIndicatesToolFailureFromOutput(
   // "that exit code 2 is expected" as a failed tool.
   if (!workLogEntryIsToolLike(entry) || entry.itemType === "reasoning") return false;
   if (
-    resolveT3McpToolDefinition(workEntryToolName(entry)) &&
-    t3ToolResultIndicatesFailure(workEntryToolOutput(entry))
+    resolveAcvilaMcpToolDefinition(workEntryToolName(entry)) &&
+    acvilaToolResultIndicatesFailure(workEntryToolOutput(entry))
   ) {
     return true;
   }
@@ -1046,7 +1046,7 @@ function joinClauses(items: ReadonlyArray<string>, resolve: M, locale = "en"): s
   return formatConjunctionList(items, locale, resolve);
 }
 
-function T3ToolSummaryCall(entry: WorkLogPresentationEntry): T3ToolSummaryCall {
+function AcvilaToolSummaryCall(entry: WorkLogPresentationEntry): AcvilaToolSummaryCall {
   return {
     input: workEntryToolInput(entry),
     output: workEntryToolOutput(entry),
@@ -1061,7 +1061,7 @@ function T3ToolSummaryCall(entry: WorkLogPresentationEntry): T3ToolSummaryCall {
   };
 }
 
-function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction): number {
+function summaryActionPriority(action: ToolGroupAction | AcvilaMcpToolSummaryAction): number {
   switch (action) {
     case "command":
     case "edit":
@@ -1140,35 +1140,39 @@ export function summarizeToolGroup(
   }
   entries = summarizedSteps(toolEntries);
   const groups = new Map<
-    ToolGroupAction | T3McpToolSummaryAction,
+    ToolGroupAction | AcvilaMcpToolSummaryAction,
     {
       action: ToolGroupAction;
-      t3Action: T3McpToolSummaryAction | null;
+      acvilaAction: AcvilaMcpToolSummaryAction | null;
       entries: WorkLogPresentationEntry[];
     }
   >();
   const sources = new Map<string, ToolActivitySource>();
   for (const entry of entries) {
-    const t3Action = resolveT3McpSummaryAction(
+    const acvilaAction = resolveAcvilaMcpSummaryAction(
       workEntryToolName(entry),
-      T3ToolSummaryCall(entry).input,
+      AcvilaToolSummaryCall(entry).input,
     );
-    if (entry.toolSource && t3Action === null) {
+    if (entry.toolSource && acvilaAction === null) {
       sources.set(entry.toolSource.key, entry.toolSource);
       continue;
     }
     const action = toolGroupAction(entry);
-    const key = t3Action ?? action;
+    const key = acvilaAction ?? action;
     const group = groups.get(key);
     if (group) group.entries.push(entry);
-    else groups.set(key, { action, t3Action, entries: [entry] });
+    else groups.set(key, { action, acvilaAction, entries: [entry] });
   }
   const summaries = [...groups].map(([action, group], index) => ({
     index,
     count: group.entries.length,
     priority: summaryActionPriority(action),
-    ...(group.t3Action
-      ? summarizeT3ToolCalls(group.t3Action, group.entries.map(T3ToolSummaryCall), resolve)
+    ...(group.acvilaAction
+      ? summarizeAcvilaToolCalls(
+          group.acvilaAction,
+          group.entries.map(AcvilaToolSummaryCall),
+          resolve,
+        )
       : {
           label: toolGroupActionLabel(
             group.action,
@@ -1205,7 +1209,7 @@ export function summarizeToolGroup(
   const sourcedCount = entries.filter(
     (entry) =>
       entry.toolSource !== undefined &&
-      resolveT3McpToolDefinition(workEntryToolName(entry)) === null,
+      resolveAcvilaMcpToolDefinition(workEntryToolName(entry)) === null,
   ).length;
   const remainingCount =
     entries.length - sourcedCount - selected.reduce((count, group) => count + group.count, 0);

@@ -17,7 +17,7 @@ export function useHardwareBack(active: boolean, onBack: () => boolean) {
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
   const focused = (useIsFocused() || inSidebar) && tabActive;
   const handleBack = useEffectEvent(onBack);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- subscribes to BackHandler for the focused screen's lifetime
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- subscribes to BackHandler for the focused screen's lifetime
   useEffect(() => {
     if (!active || !focused) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => handleBack());

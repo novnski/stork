@@ -39,11 +39,11 @@ import {
   directAddressKind,
   isLearned,
   routeHttpBaseUrl,
-  STORK_CONNECT_NAME,
+  ACVILA_CONNECT_NAME,
 } from "./connection/routes.ts";
 import { formatExpiresInLabel } from "./relativeTime.ts";
 
-// Sessions Stork Connect minted for a device signed in to the linked account.
+// Sessions Acvila Connect minted for a device signed in to the linked account.
 const CLOUD_CONNECT_SESSION_SUBJECT = "cloud-connect";
 
 export interface AccessPairingLink {
@@ -117,7 +117,7 @@ function toAccessClientSession(clientSession: AuthClientSession): AccessClientSe
 
 export interface EnvironmentAccessLists {
   readonly pairingLinks: ReadonlyArray<AccessPairingLink>;
-  /** Stork Connect devices waiting for approval, which are listed apart from pairing links. */
+  /** Acvila Connect devices waiting for approval, which are listed apart from pairing links. */
   readonly connectDeviceRequests: ReadonlyArray<AccessPairingLink>;
   readonly clientSessions: ReadonlyArray<AccessClientSession>;
   /** Null on older servers, which cannot hold devices for approval. */
@@ -302,7 +302,7 @@ export function clientSessionStatus(
 }
 
 /**
- * Whether "revoke all others" has anything to revoke: another session, or an approved Stork Connect
+ * Whether "revoke all others" has anything to revoke: another session, or an approved Acvila Connect
  * device, which can sign in again without one. The server spares only the device whose key signed
  * the asking session. Null lists, or a null key, are unknown, and then a revoke is offered.
  */
@@ -320,7 +320,7 @@ export const isConnectClientSession = (session: Pick<AccessClientSession, "subje
   session.subject === CLOUD_CONNECT_SESSION_SUBJECT;
 
 /**
- * Whether "revoke all others" cuts off Stork Connect devices, which may sign straight back in. While
+ * Whether "revoke all others" cuts off Acvila Connect devices, which may sign straight back in. While
  * the lists are unknown, it may.
  */
 export function revokesConnectDevices(
@@ -352,7 +352,7 @@ export function revokeClientConsequence(
   }
   const otherDevice = proofKeyThumbprint !== undefined && deviceKey !== null;
   const scope = otherDevice
-    ? resolve(msg("This also ends any other sessions here that Stork recognizes as this client."))
+    ? resolve(msg("This also ends any other sessions here that Acvila recognizes as this client."))
     : session.method === "dpop-access-token"
       ? // An older host doesn't say which sessions share a device.
         resolve(msg("If it is another device, its other sessions here can end too."))
@@ -390,7 +390,7 @@ export function revokeOtherClientsConsequence(
 export const connectDeviceReturnsWarning = (resolve: M) =>
   resolve(
     msg(
-      "Approval for new devices is off, so a revoked device signed in to your Stork Connect account can connect again on its own.",
+      "Approval for new devices is off, so a revoked device signed in to your Acvila Connect account can connect again on its own.",
     ),
   );
 
@@ -616,14 +616,14 @@ export function resolveHostedPairingUrl(
 export function resolveAdvertisedEndpointPairingUrl(
   endpoint: AdvertisedEndpoint,
   credential: string,
-  _hostedAppUrl: string,
+  _hostedAppUrl?: string,
 ): string {
   return resolveDirectPairingUrl(endpoint.httpBaseUrl, credential);
 }
 
 /** Whether `url` names the same machine on another device, rather than that device itself. */
 function namesThisMachineElsewhere(url: URL): boolean {
-  // The packaged desktop window loads from stork://app, which no other device can open.
+  // The packaged desktop window loads from acvila://app, which no other device can open.
   if (
     (url.protocol !== "http:" && url.protocol !== "https:") ||
     isLocalLoopbackHost(url.hostname) ||
@@ -689,7 +689,7 @@ export function pairingShareOptions(
   input: {
     readonly endpoints: ReadonlyArray<AdvertisedEndpoint>;
     readonly credential: string;
-    readonly hostedAppUrl: string;
+    readonly hostedAppUrl?: string | undefined;
   },
   resolve: M = mSource,
 ): ReadonlyArray<PairingShareOption> {
@@ -730,7 +730,7 @@ export function selectPairingShareOption<
 /**
  * Where another device can reach an environment this client is only connected to, for clients that
  * do not run on its machine. The address in use comes first, since it answers right now; then what
- * the server reports, what the user paired, and its Stork Connect address. Addresses that would name
+ * the server reports, what the user paired, and its Acvila Connect address. Addresses that would name
  * the other device itself are left out, so the list can be empty.
  */
 export function connectedPairingEndpoints(
@@ -777,7 +777,7 @@ export function connectedPairingEndpoints(
       url.origin,
       createAdvertisedEndpoint({
         id: `connected:${url.origin}`,
-        label: relay ? STORK_CONNECT_NAME : addressLabelText(kind, httpBaseUrl, resolve),
+        label: relay ? ACVILA_CONNECT_NAME : addressLabelText(kind, httpBaseUrl, resolve),
         provider: { id: "connected", label: "connected", kind: "core", isAddon: false },
         httpBaseUrl,
         reachability: kind === "tailnet" || kind === "vpn" ? "private-network" : kind,

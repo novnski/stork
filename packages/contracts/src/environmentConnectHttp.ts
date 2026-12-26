@@ -106,7 +106,7 @@ export const EnvironmentHttpCloudErrors = [
 
 export const EnvironmentConnectHealthEndpoint = HttpApiEndpoint.post(
   "health",
-  "/api/stork-connect/health",
+  "/api/acvila-connect/health",
   {
     payload: RelayCloudEnvironmentHealthRequest,
     success: RelayEnvironmentHealthResponse,
@@ -115,8 +115,8 @@ export const EnvironmentConnectHealthEndpoint = HttpApiEndpoint.post(
 );
 
 export const EnvironmentConnectMintCredentialEndpoint = HttpApiEndpoint.post(
-  "t3MintCredential",
-  "/api/stork-connect/mint-credential",
+  "acvilaMintCredential",
+  "/api/acvila-connect/mint-credential",
   {
     payload: RelayCloudMintCredentialRequest,
     success: RelayEnvironmentMintResponse,

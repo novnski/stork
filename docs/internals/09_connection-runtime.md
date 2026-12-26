@@ -29,8 +29,8 @@ consume the runtime. Keeping retry and session ownership here prevents competing
   removal closes the scope and clears credentials, caches, and drafts. Cloud-account changes apply
   only to relay registrations and must never discard directly paired environments.
 - The [connection layer](../../packages/client-runtime/src/connection/layer.ts) saves every
-  compatible environment the Stork Connect account lists, so clients connect to all of them without
-  a manual step. It never adds a Stork Connect route to an environment saved over another route. The
+  compatible environment the Acvila Connect account lists, so clients connect to all of them without
+  a manual step. It never adds a Acvila Connect route to an environment saved over another route. The
   catalog records each removal so a removed environment is not saved again; registering it by hand
   or the sign-out cleanup forgets the record.
 

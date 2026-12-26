@@ -14,8 +14,8 @@ import {
 import { removeInlineContextReference } from "@novnski/client-runtime/composer-editor/inline-context-references";
 import { createMemoryStorage, type StateStorage } from "./lib/storage";
 
-export const PROMPT_STASH_STORAGE_KEY = "stork:prompt-stash:v2";
-const LEGACY_PROMPT_STASH_STORAGE_KEY = "stork:prompt-stash:v1";
+export const PROMPT_STASH_STORAGE_KEY = "acvila:prompt-stash:v2";
+const LEGACY_PROMPT_STASH_STORAGE_KEY = "acvila:prompt-stash:v1";
 const PROMPT_STASH_STORAGE_VERSION = 2;
 
 // A sanity bound; storage quota is the real limit and reports its own failure.

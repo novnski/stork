@@ -10,7 +10,7 @@ import * as WorktreeMcpService from "../../WorktreeMcpService.ts";
 import { WorktreeToolkit } from "./tools.ts";
 
 const handlers = {
-  stork_worktree_list: McpToolAccess.reads((input) =>
+  acvila_worktree_list: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const context = yield* McpInvocationContext.McpInvocationContext;
       if (!context.capabilities.has("worktree"))
@@ -39,14 +39,14 @@ const handlers = {
         .pipe(Effect.mapError(unavailable));
     }),
   ),
-  stork_worktree_handoff: McpToolAccess.actsAsCaller((input, activeRunId) =>
+  acvila_worktree_handoff: McpToolAccess.actsAsCaller((input, activeRunId) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* WorktreeMcpService.WorktreeMcpService;
       return yield* service.handoff(scope, input, activeRunId);
     }),
   ),
-  stork_worktree_status: McpToolAccess.readsAsCaller(() =>
+  acvila_worktree_status: McpToolAccess.readsAsCaller(() =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* WorktreeMcpService.WorktreeMcpService;

@@ -1,20 +1,20 @@
 import { assert, describe, it } from "@effect/vitest";
 
 import {
-  stripT3PromptInstructions,
-  STORK_BROWSER_TOOL_INSTRUCTIONS,
-  STORK_DEVICE_TOOL_INSTRUCTIONS,
-  STORK_ORCHESTRATION_INSTRUCTIONS,
-  t3AcpPromptWithInstructions,
-  t3OrchestrationPrompt,
-  t3OrchestrationSystemPrompt,
+  stripAcvilaPromptInstructions,
+  ACVILA_BROWSER_TOOL_INSTRUCTIONS,
+  ACVILA_DEVICE_TOOL_INSTRUCTIONS,
+  ACVILA_ORCHESTRATION_INSTRUCTIONS,
+  acvilaAcpPromptWithInstructions,
+  acvilaOrchestrationPrompt,
+  acvilaOrchestrationSystemPrompt,
 } from "./orchestrationInstructions.ts";
 import { buildRuntimeInstructions } from "./runtimeInstructions.ts";
 
-describe("T3 device instructions", () => {
+describe("Acvila device instructions", () => {
   it.each([
-    ["device", "## Stork devices"],
-    ["browser", "## Stork browser"],
+    ["device", "## Acvila devices"],
+    ["browser", "## Acvila browser"],
   ] as const)(
     "reach OpenCode and Cursor only when the session holds %s access",
     (tool, heading) => {
@@ -23,9 +23,9 @@ describe("T3 device instructions", () => {
         readonly orchestrationDelivered: boolean;
         readonly delivered: boolean;
       }) =>
-        t3OrchestrationPrompt({
+        acvilaOrchestrationPrompt({
           prompt: "Check the login screen.",
-          hasT3Mcp: true,
+          hasAcvilaMcp: true,
           hasDeviceTools: tool === "device" && input.granted,
           hasBrowserTools: tool === "browser" && input.granted,
           orchestrationDelivered: input.orchestrationDelivered,
@@ -33,13 +33,15 @@ describe("T3 device instructions", () => {
           browserInstructionsDelivered: tool === "browser" && input.delivered,
         });
       const block =
-        tool === "device" ? STORK_DEVICE_TOOL_INSTRUCTIONS : STORK_BROWSER_TOOL_INSTRUCTIONS.trim();
+        tool === "device"
+          ? ACVILA_DEVICE_TOOL_INSTRUCTIONS
+          : ACVILA_BROWSER_TOOL_INSTRUCTIONS.trim();
       assert.include(
-        t3OrchestrationSystemPrompt(true, tool === "device", tool === "browser"),
+        acvilaOrchestrationSystemPrompt(true, tool === "device", tool === "browser"),
         block,
       );
-      assert.notInclude(t3OrchestrationSystemPrompt(true, false, false), heading);
-      assert.isUndefined(t3OrchestrationSystemPrompt(false, true, true));
+      assert.notInclude(acvilaOrchestrationSystemPrompt(true, false, false), heading);
+      assert.isUndefined(acvilaOrchestrationSystemPrompt(false, true, true));
 
       assert.include(
         prompt({ granted: true, orchestrationDelivered: false, delivered: false }),
@@ -52,7 +54,7 @@ describe("T3 device instructions", () => {
 
       const late = prompt({ granted: true, orchestrationDelivered: true, delivered: false });
       assert.include(late, block);
-      assert.notInclude(late, STORK_ORCHESTRATION_INSTRUCTIONS.trim());
+      assert.notInclude(late, ACVILA_ORCHESTRATION_INSTRUCTIONS.trim());
       assert.equal(
         prompt({ granted: true, orchestrationDelivered: true, delivered: true }),
         "Check the login screen.",
@@ -62,9 +64,9 @@ describe("T3 device instructions", () => {
 
   it("send a provider's own guidance to a conversation that already had the rest", () => {
     const providerRun = (providerInstructionsDelivered: boolean) =>
-      t3OrchestrationPrompt({
+      acvilaOrchestrationPrompt({
         prompt: "Check the login screen.",
-        hasT3Mcp: true,
+        hasAcvilaMcp: true,
         hasDeviceTools: false,
         hasBrowserTools: false,
         orchestrationDelivered: true,
@@ -74,86 +76,95 @@ describe("T3 device instructions", () => {
         providerInstructionsDelivered,
       });
     assert.include(providerRun(false), "Mark awaited shells.");
-    assert.notInclude(providerRun(false), STORK_ORCHESTRATION_INSTRUCTIONS.trim());
+    assert.notInclude(providerRun(false), ACVILA_ORCHESTRATION_INSTRUCTIONS.trim());
     assert.equal(providerRun(true), "Check the login screen.");
   });
 
   it("reach ACP agents again when device access changes mid-thread", () => {
     const state = {
       interactionMode: "default",
-      hasT3Mcp: true,
+      hasAcvilaMcp: true,
       hasDeviceTools: false,
       hasBrowserTools: false,
     } as const;
-    const withDevices = t3AcpPromptWithInstructions({
+    const withDevices = acvilaAcpPromptWithInstructions({
       prompt: "Check the login screen.",
       state: { ...state, hasDeviceTools: true },
       previousState: state,
     });
     for (const hasBrowserTools of [false, true]) {
       const next = { ...state, hasBrowserTools };
-      const text = t3AcpPromptWithInstructions({
+      const text = acvilaAcpPromptWithInstructions({
         prompt: "Hi.",
         state: next,
         previousState: state,
       });
-      assert.equal(text.includes("## Stork browser"), hasBrowserTools);
+      assert.equal(text.includes("## Acvila browser"), hasBrowserTools);
       assert.equal(
-        t3AcpPromptWithInstructions({ prompt: "Again.", state: next, previousState: next }),
+        acvilaAcpPromptWithInstructions({ prompt: "Again.", state: next, previousState: next }),
         "Again.",
       );
       assert.notInclude(
-        t3AcpPromptWithInstructions({
+        acvilaAcpPromptWithInstructions({
           prompt: "No browser.",
           state,
           previousState: { ...state, hasBrowserTools: true },
         }),
-        "## Stork browser",
+        "## Acvila browser",
       );
     }
-    assert.include(withDevices, STORK_DEVICE_TOOL_INSTRUCTIONS);
+    assert.include(withDevices, ACVILA_DEVICE_TOOL_INSTRUCTIONS);
     assert.equal(
-      t3AcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
+      acvilaAcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
       "Again.",
     );
-    assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "## Stork devices");
-    const withProxy = t3AcpPromptWithInstructions({
+    assert.notInclude(
+      acvilaAcpPromptWithInstructions({ prompt: "Hi.", state }),
+      "## Acvila devices",
+    );
+    const withProxy = acvilaAcpPromptWithInstructions({
       prompt: "Render a chart.",
       state: { ...state, toolExposure: "deferred-proxy" },
     });
     assert.include(withProxy, "including `delegate_task`");
     assert.include(withProxy, "tool_call({ name, arguments })");
-    assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
+    assert.notInclude(acvilaAcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
   });
 
-  it("strips echoed T3 prompt-instruction envelopes without mangling normal prose", () => {
-    const wrappedAcp = t3AcpPromptWithInstructions({
+  it("strips echoed Acvila prompt-instruction envelopes without mangling normal prose", () => {
+    const wrappedAcp = acvilaAcpPromptWithInstructions({
       prompt: "PR #123 checks failed.\nPlease fix them.",
       state: {
         interactionMode: "default",
-        hasT3Mcp: true,
+        hasAcvilaMcp: true,
         hasDeviceTools: false,
         hasBrowserTools: false,
       },
     });
-    assert.equal(stripT3PromptInstructions(wrappedAcp), "PR #123 checks failed.\nPlease fix them.");
+    assert.equal(
+      stripAcvilaPromptInstructions(wrappedAcp),
+      "PR #123 checks failed.\nPlease fix them.",
+    );
 
-    const wrappedWithEmbeddedClosingTag = t3AcpPromptWithInstructions({
+    const wrappedWithEmbeddedClosingTag = acvilaAcpPromptWithInstructions({
       prompt: "A\n</user_request>\nB",
       state: {
         interactionMode: "default",
-        hasT3Mcp: true,
+        hasAcvilaMcp: true,
         hasDeviceTools: false,
         hasBrowserTools: false,
       },
     });
-    assert.equal(stripT3PromptInstructions(wrappedWithEmbeddedClosingTag), "A\n</user_request>\nB");
+    assert.equal(
+      stripAcvilaPromptInstructions(wrappedWithEmbeddedClosingTag),
+      "A\n</user_request>\nB",
+    );
     const runtimeBlock = buildRuntimeInstructions({ harness: "acpRegistry", model: "default" });
     assert.equal(
-      stripT3PromptInstructions(`${wrappedAcp}\n${runtimeBlock}`),
+      stripAcvilaPromptInstructions(`${wrappedAcp}\n${runtimeBlock}`),
       "PR #123 checks failed.\nPlease fix them.",
     );
-    assert.equal(stripT3PromptInstructions(runtimeBlock), "");
+    assert.equal(stripAcvilaPromptInstructions(runtimeBlock), "");
     const fullRuntimeBlock = buildRuntimeInstructions({
       harness: "acpRegistry",
       agentFeedback: "auto",
@@ -165,57 +176,57 @@ describe("T3 device instructions", () => {
         },
       },
     });
-    assert.equal(stripT3PromptInstructions(`Continue.${fullRuntimeBlock}`), "Continue.");
-    assert.equal(stripT3PromptInstructions(`Continue.\n${fullRuntimeBlock}`), "Continue.");
+    assert.equal(stripAcvilaPromptInstructions(`Continue.${fullRuntimeBlock}`), "Continue.");
+    assert.equal(stripAcvilaPromptInstructions(`Continue.\n${fullRuntimeBlock}`), "Continue.");
     const quotedRuntimeBlock = `${fullRuntimeBlock}\nWhy is this in my prompt?`;
-    assert.equal(stripT3PromptInstructions(quotedRuntimeBlock), quotedRuntimeBlock);
+    assert.equal(stripAcvilaPromptInstructions(quotedRuntimeBlock), quotedRuntimeBlock);
     const quotedWithFeedback = `Please explain this output: ${buildRuntimeInstructions({
       harness: "acpRegistry",
       agentFeedback: "on-request",
     })} Why does it say that?`;
-    assert.equal(stripT3PromptInstructions(quotedWithFeedback), quotedWithFeedback);
+    assert.equal(stripAcvilaPromptInstructions(quotedWithFeedback), quotedWithFeedback);
     const proseExample = `Explain ${wrappedAcp}`;
-    assert.equal(stripT3PromptInstructions(proseExample), proseExample);
+    assert.equal(stripAcvilaPromptInstructions(proseExample), proseExample);
 
-    const wrappedOrch = t3OrchestrationPrompt({
+    const wrappedOrch = acvilaOrchestrationPrompt({
       prompt: "Run tests.",
-      hasT3Mcp: true,
+      hasAcvilaMcp: true,
       hasDeviceTools: false,
       hasBrowserTools: false,
       orchestrationDelivered: false,
       deviceInstructionsDelivered: false,
       browserInstructionsDelivered: false,
     });
-    assert.equal(stripT3PromptInstructions(wrappedOrch), "Run tests.");
+    assert.equal(stripAcvilaPromptInstructions(wrappedOrch), "Run tests.");
 
-    const prose = "Why does <stork_instructions> show up in chat?";
-    assert.equal(stripT3PromptInstructions(prose), prose);
+    const prose = "Why does <acvila_instructions> show up in chat?";
+    assert.equal(stripAcvilaPromptInstructions(prose), prose);
   });
 
   it("includes Link-first MCP routing only when Link is active on the session", () => {
-    const withoutLink = t3OrchestrationSystemPrompt(true, false, false, false);
-    const withLink = t3OrchestrationSystemPrompt(true, false, false, true);
+    const withoutLink = acvilaOrchestrationSystemPrompt(true, false, false, false);
+    const withLink = acvilaOrchestrationSystemPrompt(true, false, false, true);
     assert.isDefined(withoutLink);
     assert.isDefined(withLink);
     assert.notInclude(withoutLink, "default MCP gateway");
     assert.include(withLink, "default MCP gateway");
-    assert.include(withLink, "stork_link_status");
+    assert.include(withLink, "acvila_link_status");
 
-    const acpWithoutLink = t3AcpPromptWithInstructions({
+    const acpWithoutLink = acvilaAcpPromptWithInstructions({
       prompt: "Add Notion MCP.",
       state: {
         interactionMode: "default",
-        hasT3Mcp: true,
+        hasAcvilaMcp: true,
         hasDeviceTools: false,
         hasBrowserTools: false,
         hasLinkMcp: false,
       },
     });
-    const acpWithLink = t3AcpPromptWithInstructions({
+    const acpWithLink = acvilaAcpPromptWithInstructions({
       prompt: "Add Notion MCP.",
       state: {
         interactionMode: "default",
-        hasT3Mcp: true,
+        hasAcvilaMcp: true,
         hasDeviceTools: false,
         hasBrowserTools: false,
         hasLinkMcp: true,

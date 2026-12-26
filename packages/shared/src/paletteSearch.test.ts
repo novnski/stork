@@ -225,30 +225,30 @@ describe("scoreThreadSearch", () => {
   it("ranks a title holding the words above the app's own branch prefix and project name", () => {
     const busy = { activityAt: NOW, opens: { openedAt: NOW, score: 6, picks: [] } };
     expect(
-      rankTitles("t3 connect", [
+      rankTitles("acvila connect", [
         thread("Diagnose Connect provisioning failures", {
           ...busy,
-          branch: "t3/diagnose-connect",
-          projectTitle: "stork",
+          branch: "acvila/diagnose-connect",
+          projectTitle: "acvila",
         }),
-        thread("Stork Connect Tunnel Lifecycle Review", { projectTitle: "stork" }),
+        thread("Acvila Connect Tunnel Lifecycle Review", { projectTitle: "acvila" }),
       ])[0],
-    ).toBe("Stork Connect Tunnel Lifecycle Review");
+    ).toBe("Acvila Connect Tunnel Lifecycle Review");
     expect(
-      rankTitles("stork", [
-        thread("Fix sidebar lag", { ...busy, projectTitle: "stork", branch: "stork/sidebar" }),
-        thread("Stork vs Gemini Token Volume", { projectTitle: "slophouse" }),
+      rankTitles("acvila", [
+        thread("Fix sidebar lag", { ...busy, projectTitle: "acvila", branch: "acvila/sidebar" }),
+        thread("Acvila vs Gemini Token Volume", { projectTitle: "slophouse" }),
       ])[0],
-    ).toBe("Stork vs Gemini Token Volume");
+    ).toBe("Acvila vs Gemini Token Volume");
   });
 
   it("matches pull request numbers, branches, and projects with every token somewhere", () => {
     const subject = thread("Trim model lists", {
-      branch: "t3/trim-mcp-models",
-      projectTitle: "stork",
+      branch: "acvila/trim-mcp-models",
+      projectTitle: "acvila",
       pullRequests: [{ number: 22889, title: "Smaller MCP payloads" }],
     });
-    for (const query of ["#22889", "22889", "trim mcp", "payloads stork", "models trim"]) {
+    for (const query of ["#22889", "22889", "trim mcp", "payloads acvila", "models trim"]) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).not.toBeNull();
     }
     expect(scoreThreadSearch("trim lakebed", subject, NOW)).toBeNull();
@@ -265,8 +265,8 @@ describe("scoreThreadSearch", () => {
       [],
     );
     // Words with digits still forgive one.
-    expect(rankTitles("t3coed", [thread("stork perf audit"), thread("Other")])).toEqual([
-      "stork perf audit",
+    expect(rankTitles("acv1la", [thread("acvila perf audit"), thread("Other")])).toEqual([
+      "acvila perf audit",
     ]);
     expect(rankTitles("oath2", [thread("Fix oauth2 redirect")])).toEqual(["Fix oauth2 redirect"]);
     // A typo beats a mid-word accident: "ilde" is "idle", not the middle of "Builder".
@@ -372,7 +372,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     // A query folded elsewhere may hold stray spaces.
     expect(scoreThreadSearch('" lag"', thread("Fix sidebar lag"), NOW)).not.toBeNull();
     const subject = thread("Trim model lists", {
-      branch: "t3/cleanup-payloads",
+      branch: "acvila/cleanup-payloads",
       pullRequests: [{ number: 22889, title: "Smaller MCP payloads" }],
     });
     expect(
@@ -384,7 +384,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     });
     expect(scoreThreadSearch(foldSearchQuery('"payloads mcp"'), subject, NOW)).toBeNull();
     // A branch or pull request pasted in quotes still finds its thread.
-    for (const query of ['"t3/cleanup-payloads"', '"#22889"', '"pr 22889"']) {
+    for (const query of ['"acvila/cleanup-payloads"', '"#22889"', '"pr 22889"']) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).not.toBeNull();
     }
     expect(scoreSearchTerms(foldSearchQuery('"pull requests"'), ["Open pull requests"])).not.toBe(
@@ -523,14 +523,14 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
       pullRequests: [
         {
           number: 22889,
-          references: ["novnski/stork#22889", "https://github.com/novnski/stork/pull/22889"],
+          references: ["novnski/acvila#22889", "https://github.com/novnski/acvila/pull/22889"],
         },
       ],
     });
     for (const query of [
-      "stork#22889",
-      "github.com/novnski/stork/pull/22889",
-      "https://github.com/novnski/stork/pull/22889/files",
+      "acvila#22889",
+      "github.com/novnski/acvila/pull/22889",
+      "https://github.com/novnski/acvila/pull/22889/files",
       "5fe6f59c",
       "beebox",
     ]) {
@@ -538,15 +538,15 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     }
     expect(scoreThreadSearch("github.com", subject, NOW)).toBeNull();
     // A number is never cut short.
-    for (const query of ["github.com/novnski/stork/pull/2288", "stork#2288"]) {
+    for (const query of ["github.com/novnski/acvila/pull/2288", "acvila#2288"]) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).toBeNull();
     }
   });
 
   it("ranks threads linked to the pull request or issue a query names first", () => {
     const busy = { activityAt: NOW, pinned: true };
-    const url = "https://github.com/novnski/stork/pull/22889";
-    const issueUrl = "https://github.com/novnski/stork/issues/22889";
+    const url = "https://github.com/novnski/acvila/pull/22889";
+    const issueUrl = "https://github.com/novnski/acvila/issues/22889";
     const pullRequest = (repository: string, number: number, link = "") => ({
       number,
       references: [
@@ -557,17 +557,17 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     const issue = (displayKey: string, url: string) => ({
       displayKey,
       title: "Crash on start",
-      scope: "novnski/stork",
+      scope: "novnski/acvila",
       url,
     });
     const linked = [
       thread("Shipped it", {
-        pullRequests: [pullRequest("novnski/stork", 22889, `${url}/files`)],
+        pullRequests: [pullRequest("novnski/acvila", 22889, `${url}/files`)],
       }),
       thread("Crash report", { issues: [issue("#22889", `${issueUrl}#top`)] }),
     ];
     const others = [
-      thread("Longer number", { ...busy, pullRequests: [pullRequest("novnski/stork", 228890)] }),
+      thread("Longer number", { ...busy, pullRequests: [pullRequest("novnski/acvila", 228890)] }),
       thread("Repo named issues", { pullRequests: [pullRequest("acme/issues", 7)] }),
       thread("Linear work", {
         issues: [issue("ENG-41", "https://linear.app/acme/issue/ENG-41/x")],
@@ -587,7 +587,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
         ...linked,
       ]);
     };
-    for (const query of ["22889", "#22889", "novnski/stork#22889"]) {
+    for (const query of ["22889", "#22889", "novnski/acvila#22889"]) {
       expect(rankWith(query).slice(0, 2), query).toEqual(["Shipped it", "Crash report"]);
     }
     for (const query of ["pr 22889", url, `${url}/files?w=1`]) {
@@ -603,7 +603,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     const unlinked = ["Shipped it", "Crash report", "Repo named issues"];
     for (const query of [
       `${url}abc`,
-      "novnski/stork#22889 notes",
+      "novnski/acvila#22889 notes",
       "2288",
       "https://github.com/acme/issues/pull/8",
     ]) {
@@ -708,13 +708,13 @@ describe("lifecycle, automated-thread demotion, and project path helpers", () =>
   });
 
   it("trims home directory prefixes from project search paths without leaking usernames or dropping middle folders", () => {
-    expect(projectSearchPathTerm("/Users/theo/code/stork")).toBe("code/stork");
-    expect(projectSearchPathTerm("/Users/theo")).toBe("");
-    expect(projectSearchPathTerm("/home/theo/stork")).toBe("stork");
-    expect(projectSearchPathTerm("/home/theo")).toBe("");
-    expect(projectSearchPathTerm("/var/home/theo/app")).toBe("app");
-    expect(projectSearchPathTerm("/mnt/c/Users/theo/app")).toBe("app");
-    expect(projectSearchPathTerm("C:\\Users\\theo\\dev\\app\\")).toBe("dev/app");
+    expect(projectSearchPathTerm("/Users/taylor/code/acvila")).toBe("code/acvila");
+    expect(projectSearchPathTerm("/Users/taylor")).toBe("");
+    expect(projectSearchPathTerm("/home/taylor/acvila")).toBe("acvila");
+    expect(projectSearchPathTerm("/home/taylor")).toBe("");
+    expect(projectSearchPathTerm("/var/home/taylor/app")).toBe("app");
+    expect(projectSearchPathTerm("/mnt/c/Users/taylor/app")).toBe("app");
+    expect(projectSearchPathTerm("C:\\Users\\taylor\\dev\\app\\")).toBe("dev/app");
     expect(projectSearchPathTerm("/work/acme/clients/api")).toBe("work/acme/clients/api");
   });
 });
@@ -765,13 +765,13 @@ describe("recordThreadOpen", () => {
   it("advances openedAt on quick reopens while keeping the open score deduped and decayed from scoredAt", () => {
     const first = recordThreadOpen(null, NOW, "  Upl ");
     expect(first).toEqual({ openedAt: NOW, score: 1, picks: [{ query: "upl", at: NOW }] });
-    const reopened = recordThreadOpen(first, NOW + 60_000, "uploadthing");
+    const reopened = recordThreadOpen(first, NOW + 60_000, "uploader");
     expect(reopened).toEqual({
       openedAt: NOW + 60_000,
       scoredAt: NOW,
       score: 1,
       picks: [
-        { query: "uploadthing", at: NOW + 60_000 },
+        { query: "uploader", at: NOW + 60_000 },
         { query: "upl", at: NOW },
       ],
     });
@@ -786,12 +786,12 @@ describe("recordThreadOpen", () => {
     const later = recordThreadOpen(reopened, NOW + SEARCH_RECENCY_HALF_LIFE_MS, "x".repeat(50));
     expect(later.score).toBe(1.5);
     expect(later.scoredAt).toBeUndefined();
-    expect(later.picks.map((pick) => pick.query)).toEqual(["x".repeat(32), "uploadthing", "upl"]);
+    expect(later.picks.map((pick) => pick.query)).toEqual(["x".repeat(32), "uploader", "upl"]);
     const repicked = recordThreadOpen(later, later.openedAt + DAY, "upl");
     expect(repicked.picks).toEqual([
       { query: "upl", at: later.openedAt + DAY },
       { query: "x".repeat(32), at: later.openedAt },
-      { query: "uploadthing", at: NOW + 60_000 },
+      { query: "uploader", at: NOW + 60_000 },
     ]);
   });
 });

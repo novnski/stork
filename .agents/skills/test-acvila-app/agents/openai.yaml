@@ -1,0 +1,4 @@
+interface:
+  display_name: "Acvila App Testing"
+  short_description: "Test web and desktop in Acvila's Browser panel"
+  default_prompt: "Use $test-acvila-app to verify the affected web or desktop flow through Acvila's Browser panel."

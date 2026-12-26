@@ -366,7 +366,7 @@ class ThreadSettlementServiceV2 extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly drain: Effect.Effect<void>;
   }
->()("stork/orchestration-v2/ThreadSettlementService/ThreadSettlementServiceV2") {}
+>()("acvila/orchestration-v2/ThreadSettlementService/ThreadSettlementServiceV2") {}
 
 function autoSettlementConfigured(
   settings: import("@novnski/contracts/settings").ServerSettings,

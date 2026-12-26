@@ -80,12 +80,12 @@ describe("readEnvironmentFromLoginShell", () => {
       const probe = vi.fn<PosixProbe>(() =>
         Effect.succeed(
           [
-            "__STORK_ENV_PATH_START__",
+            "__ACVILA_ENV_PATH_START__",
             "/a:/b",
-            "__STORK_ENV_PATH_END__",
-            "__STORK_ENV_SSH_AUTH_SOCK_START__",
+            "__ACVILA_ENV_PATH_END__",
+            "__ACVILA_ENV_SSH_AUTH_SOCK_START__",
             "/tmp/secretive.sock",
-            "__STORK_ENV_SSH_AUTH_SOCK_END__",
+            "__ACVILA_ENV_SSH_AUTH_SOCK_END__",
           ].join("\n"),
         ),
       );
@@ -134,7 +134,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         ) => string
       >(
         () =>
-          "__STORK_ENV_PATH_START__\nC:\\Users\\testuser\\AppData\\Roaming\\npm\n__STORK_ENV_PATH_END__\n",
+          "__ACVILA_ENV_PATH_START__\nC:\\Users\\testuser\\AppData\\Roaming\\npm\n__ACVILA_ENV_PATH_END__\n",
       );
 
       expect(
@@ -165,7 +165,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         ) => string
       >(
         () =>
-          "__STORK_ENV_FNM_DIR_START__\r\nC:\\Users\\testuser\\AppData\\Roaming\\fnm\r\n__STORK_ENV_FNM_DIR_END__\r\n",
+          "__ACVILA_ENV_FNM_DIR_START__\r\nC:\\Users\\testuser\\AppData\\Roaming\\fnm\r\n__ACVILA_ENV_FNM_DIR_END__\r\n",
       );
 
       expect(
@@ -182,7 +182,7 @@ describe("readEnvironmentFromWindowsShell", () => {
     "reads a non-ASCII value from the real shell",
     () =>
       Effect.gen(function* () {
-        const name = "STORK_TEST_NON_ASCII_PATH";
+        const name = "ACVILA_TEST_NON_ASCII_PATH";
         const value = "C:\\Users\\Jürgen\\Grüße";
         vi.stubEnv(name, value);
         try {
@@ -205,7 +205,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         if (file === "pwsh.exe") {
           throw new Error("spawn pwsh.exe ENOENT");
         }
-        return "__STORK_ENV_PATH_START__\nC:\\Tools\n__STORK_ENV_PATH_END__\n";
+        return "__ACVILA_ENV_PATH_START__\nC:\\Tools\n__ACVILA_ENV_PATH_END__\n";
       });
 
       expect(
@@ -226,7 +226,7 @@ describe("readEnvironmentFromWindowsShell", () => {
     }),
   );
 
-  const powerShellPath = "__STORK_ENV_PATH_START__\nC:\\PowerShell\n__STORK_ENV_PATH_END__\n";
+  const powerShellPath = "__ACVILA_ENV_PATH_START__\nC:\\PowerShell\n__ACVILA_ENV_PATH_END__\n";
 
   effectIt.effect(
     "expands only expandable registry entries against the inherited Windows environment",
@@ -317,7 +317,7 @@ effectIt.layer(NodeServices.layer)("resolveCommandPath", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-listed-casing-" });
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-listed-casing-" });
       const executable = path.join(cwd, "audit-command.cmd");
       yield* fs.writeFileString(executable, "@echo off\n");
 
@@ -569,7 +569,7 @@ effectIt.layer(NodeServices.layer)("resolveSpawnCommand", (it) => {
     Effect.scoped(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-spawn-" });
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-spawn-" });
         const fixture = NodePath.join(directory, "tool.EXE");
         yield* fs.writeFileString(fixture, "");
         const stat = yield* Effect.promise(() => NodeFS.promises.stat(fixture));
@@ -923,26 +923,26 @@ describe("pathSetupCommand", () => {
   // the registry PATH), macOS bash (several startup files), other shells, and unsafe paths.
   it.each([
     [
-      "/home/theo/.local/bin",
+      "/home/taylor/.local/bin",
       "/bin/bash",
       "linux",
-      `printf '\\n%s\\n' 'export PATH="$PATH:/home/theo/.local/bin"' >> ~/.bashrc`,
+      `printf '\\n%s\\n' 'export PATH="$PATH:/home/taylor/.local/bin"' >> ~/.bashrc`,
     ],
     [
-      "/Users/theo/.local/bin",
+      "/Users/taylor/.local/bin",
       "/usr/bin/fish",
       "linux",
       `mkdir -p ~/.config/fish && printf '\\n%s\\n' 'fish_add_path --append --path $HOME/.local/bin' >> ~/.config/fish/config.fish`,
     ],
     [
-      "/opt/t3/bin",
+      "/opt/acvila/bin",
       "/bin/zsh",
       "linux",
-      `printf '\\n%s\\n' 'export PATH="$PATH:/opt/t3/bin"' >> ~/.zshrc`,
+      `printf '\\n%s\\n' 'export PATH="$PATH:/opt/acvila/bin"' >> ~/.zshrc`,
     ],
-    ["C:\\Users\\theo\\.local\\bin", "pwsh", "win32", undefined],
-    ["/Users/theo/it's here", "/bin/zsh", "darwin", undefined],
+    ["C:\\Users\\taylor\\.local\\bin", "pwsh", "win32", undefined],
+    ["/Users/taylor/it's here", "/bin/zsh", "darwin", undefined],
   ] as const)("%s with %s on %s", (directory, shell, platform, expected) => {
-    expect(pathSetupCommand({ directory, home: "/Users/theo", shell, platform })).toBe(expected);
+    expect(pathSetupCommand({ directory, home: "/Users/taylor", shell, platform })).toBe(expected);
   });
 });

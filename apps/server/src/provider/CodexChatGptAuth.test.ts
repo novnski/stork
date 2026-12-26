@@ -44,7 +44,9 @@ const makeTestSecretStore = Effect.fnUntraced(function* () {
   const path = yield* Path.Path;
   const ctx = yield* Layer.build(
     ServerSecretStore.layer.pipe(
-      Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "storkx-chatgpt-auth-" })),
+      Layer.provide(
+        ServerConfig.layerTest(process.cwd(), { prefix: "acvila-codex-chatgpt-auth-" }),
+      ),
     ),
   );
   const base = Context.get(ctx, ServerSecretStore.ServerSecretStore);
@@ -563,7 +565,7 @@ it.effect(
           "state",
         ]);
         assert.strictEqual(first.searchParams.get("client_id"), "dynamic_agent_client");
-        assert.strictEqual(first.searchParams.get("agent_name_hint"), "Stork");
+        assert.strictEqual(first.searchParams.get("agent_name_hint"), "Acvila");
         assert.strictEqual(first.searchParams.get("response_type"), "code");
         assert.strictEqual(
           first.searchParams.get("scope"),
@@ -1497,7 +1499,7 @@ const provideBroker = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(
     Effect.scoped,
     Effect.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-renewal-test-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "acvila-renewal-test-" }).pipe(
         Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer)),
       ),
     ),

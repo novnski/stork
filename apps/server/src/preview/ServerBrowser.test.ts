@@ -122,9 +122,9 @@ function makeSession(viewport: { width: number; height: number }) {
       if (method === "Page.getFrameTree") return { frameTree: { frame: { id: "main" } } };
       if (method === "Page.createIsolatedWorld") {
         const worldContexts: Record<string, number> = {
-          "t3-preview-viewport": 9,
-          "t3-preview-title": 11,
-          "t3-preview": 1,
+          "acvila-preview-viewport": 9,
+          "acvila-preview-title": 11,
+          "acvila-preview": 1,
         };
         return {
           executionContextId: worldContexts[(input as { worldName: string }).worldName] ?? 7,
@@ -485,7 +485,7 @@ const dependencies = Layer.mergeAll(
   PreviewAgentActivity.layer,
   fakeContextsLayer,
 ).pipe(
-  Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-server-browser-" })),
+  Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "acvila-server-browser-" })),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
 const layer = ServerBrowser.layer.pipe(Layer.provideMerge(dependencies));
@@ -762,7 +762,7 @@ it.effect(
           input: {},
         });
 
-        expect(headlessTab.profileWarning).toContain("no Stork window");
+        expect(headlessTab.profileWarning).toContain("no Acvila window");
         expect(desktopTab.profileWarning).toBeUndefined();
 
         const events = yield* (yield* Manager.PreviewManager).subscribeEvents;
@@ -775,7 +775,7 @@ it.effect(
           operation: "status",
           input: {},
         });
-        expect(popup.profileWarning).toContain("no Stork window");
+        expect(popup.profileWarning).toContain("no Acvila window");
       }),
     ).pipe(Effect.provide(layer)),
 );
@@ -936,7 +936,7 @@ it.effect("saves a large recording as a binary download and removes its staged f
       let stagedPath: string | undefined;
       const download = Promise.withResolvers<{ saveAs: (path: string) => Promise<void> }>();
       const sandbox = NodeVM.createContext({
-        __t3Recorder: {
+        __acvilaRecorder: {
           frame: async () => true,
           stop: async () => ({ mimeType: "video/webm", count: 1, bytes }),
           chunk: async () => {

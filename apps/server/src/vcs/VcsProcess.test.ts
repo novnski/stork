@@ -57,7 +57,7 @@ describe("VcsProcess.run", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-index-lock-" });
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-index-lock-" });
       const git = (args: readonly string[]) =>
         run({ operation: "test.checkpoint.restore", command: "git", cwd, args });
       yield* git(["init"]);
@@ -149,13 +149,17 @@ describe("VcsProcess.run", () => {
       }),
   );
 
-  it("stops Git discovery at the T3 home and keeps the user's own ceilings", () => {
-    expect(VcsProcess.ceilingDirectoriesEnv({}, "/home/me/.stork", "linux")).toEqual({
-      GIT_CEILING_DIRECTORIES: "/home/me/.stork",
+  it("stops Git discovery at the Acvila home and keeps the user's own ceilings", () => {
+    expect(VcsProcess.ceilingDirectoriesEnv({}, "/home/me/.acvila", "linux")).toEqual({
+      GIT_CEILING_DIRECTORIES: "/home/me/.acvila",
     });
     expect(
-      VcsProcess.ceilingDirectoriesEnv({ GIT_CEILING_DIRECTORIES: "D:\\work" }, "C:\\t3", "win32"),
-    ).toEqual({ GIT_CEILING_DIRECTORIES: "C:\\t3;D:\\work" });
+      VcsProcess.ceilingDirectoriesEnv(
+        { GIT_CEILING_DIRECTORIES: "D:\\work" },
+        "C:\\acvila",
+        "win32",
+      ),
+    ).toEqual({ GIT_CEILING_DIRECTORIES: "C:\\acvila;D:\\work" });
   });
 
   it("appends server Git config after inherited entries and updates every count spelling", () => {
@@ -232,13 +236,13 @@ describe("VcsProcess.run", () => {
     },
     {
       stderr:
-        "fatal: update_ref failed for ref 'refs/t3/checkpoints/x': cannot update ref 'refs/t3/checkpoints/x': couldn't write '/Volumes/share/.git/refs/t3/checkpoints/x.lock'",
+        "fatal: update_ref failed for ref 'refs/acvila/checkpoints/x': cannot update ref 'refs/acvila/checkpoints/x': couldn't write '/Volumes/share/.git/refs/acvila/checkpoints/x.lock'",
       fsyncMethods: ["fsync", "writeout-only"],
     },
     { stderr: "fatal: Operation not supported", fsyncMethods: ["fsync"] },
     {
       stderr:
-        "fatal: update_ref failed for ref 'refs/t3/checkpoints/x': cannot update ref 'refs/t3/checkpoints/x': couldn't write '/Volumes/share/.git/refs/t3/checkpoints/x.lock': Input/output error",
+        "fatal: update_ref failed for ref 'refs/acvila/checkpoints/x': cannot update ref 'refs/acvila/checkpoints/x': couldn't write '/Volumes/share/.git/refs/acvila/checkpoints/x.lock': Input/output error",
       fsyncMethods: ["fsync"],
     },
     {
@@ -262,7 +266,7 @@ describe("VcsProcess.run", () => {
     },
     {
       stderr:
-        "fatal: update_ref failed for ref 'refs/t3/checkpoints/x': cannot update ref 'refs/t3/checkpoints/x': couldn't write '/Volumes/share/.git/refs/t3/checkpoints/x.lock'",
+        "fatal: update_ref failed for ref 'refs/acvila/checkpoints/x': cannot update ref 'refs/acvila/checkpoints/x': couldn't write '/Volumes/share/.git/refs/acvila/checkpoints/x.lock'",
       fsyncMethods: ["batch", "writeout-only"],
     },
   ] as const)(
@@ -452,7 +456,7 @@ describe("VcsProcess.run", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-vcs-bare-" });
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-vcs-bare-" });
       yield* fileSystem.makeDirectory(path.join(cwd, "objects", "info"), { recursive: true });
       yield* fileSystem.makeDirectory(path.join(cwd, "refs", "heads"), { recursive: true });
       yield* fileSystem.writeFileString(path.join(cwd, "HEAD"), "ref: refs/heads/main\n");
@@ -529,7 +533,7 @@ describe("VcsProcess.run", () => {
       const secretArgument = "--token=super-secret-token";
       const error = yield* run({
         operation: "test.spawn",
-        command: "definitely-not-a-stork-executable",
+        command: "definitely-not-an-acvila-executable",
         args: [secretArgument],
         cwd: process.cwd(),
       }).pipe(Effect.flip);
@@ -537,7 +541,7 @@ describe("VcsProcess.run", () => {
       expect(error).toBeInstanceOf(VcsProcessSpawnError);
       expect(error).toMatchObject({
         operation: "test.spawn",
-        command: "definitely-not-a-stork-executable",
+        command: "definitely-not-an-acvila-executable",
         argumentCount: 1,
       });
       expect(error).toHaveProperty("cause");

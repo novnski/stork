@@ -207,7 +207,7 @@ const layerTailscaleUp = Layer.succeed(
   ),
 );
 
-const T3_DESCRIPTOR_BODY = JSON.stringify({
+const ACVILA_DESCRIPTOR_BODY = JSON.stringify({
   environmentId: "serve-test",
   label: "Serve test",
   platform: { os: "darwin", arch: "arm64" },
@@ -218,7 +218,7 @@ const T3_DESCRIPTOR_BODY = JSON.stringify({
 const serveProbeResponse = (request: HttpClientRequest.HttpClientRequest, status: number) =>
   HttpClientResponse.fromWeb(
     request,
-    new Response(status === 200 ? T3_DESCRIPTOR_BODY : null, { status }),
+    new Response(status === 200 ? ACVILA_DESCRIPTOR_BODY : null, { status }),
   );
 
 const layerConnect = (
@@ -238,7 +238,7 @@ const layerServeConfig = (host: string) =>
       tailscaleServePort: 443,
     })),
   ).pipe(
-    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-direct-" })),
+    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "acvila-direct-" })),
     Layer.provide(NodeServices.layer),
     Layer.merge(
       Layer.succeed(
@@ -408,7 +408,7 @@ describe("DirectEndpoints Tailscale Serve", () => {
   );
 });
 
-describe("DirectEndpoints over Stork Connect", () => {
+describe("DirectEndpoints over Acvila Connect", () => {
   const makeLinked = Effect.fnUntraced(function* (
     platform: NodeJS.Platform,
     files: Readonly<Record<string, string>> = {},
@@ -455,7 +455,7 @@ describe("DirectEndpoints over Stork Connect", () => {
   });
 
   effectIt.effect(
-    "opens a loopback server to private networks only while Stork Connect is on",
+    "opens a loopback server to private networks only while Acvila Connect is on",
     () =>
       Effect.gen(function* () {
         // Skip the real 169.254.169.254 probe so cloud VMs match non-cloud hosts.

@@ -49,7 +49,7 @@ export class HealthTelemetry extends Context.Service<
     /** No-op: health telemetry is disabled. */
     readonly updateSettled: (outcome: ServerSelfUpdateOutcome) => Effect.Effect<void>;
   }
->()("stork/telemetry/HealthTelemetry") {}
+>()("acvila/telemetry/HealthTelemetry") {}
 
 export const layer = Layer.succeed(
   HealthTelemetry,

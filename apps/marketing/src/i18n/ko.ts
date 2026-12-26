@@ -10,8 +10,6 @@ export const ko: Messages = {
     docs: "문서",
     webApp: "웹 앱",
     download: "다운로드",
-    starsLabel: "GitHub에서 Acvila에 스타 주기, 현재 스타 {stars}",
-    githubStars: "GitHub 스타 {stars}",
     language: "언어",
     mitLicensed: "MIT 라이선스",
     iosApp: "iOS 앱",
@@ -34,10 +32,8 @@ export const ko: Messages = {
     downloadForAndroid: "Android용 다운로드",
     desktop: "데스크톱",
     heroSource: "코드 훔쳐 가기",
-    appOfTheYear: "올해의 앱",
     sourceLink: "코드 훔쳐 가기(합법적으로)",
     screenshotAlt: "하나의 스레드에서 Claude, Codex, Muse, Gemini 서브에이전트를 실행 중인 Acvila",
-    endorsementsTitle: "{users}명이 넘는 개발자가 나쁘지 않다고 합니다",
     harnessTitle: ["쓰던 구독", "그대로."],
     googleSignIn: "Google 로그인",
     browserSignIn: "브라우저 로그인",
@@ -73,7 +69,7 @@ export const ko: Messages = {
   download: {
     title: "macOS, Windows, Linux용 Acvila 다운로드 | Acvila",
     description:
-      "macOS, Windows, Linux용 공식 Acvila 데스크톱 앱을 다운로드하거나 iOS 및 Android 앱을 받으세요. 공식 다운로드 사이트는 stork.codes뿐입니다.",
+      "macOS, Windows, Linux용 공식 Acvila 데스크톱 앱을 다운로드하거나 iOS 및 Android 앱을 받으세요. 공식 빌드는 GitHub Releases에서 배포됩니다.",
     breadcrumb: "다운로드",
     heading: "Acvila 다운로드",
     channelLabel: "릴리스 채널",

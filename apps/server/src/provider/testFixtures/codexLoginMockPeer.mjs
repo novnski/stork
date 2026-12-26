@@ -1,11 +1,11 @@
 // Mock `codex app-server` for Codex CLI sign-in tests. It ignores its arguments, appends each
-// request to $STORKX_LOGIN_LOG, writes its PID to $STORKX_LOGIN_LOG.pid, and follows
-// $STORKX_LOGIN_SCENARIO: "complete" (default), "hang", "deviceCodeDisabled", "rejectApiKey".
+// request to $ACVILA_CODEX_LOGIN_LOG, writes its PID to $ACVILA_CODEX_LOGIN_LOG.pid, and follows
+// $ACVILA_CODEX_LOGIN_SCENARIO: "complete" (default), "hang", "deviceCodeDisabled", "rejectApiKey".
 import * as NodeFS from "node:fs";
 import * as NodeReadline from "node:readline";
 
-const log = process.env.STORKX_LOGIN_LOG;
-const scenario = process.env.STORKX_LOGIN_SCENARIO ?? "complete";
+const log = process.env.ACVILA_CODEX_LOGIN_LOG;
+const scenario = process.env.ACVILA_CODEX_LOGIN_SCENARIO ?? "complete";
 NodeFS.writeFileSync(`${log}.pid`, String(process.pid));
 
 let signedIn = false;

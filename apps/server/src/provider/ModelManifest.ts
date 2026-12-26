@@ -25,7 +25,7 @@ import {
 import * as ModelCatalog from "@novnski/provider-core/server/ModelCatalog";
 
 const MODEL_MANIFEST_URL =
-  "https://raw.githubusercontent.com/novnski/stork/main/apps/server/src/provider/model-manifest.json";
+  "https://raw.githubusercontent.com/novnski/acvila/main/apps/server/src/provider/model-manifest.json";
 
 const MANIFEST_TTL_MS = 60 * 60 * 1000;
 
@@ -193,7 +193,7 @@ export class ModelManifest extends Context.Service<
     /** Process-shared fetches must survive the triggering instance's teardown. */
     readonly refreshInBackground: Effect.Effect<void>;
   }
->()("stork/provider/ModelManifest") {}
+>()("acvila/provider/ModelManifest") {}
 
 const BundledOnlyModelManifest: ModelManifest["Service"] = {
   current: Effect.succeed(BUNDLED_MODEL_MANIFEST),

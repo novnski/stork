@@ -1,13 +1,13 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./acvila.ts";
 
 test(
   "Renaming same-named themes during a batch import preserves their CSS",
   WEB,
-  async ({ t3, app, screen, browser }) => {
-    await t3.project("demo");
-    await t3.open("/settings/appearance");
+  async ({ acvila, app, screen, browser }) => {
+    await acvila.project("demo");
+    await acvila.open("/settings/appearance");
     await screen.getByRole("button", "Add theme", { exact: true }).tap();
 
     await browser.evaluate(() => {

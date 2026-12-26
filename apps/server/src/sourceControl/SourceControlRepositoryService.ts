@@ -66,7 +66,7 @@ export class SourceControlRepositoryService extends Context.Service<
       input: SourceControlPublishHostInput,
     ) => Effect.Effect<SourceControlPublishHostResult, SourceControlRepositoryError>;
   }
->()("stork/sourceControl/SourceControlRepositoryService") {}
+>()("acvila/sourceControl/SourceControlRepositoryService") {}
 
 export interface SourceControlPreparedClone {
   readonly destinationPath: string;

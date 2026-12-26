@@ -233,7 +233,7 @@ const SUMMARY_TOOL_SYMBOL = {
   browser: "safari",
   device: "iphone",
   "pull-request": "arrow.triangle.pull",
-  stork: "sparkles",
+  acvila: "sparkles",
 } as const;
 
 // apps/mobile's toolGroupSummarySymbolName.
@@ -799,7 +799,7 @@ const UserMessage = memo(function UserMessage(props: {
   return (
     <View>
       <View layout={USER_OUTER_LAYOUT}>
-        {presentation.attribution === "stork" ? (
+        {presentation.attribution === "acvila" ? (
           <Text
             fontSize={11}
             fontWeight="medium"

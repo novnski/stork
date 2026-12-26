@@ -1,19 +1,19 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./acvila.ts";
 
 test(
-  "Going back once after repeated Stork home clicks returns to the thread",
+  "Going back once after repeated Acvila home clicks returns to the thread",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo");
-    const thread = await t3.thread({ project, title: "First work", messages: ["First start"] });
-    await t3.open(thread);
+  async ({ acvila, app, browser, screen }) => {
+    const project = await acvila.project("demo");
+    const thread = await acvila.thread({ project, title: "First work", messages: ["First start"] });
+    await acvila.open(thread);
     await screen.getByText("First start", { exact: true }).waitFor({ timeout: 60_000 });
     const threadPath = await browser.evaluate(() => location.pathname);
 
-    const home = screen.getByRole("link", "Stork home");
+    const home = screen.getByRole("link", "Acvila home");
     for (let click = 0; click < 4; click++) {
       await home.click();
       await browser.waitForURL(/\/draft\//);

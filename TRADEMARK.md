@@ -8,7 +8,7 @@ novnski owns the following marks and brand assets, whether registered or unregis
 
 - The name **Acvila** and **novnski**
 - Acvila logos, wordmarks, application icons (including the brand assets in [`assets/`](./assets/)), and visual trade dress
-- Official source repository and releases at [github.com/novnski/stork](https://github.com/novnski/stork)
+- Official source repository and releases at [github.com/novnski/acvila](https://github.com/novnski/acvila)
 
 ## Forks and derivative projects
 

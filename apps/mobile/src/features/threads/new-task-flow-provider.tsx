@@ -374,7 +374,7 @@ export function NewTaskFlowProvider(
     props.active !== false && selectedProject !== null
       ? `${flowKey}:${scopedProjectKey(selectedProject.environmentId, selectedProject.id)}`
       : null;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- this provider keeps the stork.json query mounted between drafts, so a failed read is retried when navigation opens a draft or its project changes
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- this provider keeps the acvila.json query mounted between drafts, so a failed read is retried when navigation opens a draft or its project changes
   useEffect(() => {
     if (openFlowProject !== null) retryFailedProjectFile();
   }, [openFlowProject]);
@@ -978,11 +978,11 @@ export function NewTaskFlowProvider(
   const offersNoRepositoryChoice =
     workspaceMode === "worktree" && worktreeRepositoryChoices?.length === 0;
   const refreshRepositoryChoices = useEffectEvent(refreshWorktreeRepositoryChoices);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- a hidden repository picker has nothing to press; re-read the folders when it is offered, as a repository may have had its first commit since
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- a hidden repository picker has nothing to press; re-read the folders when it is offered, as a repository may have had its first commit since
   useEffect(() => {
     if (offersNoRepositoryChoice) refreshRepositoryChoices();
   }, [offersNoRepositoryChoice]);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- subscribes to the app's return to re-read folders changed outside the app, whatever workspace mode the draft holds
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- subscribes to the app's return to re-read folders changed outside the app, whatever workspace mode the draft holds
   useEffect(() => {
     if (!awaitsRepositoryChoice) return;
     return subscribeAppActive(() => refreshRepositoryChoices());

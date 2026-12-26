@@ -7,33 +7,33 @@ import * as Function from "effect/Function";
 
 import { compactMetricAttributes, outcomeFromExit } from "./Attributes.ts";
 
-export const rpcRequestsTotal = Metric.counter("stork_rpc_requests_total", {
+export const rpcRequestsTotal = Metric.counter("acvila_rpc_requests_total", {
   description: "Total RPC requests handled by the websocket RPC server.",
   incremental: true,
 });
 
-export const rpcRequestDuration = Metric.timer("stork_rpc_request_duration", {
+export const rpcRequestDuration = Metric.timer("acvila_rpc_request_duration", {
   description: "RPC request handling duration.",
 });
 
-const orchestrationCommandsTotal = Metric.counter("stork_orchestration_commands_total", {
+const orchestrationCommandsTotal = Metric.counter("acvila_orchestration_commands_total", {
   description: "Total orchestration commands dispatched, by outcome.",
   incremental: true,
 });
 
-const orchestrationCommandDuration = Metric.timer("stork_orchestration_command_duration", {
+const orchestrationCommandDuration = Metric.timer("acvila_orchestration_command_duration", {
   description: "Orchestration command handling duration, excluding thread dispatch lock wait.",
 });
 
 export const orchestrationEffectClaimsTotal = Metric.counter(
-  "stork_orchestration_effect_claims_total",
+  "acvila_orchestration_effect_claims_total",
   {
     description: "Total completed orchestration effect outbox claim attempts by result.",
     incremental: true,
   },
 );
 
-export const orchestrationEffectQueueWait = Metric.timer("stork_orchestration_effect_queue_wait", {
+export const orchestrationEffectQueueWait = Metric.timer("acvila_orchestration_effect_queue_wait", {
   description:
     "Time from an orchestration effect's temporal availability until claim, including same-thread blocking.",
 });
@@ -41,7 +41,7 @@ export const orchestrationEffectQueueWait = Metric.timer("stork_orchestration_ef
 // A failed batch (transport errors and 408/429/500/502/503/504 after 3 retries) is dropped with
 // every push for the next 60 s, logged only at Debug. Incremental exports it as a monotonic counter.
 export const otlpExportAttemptFailuresTotal = Metric.counter(
-  "stork_otlp_export_attempt_failures_total",
+  "acvila_otlp_export_attempt_failures_total",
   {
     description:
       "Failed OTLP export attempts by signal and reason. Retries count too, so a dropped batch counts up to four.",
@@ -49,96 +49,96 @@ export const otlpExportAttemptFailuresTotal = Metric.counter(
   },
 );
 
-export const providerSessionsTotal = Metric.counter("stork_provider_sessions_total", {
+export const providerSessionsTotal = Metric.counter("acvila_provider_sessions_total", {
   description: "Total provider session lifecycle operations.",
   incremental: true,
 });
 
-export const providerTurnsTotal = Metric.counter("stork_provider_turns_total", {
+export const providerTurnsTotal = Metric.counter("acvila_provider_turns_total", {
   description: "Total provider turn lifecycle operations.",
   incremental: true,
 });
 
-export const providerTurnDuration = Metric.timer("stork_provider_turn_duration", {
+export const providerTurnDuration = Metric.timer("acvila_provider_turn_duration", {
   description: "Time for the provider adapter to start a turn, not how long the turn runs.",
 });
 
 // OTLP carries the unit, and Prometheus names the series by it: a unitless gauge gains `_ratio`.
-export const serverResidentBytes = Metric.gauge("stork_server_resident_bytes", {
+export const serverResidentBytes = Metric.gauge("acvila_server_resident_bytes", {
   description: "Resident memory of the server process.",
   attributes: { unit: "By" },
 });
 
-export const serverHeapUsedBytes = Metric.gauge("stork_server_heap_used_bytes", {
+export const serverHeapUsedBytes = Metric.gauge("acvila_server_heap_used_bytes", {
   description: "JavaScript heap in use by the server process.",
   attributes: { unit: "By" },
 });
 
-export const serverCpuUtilization = Metric.gauge("stork_server_cpu_utilization", {
+export const serverCpuUtilization = Metric.gauge("acvila_server_cpu_utilization", {
   description: "CPU time the server used per second over the last sample; 1 is one full core.",
 });
 
-export const serverEventLoopUtilization = Metric.gauge("stork_server_event_loop_utilization", {
+export const serverEventLoopUtilization = Metric.gauge("acvila_server_event_loop_utilization", {
   description: "Share of the last sample the server's event loop spent busy.",
 });
 
-export const serverEventLoopDelayMax = Metric.gauge("stork_server_event_loop_delay_max", {
+export const serverEventLoopDelayMax = Metric.gauge("acvila_server_event_loop_delay_max", {
   description: "Longest event loop delay over the last sample.",
   attributes: { unit: "ms" },
 });
 
-export const runsTotal = Metric.counter("stork_runs_total", {
+export const runsTotal = Metric.counter("acvila_runs_total", {
   description: "Runs that finished, by outcome. A later rollback does not count again.",
   incremental: true,
 });
 
-export const runDuration = Metric.timer("stork_run_duration", {
+export const runDuration = Metric.timer("acvila_run_duration", {
   description: "Wall time of a run, from when it started to its terminal status.",
 });
 
-export const runQueueWait = Metric.timer("stork_run_queue_wait", {
+export const runQueueWait = Metric.timer("acvila_run_queue_wait", {
   description: "Time a run waited between being requested and starting.",
 });
 
-export const gitCommandsTotal = Metric.counter("stork_git_commands_total", {
+export const gitCommandsTotal = Metric.counter("acvila_git_commands_total", {
   description: "Total git commands executed by the server runtime.",
   incremental: true,
 });
 
-export const gitCommandDuration = Metric.timer("stork_git_command_duration", {
+export const gitCommandDuration = Metric.timer("acvila_git_command_duration", {
   description: "Git command execution duration.",
 });
 
-export const terminalSessionsTotal = Metric.counter("stork_terminal_sessions_total", {
+export const terminalSessionsTotal = Metric.counter("acvila_terminal_sessions_total", {
   description: "Total terminal sessions started.",
   incremental: true,
 });
 
-export const webhookDeliveriesTotal = Metric.counter("stork_webhook_deliveries_total", {
+export const webhookDeliveriesTotal = Metric.counter("acvila_webhook_deliveries_total", {
   description: "Webhook requests handled, by outcome and source.",
   incremental: true,
 });
 
-export const webhookDeliveryDuration = Metric.timer("stork_webhook_delivery_duration", {
+export const webhookDeliveryDuration = Metric.timer("acvila_webhook_delivery_duration", {
   description: "Time to verify, log, and enqueue one webhook request.",
 });
 
-export const webhookHeldDelay = Metric.timer("stork_webhook_held_delay", {
+export const webhookHeldDelay = Metric.timer("acvila_webhook_held_delay", {
   description:
     "Time between the relay receiving a webhook request and the environment handling it.",
 });
 
-export const webhookRunsTotal = Metric.counter("stork_webhook_runs_total", {
+export const webhookRunsTotal = Metric.counter("acvila_webhook_runs_total", {
   description: "Runs started from webhook deliveries, by outcome.",
   incremental: true,
 });
 
-export const secretRequestsTotal = Metric.counter("stork_secret_requests_total", {
+export const secretRequestsTotal = Metric.counter("acvila_secret_requests_total", {
   description: "Secrets agents asked users for, by how each request ended.",
   incremental: true,
 });
 
-export const secretRefsConsumedTotal = Metric.counter("stork_secret_refs_consumed_total", {
+export const secretRefsConsumedTotal = Metric.counter("acvila_secret_refs_consumed_total", {
   description: "Secret refs tools tried to use, by result.",
   incremental: true,
 });

@@ -10,14 +10,14 @@ describe("incomingShareModel", () => {
     const text = sharedTextFromPayloads([
       {
         shareType: "url",
-        value: "https://stork.codes",
+        value: "https://acvila.example",
         mimeType: "text/uri-list",
         originalName: "",
         sizeBytes: -1,
       },
       {
         shareType: "text",
-        value: "  https://stork.codes  ",
+        value: "  https://acvila.example  ",
         mimeType: "text/plain",
         originalName: "",
         sizeBytes: -1,
@@ -37,7 +37,7 @@ describe("incomingShareModel", () => {
         sizeBytes: 120,
       },
     ]);
-    expect(text).toBe("https://stork.codes\n\nCheck this out");
+    expect(text).toBe("https://acvila.example\n\nCheck this out");
   });
 
   it("extracts text, media, and file payloads with a stable fingerprint", () => {
@@ -86,9 +86,9 @@ describe("incomingShareModel", () => {
   });
 
   it("merges shared text into an existing draft cleanly", () => {
-    expect(mergeSharedText("", "https://stork.codes")).toBe("https://stork.codes");
-    expect(mergeSharedText("Fix this bug:", "https://stork.codes")).toBe(
-      "Fix this bug:\n\nhttps://stork.codes",
+    expect(mergeSharedText("", "https://acvila.example")).toBe("https://acvila.example");
+    expect(mergeSharedText("Fix this bug:", "https://acvila.example")).toBe(
+      "Fix this bug:\n\nhttps://acvila.example",
     );
     expect(mergeSharedText("Existing", "   ")).toBe("Existing");
   });

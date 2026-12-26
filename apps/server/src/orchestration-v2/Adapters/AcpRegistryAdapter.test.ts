@@ -24,7 +24,7 @@ import {
 } from "@novnski/provider-acp/testing";
 import { makeProviderFailure } from "@novnski/provider-core/server/failure";
 import * as McpProviderSessions from "@novnski/provider-core/server/McpProviderSessions";
-import { t3AcpPromptWithInstructions } from "@novnski/provider-core/server/orchestrationInstructions";
+import { acvilaAcpPromptWithInstructions } from "@novnski/provider-core/server/orchestrationInstructions";
 import * as ProviderAdapter from "@novnski/provider-core/server/ProviderAdapter";
 import type { ProviderContinuationRequest } from "@novnski/provider-core/server/ProviderContinuationRequests";
 import * as ProviderEventLoggers from "@novnski/provider-core/server/ProviderEventLoggers";
@@ -95,7 +95,7 @@ const selectOpt = (
 
 const toSessionUpdate = (update: Record<string, unknown>): EffectAcpSchema.SessionUpdate =>
   (update.sessionUpdate === "subagent_update" || update.sessionUpdate === "session_message"
-    ? { sessionUpdate: "_t3_unknown", originalSessionUpdate: update.sessionUpdate, raw: update }
+    ? { sessionUpdate: "_acvila_unknown", originalSessionUpdate: update.sessionUpdate, raw: update }
     : update) as unknown as EffectAcpSchema.SessionUpdate;
 
 const u = {
@@ -289,7 +289,8 @@ const openRegistryHarness = Effect.fn("openRegistryHarness")(function* (
   options: OpenRegistryHarnessOptions = {},
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const cwd = options.cwd ?? (yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-acp-reg-" }));
+  const cwd =
+    options.cwd ?? (yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-acp-reg-" }));
   const instanceId = options.instanceId ?? ProviderInstanceId.make("acp-registry-test");
   const threadId = options.threadId ?? ThreadId.make("thread-acp-registry-test");
   const settings = yield* decodeRegistrySettings(
@@ -1013,24 +1014,24 @@ describe("AcpRegistryAdapter", () => {
       const http = (authorization: string, exposure: string) => [
         {
           type: "http",
-          name: "stork",
+          name: "acvila",
           url: endpoint,
           headers: [
             { name: "Authorization", value: authorization },
-            { name: "t3-tool-exposure", value: exposure },
+            { name: "acvila-tool-exposure", value: exposure },
           ],
         },
       ];
       const stdio = (authorization: string, proxy: boolean) => [
         {
-          name: "stork",
+          name: "acvila",
           command: selfInvocation.command,
           args: [...selfInvocationArgs(selfInvocation, ["acp-mcp-bridge"])],
           env: [
             { name: "ELECTRON_RUN_AS_NODE", value: "1" },
-            { name: "T3_ACP_MCP_ENDPOINT", value: endpoint },
-            { name: "T3_ACP_MCP_AUTHORIZATION", value: authorization },
-            ...(proxy ? [{ name: "T3_ACP_MCP_TOOL_EXPOSURE", value: "deferred-proxy" }] : []),
+            { name: "ACVILA_ACP_MCP_ENDPOINT", value: endpoint },
+            { name: "ACVILA_ACP_MCP_AUTHORIZATION", value: authorization },
+            ...(proxy ? [{ name: "ACVILA_ACP_MCP_TOOL_EXPOSURE", value: "deferred-proxy" }] : []),
           ],
         },
       ];
@@ -1038,7 +1039,7 @@ describe("AcpRegistryAdapter", () => {
       const copilot = yield* inspectTransport({ agentId: "github-copilot-cli" });
       assert.deepEqual(copilot.initial.httpMcpServers, http("Bearer opened-token", "deferred"));
       assert.deepEqual(copilot.initial.acpMcpServers, [
-        { type: "acp", name: "stork", serverId: "stork" },
+        { type: "acp", name: "acvila", serverId: "acvila" },
       ]);
       assert.deepEqual(copilot.initial.mcpServers, stdio("Bearer opened-token", false));
       assert.deepEqual(
@@ -1047,12 +1048,12 @@ describe("AcpRegistryAdapter", () => {
       );
       assert.deepEqual(copilot.loadActivation?.mcpServers, stdio("Bearer rotated-token", false));
       assert.equal(
-        copilot.initial.processEnvironment?.STORK_THREAD_ID,
+        copilot.initial.processEnvironment?.ACVILA_THREAD_ID,
         "thread-acp-registry-mcp-transport",
       );
-      assert.equal(copilot.initial.processEnvironment?.T3_ACP_MCP_ENDPOINT, endpoint);
+      assert.equal(copilot.initial.processEnvironment?.ACVILA_ACP_MCP_ENDPOINT, endpoint);
       assert.equal(
-        copilot.initial.processEnvironment?.T3_ACP_MCP_AUTHORIZATION,
+        copilot.initial.processEnvironment?.ACVILA_ACP_MCP_AUTHORIZATION,
         "Bearer opened-token",
       );
 
@@ -1090,11 +1091,11 @@ describe("AcpRegistryAdapter", () => {
             type: "text",
             text:
               n === 1
-                ? t3AcpPromptWithInstructions({
+                ? acvilaAcpPromptWithInstructions({
                     prompt: "test prompt",
                     state: {
                       interactionMode: "default",
-                      hasT3Mcp: false,
+                      hasAcvilaMcp: false,
                       hasDeviceTools: false,
                       hasBrowserTools: false,
                     },
@@ -2014,7 +2015,7 @@ describe("AcpRegistryAdapter", () => {
           [
             "grandchild",
             u.term("nested-terminal", {
-              command: "/usr/bin/node /srv/t3/bin.ts acp-mcp-call orchestrator_capabilities {}",
+              command: "/usr/bin/node /srv/acvila/bin.ts acp-mcp-call orchestrator_capabilities {}",
             }),
           ],
           ["grandchild", u.termChunk("nested-terminal", "{}\n")],
@@ -2077,7 +2078,7 @@ describe("AcpRegistryAdapter", () => {
                 i.type === "dynamic_tool" &&
                 i.nativeItemRef?.nativeId === "agent-1:session:grandchild:tool:terminal-tool" &&
                 i.threadId === resumedRow?.childThreadId &&
-                i.toolName === "stork.orchestrator_capabilities",
+                i.toolName === "acvila.orchestrator_capabilities",
             ),
         );
         assert.isTrue(yield* reg.harness.session.hasPendingBackgroundWork!);
@@ -2461,7 +2462,7 @@ describe("AcpRegistryAdapter", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-reg-elicit-" });
+        const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-reg-elicit-" });
         const expectedResult =
           typeof fixture.expected === "function" ? fixture.expected(dir, path) : fixture.expected;
         let preparedAnswers = fixture.answers;

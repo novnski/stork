@@ -71,7 +71,7 @@ export class ProviderAuthService extends Context.Service<
       },
     ) => Effect.Effect<boolean, ProviderSetupError>;
   }
->()("stork/provider/ProviderAuthService") {}
+>()("acvila/provider/ProviderAuthService") {}
 
 export const makeWithRelease = Effect.fn("ProviderAuthService.makeWithRelease")(function* (
   release: ProviderSessionManager.ProviderSessionManagerV2Shape["release"],
@@ -94,7 +94,7 @@ export const makeWithRelease = Effect.fn("ProviderAuthService.makeWithRelease")(
         instanceId,
         operation,
         detail: instance
-          ? "This provider does not support sign-in in Stork."
+          ? "This provider does not support sign-in in Acvila."
           : "This provider instance is no longer available.",
       });
     }

@@ -19,7 +19,7 @@ class DesktopCliCommandUnavailableError extends Schema.TaggedError<DesktopCliCom
   }
 
   get i18nMessage(): MarkedText {
-    return [msg("The stork command is unavailable.")];
+    return [msg("The acvila command is unavailable.")];
   }
 }
 
@@ -32,7 +32,7 @@ class DesktopCliCommandLoadError extends Schema.TaggedError<DesktopCliCommandLoa
   }
 
   get i18nMessage(): MarkedText {
-    return [msg("Failed to load the stork command state.")];
+    return [msg("Failed to load the acvila command state.")];
   }
 }
 

@@ -144,5 +144,5 @@ export function deviceToolUpdatePolicy(
       );
 }
 export const deviceToolUpdateOwnership = msg(
-  "This environment's Stork server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
+  "This environment's Acvila server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
 );

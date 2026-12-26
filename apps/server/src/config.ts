@@ -22,10 +22,10 @@ import { type ReleaseChannel, releaseResourceAttributes } from "@novnski/shared/
 import packageJson from "../package.json" with { type: "json" };
 
 // Official release workflows set this telemetry channel; other builds report dev.
-// Unlike __STORK_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
-declare const __STORK_TELEMETRY_CHANNEL__: ReleaseChannel | undefined;
+// Unlike __ACVILA_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
+declare const __ACVILA_TELEMETRY_CHANNEL__: ReleaseChannel | undefined;
 export const telemetryChannel: ReleaseChannel =
-  typeof __STORK_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __STORK_TELEMETRY_CHANNEL__;
+  typeof __ACVILA_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __ACVILA_TELEMETRY_CHANNEL__;
 
 export const DEFAULT_PORT = 3773;
 
@@ -91,8 +91,8 @@ export class ServerConfig extends Context.Service<
     /** Set when the host was defaulted to a private-network listener for the service. */
     readonly privateNetworkOnly?: boolean | undefined;
     /**
-     * Nobody asked for loopback, so while Stork Connect is on its devices may also reach this server
-     * directly on private networks. A host flag or `STORK_HOST` turns that off.
+     * Nobody asked for loopback, so while Acvila Connect is on its devices may also reach this server
+     * directly on private networks. A host flag or `ACVILA_HOST` turns that off.
      */
     readonly loopbackByDefault?: boolean | undefined;
     readonly cwd: string;
@@ -118,7 +118,7 @@ export class ServerConfig extends Context.Service<
     readonly tailscaleServeEnabled: boolean;
     readonly tailscaleServePort: number;
   }
->()("stork/config/ServerConfig") {
+>()("acvila/config/ServerConfig") {
   static readonly layerTest = (
     cwd: string,
     baseDirOrPrefix: string | { readonly prefix: string },
@@ -134,12 +134,12 @@ export const otlpResource = (
   config: Pick<ServerConfig["Service"], "mode" | "otelEnvironment">,
   hostName: string,
 ) => ({
-  serviceName: "stork-server",
+  serviceName: "acvila-server",
   serviceVersion: packageJson.version,
   attributes: {
-    "service.namespace": "stork",
-    "service.runtime": "t3-server",
-    "stork.server.managed_by": config.mode === "desktop" ? "desktop" : "standalone",
+    "service.namespace": "acvila",
+    "service.runtime": "acvila-server",
+    "acvila.server.managed_by": config.mode === "desktop" ? "desktop" : "standalone",
     "service.instance.id": processServiceInstanceId(config.otelEnvironment.resourceAttributes),
     ...releaseResourceAttributes(telemetryChannel, config.otelEnvironment.resourceAttributes),
     "host.name": config.otelEnvironment.resourceAttributes["host.name"] || hostName,

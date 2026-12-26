@@ -50,7 +50,7 @@ import * as ProjectFaviconResolver from "../src/project/ProjectFaviconResolver.t
 import * as ProjectService from "../src/project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../src/project/ProjectSetupScriptRunner.ts";
 import * as RepositoryIdentityResolver from "../src/project/RepositoryIdentityResolver.ts";
-import * as T3ProjectFileLoader from "../src/project/T3ProjectFileLoader.ts";
+import * as AcvilaProjectFileLoader from "../src/project/AcvilaProjectFileLoader.ts";
 import * as WorktreeSetupTracker from "../src/project/WorktreeSetupTracker.ts";
 import * as ProviderInstallationGate from "../src/provider/ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "../src/provider/ProviderInstanceRegistry.ts";
@@ -93,7 +93,7 @@ const layerFoundation = Layer.mergeAll(
   VcsProcess.layer,
   VcsProjectConfig.layer,
   WorkspacePaths.layer,
-  T3ProjectFileLoader.layer,
+  AcvilaProjectFileLoader.layer,
   IdAllocator.layer,
   ProjectStore.layer,
   LegacyV1ThreadImporter.layer,
@@ -187,7 +187,7 @@ export const makeMcpTestBaseLayer = (options?: {
 }) => {
   const descriptor = options?.environmentDescriptor ?? defaultEnvironmentDescriptor;
   const layerConfig = ServerConfig.layerTest(options?.baseDir ?? process.cwd(), {
-    prefix: options?.prefix ?? "t3-mcp-test-",
+    prefix: options?.prefix ?? "acvila-mcp-test-",
   }).pipe(Layer.provide(NodeServices.layer));
   const layerDatabase =
     options?.databaseLayer ?? SqlitePersistence.layerMemory.pipe(Layer.provide(NodeServices.layer));

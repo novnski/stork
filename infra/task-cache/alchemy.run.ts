@@ -10,12 +10,12 @@ import * as Secrets from "alchemy/Secrets";
 import * as Worker from "./src/worker.ts";
 
 export default Alchemy.Stack(
-  "T3TaskCache",
+  "AcvilaTaskCache",
   {
     providers: Axiom.providers().pipe(Layer.provideMerge(Cloudflare.providers())),
     // Secrets are sealed client-side under infra/state-key's KMS key before they reach the store.
     state: Cloudflare.state().pipe(
-      Layer.provide(AWS.stateEncryption({ kmsKeyId: "alias/stork-alchemy-state" })),
+      Layer.provide(AWS.stateEncryption({ kmsKeyId: "alias/acvila-alchemy-state" })),
     ),
     secrets: [Secrets.DotEnv(), Secrets.ProcessEnv()],
   },

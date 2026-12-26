@@ -10,8 +10,6 @@ export const en = {
     docs: "Docs",
     webApp: "Web app",
     download: "Download",
-    starsLabel: "Star Acvila on GitHub, {stars} stars",
-    githubStars: "{stars} GitHub stars",
     language: "Language",
     mitLicensed: "MIT licensed",
     iosApp: "iOS app",
@@ -33,10 +31,8 @@ export const en = {
     downloadForAndroid: "Download for Android",
     desktop: "Desktop",
     heroSource: "Steal our code",
-    appOfTheYear: "App of the Year",
     sourceLink: "Steal our code (legally)",
     screenshotAlt: "Acvila running Claude, Codex, Muse, and Gemini subagents in one thread",
-    endorsementsTitle: "Tolerated by over {users} devs",
     harnessTitle: ["Bring your", "own sub."],
     googleSignIn: "Google sign-in",
     browserSignIn: "Browser sign-in",
@@ -72,7 +68,7 @@ export const en = {
   download: {
     title: "Download Acvila for macOS, Windows, and Linux | Acvila",
     description:
-      "Download the official Acvila desktop app for macOS, Windows, or Linux, or get the iOS and Android apps. stork.codes is the only official download site.",
+      "Download the official Acvila desktop app for macOS, Windows, or Linux, or get the iOS and Android apps. Official builds are published on GitHub Releases.",
     breadcrumb: "Download",
     heading: "Download Acvila",
     channelLabel: "Release channel",

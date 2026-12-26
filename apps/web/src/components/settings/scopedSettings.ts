@@ -13,7 +13,7 @@ import {
   type ProjectSettingsOverrides,
   type ServerSettingsPatch,
 } from "@novnski/contracts/settings";
-import type { T3ProjectFile } from "@novnski/contracts/t3ProjectFile";
+import type { AcvilaProjectFile } from "@novnski/contracts/acvilaProjectFile";
 import type { EnvironmentConnectionPhase } from "@novnski/client-runtime/connection";
 import { isSettingsConfigPending } from "@novnski/client-runtime/state/shared-settings";
 import { resolveServerBackgroundActivitySettings } from "@novnski/shared/backgroundActivitySettings";
@@ -167,7 +167,7 @@ export function resolveScopedSettingsTargets(
   scope: ResolvedSettingsScope,
   connectedEnvironments: readonly ScopedSettingsEnvironment[],
   // A member absent here has no file tier yet; null is a missing or invalid file.
-  projectFiles?: ReadonlyMap<string, T3ProjectFile | null>,
+  projectFiles?: ReadonlyMap<string, AcvilaProjectFile | null>,
 ): readonly ScopedSettingsTarget[] {
   const byId = new Map(
     connectedEnvironments.map((environment) => [environment.environmentId, environment]),
@@ -266,8 +266,8 @@ export function scopedSettingsSource(
     ? "mixed"
     : sources.has("project")
       ? "project"
-      : sources.has("stork.json")
-        ? "stork.json"
+      : sources.has("acvila.json")
+        ? "acvila.json"
         : "environment";
 }
 

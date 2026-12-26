@@ -232,7 +232,7 @@ const layer = it.layer(
         get: (host) =>
           mockedCredential(host).pipe(
             Effect.map((held) => ({ source: "gh" as const, ...held, host })),
-            // oxlint-disable-next-line stork/require-error-cause -- test stub; any failed mocked credential stands for a missing gh
+            // oxlint-disable-next-line acvila/require-error-cause -- test stub; any failed mocked credential stands for a missing gh
             Effect.mapError(() => new GitHubCredentials.GitHubCliMissingError({ host })),
           ),
         saved: () => Effect.succeedNone,
@@ -1495,7 +1495,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
       yield* cli.searchPullRequests({
         cwd: "/w",
         host: "github.com",
-        repositories: ["acme/web", "novnski/stork"],
+        repositories: ["acme/web", "novnski/acvila"],
         state: "closed",
         involvement: "reviewing",
         viewer: "bilal",
@@ -1508,7 +1508,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
       assert.strictEqual(
         searchQueryOfCall(0),
         'is:pr is:closed is:unmerged review-requested:bilal "pull requests page" ' +
-          "updated:<=2026-07-02T00:00:00Z sort:updated-desc repo:acme/web repo:novnski/stork",
+          "updated:<=2026-07-02T00:00:00Z sort:updated-desc repo:acme/web repo:novnski/acvila",
       );
     }),
   );
@@ -1634,7 +1634,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
               stack: { number: 3, size: 2, baseRefName: "main" },
               stackEntry: { position: 2 },
             },
-            searchItem(9, "novnski/stork", "2026-07-02T00:00:00Z"),
+            searchItem(9, "novnski/acvila", "2026-07-02T00:00:00Z"),
             {},
           ]),
         ),
@@ -1644,7 +1644,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
       const batch = yield* cli.searchPullRequests({
         cwd: "/w",
         host: "github.com",
-        repositories: ["acme/web", "novnski/stork"],
+        repositories: ["acme/web", "novnski/acvila"],
         state: "open",
         involvement: "all",
         viewer: "bilal",
@@ -1655,7 +1655,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
         batch.items.map((item) => [item.repository, item.number, item.author?.avatarUrl]),
         [
           ["acme/web", 7, "https://avatars/octocat"],
-          ["novnski/stork", 9, "https://avatars/octocat"],
+          ["novnski/acvila", 9, "https://avatars/octocat"],
         ],
       );
       assert.deepStrictEqual(
@@ -3231,15 +3231,15 @@ layer("GitHubPullRequestApi.layer", (it) => {
       mockedCredential.mockImplementation((host) =>
         Effect.succeed({ token: Redacted.make("test-credential-a"), fingerprint: `${host}:a` }),
       );
-      mockedExecute.mockReturnValueOnce(Effect.succeed(output('{"id":123,"login":"maria-rcks"}')));
+      mockedExecute.mockReturnValueOnce(Effect.succeed(output('{"id":123,"login":"dev-user"}')));
       expect(yield* cli.getRoutingIdentity(input)).toEqual({
         accountId: "123",
-        viewer: "maria-rcks",
+        viewer: "dev-user",
       });
 
       expect(yield* cli.getRoutingIdentity(input)).toEqual({
         accountId: "123",
-        viewer: "maria-rcks",
+        viewer: "dev-user",
       });
       expect(mockedExecute).toHaveBeenCalledTimes(1);
 
@@ -3260,10 +3260,10 @@ layer("GitHubPullRequestApi.layer", (it) => {
       expect(String(failure)).not.toContain("test-credential-b");
       expect(mockedExecute).toHaveBeenCalledTimes(2);
 
-      mockedExecute.mockReturnValueOnce(Effect.succeed(output('{"id":456,"login":"maria-rcks"}')));
+      mockedExecute.mockReturnValueOnce(Effect.succeed(output('{"id":456,"login":"dev-user"}')));
       expect(yield* cli.getRoutingIdentity(input)).toEqual({
         accountId: "456",
-        viewer: "maria-rcks",
+        viewer: "dev-user",
       });
     }),
   );

@@ -40,7 +40,7 @@ export class DesktopAppSshUnsupportedError extends Schema.TaggedError<DesktopApp
   {},
 ) {
   override get message(): string {
-    return "`stork app` only controls a desktop app on the same machine. It cannot run over SSH.";
+    return "`acvila app` only controls a desktop app on the same machine. It cannot run over SSH.";
   }
 }
 
@@ -49,7 +49,7 @@ export class DesktopAppPlatformUnsupportedError extends Schema.TaggedError<Deskt
   { platform: Schema.String },
 ) {
   override get message(): string {
-    return `\`stork app\` is not supported on ${this.platform}.`;
+    return `\`acvila app\` is not supported on ${this.platform}.`;
   }
 }
 
@@ -63,7 +63,7 @@ export class DesktopAppUnreachableError extends Schema.TaggedError<DesktopAppUnr
   },
 ) {
   override get message(): string {
-    return "Could not reach the Stork desktop app. Start or update the desktop app on this machine, then run `stork app` again. A running Stork server is not enough.";
+    return "Could not reach the Acvila desktop app. Start or update the desktop app on this machine, then run `acvila app` again. A running Acvila server is not enough.";
   }
 }
 
@@ -77,7 +77,7 @@ export class DesktopAppRequestFailedError extends Schema.TaggedError<DesktopAppR
   },
 ) {
   override get message(): string {
-    return `Stork could not open ${this.workspaceRoot} (${this.code}).`;
+    return `Acvila could not open ${this.workspaceRoot} (${this.code}).`;
   }
 }
 
@@ -205,7 +205,7 @@ async function sendDesktopAppActivationRequest(
 }
 
 const appEnvironment = Config.all({
-  t3Home: Config.String("STORK_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  acvilaHome: Config.String("ACVILA_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
   sshConnection: Config.String("SSH_CONNECTION").pipe(Config.option),
   sshTty: Config.String("SSH_TTY").pipe(Config.option),
 });
@@ -224,9 +224,9 @@ const runAppCommand = Effect.fn("cli.app")(function* (flags: {
   }
 
   const path = yield* Path.Path;
-  const configuredBaseDir = Option.getOrUndefined(flags.baseDir) ?? environment.t3Home;
+  const configuredBaseDir = Option.getOrUndefined(flags.baseDir) ?? environment.acvilaHome;
   const baseDir = yield* resolveBaseDir(configuredBaseDir);
-  const allowDevFallback = Option.isNone(flags.baseDir) && !environment.t3Home?.trim();
+  const allowDevFallback = Option.isNone(flags.baseDir) && !environment.acvilaHome?.trim();
   const rawWorkspaceRoot =
     Option.getOrUndefined(flags.workspaceRoot) ?? (yield* HostProcess.WorkingDirectory);
   const workspaceRoot = path.resolve(yield* expandHomePath(rawWorkspaceRoot));
@@ -279,7 +279,7 @@ const runAppCommand = Effect.fn("cli.app")(function* (flags: {
     });
   }
 
-  yield* Console.log(`Opened ${workspaceRoot} in Stork.`);
+  yield* Console.log(`Opened ${workspaceRoot} in Acvila.`);
 });
 
 export const appCommand = Command.make("app", {
@@ -289,6 +289,6 @@ export const appCommand = Command.make("app", {
     Argument.optional,
   ),
 }).pipe(
-  Command.withDescription("Open a project in the running Stork desktop app."),
+  Command.withDescription("Open a project in the running Acvila desktop app."),
   Command.withHandler(runAppCommand),
 );

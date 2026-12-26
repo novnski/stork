@@ -11,7 +11,7 @@ import { Platform } from "nitro-ui-core";
 
 import { m as mNow } from "../../i18n/messages.ts";
 import { openNewChatWithDraft } from "../../navigation/rootNavigation.ts";
-import { t3Platform } from "../../platform/native.ts";
+import { acvilaPlatform } from "../../platform/native.ts";
 import { setComposerDraftText } from "../../state/composerDrafts.ts";
 import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
 import { projectEnvironment } from "../../state/projects.ts";
@@ -19,14 +19,14 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { copyText, showAlert } from "../../ui/uikit.ts";
 
-const CLI_COMMAND = "npx stork triage";
+const CLI_COMMAND = "npx acvila triage";
 
 function nitroClientMetadata(): AuthClientPresentationMetadata {
-  const build = t3Platform().getAppBuild();
+  const build = acvilaPlatform().getAppBuild();
   const osMajorVersion = Number.parseInt(build.systemVersion.split(".")[0] ?? "", 10);
   const deviceModel = build.deviceName.trim();
   return {
-    // oxlint-disable-next-line stork/no-untranslated-copy -- product name
+    // oxlint-disable-next-line acvila/no-untranslated-copy -- product name
     label: "Acvila Mobile",
     deviceType: "mobile",
     ...(Platform.OS === "ios"
@@ -61,7 +61,7 @@ function showTriageFailure(message: string): void {
 }
 
 /**
- * In-app `stork triage`, matching apps/mobile's `useStartTriage`:
+ * In-app `acvila triage`, matching apps/mobile's `useStartTriage`:
  * asks the server to prepare the triage session files and source checkout, opens the scratch
  * project, pre-fills a NewChat draft with the triage playbook prompt, and opens NewChat.
  */

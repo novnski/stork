@@ -35,14 +35,14 @@ describe("parseNewThreadLink", () => {
   it("reads a repository by GitHub short form or by any known host's URL", () => {
     expect(
       parseNewThreadLink(
-        "?prompt=Rate+me&repo=https://github.com/novnski/stork.git&provider=Codex&model=gpt-5",
+        "?prompt=Rate+me&repo=https://github.com/novnski/acvila.git&provider=Codex&model=gpt-5",
       ),
     ).toEqual({
       ok: true,
       value: {
         kind: "new",
         prompt: { text: "Rate me", hiddenCharacters: 0 },
-        repository: github("novnski/stork"),
+        repository: github("novnski/acvila"),
         provider: "codex",
         model: "gpt-5",
       },
@@ -136,11 +136,11 @@ describe("parseNewThreadLink", () => {
   });
 
   it("reads a pull request by GitHub short form or by any known host's URL", () => {
-    const stork = { repository: github("novnski/stork"), number: 42 };
+    const acvila = { repository: github("novnski/acvila"), number: 42 };
     for (const [pr, pullRequest] of [
-      ["novnski/stork/42", stork],
-      ["novnski/stork#42", stork],
-      ["https://github.com/novnski/stork/pull/42/files", stork],
+      ["novnski/acvila/42", acvila],
+      ["novnski/acvila#42", acvila],
+      ["https://github.com/novnski/acvila/pull/42/files", acvila],
       [
         "https://bitbucket.org/atlassian/python-bitbucket/pull-requests/7/overview",
         {
@@ -211,21 +211,21 @@ describe("findPromptLinkProjects", () => {
     const projects = [
       {
         id: "fork",
-        repositoryIdentity: identity("github.com/novnski/stork", "github.com/me/stork"),
+        repositoryIdentity: identity("github.com/novnski/acvila", "github.com/me/acvila"),
       },
       { id: "none", repositoryIdentity: null },
       {
         id: "archived",
         archivedAt: "2026-12-01T00:00:00.000Z",
-        repositoryIdentity: identity("github.com/novnski/stork"),
+        repositoryIdentity: identity("github.com/novnski/acvila"),
       },
-      { id: "recent", repositoryIdentity: identity("github.com/novnski/Stork") },
-      { id: "older", repositoryIdentity: identity("github.com/novnski/stork") },
+      { id: "recent", repositoryIdentity: identity("github.com/novnski/Acvila") },
+      { id: "older", repositoryIdentity: identity("github.com/novnski/acvila") },
     ];
     const ids = (path: string) =>
       findPromptLinkProjects(projects, github(path)).map((project) => project.id);
-    expect(ids("novnski/stork")).toEqual(["recent", "older"]);
-    expect(ids("me/stork")).toEqual(["fork"]);
+    expect(ids("novnski/acvila")).toEqual(["recent", "older"]);
+    expect(ids("me/acvila")).toEqual(["fork"]);
     expect(ids("gitlab/x")).toEqual([]);
 
     expect(
@@ -234,10 +234,10 @@ describe("findPromptLinkProjects", () => {
           {
             id: "archived-only",
             archivedAt: "2026-12-01T00:00:00.000Z",
-            repositoryIdentity: identity("github.com/novnski/stork"),
+            repositoryIdentity: identity("github.com/novnski/acvila"),
           },
         ],
-        github("novnski/stork"),
+        github("novnski/acvila"),
       ),
     ).toEqual([]);
   });

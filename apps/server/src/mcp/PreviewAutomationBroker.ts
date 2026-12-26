@@ -77,7 +77,7 @@ export class PreviewAutomationBroker extends Context.Service<
       request: PreviewAutomationInvokeInput,
     ) => Effect.Effect<A, PreviewAutomationError>;
   }
->()("stork/mcp/PreviewAutomationBroker") {}
+>()("acvila/mcp/PreviewAutomationBroker") {}
 
 interface ClientConnection {
   readonly clientId: string;

@@ -47,7 +47,7 @@ export function ControlPill(props: {
     props.className,
   );
   const labelClassName = cn(
-    "text-center text-xs font-stork-bold",
+    "text-center text-xs font-acvila-bold",
     variant === "primary"
       ? props.disabled
         ? "text-foreground-muted"

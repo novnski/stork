@@ -144,7 +144,7 @@ export const makeAcpRegistryAuth = Effect.fn("makeAcpRegistryAuth")(function* (o
               fs: { readTextFile: false, writeTextFile: false },
               terminal: false,
             },
-            clientInfo: { name: "stork-provider-auth", version: "0.0.0" },
+            clientInfo: { name: "acvila-provider-auth", version: "0.0.0" },
           }).pipe(Layer.provide(Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner))),
         );
         return yield* Effect.service(AcpRuntime.AcpSessionRuntime).pipe(Effect.provide(context));

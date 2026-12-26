@@ -231,7 +231,7 @@ export class EnvironmentAuthInvalidError extends Schema.TaggedError<EnvironmentA
   }
 }
 
-/** The host requires approval for this Stork Connect device and nobody has given it yet. */
+/** The host requires approval for this Acvila Connect device and nobody has given it yet. */
 export class EnvironmentConnectApprovalPendingError extends Schema.TaggedError<EnvironmentConnectApprovalPendingError>()(
   "EnvironmentConnectApprovalPendingError",
   {
@@ -424,7 +424,7 @@ export const EnvironmentConnectReachabilityCause = Schema.Literals([
 ]);
 export type EnvironmentConnectReachabilityCause = typeof EnvironmentConnectReachabilityCause.Type;
 
-/** Whether other devices can reach this environment through its Stork Connect tunnel. */
+/** Whether other devices can reach this environment through its Acvila Connect tunnel. */
 export const EnvironmentConnectReachability = Schema.Union([
   Schema.Struct({
     status: Schema.Literal("reachable"),
@@ -456,27 +456,27 @@ export function formatConnectReachable(
   ].join(" · ");
 }
 
-/** Sections of docs/user/stork-connect-troubleshooting.md (GitHub heading anchors). */
-const STORK_CONNECT_TROUBLESHOOTING_SECTIONS = [
+/** Sections of docs/user/acvila-connect-troubleshooting.md (GitHub heading anchors). */
+const ACVILA_CONNECT_TROUBLESHOOTING_SECTIONS = [
   "the-hosts-tunnel-is-offline",
   "port-7844-is-blocked-on-the-host",
-  "the-tunnel-works-but-stork-does-not-answer",
-  "stork-on-the-host-returned-an-error",
-  "the-stork-connect-address-does-not-resolve-or-answer",
-  "this-device-cant-reach-stork-connect",
+  "the-tunnel-works-but-acvila-does-not-answer",
+  "acvila-on-the-host-returned-an-error",
+  "the-acvila-connect-address-does-not-resolve-or-answer",
+  "this-device-cant-reach-acvila-connect",
   "sign-in-account-or-link-problems",
   "the-clock-is-off",
-  "the-host-runs-an-older-stork",
-  "stork-connect-returned-an-error",
+  "the-host-runs-an-older-acvila",
+  "acvila-connect-returned-an-error",
 ] as const;
-export type StorkConnectTroubleshootingSection =
-  (typeof STORK_CONNECT_TROUBLESHOOTING_SECTIONS)[number];
+export type AcvilaConnectTroubleshootingSection =
+  (typeof ACVILA_CONNECT_TROUBLESHOOTING_SECTIONS)[number];
 
 /** Clients, the CLI, and server logs link here as "More info". */
-export function storkConnectTroubleshootingUrl(
-  section: StorkConnectTroubleshootingSection,
+export function acvilaConnectTroubleshootingUrl(
+  section: AcvilaConnectTroubleshootingSection,
 ): string {
-  return `https://github.com/novnski/stork/blob/main/docs/user/stork-connect-troubleshooting.md#${section}`;
+  return `https://github.com/novnski/acvila/blob/main/docs/user/acvila-connect-troubleshooting.md#${section}`;
 }
 
 const REACHABILITY_SECTION = {
@@ -485,14 +485,14 @@ const REACHABILITY_SECTION = {
   connector_not_ready: "the-hosts-tunnel-is-offline",
   no_connector: "the-hosts-tunnel-is-offline",
   edge_unreachable: "port-7844-is-blocked-on-the-host",
-  origin_unreachable: "the-tunnel-works-but-stork-does-not-answer",
-  unexpected_response: "the-tunnel-works-but-stork-does-not-answer",
-  dns_failed: "the-stork-connect-address-does-not-resolve-or-answer",
-  timeout: "the-stork-connect-address-does-not-resolve-or-answer",
-} satisfies Record<EnvironmentConnectReachabilityCause, StorkConnectTroubleshootingSection>;
+  origin_unreachable: "the-tunnel-works-but-acvila-does-not-answer",
+  unexpected_response: "the-tunnel-works-but-acvila-does-not-answer",
+  dns_failed: "the-acvila-connect-address-does-not-resolve-or-answer",
+  timeout: "the-acvila-connect-address-does-not-resolve-or-answer",
+} satisfies Record<EnvironmentConnectReachabilityCause, AcvilaConnectTroubleshootingSection>;
 
 export function connectReachabilityHelpUrl(cause: EnvironmentConnectReachabilityCause): string {
-  return storkConnectTroubleshootingUrl(REACHABILITY_SECTION[cause]);
+  return acvilaConnectTroubleshootingUrl(REACHABILITY_SECTION[cause]);
 }
 
 export const EnvironmentCloudLinkStateResult = Schema.Struct({
@@ -535,7 +535,7 @@ export const AuthOtherClientSessionsRevokeResult = Schema.Struct({
 export type AuthOtherClientSessionsRevokeResult = typeof AuthOtherClientSessionsRevokeResult.Type;
 
 class EnvironmentMetadataHttpApi extends HttpApiGroup.make("metadata").add(
-  HttpApiEndpoint.get("descriptor", "/.well-known/stork/environment", {
+  HttpApiEndpoint.get("descriptor", "/.well-known/acvila/environment", {
     success: ExecutionEnvironmentDescriptor,
   }),
 ) {}
@@ -652,7 +652,7 @@ class EnvironmentMcpOAuthHttpApi extends HttpApiGroup.make("mcpOAuth")
   .add(HttpApiEndpoint.get("authorize", "/oauth/mcp/authorize"))
   .add(
     HttpApiEndpoint.post("approval", "/oauth/mcp/approval", {
-      // The hosted app sends the owner's Stork Connect credential; the environment's own page uses its cookie.
+      // The hosted app sends the owner's Acvila Connect credential; the environment's own page uses its cookie.
       headers: OptionalBearerHeaders,
       payload: AuthMcpAuthorizationRequest,
       success: [AuthMcpApprovalDetails, AuthMcpApprovalRedirect],
@@ -661,7 +661,7 @@ class EnvironmentMcpOAuthHttpApi extends HttpApiGroup.make("mcpOAuth")
   )
   .add(
     HttpApiEndpoint.post("decision", "/oauth/mcp/decision", {
-      // The hosted app sends the owner's Stork Connect credential; the environment's own page uses its cookie.
+      // The hosted app sends the owner's Acvila Connect credential; the environment's own page uses its cookie.
       headers: OptionalBearerHeaders,
       payload: AuthMcpApprovalDecisionRequest,
       success: AuthMcpApprovalRedirect,

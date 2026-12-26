@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { StorkWordmark } from "../StorkWordmark";
+import { AcvilaWordmark } from "../AcvilaWordmark";
 
 export function StandalonePage({ children }: { readonly children: ReactNode }) {
   return (
@@ -24,7 +24,7 @@ export function StandalonePageHeader({
     <>
       <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
         <span className="flex items-baseline gap-1.5" role="img" aria-label="Acvila">
-          <StorkWordmark className="size-4 shrink-0 text-foreground" aria-hidden />
+          <AcvilaWordmark className="size-4 shrink-0 text-foreground" aria-hidden />
           <span className="text-lg font-medium tracking-tight">Acvila</span>
         </span>
         {context ? <span className="text-sm">{context}</span> : null}

@@ -31,29 +31,29 @@
   "96ec24c29daf506b": "Przy tym uruchomieniu Acvila użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "2f3c9d425905f3d1": "Przechodzimy na backend Windows, aby Acvila mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "c1e26f1684f62181": "Inny serwer Acvila, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `stork update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `stork service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `stork service install` z aktualnego interfejsu CLI. Użyj `npx stork@latest`, jeśli polecenie `stork` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym Acvila usługi. Następnie otwórz Acvila ponownie. Możesz też ustawić oddzielne STORK_HOME i sparować się z uruchomionym serwerem.",
-  "6c0f12ca1e119c46": [
-    "Inny serwer Acvila, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `stork update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `stork service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `stork service install` z aktualnego interfejsu CLI. Użyj `npx stork@latest`, jeśli polecenie `stork` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
+  "ac842fc3890da5ec": "Inny serwer Acvila, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `acvila update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `acvila service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `acvila service install` z aktualnego interfejsu CLI. Użyj `npx acvila@latest`, jeśli polecenie `acvila` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym Acvila usługi. Następnie otwórz Acvila ponownie. Możesz też ustawić oddzielne ACVILA_HOME i sparować się z uruchomionym serwerem.",
+  "204b396de90d6791": [
+    "Inny serwer Acvila, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `acvila update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `acvila service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `acvila service install` z aktualnego interfejsu CLI. Użyj `npx acvila@latest`, jeśli polecenie `acvila` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
     ["flag"],
-    "`. Następnie otwórz Acvila ponownie. Możesz też ustawić oddzielne STORK_HOME i sparować się z uruchomionym serwerem."
+    "`. Następnie otwórz Acvila ponownie. Możesz też ustawić oddzielne ACVILA_HOME i sparować się z uruchomionym serwerem."
   ],
-  "ba36c98a23a54787": ["Usługa w tle Acvila korzysta z tego katalogu domowego Acvila (PID ", ["pid"], ", port ", ["port"], ", wersja ", ["version"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz Acvila ponownie. Możesz też ustawić oddzielne STORK_HOME i sparować się z uruchomionym serwerem."],
-  "6dd11c78e7596c4e": ["Usługa w tle Acvila korzysta z tego katalogu domowego Acvila (PID ", ["pid"], ", port ", ["port"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz Acvila ponownie. Możesz też ustawić oddzielne STORK_HOME i sparować się z uruchomionym serwerem."],
-  "5a79a9e9c098f1c3": [
-    "Inny serwer Acvila (na przykład `stork serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Acvila (PID ",
+  "4e900af1dc6bfee8": ["Usługa w tle Acvila korzysta z tego katalogu domowego Acvila (PID ", ["pid"], ", port ", ["port"], ", wersja ", ["version"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz Acvila ponownie. Możesz też ustawić oddzielne ACVILA_HOME i sparować się z uruchomionym serwerem."],
+  "c784276f681ae93f": ["Usługa w tle Acvila korzysta z tego katalogu domowego Acvila (PID ", ["pid"], ", port ", ["port"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz Acvila ponownie. Możesz też ustawić oddzielne ACVILA_HOME i sparować się z uruchomionym serwerem."],
+  "04ae05f1223f94b9": [
+    "Inny serwer Acvila (na przykład `acvila serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Acvila (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", wersja ",
     ["version"],
-    "). Jeśli aplikacja Acvila na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Acvila ponownie. Możesz też ustawić oddzielne STORK_HOME i sparować się z uruchomionym serwerem."
+    "). Jeśli aplikacja Acvila na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Acvila ponownie. Możesz też ustawić oddzielne ACVILA_HOME i sparować się z uruchomionym serwerem."
   ],
-  "8165703510f4ba01": [
-    "Inny serwer Acvila (na przykład `stork serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Acvila (PID ",
+  "6474608b534fe528": [
+    "Inny serwer Acvila (na przykład `acvila serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Acvila (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Jeśli aplikacja Acvila na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Acvila ponownie. Możesz też ustawić oddzielne STORK_HOME i sparować się z uruchomionym serwerem."
+    "). Jeśli aplikacja Acvila na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Acvila ponownie. Możesz też ustawić oddzielne ACVILA_HOME i sparować się z uruchomionym serwerem."
   ],
   "8d0e24a49eef1cd1": "Sprawdź serwer deweloperski i spróbuj ponownie.",
   "84da4a267b180590": "Zbuduj aplikację webową do tego folderu. Okno przeładuje się, gdy pojawi się index.html.",

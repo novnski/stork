@@ -58,7 +58,7 @@ export function useVoiceModels(environmentId: EnvironmentId, label: string) {
   const models = AsyncResult.getOrElse(modelsResult, () => null)?.models ?? [];
   const downloading = requested !== null || models.some(isDownloading);
 
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- polls the environment's download progress while one runs
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- polls the environment's download progress while one runs
   useEffect(() => {
     if (!downloading) return;
     const timer = setInterval(refreshModels, 1_000);
@@ -153,7 +153,7 @@ function ModelStats(props: { readonly model: EnvironmentSpeechModel; readonly la
             "score",
             <T key="score">
               <Var>{speechLanguageLabel(code, locale)}</Var>{" "}
-              <Text className="font-stork-medium text-foreground">
+              <Text className="font-acvila-medium text-foreground">
                 <Var>{score.grade}</Var>
               </Text>{" "}
               (<Var>{decimal.format(score.errorPercent)}</Var>% error)
@@ -166,7 +166,7 @@ function ModelStats(props: { readonly model: EnvironmentSpeechModel; readonly la
           [
             "speed",
             <>
-              <Text className="font-stork-medium text-foreground">
+              <Text className="font-acvila-medium text-foreground">
                 {decimal.format(data.secondsPer30s.accelerated)} s
               </Text>{" "}
               / 30 s
@@ -362,7 +362,7 @@ export function ModelMemorySection(props: {
   const disabled = !voice.canManage || voice.busy || voice.downloading;
   const loadState = status?.supported ? status.modelLoadState : undefined;
   const tracked = status?.supported === true && status.modelLoadState !== undefined;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- model memory changes on the environment while this screen is open
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- model memory changes on the environment while this screen is open
   useEffect(() => {
     if (!tracked || disabled || !focused || statusWaiting) return;
     // Wait for each request to finish: refreshing cancels a pending one.

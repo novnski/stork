@@ -62,7 +62,7 @@ describe("subscriptionUsageSnapshot", () => {
           }),
         ],
       ]) as never,
-      "storknitro://settings/usage?tab=limits",
+      "acvilanitro://settings/usage?tab=limits",
     );
 
     expect(snapshot.providers).toHaveLength(1);

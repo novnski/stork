@@ -1,6 +1,6 @@
 # Maintenance, power, and diagnostics
 
-Control how aggressively Stork runs background checks, keep your computer awake while agents work, inspect server health, and analyze local trace files.
+Control how aggressively Acvila runs background checks, keep your computer awake while agents work, inspect server health, and analyze local trace files.
 
 ## Background activity and power
 
@@ -23,14 +23,14 @@ Open **Settings → Maintenance → Diagnostics** (select an environment) to ins
 
 On mobile, startup crashes from the last 7 days are recorded under **Settings → Diagnostics** for bug reports.
 
-## Inspect local trace files (`stork trace`)
+## Inspect local trace files (`acvila trace`)
 
 Summarize latency, rates, interrupts, and failures from the server's rotated trace files directly from the host terminal:
 
 ```sh
-t3 trace summary                    # Top 25 busiest spans
-t3 trace summary --since 30m        # Spans ended in the last 30 minutes
-t3 trace summary --since 2h --limit 50
+acvila trace summary                    # Top 25 busiest spans
+acvila trace summary --since 30m        # Spans ended in the last 30 minutes
+acvila trace summary --since 2h --limit 50
 ```
 
-Pass `--base-dir <path>` (or set `STORK_HOME`) for a non-default data directory.
+Pass `--base-dir <path>` (or set `ACVILA_HOME`) for a non-default data directory.

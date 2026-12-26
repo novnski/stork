@@ -1356,9 +1356,9 @@ describe("sidebar thread card layout", () => {
           pullRequests: [
             {
               host: "github.com",
-              repository: "novnski/stork",
+              repository: "novnski/acvila",
               number: 4242,
-              url: "https://github.com/novnski/stork/pull/4242",
+              url: "https://github.com/novnski/acvila/pull/4242",
               source: "manual" as const,
               linkedAt: "2026-01-01T00:00:00.000Z",
               snapshot: null,
@@ -1501,7 +1501,7 @@ describe("sidebar thread card layout", () => {
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, cardFeedSidebarEnabled: true });
-    const proj = project("stork");
+    const proj = project("acvila");
     const workingWithSubagents = makeThreadFixture({
       environmentId: proj.environmentId,
       id: ThreadId.make("thread-working-subagents"),
@@ -1603,7 +1603,7 @@ describe("sidebar thread group collapse", () => {
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, cardFeedSidebarEnabled: true });
-    for (const key of ["stork:sidebar:collapsed-groups", "stork:sidebar:snoozed-expanded"]) {
+    for (const key of ["acvila:sidebar:collapsed-groups", "acvila:sidebar:snoozed-expanded"]) {
       const previous = window.localStorage.getItem(key);
       stack.defer(() =>
         previous === null
@@ -1611,10 +1611,10 @@ describe("sidebar thread group collapse", () => {
           : window.localStorage.setItem(key, previous),
       );
     }
-    window.localStorage.removeItem("stork:sidebar:collapsed-groups");
-    window.localStorage.setItem("stork:sidebar:snoozed-expanded", "true");
+    window.localStorage.removeItem("acvila:sidebar:collapsed-groups");
+    window.localStorage.setItem("acvila:sidebar:snoozed-expanded", "true");
 
-    const proj = project("stork");
+    const proj = project("acvila");
     const group = { id: "shared-group", name: "Shared Group" };
     const thread = (id: string, snoozed: boolean) =>
       makeThreadFixture({

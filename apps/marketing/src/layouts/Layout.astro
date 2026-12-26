@@ -4,23 +4,16 @@ import { getImage, Image } from "astro:assets";
 import appIcon from "../assets/icon.webp";
 import socialCard from "../assets/social-card.webp";
 import "@fontsource-variable/inter";
-import {
-  ANDROID_PLAY_STORE_URL,
-  GITHUB_REPOSITORY_URL,
-  IOS_APP_STORE_URL,
-} from "../lib/site";
-import { MARKETING_STATS } from "../lib/stats";
+import { GITHUB_REPOSITORY_URL } from "../lib/site";
 import { type JsonLd, jsonLdGraph, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { messagesFor } from "../i18n";
 import {
   DEFAULT_LOCALE,
-  fillTemplate,
   LOCALES,
   type Locale,
   localeInfo,
   type LocalizedPath,
   localizedHref,
-  templateParts,
 } from "../i18n/locales";
 
 interface Props {
@@ -89,7 +82,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={socialImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@t3dotgg" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImageUrl} />
@@ -151,23 +143,14 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
               </details>
             )}
             <a class="nav-link" href="/docs">{t.docs}</a>
-            <a class="nav-link" href="https://app.stork.codes">{t.webApp}</a>
             <a class="nav-link" href={downloadHref}>{t.download}</a>
             <a
-              class="nav-stars"
+              class="nav-link"
               href={GITHUB_REPOSITORY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={fillTemplate(t.starsLabel, { stars: MARKETING_STATS.githubStars })}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2.3l2.9 5.88 6.49.94-4.7 4.58 1.11 6.47L12 17.12l-5.8 3.05 1.11-6.47-4.7-4.58 6.49-.94L12 2.3z"/>
-              </svg>
-              <span>
-                {templateParts(t.githubStars).map((part) =>
-                  typeof part === "string" ? part : <strong>{MARKETING_STATS.githubStars}</strong>,
-                )}
-              </span>
+              GitHub
             </a>
           </div>
         </div>
@@ -195,11 +178,8 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
           </div>
           <div class="footer-links">
             <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a href="https://discord.gg/jn4EGJjrvv" target="_blank" rel="noopener noreferrer">Discord</a>
             <a href="/docs">{t.docs}</a>
             <a href={downloadHref}>{t.download}</a>
-            <a href={IOS_APP_STORE_URL} target="_blank" rel="noopener noreferrer">{t.iosApp}</a>
-            <a href={ANDROID_PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">{t.androidApp}</a>
             <a href="/terms-of-service">{t.terms}</a>
             <a href="/privacy-policy">{t.privacy}</a>
             <a href="/security-policy">{t.security}</a>

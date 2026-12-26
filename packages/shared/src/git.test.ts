@@ -19,20 +19,20 @@ import {
 
 describe("normalizeGitRemoteUrl", () => {
   it("canonicalizes equivalent GitHub remotes across protocol variants", () => {
-    expect(normalizeGitRemoteUrl("git@github.com:Novnski/Stork.git")).toBe(
-      "github.com/novnski/stork",
+    expect(normalizeGitRemoteUrl("git@github.com:Novnski/Acvila.git")).toBe(
+      "github.com/novnski/acvila",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/Novnski/Stork.git")).toBe(
-      "github.com/novnski/stork",
+    expect(normalizeGitRemoteUrl("https://github.com/Novnski/Acvila.git")).toBe(
+      "github.com/novnski/acvila",
     );
-    expect(normalizeGitRemoteUrl("ssh://git@github.com/Novnski/Stork")).toBe(
-      "github.com/novnski/stork",
+    expect(normalizeGitRemoteUrl("ssh://git@github.com/Novnski/Acvila")).toBe(
+      "github.com/novnski/acvila",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/Novnski/Stork.git?view=compact")).toBe(
-      "github.com/novnski/stork",
+    expect(normalizeGitRemoteUrl("https://github.com/Novnski/Acvila.git?view=compact")).toBe(
+      "github.com/novnski/acvila",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/Novnski/Stork.git#section")).toBe(
-      "github.com/novnski/stork",
+    expect(normalizeGitRemoteUrl("https://github.com/Novnski/Acvila.git#section")).toBe(
+      "github.com/novnski/acvila",
     );
     expect(normalizeGitRemoteUrl("https://code.example.test/team/%C3%84pp.git")).toBe(
       normalizeGitRemoteUrl("git@code.example.test:team/Äpp.git"),
@@ -46,11 +46,11 @@ describe("normalizeGitRemoteUrl", () => {
   });
 
   it("preserves nested group paths for providers like GitLab", () => {
-    expect(normalizeGitRemoteUrl("git@gitlab.com:Novnski/platform/Stork.git")).toBe(
-      "gitlab.com/novnski/platform/stork",
+    expect(normalizeGitRemoteUrl("git@gitlab.com:Novnski/platform/Acvila.git")).toBe(
+      "gitlab.com/novnski/platform/acvila",
     );
-    expect(normalizeGitRemoteUrl("https://gitlab.com/Novnski/platform/Stork.git")).toBe(
-      "gitlab.com/novnski/platform/stork",
+    expect(normalizeGitRemoteUrl("https://gitlab.com/Novnski/platform/Acvila.git")).toBe(
+      "gitlab.com/novnski/platform/acvila",
     );
   });
 
@@ -165,12 +165,12 @@ describe("parseOriginUrlFromGitConfig", () => {
       '[remote "upstream"]',
       "\turl = https://github.com/other/repo.git",
       '[remote "origin"]',
-      "\turl = git@github.com:novnski/stork.git",
+      "\turl = git@github.com:novnski/acvila.git",
       "\tfetch = +refs/heads/*:refs/remotes/origin/*",
       '[branch "main"]',
       "\tremote = origin",
     ].join("\n");
-    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:novnski/stork.git");
+    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:novnski/acvila.git");
   });
 
   it("forgets only the remote whose URL list Git resets", () => {
@@ -371,7 +371,7 @@ describe("formatGeneratedBranchName", () => {
     expect(
       formatGeneratedBranchName("feat/Add Search", {
         mode: "semantic",
-        prefix: "stork",
+        prefix: "acvila",
         instructions: "",
       }),
     ).toBe("feat/add-search");

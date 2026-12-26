@@ -122,7 +122,7 @@ export const executableLinkPath = (
   applicationsDir: string,
   desktopEntryName: string,
   join: (...segments: ReadonlyArray<string>) => string,
-): string => join(applicationsDir, "..", desktopEntryName.replace(/\.desktop$/u, ""), "stork");
+): string => join(applicationsDir, "..", desktopEntryName.replace(/\.desktop$/u, ""), "acvila");
 
 const shellWord = (value: string) => `'${value.replaceAll("'", `'"'"'`)}'`;
 
@@ -134,7 +134,7 @@ export function renderAppImageUrlHandler(input: {
   readonly appImagePath: string;
   readonly executablePath: string;
   readonly pid: number;
-  readonly t3Home: Option.Option<string>;
+  readonly acvilaHome: Option.Option<string>;
 }): string {
   return [
     "#!/bin/sh",
@@ -142,8 +142,8 @@ export function renderAppImageUrlHandler(input: {
     `app=${shellWord(input.appImagePath)}`,
     `exe=${shellWord(input.executablePath)}`,
     `pid=${input.pid}`,
-    ...(Option.isSome(input.t3Home)
-      ? [`[ -n "$STORK_HOME" ] || export STORK_HOME=${shellWord(input.t3Home.value)}`]
+    ...(Option.isSome(input.acvilaHome)
+      ? [`[ -n "$ACVILA_HOME" ] || export ACVILA_HOME=${shellWord(input.acvilaHome.value)}`]
       : []),
     'if [ -O "/proc/$pid" ] && [ "$(readlink "/proc/$pid/exe")" = "$exe" ]; then',
     '  mount="/proc/$pid/root${exe%/*}"',
@@ -247,7 +247,7 @@ export const make = Effect.gen(function* () {
 
   const writeDesktopEntry = Effect.gen(function* () {
     // Distribution packages that run on a shared Electron set
-    // STORK_DESKTOP_LAUNCHER_PATH, because process.execPath is that Electron.
+    // ACVILA_DESKTOP_LAUNCHER_PATH, because process.execPath is that Electron.
     // Inside the mounted AppImage, process.execPath points at a transient
     // /tmp/.mount_* path — the handler must reach the AppImage itself.
     const launcherPath = Option.getOrUndefined(environment.desktopLauncherPath);
@@ -258,7 +258,7 @@ export const make = Effect.gen(function* () {
         appImagePath,
         executablePath: process.execPath,
         pid: process.pid,
-        t3Home: Option.map(environment.configuredT3Home, environment.path.resolve),
+        acvilaHome: Option.map(environment.configuredAcvilaHome, environment.path.resolve),
       });
       const currentScript = yield* fileSystem
         .readFileString(appImageHandlerPath)

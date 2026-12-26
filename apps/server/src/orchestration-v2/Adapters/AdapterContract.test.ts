@@ -93,7 +93,7 @@ const makeTestClaudeAdapter = (queryOptions: FakeClaudeQueryOptions = {}) =>
     const random = yield* SecureRandom.SecureRandom;
     const idAllocator = yield* IdAllocator.IdAllocatorV2;
     const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-      prefix: "t3-claude-contract-att-",
+      prefix: "acvila-claude-contract-att-",
     });
     const fake = yield* makeFakeClaudeQueryRunner(queryOptions);
     const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
@@ -198,7 +198,7 @@ const DEFAULT_CODEX_SETTINGS = Schema.decodeSync(CodexSettings)({});
 
 const codexExtraLayer = Layer.mergeAll(
   PortScanner.layerTest,
-  ServerConfig.layerTest(process.cwd(), { prefix: "storkx-contract-" }),
+  ServerConfig.layerTest(process.cwd(), { prefix: "acvila-codex-contract-" }),
 );
 
 const makeTestCodexAdapter = (clientOptions: FakeCodexClientOptions = {}) =>

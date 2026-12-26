@@ -17,7 +17,7 @@ export class RelayDeliveryProof extends Context.Service<
       readonly hookId: string;
     }) => Effect.Effect<RelayDelivery>;
   }
->()("stork/scheduledTasks/RelayDeliveryProof") {}
+>()("acvila/scheduledTasks/RelayDeliveryProof") {}
 
 export const layer = Layer.succeed(RelayDeliveryProof, {
   verify: Effect.fn("RelayDeliveryProof.verify")(() => Effect.succeed(direct)),

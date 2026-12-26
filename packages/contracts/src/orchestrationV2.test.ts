@@ -673,7 +673,11 @@ describe("withMessageSenderNote", () => {
     senderThreadId: ThreadId.make("t"),
   } as const;
   it.each([
-    [thread, "Hi", '[Stork: the agent in Stork thread "t" sent this message, not the user.]\n\nHi'],
+    [
+      thread,
+      "Hi",
+      '[Acvila: the agent in Acvila thread "t" sent this message, not the user.]\n\nHi',
+    ],
     [thread, " /git/review staged", " /git/review staged"],
     [thread, "$deploy ship it", "$deploy ship it"],
     [
@@ -687,17 +691,17 @@ describe("withMessageSenderNote", () => {
         },
       },
       "Hi",
-      '[Stork: the agent in Stork thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
+      '[Acvila: the agent in Acvila thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
     ],
     [
       { createdBy: "user", creationSource: "web", scheduledTaskId: ScheduledTaskId.make("s") },
       "Hi",
-      '[Stork: scheduled task "s" sent this prompt, not the user typing in this chat.]\n\nHi',
+      '[Acvila: scheduled task "s" sent this prompt, not the user typing in this chat.]\n\nHi',
     ],
     [
       { createdBy: "agent", creationSource: "mcp" },
       "Hi",
-      "[Stork: this message came through Stork's tools, not from the user typing in this chat.]\n\nHi",
+      "[Acvila: this message came through Acvila's tools, not from the user typing in this chat.]\n\nHi",
     ],
     [{ createdBy: "user", creationSource: "web" }, "Hi", "Hi"],
   ] as const)("labels %j's message %j for the provider", (message, text, expected) => {

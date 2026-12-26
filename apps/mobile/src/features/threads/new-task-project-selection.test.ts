@@ -47,8 +47,8 @@ function makeProject(
 
 function makeScope(projects: ReadonlyArray<EnvironmentProject>): HomeProjectScope {
   return {
-    key: "github.com/novnski/stork",
-    title: "Stork",
+    key: "github.com/novnski/acvila",
+    title: "Acvila",
     representative: projects[0]!,
     projects,
     projectRefs: projects.map((project) => ({
@@ -62,8 +62,8 @@ function makeScope(projects: ReadonlyArray<EnvironmentProject>): HomeProjectScop
 
 describe("getProjectScopeSelectionTarget", () => {
   it("prefers a connected copy of a project that spans environments", () => {
-    const mac = makeProject("stork", "mac");
-    const server = makeProject("stork", "server");
+    const mac = makeProject("acvila", "mac");
+    const server = makeProject("acvila", "server");
     const target = (connected: ReadonlyArray<string>, preferred: string | null = null) =>
       getProjectScopeSelectionTarget(
         makeScope([mac, server]),
@@ -108,10 +108,10 @@ describe("newTaskListEnvironmentId", () => {
 
 describe("resolveEnvironmentProjectMatch", () => {
   it("follows the same repository onto the target machine", () => {
-    const selected = makeProject("stork", "mac", { repositoryKey: "github.com/novnski/stork" });
+    const selected = makeProject("acvila", "mac", { repositoryKey: "github.com/novnski/acvila" });
     const target = [
       makeProject("other", "server", { repositoryKey: "github.com/novnski/other" }),
-      makeProject("stork-clone", "server", { repositoryKey: "github.com/novnski/stork" }),
+      makeProject("acvila-clone", "server", { repositoryKey: "github.com/novnski/acvila" }),
     ];
     expect(resolveEnvironmentProjectMatch(target, selected)).toBe(target[1]);
     expect(isSameRepository(target[1]!, selected)).toBe(true);
@@ -119,7 +119,7 @@ describe("resolveEnvironmentProjectMatch", () => {
 });
 
 describe("resolveDraftProjectSelection", () => {
-  const projects = [makeProject("stork"), makeProject("stork-2")];
+  const projects = [makeProject("acvila"), makeProject("acvila-2")];
   const draft = { incomingShareId: undefined, pickerClosed: false };
 
   it("selects the only logical project for shared content", () => {
@@ -142,7 +142,7 @@ describe("resolveDraftProjectSelection", () => {
 
   it("keeps the draft when the picker closes after a choice", () => {
     expect(
-      resolveDraftProjectSelection("environment:stork-2", projects, [makeScope(projects)], {
+      resolveDraftProjectSelection("environment:acvila-2", projects, [makeScope(projects)], {
         ...draft,
         pickerClosed: true,
       }),

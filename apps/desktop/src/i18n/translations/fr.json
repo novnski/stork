@@ -31,29 +31,29 @@
   "96ec24c29daf506b": "Acvila utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
   "2f3c9d425905f3d1": "Retour au backend Windows pour que Acvila puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
-  "c1e26f1684f62181": "Un autre serveur Acvila, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `stork update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `stork service uninstall` puis, si besoin, réinstallez avec `stork service install` depuis une CLI à jour. Utilisez `npx stork@latest` si `stork` est absent ou obsolète, et passez `--base-dir` avec le home Acvila du service à chaque commande. Rouvrez ensuite Acvila. Vous pouvez aussi définir un STORK_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
-  "6c0f12ca1e119c46": [
-    "Un autre serveur Acvila, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `stork update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `stork service uninstall` puis, si besoin, réinstallez avec `stork service install` depuis une CLI à jour. Utilisez `npx stork@latest` si `stork` est absent ou obsolète, et passez `",
+  "ac842fc3890da5ec": "Un autre serveur Acvila, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `acvila update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `acvila service uninstall` puis, si besoin, réinstallez avec `acvila service install` depuis une CLI à jour. Utilisez `npx acvila@latest` si `acvila` est absent ou obsolète, et passez `--base-dir` avec le home Acvila du service à chaque commande. Rouvrez ensuite Acvila. Vous pouvez aussi définir un ACVILA_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
+  "204b396de90d6791": [
+    "Un autre serveur Acvila, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `acvila update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `acvila service uninstall` puis, si besoin, réinstallez avec `acvila service install` depuis une CLI à jour. Utilisez `npx acvila@latest` si `acvila` est absent ou obsolète, et passez `",
     ["flag"],
-    "` à chaque commande. Rouvrez ensuite Acvila. Vous pouvez aussi définir un STORK_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "` à chaque commande. Rouvrez ensuite Acvila. Vous pouvez aussi définir un ACVILA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "ba36c98a23a54787": ["Le service en arrière-plan de Acvila utilise ce home Acvila (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Arrêtez-le avec `", ["command"], "`, puis rouvrez Acvila. Vous pouvez aussi définir un STORK_HOME distinct et vous appairer avec le serveur en cours d’exécution."],
-  "6dd11c78e7596c4e": ["Le service en arrière-plan de Acvila utilise ce home Acvila (PID ", ["pid"], ", port ", ["port"], "). Arrêtez-le avec `", ["command"], "`, puis rouvrez Acvila. Vous pouvez aussi définir un STORK_HOME distinct et vous appairer avec le serveur en cours d’exécution."],
-  "5a79a9e9c098f1c3": [
-    "Un autre serveur Acvila (par exemple `stork serve`, ou un serveur démarré via SSH) utilise ce home Acvila (PID ",
+  "4e900af1dc6bfee8": ["Le service en arrière-plan de Acvila utilise ce home Acvila (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Arrêtez-le avec `", ["command"], "`, puis rouvrez Acvila. Vous pouvez aussi définir un ACVILA_HOME distinct et vous appairer avec le serveur en cours d’exécution."],
+  "c784276f681ae93f": ["Le service en arrière-plan de Acvila utilise ce home Acvila (PID ", ["pid"], ", port ", ["port"], "). Arrêtez-le avec `", ["command"], "`, puis rouvrez Acvila. Vous pouvez aussi définir un ACVILA_HOME distinct et vous appairer avec le serveur en cours d’exécution."],
+  "04ae05f1223f94b9": [
+    "Un autre serveur Acvila (par exemple `acvila serve`, ou un serveur démarré via SSH) utilise ce home Acvila (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Si une app Acvila sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez Acvila. Vous pouvez aussi définir un STORK_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Si une app Acvila sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez Acvila. Vous pouvez aussi définir un ACVILA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "8165703510f4ba01": [
-    "Un autre serveur Acvila (par exemple `stork serve`, ou un serveur démarré via SSH) utilise ce home Acvila (PID ",
+  "6474608b534fe528": [
+    "Un autre serveur Acvila (par exemple `acvila serve`, ou un serveur démarré via SSH) utilise ce home Acvila (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Si une app Acvila sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez Acvila. Vous pouvez aussi définir un STORK_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Si une app Acvila sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez Acvila. Vous pouvez aussi définir un ACVILA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
   "8d0e24a49eef1cd1": "Vérifiez le serveur de développement et réessayez.",
   "84da4a267b180590": "Compilez l’application web dans ce dossier. La fenêtre se recharge dès que index.html apparaît.",

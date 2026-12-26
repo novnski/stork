@@ -5,7 +5,7 @@ import * as NodeOS from "node:os";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NetService from "@novnski/shared/Net";
-import { resolveGitWorktreePath, resolveWorktreeT3Home } from "@novnski/shared/devHome";
+import { resolveGitWorktreePath, resolveWorktreeAcvilaHome } from "@novnski/shared/devHome";
 import * as HostProcess from "@novnski/shared/HostProcess";
 import { resolveSpawnCommand } from "@novnski/shared/shell";
 import * as Config from "effect/Config";
@@ -76,8 +76,8 @@ function backendLoopbackHost(host: string | undefined): string {
   return normalized === "::1" || normalized === "::" ? "[::1]" : "127.0.0.1";
 }
 
-export const DEFAULT_T3_HOME = Effect.map(Effect.service(Path.Path), (path) =>
-  path.join(NodeOS.homedir(), ".stork"),
+export const DEFAULT_ACVILA_HOME = Effect.map(Effect.service(Path.Path), (path) =>
+  path.join(NodeOS.homedir(), ".acvila"),
 );
 
 const MODE_ARGS = {
@@ -85,11 +85,11 @@ const MODE_ARGS = {
     "run",
     "--filter=@novnski/contracts",
     "--filter=@novnski/web",
-    "--filter=t3",
+    "--filter=acvila",
     "--parallel",
     "dev",
   ],
-  "dev:server": ["run", "--filter=t3", "dev"],
+  "dev:server": ["run", "--filter=acvila", "dev"],
   "dev:web": ["run", "--filter=@novnski/web", "dev"],
   "dev:desktop": ["run", "--filter=@novnski/desktop", "--filter=@novnski/web", "dev"],
 } as const satisfies Record<string, ReadonlyArray<string>>;
@@ -99,13 +99,13 @@ const MODE_ARGS = {
 const BUILT_DEV_ARGS = [
   "run",
   "--filter=@novnski/web",
-  "--filter=t3",
+  "--filter=acvila",
   "--parallel",
   "dev:built",
 ] as const;
 
 type DevMode = keyof typeof MODE_ARGS;
-// Only backend ports honor --host/STORK_HOST; web ports stay loopback.
+// Only backend ports honor --host/ACVILA_HOST; web ports stay loopback.
 type PortAvailabilityCheck<R = never> = (
   port: number,
   role?: "server" | "web",
@@ -132,7 +132,7 @@ export class DevRunnerConfigurationError extends Schema.TaggedError<DevRunnerCon
 export class DevRunnerInvalidPortOffsetError extends Schema.TaggedError<DevRunnerInvalidPortOffsetError>()(
   "DevRunnerInvalidPortOffsetError",
   {
-    configKey: Schema.Literal("STORK_PORT_OFFSET"),
+    configKey: Schema.Literal("ACVILA_PORT_OFFSET"),
     portOffset: Schema.Number,
     minimum: Schema.Number,
   },
@@ -228,8 +228,8 @@ const optionalIntegerConfig = (name: string): Config.Config<number | undefined> 
     Config.map((value) => Option.getOrUndefined(value)),
   );
 const OffsetConfig = Config.all({
-  portOffset: optionalIntegerConfig("STORK_PORT_OFFSET"),
-  devInstance: optionalStringConfig("STORK_DEV_INSTANCE"),
+  portOffset: optionalIntegerConfig("ACVILA_PORT_OFFSET"),
+  devInstance: optionalStringConfig("ACVILA_DEV_INSTANCE"),
 });
 
 export function resolveOffset(config: {
@@ -244,7 +244,7 @@ export function resolveOffset(config: {
     if (config.portOffset < 0) {
       return Effect.fail(
         new DevRunnerInvalidPortOffsetError({
-          configKey: "STORK_PORT_OFFSET",
+          configKey: "ACVILA_PORT_OFFSET",
           portOffset: config.portOffset,
           minimum: 0,
         }),
@@ -252,7 +252,7 @@ export function resolveOffset(config: {
     }
     return Effect.succeed({
       offset: config.portOffset,
-      source: `STORK_PORT_OFFSET=${config.portOffset}`,
+      source: `ACVILA_PORT_OFFSET=${config.portOffset}`,
     });
   }
 
@@ -261,12 +261,12 @@ export function resolveOffset(config: {
     if (/^\d+$/.test(seed)) {
       return Effect.succeed({
         offset: Number(seed),
-        source: `numeric STORK_DEV_INSTANCE=${seed}`,
+        source: `numeric ACVILA_DEV_INSTANCE=${seed}`,
       });
     }
 
     const offset = ((Hash.string(seed) >>> 0) % MAX_HASH_OFFSET) + 1;
-    return Effect.succeed({ offset, source: `hashed STORK_DEV_INSTANCE=${seed}` });
+    return Effect.succeed({ offset, source: `hashed ACVILA_DEV_INSTANCE=${seed}` });
   }
 
   const worktreePath = config.worktreePath?.trim();
@@ -294,7 +294,7 @@ const resolveBaseDir = Effect.fn("dev-runner.resolveBaseDir")(function* (
     return path.resolve(configured);
   }
 
-  return yield* DEFAULT_T3_HOME;
+  return yield* DEFAULT_ACVILA_HOME;
 });
 
 interface CreateDevRunnerEnvInput {
@@ -302,7 +302,7 @@ interface CreateDevRunnerEnvInput {
   readonly baseEnv: NodeJS.ProcessEnv;
   readonly serverOffset: number;
   readonly webOffset: number;
-  readonly t3Home: string | undefined;
+  readonly acvilaHome: string | undefined;
   readonly browser: boolean | undefined;
   readonly autoBootstrapProjectFromCwd: boolean | undefined;
   readonly logWebSocketEvents: boolean | undefined;
@@ -316,7 +316,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
   baseEnv,
   serverOffset,
   webOffset,
-  t3Home,
+  acvilaHome,
   browser,
   autoBootstrapProjectFromCwd,
   logWebSocketEvents,
@@ -326,7 +326,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
 }: CreateDevRunnerEnvInput): Effect.fn.Return<NodeJS.ProcessEnv, never, Path.Path> {
   const serverPort = port ?? BASE_SERVER_PORT + serverOffset;
   const webPort = BASE_WEB_PORT + webOffset;
-  const configuredBaseDir = t3Home?.trim() || undefined;
+  const configuredBaseDir = acvilaHome?.trim() || undefined;
   const resolvedBaseDir = yield* resolveBaseDir(configuredBaseDir);
   const isDesktopMode = mode === "dev:desktop";
 
@@ -335,33 +335,33 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
     PORT: String(webPort),
     // Vite's loadRepoEnv can restore HOST, or this, from .env; set in every mode, it keeps
     // Vite's bind on the announced URL.
-    STORK_DEV_WEB_HOST: DEV_WEB_LOOPBACK_HOST,
+    ACVILA_DEV_WEB_HOST: DEV_WEB_LOOPBACK_HOST,
     VITE_DEV_SERVER_URL: devUrl?.toString() ?? `http://${DEV_WEB_LOOPBACK_HOST}:${webPort}`,
   };
 
   const path = yield* Path.Path;
-  // The server stores an explicit home's state in userdata, which for ~/.stork is the live
-  // install. Left implicit, dev state goes to ~/.stork/dev.
-  const isLiveHome = resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, ".stork");
+  // The server stores an explicit home's state in userdata, which for ~/.acvila is the live
+  // install. Left implicit, dev state goes to ~/.acvila/dev.
+  const isLiveHome = resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, ".acvila");
   if (configuredBaseDir !== undefined && !isLiveHome) {
-    output.STORK_HOME = resolvedBaseDir;
+    output.ACVILA_HOME = resolvedBaseDir;
   } else {
-    delete output.STORK_HOME;
+    delete output.ACVILA_HOME;
   }
 
-  // Managed T3 service shells leak launcher variables that make dev servers fail version checks.
+  // Managed Acvila service shells leak launcher variables that make dev servers fail version checks.
   // Dev-runner servers are never launcher-managed (serviceLauncherClient.ts resolveStartup).
-  delete output.T3_SERVICE_LAUNCHER_CONTEXT;
-  delete output.T3_BOOT_SERVICE_UNIT;
+  delete output.ACVILA_SERVICE_LAUNCHER_CONTEXT;
+  delete output.ACVILA_BOOT_SERVICE_UNIT;
 
   // Each worktree has its own state, so a dev server would count as a new
-  // install of the developer's real accounts. Set it or STORK_TELEMETRY_TIER to opt in.
-  if (!baseEnv.STORK_TELEMETRY_TIER?.trim()) {
-    output.STORK_TELEMETRY_ENABLED = baseEnv.STORK_TELEMETRY_ENABLED ?? "false";
+  // install of the developer's real accounts. Set it or ACVILA_TELEMETRY_TIER to opt in.
+  if (!baseEnv.ACVILA_TELEMETRY_TIER?.trim()) {
+    output.ACVILA_TELEMETRY_ENABLED = baseEnv.ACVILA_TELEMETRY_ENABLED ?? "false";
   }
 
   if (!isDesktopMode) {
-    output.STORK_PORT = String(serverPort);
+    output.ACVILA_PORT = String(serverPort);
     // An inherited HOST pins Vite's HMR socket via explicitHost in apps/web/vite.config.ts.
     // Only desktop mode should set it.
     delete output.HOST;
@@ -375,61 +375,61 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
       // which merges `.env`/`.env.local` *under* this env, so a developer
       // with either URL in their `.env` would get it back and silently lose
       // single-origin mode.
-      output.STORK_SINGLE_ORIGIN_DEV = "1";
+      output.ACVILA_SINGLE_ORIGIN_DEV = "1";
     } else {
       output.VITE_HTTP_URL = `http://${backendLoopbackHost(host)}:${serverPort}`;
       output.VITE_WS_URL = `ws://${backendLoopbackHost(host)}:${serverPort}`;
-      delete output.STORK_SINGLE_ORIGIN_DEV;
+      delete output.ACVILA_SINGLE_ORIGIN_DEV;
     }
   } else {
-    output.STORK_PORT = String(serverPort);
+    output.ACVILA_PORT = String(serverPort);
     output.VITE_HTTP_URL = `http://${DESKTOP_DEV_LOOPBACK_HOST}:${serverPort}`;
     output.VITE_WS_URL = `ws://${DESKTOP_DEV_LOOPBACK_HOST}:${serverPort}`;
     // Desktop pins the renderer to loopback on purpose; an ambient marker
     // must not make Vite drop those URLs.
-    delete output.STORK_SINGLE_ORIGIN_DEV;
-    delete output.STORK_MODE;
-    delete output.STORK_NO_BROWSER;
-    delete output.STORK_DEV_AUTH_TOKEN;
+    delete output.ACVILA_SINGLE_ORIGIN_DEV;
+    delete output.ACVILA_MODE;
+    delete output.ACVILA_NO_BROWSER;
+    delete output.ACVILA_DEV_AUTH_TOKEN;
   }
 
-  // Agent shells inherit the parent T3 server's bind settings; only --host widens the dev server.
-  delete output.STORK_LAN;
+  // Agent shells inherit the parent Acvila server's bind settings; only --host widens the dev server.
+  delete output.ACVILA_LAN;
   if (!isDesktopMode && host !== undefined) {
-    output.STORK_HOST = host;
+    output.ACVILA_HOST = host;
   } else {
-    delete output.STORK_HOST;
+    delete output.ACVILA_HOST;
   }
 
   if (!isDesktopMode) {
-    output.STORK_NO_BROWSER = browser === true ? "0" : "1";
+    output.ACVILA_NO_BROWSER = browser === true ? "0" : "1";
   }
 
   if (autoBootstrapProjectFromCwd !== undefined) {
-    output.STORK_AUTO_BOOTSTRAP_PROJECT_FROM_CWD = autoBootstrapProjectFromCwd ? "1" : "0";
+    output.ACVILA_AUTO_BOOTSTRAP_PROJECT_FROM_CWD = autoBootstrapProjectFromCwd ? "1" : "0";
   } else {
-    delete output.STORK_AUTO_BOOTSTRAP_PROJECT_FROM_CWD;
+    delete output.ACVILA_AUTO_BOOTSTRAP_PROJECT_FROM_CWD;
   }
 
   if (logWebSocketEvents !== undefined) {
-    output.STORK_LOG_WS_EVENTS = logWebSocketEvents ? "1" : "0";
+    output.ACVILA_LOG_WS_EVENTS = logWebSocketEvents ? "1" : "0";
   } else {
-    delete output.STORK_LOG_WS_EVENTS;
+    delete output.ACVILA_LOG_WS_EVENTS;
   }
 
   if (mode === "dev") {
-    output.STORK_MODE = "web";
-    delete output.STORK_DESKTOP_WS_URL;
+    output.ACVILA_MODE = "web";
+    delete output.ACVILA_DESKTOP_WS_URL;
   }
 
   if (mode === "dev:server" || mode === "dev:web") {
-    output.STORK_MODE = "web";
-    delete output.STORK_DESKTOP_WS_URL;
+    output.ACVILA_MODE = "web";
+    delete output.ACVILA_DESKTOP_WS_URL;
   }
 
   if (isDesktopMode) {
     output.HOST = DESKTOP_DEV_LOOPBACK_HOST;
-    delete output.STORK_DESKTOP_WS_URL;
+    delete output.ACVILA_DESKTOP_WS_URL;
   }
 
   return output;
@@ -682,7 +682,7 @@ const prepareFirstStart = Effect.fn("dev-runner.prepareFirstStart")(function* (i
     }
     const source = path.join(
       yield* HostProcess.HomeDirectory,
-      ".stork",
+      ".acvila",
       "userdata",
       "statev2.sqlite",
     );
@@ -701,7 +701,7 @@ const prepareFirstStart = Effect.fn("dev-runner.prepareFirstStart")(function* (i
           );
         } else {
           yield* Effect.logInfo(
-            `[dev-runner] seeding ${input.worktreeHome} from ${source} (read-only). --no-seed or STORK_DEV_SEED=0 skips this.`,
+            `[dev-runner] seeding ${input.worktreeHome} from ${source} (read-only). --no-seed or ACVILA_DEV_SEED=0 skips this.`,
           );
           yield* runRepoScript(
             "apps/server/scripts/migrate-dev-db.ts",
@@ -719,7 +719,9 @@ const prepareFirstStart = Effect.fn("dev-runner.prepareFirstStart")(function* (i
   if (input.mode !== "dev:web") {
     const crate = path.join(repoRoot, "native/resource-monitor");
     const binary =
-      (yield* HostProcess.Platform) === "win32" ? "t3-resource-monitor.exe" : "t3-resource-monitor";
+      (yield* HostProcess.Platform) === "win32"
+        ? "acvila-resource-monitor.exe"
+        : "acvila-resource-monitor";
     if (
       !(yield* exists(path.join(crate, "target/release", binary))) &&
       !(yield* exists(path.join(crate, "target/debug", binary)))
@@ -759,7 +761,7 @@ const prepareFirstStart = Effect.fn("dev-runner.prepareFirstStart")(function* (i
 
 interface DevRunnerCliInput {
   readonly mode: DevMode;
-  readonly t3Home: string | undefined;
+  readonly acvilaHome: string | undefined;
   readonly browser: boolean | undefined;
   readonly autoBootstrapProjectFromCwd: boolean | undefined;
   readonly logWebSocketEvents: boolean | undefined;
@@ -781,7 +783,7 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
     Effect.mapError(
       (cause) =>
         new DevRunnerConfigurationError({
-          configKeys: ["STORK_PORT_OFFSET", "STORK_DEV_INSTANCE"],
+          configKeys: ["ACVILA_PORT_OFFSET", "ACVILA_DEV_INSTANCE"],
           cause,
         }),
     ),
@@ -817,22 +819,22 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
 
   const hostEnvironment = yield* HostProcess.Environment;
   // A dev server started inside a worktree defaults to that worktree's own
-  // (gitignored) `.stork` — see @novnski/shared/devHome for why this must
-  // outrank an ambient STORK_HOME. `--home-dir` still wins.
-  const worktreeHome = yield* resolveWorktreeT3Home(yield* HostProcess.WorkingDirectory);
+  // (gitignored) `.acvila` — see @novnski/shared/devHome for why this must
+  // outrank an ambient ACVILA_HOME. `--home-dir` still wins.
+  const worktreeHome = yield* resolveWorktreeAcvilaHome(yield* HostProcess.WorkingDirectory);
   // Trim before choosing: `--home-dir ""` is not a selection, and treating it
   // as one would skip the worktree default and land on the shared home —
   // exactly the outcome this precedence exists to prevent.
-  const resolvedT3Home =
-    (input.t3Home?.trim() || undefined) ??
+  const resolvedAcvilaHome =
+    (input.acvilaHome?.trim() || undefined) ??
     worktreeHome ??
-    (hostEnvironment.STORK_HOME?.trim() || undefined);
+    (hostEnvironment.ACVILA_HOME?.trim() || undefined);
   const env = yield* createDevRunnerEnv({
     mode: input.mode,
     baseEnv: hostEnvironment,
     serverOffset,
     webOffset,
-    t3Home: resolvedT3Home,
+    acvilaHome: resolvedAcvilaHome,
     browser: input.browser,
     autoBootstrapProjectFromCwd: input.autoBootstrapProjectFromCwd,
     logWebSocketEvents: input.logWebSocketEvents,
@@ -845,10 +847,10 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
     serverOffset !== offset || webOffset !== offset
       ? ` selectedOffset(server=${serverOffset},web=${webOffset})`
       : "";
-  const baseDir = env.STORK_HOME ?? (yield* DEFAULT_T3_HOME);
+  const baseDir = env.ACVILA_HOME ?? (yield* DEFAULT_ACVILA_HOME);
 
   yield* Effect.logInfo(
-    `[dev-runner] mode=${input.mode} source=${source}${selectionSuffix} serverPort=${String(env.STORK_PORT)} webPort=${String(env.PORT)} baseDir=${baseDir}`,
+    `[dev-runner] mode=${input.mode} source=${source}${selectionSuffix} serverPort=${String(env.ACVILA_PORT)} webPort=${String(env.PORT)} baseDir=${baseDir}`,
   );
 
   // Before the share block: --dry-run only resolves and prints. Sharing would
@@ -862,8 +864,8 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
   if (input.mode !== "dev:web") {
     const path = yield* Path.Path;
     yield* acquireDevRunnerLock(
-      env.STORK_HOME ? path.join(env.STORK_HOME, "userdata") : path.join(baseDir, "dev"),
-      `pid ${String(process.pid)}, ${input.mode}, server port ${String(env.STORK_PORT)}, web port ${String(env.PORT)}`,
+      env.ACVILA_HOME ? path.join(env.ACVILA_HOME, "userdata") : path.join(baseDir, "dev"),
+      `pid ${String(process.pid)}, ${input.mode}, server port ${String(env.ACVILA_PORT)}, web port ${String(env.PORT)}`,
     );
   }
 
@@ -889,7 +891,7 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
           ...(input.built
             ? {
                 localTarget: {
-                  port: Number(env.STORK_PORT),
+                  port: Number(env.ACVILA_PORT),
                   host: backendLoopbackHost(input.host),
                 },
               }
@@ -923,7 +925,10 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
         // The app is reached from the tailnet origin. Vite already allows
         // *.ts.net hosts; the backend needs the origin for credentialed
         // requests that bypass the proxy (desktop renderer, direct calls).
-        env.STORK_DEV_ALLOWED_ORIGINS = [env.STORK_DEV_ALLOWED_ORIGINS, new URL(shared.url).origin]
+        env.ACVILA_DEV_ALLOWED_ORIGINS = [
+          env.ACVILA_DEV_ALLOWED_ORIGINS,
+          new URL(shared.url).origin,
+        ]
           .filter((entry) => entry && entry.length > 0)
           .join(",");
         if (input.devUrl === undefined) {
@@ -931,13 +936,13 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
         }
         if (input.built) {
           built = true;
-          env.STORK_BUILT_DEV = "1";
-        } else if (env.STORK_BUNDLED_DEV === undefined) {
+          env.ACVILA_BUILT_DEV = "1";
+        } else if (env.ACVILA_BUNDLED_DEV === undefined) {
           // A shared origin serves a remote browser, where unbundled dev's
           // per-module requests each pay a tailnet round trip — a cold module
           // graph takes minutes to first paint. Bundled dev collapses that to a
           // few chunk requests.
-          env.STORK_BUNDLED_DEV = "1";
+          env.ACVILA_BUNDLED_DEV = "1";
         }
         yield* Effect.logInfo(`[dev-runner] shared on tailnet: ${shared.url}`);
       } else if (input.built) {
@@ -1017,9 +1022,9 @@ const devRunnerCli = Command.make("dev-runner", {
   mode: Argument.Literals("mode", DEV_RUNNER_MODES).pipe(
     Argument.withDescription("Development mode to run."),
   ),
-  t3Home: Flag.String("home-dir").pipe(
+  acvilaHome: Flag.String("home-dir").pipe(
     Flag.withDescription(
-      "Explicit Stork data directory; runtime state is stored under userdata (equivalent to STORK_HOME). Inside a git worktree this defaults to that worktree's own .stork so dev state stays off the shared home.",
+      "Explicit Acvila data directory; runtime state is stored under userdata (equivalent to ACVILA_HOME). Inside a git worktree this defaults to that worktree's own .acvila so dev state stays off the shared home.",
     ),
     Flag.optional,
     Flag.map(Option.getOrUndefined),
@@ -1030,18 +1035,18 @@ const devRunnerCli = Command.make("dev-runner", {
   ),
   autoBootstrapProjectFromCwd: Flag.Boolean("auto-bootstrap-project-from-cwd").pipe(
     Flag.withDescription(
-      "Auto-bootstrap toggle (equivalent to STORK_AUTO_BOOTSTRAP_PROJECT_FROM_CWD).",
+      "Auto-bootstrap toggle (equivalent to ACVILA_AUTO_BOOTSTRAP_PROJECT_FROM_CWD).",
     ),
-    Flag.withFallbackConfig(optionalBooleanConfig("STORK_AUTO_BOOTSTRAP_PROJECT_FROM_CWD")),
+    Flag.withFallbackConfig(optionalBooleanConfig("ACVILA_AUTO_BOOTSTRAP_PROJECT_FROM_CWD")),
   ),
   logWebSocketEvents: Flag.Boolean("log-websocket-events").pipe(
-    Flag.withDescription("WebSocket event logging toggle (equivalent to STORK_LOG_WS_EVENTS)."),
+    Flag.withDescription("WebSocket event logging toggle (equivalent to ACVILA_LOG_WS_EVENTS)."),
     Flag.withAlias("log-ws-events"),
-    Flag.withFallbackConfig(optionalBooleanConfig("STORK_LOG_WS_EVENTS")),
+    Flag.withFallbackConfig(optionalBooleanConfig("ACVILA_LOG_WS_EVENTS")),
   ),
   host: Flag.String("host").pipe(
     Flag.withDescription(
-      "Server host/interface override (forwards to STORK_HOST). Ambient STORK_HOST is ignored: agent shells inherit it from the T3 server that spawned them.",
+      "Server host/interface override (forwards to ACVILA_HOST). Ambient ACVILA_HOST is ignored: agent shells inherit it from the Acvila server that spawned them.",
     ),
     Flag.optional,
     Flag.map(Option.getOrUndefined),
@@ -1049,7 +1054,7 @@ const devRunnerCli = Command.make("dev-runner", {
   port: Flag.Int("port").pipe(
     Flag.withSchema(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 }))),
     Flag.withDescription(
-      "Server port override (forwards to STORK_PORT). Ambient STORK_PORT is ignored: agent shells inherit it from the T3 server that spawned them.",
+      "Server port override (forwards to ACVILA_PORT). Ambient ACVILA_PORT is ignored: agent shells inherit it from the Acvila server that spawned them.",
     ),
     Flag.optional,
     Flag.map(Option.getOrUndefined),
@@ -1074,9 +1079,9 @@ const devRunnerCli = Command.make("dev-runner", {
   ),
   seed: Flag.Boolean("seed").pipe(
     Flag.withDescription(
-      "Seed an empty worktree database from ~/.stork on first start (read-only, via migrate-dev-db) if the source is at most 500 MiB. On by default; --no-seed or STORK_DEV_SEED=0 skips it.",
+      "Seed an empty worktree database from ~/.acvila on first start (read-only, via migrate-dev-db) if the source is at most 500 MiB. On by default; --no-seed or ACVILA_DEV_SEED=0 skips it.",
     ),
-    Flag.withFallbackConfig(optionalBooleanConfig("STORK_DEV_SEED")),
+    Flag.withFallbackConfig(optionalBooleanConfig("ACVILA_DEV_SEED")),
   ),
   built: Flag.Boolean("built").pipe(
     Flag.withDescription(
@@ -1087,10 +1092,10 @@ const devRunnerCli = Command.make("dev-runner", {
   memoryLimitGb: Flag.Int("memory-limit-gb").pipe(
     Flag.withSchema(NonNegativeInt),
     Flag.withDescription(
-      "Stop the dev server when it and its child processes use more than this many GiB of RAM plus swap (equivalent to STORK_DEV_MEMORY_LIMIT_GB). Defaults to half of RAM, at most 16. 0 turns it off. Linux only.",
+      "Stop the dev server when it and its child processes use more than this many GiB of RAM plus swap (equivalent to ACVILA_DEV_MEMORY_LIMIT_GB). Defaults to half of RAM, at most 16. 0 turns it off. Linux only.",
     ),
     Flag.withFallbackConfig(
-      Config.schema(NonNegativeInt, "STORK_DEV_MEMORY_LIMIT_GB").pipe(
+      Config.schema(NonNegativeInt, "ACVILA_DEV_MEMORY_LIMIT_GB").pipe(
         Config.option,
         Config.map(Option.getOrUndefined),
       ),

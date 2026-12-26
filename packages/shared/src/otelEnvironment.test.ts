@@ -8,17 +8,22 @@ const load = (env: Record<string, string>) =>
   OtelEnvironment.load.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
 
 const SPEC_OFF =
-  "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set STORK_OTEL_SDK_DISABLED=false to export anyway";
-const T3_OFF =
-  "STORK_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it";
+  "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set ACVILA_OTEL_SDK_DISABLED=false to export anyway";
+const ACVILA_OFF =
+  "ACVILA_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it";
 
 describe("OtelEnvironment", () => {
   it.effect.each([
     { name: "spec true", env: { OTEL_SDK_DISABLED: "true" }, disabled: true, warnings: [SPEC_OFF] },
-    { name: "t3 1", env: { STORK_OTEL_SDK_DISABLED: "1" }, disabled: true, warnings: [T3_OFF] },
     {
-      name: "t3 false overrides spec true",
-      env: { STORK_OTEL_SDK_DISABLED: "false", OTEL_SDK_DISABLED: "true" },
+      name: "acvila 1",
+      env: { ACVILA_OTEL_SDK_DISABLED: "1" },
+      disabled: true,
+      warnings: [ACVILA_OFF],
+    },
+    {
+      name: "acvila false overrides spec true",
+      env: { ACVILA_OTEL_SDK_DISABLED: "false", OTEL_SDK_DISABLED: "true" },
       disabled: false,
       warnings: [],
     },
@@ -83,13 +88,13 @@ describe("OtelEnvironment", () => {
       {
         name: "the kill switch wins outright over a valid endpoint",
         env: {
-          STORK_OTEL_SDK_DISABLED: "true",
+          ACVILA_OTEL_SDK_DISABLED: "true",
           OTEL_EXPORTER_OTLP_ENDPOINT: "https://collector:4318/base",
         },
         traces: "Unset",
         metrics: "Unset",
         logs: "Unset",
-        warnings: [T3_OFF],
+        warnings: [ACVILA_OFF],
       },
       {
         name: "an exporter of none turns off only its signal",
@@ -144,7 +149,7 @@ describe("OtelEnvironment", () => {
   });
 
   describe("resolveSignalEndpoint", () => {
-    const t3Export = {
+    const acvilaExport = {
       protocol: "http/json",
       headers: { "x-key": "t3" },
       exportIntervalMs: 5_000,
@@ -162,20 +167,20 @@ describe("OtelEnvironment", () => {
     });
     it.each([
       {
-        name: "STORK_OTLP_*_URL wins over a signal the OTEL variables turned off",
+        name: "ACVILA_OTLP_*_URL wins over a signal the OTEL variables turned off",
         otel: withLogs(OtelEnvironment.OtelSignal.Off()),
-        t3Url: "http://t3:4318/v1/logs",
+        acvilaUrl: "http://acvila:4318/v1/logs",
         expected: {
-          url: "http://t3:4318/v1/logs",
-          export: t3Export,
+          url: "http://acvila:4318/v1/logs",
+          export: acvilaExport,
           source: "environment" as const,
-          variable: "STORK_OTLP_LOGS_URL",
+          variable: "ACVILA_OTLP_LOGS_URL",
         },
       },
       {
         name: "an OTEL endpoint brings its headers and protocol over the fallback",
         otel: withLogs(otelExport),
-        t3Url: " ",
+        acvilaUrl: " ",
         expected: {
           url: "http://otel:4318/v1/logs",
           export: {
@@ -190,36 +195,36 @@ describe("OtelEnvironment", () => {
       {
         name: "a signal the OTEL variables turned off does not fall through",
         otel: withLogs(OtelEnvironment.OtelSignal.Off()),
-        t3Url: undefined,
+        acvilaUrl: undefined,
         expected: undefined,
       },
       {
-        name: "an unset signal takes the first non-blank fallback, without the STORK_OTLP_HEADERS",
+        name: "an unset signal takes the first non-blank fallback, without the ACVILA_OTLP_HEADERS",
         otel: withLogs(OtelEnvironment.OtelSignal.Unset()),
-        t3Url: undefined,
+        acvilaUrl: undefined,
         expected: {
           url: "http://settings:4318/v1/logs",
-          export: { ...t3Export, headers: undefined },
+          export: { ...acvilaExport, headers: undefined },
           source: "settings" as const,
         },
       },
       {
         name: "a desktop bootstrap URL that differs from the setting wins as the desktop's own",
         otel: withLogs(OtelEnvironment.OtelSignal.Unset()),
-        t3Url: undefined,
+        acvilaUrl: undefined,
         bootstrapUrl: "http://desktop:4318/v1/logs",
         expected: {
           url: "http://desktop:4318/v1/logs",
-          export: t3Export,
+          export: acvilaExport,
           source: "bootstrap" as const,
         },
       },
-    ])("$name", ({ otel, t3Url, bootstrapUrl = "", expected }) => {
+    ])("$name", ({ otel, acvilaUrl, bootstrapUrl = "", expected }) => {
       assert.deepStrictEqual(
         OtelEnvironment.resolveSignalEndpoint(
           otel,
           "logs",
-          { url: t3Url, export: t3Export },
+          { url: acvilaUrl, export: acvilaExport },
           { bootstrapUrl, settingsUrl: "http://settings:4318/v1/logs" },
         ),
         expected,
@@ -229,31 +234,31 @@ describe("OtelEnvironment", () => {
 });
 
 describe("isRelayTracingEnabled", () => {
-  it("turns off for DO_NOT_TRACK, even when T3 telemetry is on", () => {
+  it("turns off for DO_NOT_TRACK, even when Acvila telemetry is on", () => {
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "1" }));
     assert.isFalse(
       OtelEnvironment.isRelayTracingEnabled({
         DO_NOT_TRACK: "true",
-        STORK_TELEMETRY_ENABLED: "1",
+        ACVILA_TELEMETRY_ENABLED: "1",
       }),
     );
     assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }));
     assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }));
   });
 
-  it("defaults on and respects the STORK SDK override of the standard kill switch", () => {
+  it("defaults on and respects the ACVILA SDK override of the standard kill switch", () => {
     assert.isTrue(OtelEnvironment.isRelayTracingEnabled({}));
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ OTEL_SDK_DISABLED: "true" }));
     assert.isTrue(
       OtelEnvironment.isRelayTracingEnabled({
         OTEL_SDK_DISABLED: "true",
-        STORK_OTEL_SDK_DISABLED: "false",
+        ACVILA_OTEL_SDK_DISABLED: "false",
       }),
     );
     assert.isFalse(
       OtelEnvironment.isRelayTracingEnabled({
         OTEL_SDK_DISABLED: "false",
-        STORK_OTEL_SDK_DISABLED: "true",
+        ACVILA_OTEL_SDK_DISABLED: "true",
       }),
     );
   });
@@ -261,8 +266,8 @@ describe("isRelayTracingEnabled", () => {
   it.effect("product opt-out beats SDK enable without disabling user-configured tracing", () =>
     Effect.gen(function* () {
       const env = {
-        STORK_TELEMETRY_ENABLED: "false",
-        STORK_OTEL_SDK_DISABLED: "false",
+        ACVILA_TELEMETRY_ENABLED: "false",
+        ACVILA_OTEL_SDK_DISABLED: "false",
         OTEL_SDK_DISABLED: "true",
         OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "https://user.example.test/v1/traces",
       };
@@ -300,38 +305,38 @@ describe("resolveTelemetryStatus", () => {
   });
 
   it("lets an opt-out win over every opt-in", () => {
-    assert.deepStrictEqual(tierOf({ STORK_TELEMETRY_TIER: "full" }, "full", "Acme"), [
+    assert.deepStrictEqual(tierOf({ ACVILA_TELEMETRY_TIER: "full" }, "full", "Acme"), [
       "off",
       "Acme",
     ]);
-    assert.deepStrictEqual(tierOf({ DO_NOT_TRACK: "1", STORK_TELEMETRY_TIER: "full" }), [
+    assert.deepStrictEqual(tierOf({ DO_NOT_TRACK: "1", ACVILA_TELEMETRY_TIER: "full" }), [
       "off",
       "DO_NOT_TRACK",
     ]);
     assert.deepStrictEqual(
-      tierOf({ STORK_TELEMETRY_ENABLED: "false", STORK_TELEMETRY_TIER: "full" }),
-      ["off", "STORK_TELEMETRY_ENABLED"],
+      tierOf({ ACVILA_TELEMETRY_ENABLED: "false", ACVILA_TELEMETRY_TIER: "full" }),
+      ["off", "ACVILA_TELEMETRY_ENABLED"],
     );
     assert.deepStrictEqual(tierOf({ CI: "true" }, "full"), ["off", "CI"]);
   });
 
   it("locks to the environment's tier, and reads an unknown tier as off", () => {
-    assert.deepStrictEqual(tierOf({ STORK_TELEMETRY_TIER: "Full" }, "off"), [
+    assert.deepStrictEqual(tierOf({ ACVILA_TELEMETRY_TIER: "Full" }, "off"), [
       "full",
-      "STORK_TELEMETRY_TIER",
+      "ACVILA_TELEMETRY_TIER",
     ]);
-    assert.deepStrictEqual(tierOf({ STORK_TELEMETRY_TIER: "everything" }, "full"), [
+    assert.deepStrictEqual(tierOf({ ACVILA_TELEMETRY_TIER: "everything" }, "full"), [
       "off",
-      "STORK_TELEMETRY_TIER",
+      "ACVILA_TELEMETRY_TIER",
     ]);
-    // `STORK_TELEMETRY_ENABLED=true` turns telemetry on at the saved tier, never above it.
-    assert.deepStrictEqual(tierOf({ CI: "true", STORK_TELEMETRY_ENABLED: "true" }, "off"), [
+    // `ACVILA_TELEMETRY_ENABLED=true` turns telemetry on at the saved tier, never above it.
+    assert.deepStrictEqual(tierOf({ CI: "true", ACVILA_TELEMETRY_ENABLED: "true" }, "off"), [
       "minimal",
-      "STORK_TELEMETRY_ENABLED",
+      "ACVILA_TELEMETRY_ENABLED",
     ]);
-    assert.deepStrictEqual(tierOf({ STORK_TELEMETRY_ENABLED: "true" }, "full"), [
+    assert.deepStrictEqual(tierOf({ ACVILA_TELEMETRY_ENABLED: "true" }, "full"), [
       "full",
-      "STORK_TELEMETRY_ENABLED",
+      "ACVILA_TELEMETRY_ENABLED",
     ]);
   });
 });

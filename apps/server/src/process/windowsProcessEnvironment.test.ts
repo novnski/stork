@@ -13,15 +13,15 @@ const nativeHost =
 
 it.live.skipIf(!nativeHost)("reads process environments through FFI without PowerShell", () =>
   Effect.gen(function* () {
-    const marker = "t3-peb-native-test-marker";
+    const marker = "acvila-peb-native-test-marker";
     const child = yield* Effect.acquireRelease(
       Effect.sync(() =>
         NodeChildProcess.spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", marker], {
           stdio: "ignore",
           env: {
             ...process.env,
-            STORK_AGENT_THREAD_ID: "thread-native-ffi-1",
-            STORK_EMPTY_TEST_VAR: "",
+            ACVILA_AGENT_THREAD_ID: "thread-native-ffi-1",
+            ACVILA_EMPTY_TEST_VAR: "",
           },
         }),
       ),
@@ -36,7 +36,7 @@ it.live.skipIf(!nativeHost)("reads process environments through FFI without Powe
       runner,
       process.env,
       [pid, process.pid, 999_999_999],
-      "stork_agent_thread_id",
+      "acvila_agent_thread_id",
     );
     const childRow = found?.get(pid);
     assert.strictEqual(childRow?.parentPid, process.pid);
@@ -48,7 +48,7 @@ it.live.skipIf(!nativeHost)("reads process environments through FFI without Powe
       runner,
       process.env,
       [pid],
-      "STORK_EMPTY_TEST_VAR",
+      "ACVILA_EMPTY_TEST_VAR",
     );
     assert.strictEqual(empty?.get(pid)?.value, "");
   }).pipe(Effect.scoped),

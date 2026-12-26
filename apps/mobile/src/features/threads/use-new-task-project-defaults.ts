@@ -3,9 +3,9 @@ import { isScratchProject } from "@novnski/client-runtime/state/projects";
 import type { EnvironmentProject } from "@novnski/client-runtime/state/shell";
 import type { ProjectReadFileResult } from "@novnski/contracts/project";
 import { DEFAULT_SERVER_SETTINGS } from "@novnski/contracts/settings";
-import { T3_PROJECT_FILE_NAME } from "@novnski/contracts/t3ProjectFile";
+import { ACVILA_PROJECT_FILE_NAME } from "@novnski/contracts/acvilaProjectFile";
 import { resolveNewThreadEnvMode, resolveProjectSettings } from "@novnski/shared/projectSettings";
-import { parseT3ProjectFile } from "@novnski/shared/t3ProjectFile";
+import { parseAcvilaProjectFile } from "@novnski/shared/acvilaProjectFile";
 
 import { useMessages } from "gt-react-native";
 
@@ -17,7 +17,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { environmentSession } from "../../state/session";
 
 /**
- * A project's new-task defaults: server settings merged with its stork.json. The
+ * A project's new-task defaults: server settings merged with its acvila.json. The
  * new-task flow and the home pending-drafts list both read the default
  * workspace mode here, so a draft that never picked one shows what it sends.
  * Every read is a shared per-environment or per-project atom.
@@ -42,28 +42,30 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
     m,
   );
   const fileAccessPending = hasWorkspace && fileAccess.isPending;
-  const t3ProjectFileQuery = useEnvironmentQuery(
+  const acvilaProjectFileQuery = useEnvironmentQuery(
     fileAccess.canReadFiles && hasWorkspace
       ? projectEnvironment.readFile({
           environmentId: project.environmentId,
           input: {
             cwd: project.workspaceRoot,
-            relativePath: T3_PROJECT_FILE_NAME,
+            relativePath: ACVILA_PROJECT_FILE_NAME,
             allowMissing: true,
           },
         })
       : null,
   );
-  const t3ProjectFileData = t3ProjectFileQuery.data as ProjectReadFileResult | null;
-  const t3ProjectFile =
-    t3ProjectFileData === null || t3ProjectFileData.exists === false || t3ProjectFileData.truncated
+  const acvilaProjectFileData = acvilaProjectFileQuery.data as ProjectReadFileResult | null;
+  const acvilaProjectFile =
+    acvilaProjectFileData === null ||
+    acvilaProjectFileData.exists === false ||
+    acvilaProjectFileData.truncated
       ? null
-      : parseT3ProjectFile(t3ProjectFileData.contents);
+      : parseAcvilaProjectFile(acvilaProjectFileData.contents);
   const projectSettings = resolveProjectSettings(
     serverConfig?.settings ?? DEFAULT_SERVER_SETTINGS,
     project?.id ?? null,
     project,
-    t3ProjectFile,
+    acvilaProjectFile,
   );
   const projectHasThreads = useProjectHasThreads(project);
   const defaultWorkspaceMode = isScratch
@@ -74,13 +76,13 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
         newProjectsRoot: serverConfig?.newProjectsRoot,
         projectHasThreads,
       });
-  // While stork.json loads, the environment default is provisional; stork.json may replace it.
+  // While acvila.json loads, the environment default is provisional; acvila.json may replace it.
   const defaultWorkspaceModeSettled =
     projectSettings.sources.defaultThreadEnvMode !== "environment" ||
-    (!t3ProjectFileQuery.isPending && !fileAccessPending);
+    (!acvilaProjectFileQuery.isPending && !fileAccessPending);
   const retryFailedProjectFile = () => {
-    if (t3ProjectFileQuery.error !== null && !t3ProjectFileQuery.isPending) {
-      t3ProjectFileQuery.refresh();
+    if (acvilaProjectFileQuery.error !== null && !acvilaProjectFileQuery.isPending) {
+      acvilaProjectFileQuery.refresh();
     }
   };
   return {

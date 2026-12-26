@@ -36,7 +36,7 @@ it.live("starts a server on each client's first call, once a thread has saved it
     const cwd = yield* fs.makeTempDirectoryScoped();
     const log = path.join(cwd, "starts");
     const script = `
-      require("node:fs").appendFileSync("starts", process.env.STORK_THREAD_ID + " ");
+      require("node:fs").appendFileSync("starts", process.env.ACVILA_THREAD_ID + " ");
       let calls = 0;
       require("node:readline").createInterface({input:process.stdin}).on("line",line=>{
         const {method,id}=JSON.parse(line);
@@ -137,7 +137,7 @@ it.live("starts a server on each client's first call, once a thread has saved it
           ),
           Layer.provide(McpClientOAuth.layer),
           Layer.provide(ServerSecretStore.layer),
-          Layer.provide(ServerConfig.layerTest(cwd, { prefix: "t3-command-relay-test-" })),
+          Layer.provide(ServerConfig.layerTest(cwd, { prefix: "acvila-command-relay-test-" })),
           Layer.provide(Layer.merge(FetchHttpClient.layer, NodeCrypto.layer)),
         ),
       ),

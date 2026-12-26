@@ -1490,7 +1490,7 @@ function readClientAnalyticsProps(request: HttpServerRequest.HttpServerRequest) 
 }
 
 /**
- * Owners a connecting client reports: its hashed Stork Connect account and its
+ * Owners a connecting client reports: its hashed Acvila Connect account and its
  * hashed device id. Only hashes are accepted, so a raw id never reaches analytics.
  */
 function readClientOwners(
@@ -4492,7 +4492,7 @@ const layerWsRpc = (
             Stream.fail(
               new RelayClientInstallFailedError({
                 reason: "unsupported_platform",
-                message: "Stork Connect is not available in this build.",
+                message: "Acvila Connect is not available in this build.",
               }),
             ),
           [WS_METHODS.pullRequestsList]: (input) => pullRequests.list(input),

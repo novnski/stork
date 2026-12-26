@@ -8,9 +8,9 @@ import * as Semaphore from "effect/Semaphore";
 
 import * as MobileSecureStorage from "./mobile-secure-storage";
 
-const AGENT_AWARENESS_DEVICE_ID_KEY = "stork.agent-awareness.device-id";
-const AGENT_AWARENESS_REGISTRATION_KEY = "stork.agent-awareness.registration";
-const RECENT_THREAD_SHORTCUTS_KEY = "stork.recent-thread-shortcuts";
+const AGENT_AWARENESS_DEVICE_ID_KEY = "acvila.agent-awareness.device-id";
+const AGENT_AWARENESS_REGISTRATION_KEY = "acvila.agent-awareness.registration";
+const RECENT_THREAD_SHORTCUTS_KEY = "acvila.recent-thread-shortcuts";
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export class MobileStorageDecodeError extends Schema.TaggedError<MobileStorageDecodeError>()(

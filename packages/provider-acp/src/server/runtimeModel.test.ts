@@ -1115,42 +1115,42 @@ describe("extractMcpToolCallIdentity", () => {
       sessionUpdate: "tool_call",
       toolCallId: "exec-f4591587-0754-4bb4-990b-f2767894ba93",
       kind: "execute",
-      title: "mcp.stork.orchestrator_capabilities",
+      title: "mcp.acvila.orchestrator_capabilities",
       status: "in_progress",
-      rawInput: { server: "stork", tool: "orchestrator_capabilities", arguments: {} },
+      rawInput: { server: "acvila", tool: "orchestrator_capabilities", arguments: {} },
       _meta: { is_mcp_tool_call: true },
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "stork",
+      server: "acvila",
       tool: "orchestrator_capabilities",
     });
   });
 
-  it("recovers T3 identity from fx calls titled with a display name", () => {
+  it("recovers Acvila identity from fx calls titled with a display name", () => {
     // fx 0.0.20 names the call in `name` and `_meta.fx.toolCall.mcp`; `title` is for display.
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
-      toolCallId: "mcp_stork_html_render-1796988930686612895-11",
-      name: "mcp_stork_html_render",
+      toolCallId: "mcp_acvila_html_render-1796988930686612895-11",
+      name: "mcp_acvila_html_render",
       kind: "other",
       title: "Render HTML",
       status: "pending",
       rawInput: { path: "/tmp/demo.html", height: 720, title: "Demo" },
       _meta: {
-        fx: { toolCall: { internal: false, mcp: { server: "stork", tool: "html_render" } } },
+        fx: { toolCall: { internal: false, mcp: { server: "acvila", tool: "html_render" } } },
       },
     } as EffectAcpSchema.SessionNotification["update"]);
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "stork",
+      server: "acvila",
       tool: "html_render",
     });
   });
 
   // regression: #61476 omp runs the deferred tool_call proxy as a bash command.
   it("unwraps the tool_call proxy when omp runs it as a shell command", () => {
-    const command = `mcp__stork_tool_call html_render --arguments '{"title":"GenUI test card","height":97,"html":"<div>hi</div>"}'`;
+    const command = `mcp__acvila_tool_call html_render --arguments '{"title":"GenUI test card","height":97,"html":"<div>hi</div>"}'`;
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
       toolCallId: "toolu_omp_proxy",
@@ -1161,18 +1161,18 @@ describe("extractMcpToolCallIdentity", () => {
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "stork",
+      server: "acvila",
       tool: "html_render",
       input: { title: "GenUI test card", height: 97, html: "<div>hi</div>" },
     });
   });
 
-  it("unwraps fx tool_call proxy calls to the T3 tool they run", () => {
-    // Captured from fx 0.0.20 when it loads T3's tools lazily through tool_search.
+  it("unwraps fx tool_call proxy calls to the Acvila tool they run", () => {
+    // Captured from fx 0.0.20 when it loads Acvila's tools lazily through tool_search.
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
-      toolCallId: "mcp_stork_tool_call-1796988930686612895-11",
-      name: "mcp_stork_tool_call",
+      toolCallId: "mcp_acvila_tool_call-1796988930686612895-11",
+      name: "mcp_acvila_tool_call",
       kind: "other",
       title: "tool_call",
       status: "pending",
@@ -1181,12 +1181,12 @@ describe("extractMcpToolCallIdentity", () => {
         name: "html_render",
       },
       _meta: {
-        fx: { toolCall: { internal: false, mcp: { server: "stork", tool: "tool_call" } } },
+        fx: { toolCall: { internal: false, mcp: { server: "acvila", tool: "tool_call" } } },
       },
     } as EffectAcpSchema.SessionNotification["update"]);
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "stork",
+      server: "acvila",
       tool: "html_render",
       input: { height: 109, title: "Counter Demo 2", path: "/tmp/demo2.html" },
     });
@@ -1214,7 +1214,7 @@ describe("extractMcpToolCallIdentity", () => {
     });
   });
 
-  it("recovers T3 identity from acp-mcp-call fallback commands", () => {
+  it("recovers Acvila identity from acp-mcp-call fallback commands", () => {
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
       toolCallId: "exec-1",
@@ -1223,13 +1223,13 @@ describe("extractMcpToolCallIdentity", () => {
       status: "in_progress",
     });
 
-    const call = '"$T3_ACP_MCP_NODE" acp-mcp-call';
+    const call = '"$ACVILA_ACP_MCP_NODE" acp-mcp-call';
     const page = { path: "/tmp/p.html" };
-    const render = { server: "stork", tool: "html_render" };
+    const render = { server: "acvila", tool: "html_render" };
     const rows: ReadonlyArray<readonly [string, unknown]> = [
       [
-        '/usr/bin/node /srv/t3/bin.ts acp-mcp-call delegate_task {"task":"x"}',
-        { server: "stork", tool: "delegate_task", input: { task: "x" } },
+        '/usr/bin/node /srv/acvila/bin.ts acp-mcp-call delegate_task {"task":"x"}',
+        { server: "acvila", tool: "delegate_task", input: { task: "x" } },
       ],
       [`${call} html_render - <<'EOF'\n{"path":"/tmp/p.html"}\nEOF`, { ...render, input: page }],
       [
@@ -1247,7 +1247,7 @@ describe("extractMcpToolCallIdentity", () => {
       ],
       [
         `${call} orchestrator_capabilities '{}'\n${call} html_render '{}'`,
-        { server: "stork", tool: "orchestrator_capabilities", input: {} },
+        { server: "acvila", tool: "orchestrator_capabilities", input: {} },
       ],
       [
         `cat > p.html <<'END-HTML'\n<p>hi</p>\nEND-HTML\n${call} html_render '{"path":"p.html"}'`,
@@ -1275,13 +1275,13 @@ describe("extractMcpToolCallIdentity", () => {
     }
   });
 
-  it("recovers T3 identity from pi-acp title-only fallback execs", () => {
+  it("recovers Acvila identity from pi-acp title-only fallback execs", () => {
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
       toolCallId: "call_JdxnvzjHHrbvyASTLVekLYWV|fc_08f5a805a7159aa6016a7ec4afad548191",
       kind: "execute",
       title:
-        '"$T3_ACP_MCP_NODE" "$T3_ACP_MCP_ENTRYPOINT" acp-mcp-call orchestrator_capabilities \'{}\'',
+        '"$ACVILA_ACP_MCP_NODE" "$ACVILA_ACP_MCP_ENTRYPOINT" acp-mcp-call orchestrator_capabilities \'{}\'',
       status: "in_progress",
       rawInput: null,
       content: [
@@ -1294,20 +1294,20 @@ describe("extractMcpToolCallIdentity", () => {
 
     expect(toolCall.title).toBe("Ran command");
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "stork",
+      server: "acvila",
       tool: "orchestrator_capabilities",
       input: {},
     });
   });
 
-  it("recovers T3 identity across the registry agents' naming conventions", () => {
+  it("recovers Acvila identity across the registry agents' naming conventions", () => {
     for (const title of [
-      "stork___delegate_task",
-      "stork-delegate_task",
-      'mcp__stork__delegate_task: {"mode":"async"}',
-      'stork__delegate_task: {"mode":"async"}',
-      "delegate_task_stork",
-      "stork/delegate_task",
+      "acvila___delegate_task",
+      "acvila-delegate_task",
+      'mcp__acvila__delegate_task: {"mode":"async"}',
+      'acvila__delegate_task: {"mode":"async"}',
+      "delegate_task_acvila",
+      "acvila/delegate_task",
       "delegate_task",
       'delegate_task: {"mode":"async"}',
       // Kimi retitles with partial JSON and middle-truncates args over 50 characters.
@@ -1315,8 +1315,8 @@ describe("extractMcpToolCallIdentity", () => {
       'delegate_task: {"mode":"async","task":"Ru...cho child-result-42\'"}',
       // Antigravity: "Running <tool>" before agy 1.5.8, "Run mcp_<server>_<tool>" since, "?" on prompts.
       "Running delegate_task",
-      "Run mcp_stork_delegate_task",
-      "Run mcp_stork_delegate_task?",
+      "Run mcp_acvila_delegate_task",
+      "Run mcp_acvila_delegate_task?",
     ]) {
       const toolCall = toolCallFromUpdate({
         sessionUpdate: "tool_call",
@@ -1326,13 +1326,13 @@ describe("extractMcpToolCallIdentity", () => {
         status: "pending",
       });
       expect(extractMcpToolCallIdentity(toolCall), title).toEqual({
-        server: "stork",
+        server: "acvila",
         tool: "delegate_task",
       });
     }
   });
 
-  it("unwraps T3 tool_call proxy invocations to the target tool and arguments", () => {
+  it("unwraps Acvila tool_call proxy invocations to the target tool and arguments", () => {
     const htmlArgs = { title: "Chart", html: "<p>hi</p>", height: 320 };
     expect(
       extractMcpToolCallIdentity(
@@ -1340,13 +1340,13 @@ describe("extractMcpToolCallIdentity", () => {
           sessionUpdate: "tool_call",
           toolCallId: "proxy-1",
           kind: "other",
-          title: "Run mcp_stork_tool_call",
+          title: "Run mcp_acvila_tool_call",
           status: "pending",
           rawInput: { name: "html_render", arguments: htmlArgs },
         }),
       ),
     ).toEqual({
-      server: "stork",
+      server: "acvila",
       tool: "html_render",
       input: htmlArgs,
     });
@@ -1360,16 +1360,16 @@ describe("extractMcpToolCallIdentity", () => {
           title: "Running tool_call",
           status: "pending",
           rawInput: {
-            server: "stork",
+            server: "acvila",
             tool: "tool_call",
-            arguments: { name: "stork_thread_read", arguments: { threadId: "thread-1" } },
+            arguments: { name: "acvila_thread_read", arguments: { threadId: "thread-1" } },
           },
           _meta: { is_mcp_tool_call: true },
         }),
       ),
     ).toEqual({
-      server: "stork",
-      tool: "stork_thread_read",
+      server: "acvila",
+      tool: "acvila_thread_read",
       input: { threadId: "thread-1" },
     });
 
@@ -1380,21 +1380,21 @@ describe("extractMcpToolCallIdentity", () => {
           sessionUpdate: "tool_call_update",
           toolCallId: "toolu_015qVT6pRqPiJ5Q9ajFsmvjB",
           kind: "other",
-          title: "stork__tool_call",
+          title: "acvila__tool_call",
           rawInput: {
             variant: "UseTool",
-            tool_name: "stork__tool_call",
+            tool_name: "acvila__tool_call",
             tool_input: { name: "html_render", arguments: htmlArgs },
           },
         }),
       ),
     ).toEqual({
-      server: "stork",
+      server: "acvila",
       tool: "html_render",
       input: htmlArgs,
     });
 
-    // A bare non-T3 `tool_call` title must not be misclassified as a T3 proxy call.
+    // A bare non-Acvila `tool_call` title must not be misclassified as a Acvila proxy call.
     expect(
       extractMcpToolCallIdentity(
         toolCallFromUpdate({
@@ -1409,17 +1409,17 @@ describe("extractMcpToolCallIdentity", () => {
     ).toBeUndefined();
   });
 
-  it("recovers T3 identity from Kiro's @-scoped titles", () => {
-    for (const tool of ["html_render", "stork_thread_read", "delegate_task"]) {
+  it("recovers Acvila identity from Kiro's @-scoped titles", () => {
+    for (const tool of ["html_render", "acvila_thread_read", "delegate_task"]) {
       const toolCall = toolCallFromUpdate({
         sessionUpdate: "tool_call",
         toolCallId: "kiro-1",
         kind: "other",
-        title: `@stork/${tool}`,
+        title: `@acvila/${tool}`,
         status: "pending",
-        rawInput: { tool_id: `stork::${tool}`, arguments: { threadId: "thread-1" } },
+        rawInput: { tool_id: `acvila::${tool}`, arguments: { threadId: "thread-1" } },
       });
-      expect(extractMcpToolCallIdentity(toolCall), tool).toEqual({ server: "stork", tool });
+      expect(extractMcpToolCallIdentity(toolCall), tool).toEqual({ server: "acvila", tool });
     }
   });
 
@@ -1456,7 +1456,7 @@ describe("extractMcpToolCallIdentity", () => {
     ).toBeUndefined();
   });
 
-  it("unwraps T3 tool_call when Antigravity routes it through call_mcp_tool", () => {
+  it("unwraps Acvila tool_call when Antigravity routes it through call_mcp_tool", () => {
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
       toolCallId: "call-mcp-proxy-1",
@@ -1464,7 +1464,7 @@ describe("extractMcpToolCallIdentity", () => {
       title: "MCP Tool tool_call",
       status: "completed",
       rawInput: {
-        ServerName: "stork",
+        ServerName: "acvila",
         ToolName: "tool_call",
         Arguments: {
           name: "html_render",
@@ -1474,7 +1474,7 @@ describe("extractMcpToolCallIdentity", () => {
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "stork",
+      server: "acvila",
       tool: "html_render",
       input: { title: "Chart", html: "<p>hi</p>", height: 240 },
     });

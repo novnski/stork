@@ -471,7 +471,7 @@ function VariableForm(props: { readonly editor: Editor; readonly variable: McpVa
             defaultValue={variable.name}
             verbatim
             disabled={fixed}
-            // oxlint-disable-next-line stork/no-untranslated-copy -- example names, which stay English
+            // oxlint-disable-next-line acvila/no-untranslated-copy -- example names, which stay English
             placeholder={http ? "Authorization" : "API_KEY"}
             onChange={(name) => change({ name })}
           />

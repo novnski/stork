@@ -40,7 +40,7 @@ try {
   }
 } catch {}
 
-// oxlint-disable-next-line stork/no-global-process-runtime -- Electron exposes the client platform in its sandboxed preload process.
+// oxlint-disable-next-line acvila/no-global-process-runtime -- Electron exposes the client platform in its sandboxed preload process.
 const clientPlatform = process.platform;
 
 if (clientPlatform === "darwin") {

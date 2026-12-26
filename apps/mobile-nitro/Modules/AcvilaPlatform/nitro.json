@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "acvilaplatform"],
+  "apple": {
+    "moduleName": "AcvilaPlatform"
+  },
+  "android": {
+    "namespace": ["app", "acvilaplatform"],
+    "cxxLibName": "AcvilaPlatform"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

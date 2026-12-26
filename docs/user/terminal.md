@@ -1,15 +1,15 @@
 # Terminal
 
-Stork includes integrated terminals running on the environment's host machine, with persistent scrollback across reconnects.
+Acvila includes integrated terminals running on the environment's host machine, with persistent scrollback across reconnects.
 
 ## Choose a shell
 
-Set `STORK_TERMINAL_SHELL` in the Stork server's environment to an executable name or full path (no quotes or arguments) to override the platform default shell for new terminals. This does not affect agent commands or project setup/settle scripts.
+Set `ACVILA_TERMINAL_SHELL` in the Acvila server's environment to an executable name or full path (no quotes or arguments) to override the platform default shell for new terminals. This does not affect agent commands or project setup/settle scripts.
 
-Example for Git Bash on Windows (PowerShell, then fully quit and reopen Stork):
+Example for Git Bash on Windows (PowerShell, then fully quit and reopen Acvila):
 
 ```powershell
-[Environment]::SetEnvironmentVariable('STORK_TERMINAL_SHELL', 'C:\Program Files\Git\bin\bash.exe', 'User')
+[Environment]::SetEnvironmentVariable('ACVILA_TERMINAL_SHELL', 'C:\Program Files\Git\bin\bash.exe', 'User')
 ```
 
 > Note: Use `bin\bash.exe`, not `git-bash.exe`. Remove with `$null` to restore the default.
@@ -19,11 +19,11 @@ Example for Git Bash on Windows (PowerShell, then fully quit and reopen Stork):
 When a command in a terminal on a Linux host opens a web page, such as `gh auth login --web` or a dev server's `--open`:
 
 - **Desktop app on that host**: the page follows **Open links in** (**Settings → Browser**), which picks your default browser (the default) or a new tab in the thread's built-in browser.
-- **Other hosts**, such as a server started with `stork` on a headless or remote machine: the page opens as a new tab in the thread's built-in browser, so you see it on web and mobile.
+- **Other hosts**, such as a server started with `acvila` on a headless or remote machine: the page opens as a new tab in the thread's built-in browser, so you see it on web and mobile.
 
-Pages that aren't `http` or `https`, such as local files, open in the host's default browser. Stork also prints the URL in the terminal, unless the command hides that output, so you can open it yourself if no page appears.
+Pages that aren't `http` or `https`, such as local files, open in the host's default browser. Acvila also prints the URL in the terminal, unless the command hides that output, so you can open it yourself if no page appears.
 
-A `BROWSER` you set is kept, even an empty one. You can set it in your shell profile, in the environment that launches Stork, or in a provider instance's environment. If a provider instance removes `BROWSER`, it stays removed. Not available on Windows or macOS, or when the Stork data folder path has spaces or quotes. There, commands open pages as before.
+A `BROWSER` you set is kept, even an empty one. You can set it in your shell profile, in the environment that launches Acvila, or in a provider instance's environment. If a provider instance removes `BROWSER`, it stays removed. Not available on Windows or macOS, or when the Acvila data folder path has spaces or quotes. There, commands open pages as before.
 
 ## Scrollback and navigation
 
@@ -41,4 +41,4 @@ On iOS/iPadOS, long-press the terminal to paste or choose **Select Text**.
 
 ## fish shell
 
-Stork launches `fish` with `no-query-term` to avoid startup delays, which overrides universal `fish_features`. To keep custom flags or re-enable `query-term`, export `fish_features` in the environment that launches Stork.
+Acvila launches `fish` with `no-query-term` to avoid startup delays, which overrides universal `fish_features`. To keep custom flags or re-enable `query-term`, export `fish_features` in the environment that launches Acvila.

@@ -4,7 +4,7 @@ import type { ServerConfig } from "@novnski/contracts/server";
 /**
  * Whether an environment offers "Share with guest": the user may create links there, and its
  * Guest links beta is on (Settings > Labs). The server refuses links while the beta is off.
- * Guests arrive through Stork Connect, so a policy that turns Connect off hides sharing too.
+ * Guests arrive through Acvila Connect, so a policy that turns Connect off hides sharing too.
  */
 export function canShareWithGuest(
   permitted: boolean,

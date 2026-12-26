@@ -31,29 +31,29 @@
   "96ec24c29daf506b": "Acvila will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "2f3c9d425905f3d1": "Falling back to the Windows backend so Acvila can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "c1e26f1684f62181": "Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `stork update`. If the older launcher cannot update, run `stork service uninstall` and optionally reinstall with `stork service install` from a current CLI. Use `npx stork@latest` if `stork` is missing or outdated, and pass `--base-dir` with the service's Acvila home to each command. Then reopen Acvila. You can also set a separate STORK_HOME and pair with the running server.",
-  "6c0f12ca1e119c46": [
-    "Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `stork update`. If the older launcher cannot update, run `stork service uninstall` and optionally reinstall with `stork service install` from a current CLI. Use `npx stork@latest` if `stork` is missing or outdated, and pass `",
+  "ac842fc3890da5ec": "Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `acvila update`. If the older launcher cannot update, run `acvila service uninstall` and optionally reinstall with `acvila service install` from a current CLI. Use `npx acvila@latest` if `acvila` is missing or outdated, and pass `--base-dir` with the service's Acvila home to each command. Then reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server.",
+  "204b396de90d6791": [
+    "Another Acvila server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `acvila update`. If the older launcher cannot update, run `acvila service uninstall` and optionally reinstall with `acvila service install` from a current CLI. Use `npx acvila@latest` if `acvila` is missing or outdated, and pass `",
     ["flag"],
-    "` to each command. Then reopen Acvila. You can also set a separate STORK_HOME and pair with the running server."
+    "` to each command. Then reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server."
   ],
-  "ba36c98a23a54787": ["The Acvila background service is using this Acvila home (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stop it with `", ["command"], "` and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server."],
-  "6dd11c78e7596c4e": ["The Acvila background service is using this Acvila home (PID ", ["pid"], ", port ", ["port"], "). Stop it with `", ["command"], "` and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server."],
-  "5a79a9e9c098f1c3": [
-    "Another Acvila server (for example `stork serve`, or one started over SSH) is using this Acvila home (PID ",
+  "4e900af1dc6bfee8": ["The Acvila background service is using this Acvila home (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stop it with `", ["command"], "` and reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server."],
+  "c784276f681ae93f": ["The Acvila background service is using this Acvila home (PID ", ["pid"], ", port ", ["port"], "). Stop it with `", ["command"], "` and reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server."],
+  "04ae05f1223f94b9": [
+    "Another Acvila server (for example `acvila serve`, or one started over SSH) is using this Acvila home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). If a Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server."
+    "). If an Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server."
   ],
-  "8165703510f4ba01": [
-    "Another Acvila server (for example `stork serve`, or one started over SSH) is using this Acvila home (PID ",
+  "6474608b534fe528": [
+    "Another Acvila server (for example `acvila serve`, or one started over SSH) is using this Acvila home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). If a Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate STORK_HOME and pair with the running server."
+    "). If an Acvila app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Acvila. You can also set a separate ACVILA_HOME and pair with the running server."
   ],
   "8d0e24a49eef1cd1": "Check the dev server, then try again.",
   "84da4a267b180590": "Build the web app into this folder. The window reloads when index.html appears.",

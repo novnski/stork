@@ -33,6 +33,6 @@ export function hostFreezeNotice(
               },
             )}).`,
           )
-        : resolve(msg`Stork on ${{ host: hostLabel }} was too busy to answer.`),
+        : resolve(msg`Acvila on ${{ host: hostLabel }} was too busy to answer.`),
   };
 }

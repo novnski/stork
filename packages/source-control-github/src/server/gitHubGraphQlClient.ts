@@ -24,8 +24,8 @@ import * as GitHubRequestPolicy from "./GitHubRequestPolicy.ts";
 
 const DEFAULT_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 /** Added to the answer, never sent: names the credential an errored answer was given to. */
-const CREDENTIAL_SOURCE_HEADER = "x-stork-credential-source";
-const CREDENTIAL_ACCOUNT_HEADER = "x-stork-credential-account";
+const CREDENTIAL_SOURCE_HEADER = "x-acvila-credential-source";
+const CREDENTIAL_ACCOUNT_HEADER = "x-acvila-credential-account";
 const isCredentialSource = Schema.is(GitHubCredentials.GitHubCredentialSource);
 const hasQueryCost = Schema.is(
   Schema.Struct({

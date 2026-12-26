@@ -44,7 +44,7 @@ describe("scopedServerSettings", () => {
         label: "Studio",
         serverConfig: makeConfig({
           branchNamingMode: "static",
-          branchNamePrefix: "t3/",
+          branchNamePrefix: "acvila/",
           projectSettingsOverrides: {
             [proj1]: { branchNamePrefix: "feat/" },
           },

@@ -55,7 +55,7 @@ export interface ManagedRelaySnapshotState<A> {
 }
 
 export interface ManagedRelayQueryEvent {
-  readonly operation: "environments" | "devices" | "storkchat-link" | "host-requests";
+  readonly operation: "environments" | "devices" | "host-requests";
   readonly stage: "clerk-token" | "relay-request";
   readonly phase: "start" | "success" | "failure";
   readonly accountId: string;
@@ -140,14 +140,14 @@ export function createManagedRelaySession(input: ManagedRelaySessionInput): Mana
           try: () => readCachedClerkToken(nowMillis),
           catch: (cause) =>
             new ManagedRelaySessionError({
-              ...translatableMessage(msg("Could not obtain the Stork Connect session token.")),
+              ...translatableMessage(msg("Could not obtain the Acvila Connect session token.")),
               cause,
             }),
         }).pipe(Effect.timeoutOption(CLERK_TOKEN_READ_TIMEOUT_MS));
         if (Option.isSome(token)) return token.value;
       }
       return yield* new ManagedRelaySessionError(
-        translatableMessage(msg("Timed out obtaining the Stork Connect session token.")),
+        translatableMessage(msg("Timed out obtaining the Acvila Connect session token.")),
       );
     }),
   };
@@ -202,17 +202,15 @@ function readSessionClerkToken(
       (token): token is string => Boolean(token),
       () =>
         new ManagedRelaySessionError(
-          translatableMessage(msg("The Stork Connect session token is unavailable.")),
+          translatableMessage(msg("The Acvila Connect session token is unavailable.")),
         ),
     ),
   );
 }
 
 const SIGN_IN_BEFORE = {
-  deregister: msg("Sign in to Stork Connect before deregistering an environment."),
-  "link-storkchat": msg("Sign in to Stork Connect before linking Stork Chat."),
-  "unlink-storkchat": msg("Sign in to Stork Connect before unlinking Stork Chat."),
-  "decide-host-request": msg("Sign in to Stork Connect before adding or rejecting a machine."),
+  deregister: msg("Sign in to Acvila Connect before deregistering an environment."),
+  "decide-host-request": msg("Sign in to Acvila Connect before adding or rejecting a machine."),
 };
 
 function requireSessionClerkToken(
@@ -236,23 +234,6 @@ export const deregisterManagedRelayEnvironment = Effect.fn(
   const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "deregister");
   const relay = yield* ManagedRelay.ManagedRelayClient;
   yield* relay.unlinkEnvironment({ clerkToken, environmentId: input.environmentId });
-});
-
-/** Returns the Stork Chat page URL where the signed-in user confirms the link. */
-export const createManagedRelayStorkChatLinkRequest = Effect.fn(
-  "clientRuntime.managedRelaySession.createStorkChatLinkRequest",
-)(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
-  const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "link-storkchat");
-  const relay = yield* ManagedRelay.ManagedRelayClient;
-  return (yield* relay.createStorkChatLinkRequest({ clerkToken })).url;
-});
-
-export const unlinkManagedRelayStorkChat = Effect.fn(
-  "clientRuntime.managedRelaySession.unlinkStorkChat",
-)(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
-  const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "unlink-storkchat");
-  const relay = yield* ManagedRelay.ManagedRelayClient;
-  yield* relay.unlinkStorkChat({ clerkToken });
 });
 
 export type HostRequestDecision = "approve" | "reject";
@@ -282,7 +263,7 @@ function requireClerkToken(
   if (!session || session.accountId !== accountId) {
     return Effect.fail(
       new ManagedRelaySessionError(
-        translatableMessage(msg("Sign in to Stork Connect before loading relay data.")),
+        translatableMessage(msg("Sign in to Acvila Connect before loading relay data.")),
       ),
     );
   }
@@ -301,7 +282,7 @@ function describeManagedRelayFailure(cause: Cause.Cause<unknown>): {
   }
   return error instanceof Error
     ? { ...messageFromError(error), traceId }
-    : { ...translatableMessage(msg("Could not load Stork Connect data.")), traceId };
+    : { ...translatableMessage(msg("Could not load Acvila Connect data.")), traceId };
 }
 
 export function readManagedRelaySnapshotState<A>(
@@ -326,7 +307,7 @@ const logListingFailure =
       Effect.tapCause((cause) => {
         if (Cause.hasInterruptsOnly(cause)) return Effect.void;
         const { message, traceId } = describeManagedRelayFailure(cause);
-        return Effect.logError(`[t3-cloud] Relay ${label} listing failed`).pipe(
+        return Effect.logError(`[acvila-cloud] Relay ${label} listing failed`).pipe(
           Effect.annotateLogs({ message, traceId }),
         );
       }),
@@ -414,29 +395,6 @@ export function createManagedRelayQueryManager(
       ),
   );
 
-  const storkChatLinkAtom = Atom.family((accountId: string) =>
-    runtime
-      .atom((get) =>
-        Effect.gen(function* () {
-          const base = { operation: "storkchat-link" as const, accountId };
-          const clerkToken = yield* observe(
-            { ...base, stage: "clerk-token" },
-            requireClerkToken(get, accountId),
-          );
-          const relay = yield* ManagedRelay.ManagedRelayClient;
-          return yield* observe(
-            { ...base, stage: "relay-request" },
-            relay.getStorkChatLink({ clerkToken }),
-          );
-        }),
-      )
-      .pipe(
-        Atom.swr({ staleTime, revalidateOnMount: true }),
-        Atom.setIdleTTL(idleTtl),
-        Atom.withLabel(`managed-relay:storkchat-link:${accountId}`),
-      ),
-  );
-
   const rejectedRequests = new Set<string>();
   const hostRequestListAtom = Atom.family((accountId: string) => {
     let lastListed: ReadonlyArray<RelayHostRequest> = [];
@@ -520,7 +478,6 @@ export function createManagedRelayQueryManager(
   return {
     environmentsAtom,
     devicesAtom,
-    storkChatLinkAtom,
     hostRequestListAtom,
     hostRequestsAtom: Atom.family((accountId: string) =>
       hostRequestListAtom(accountId).pipe(Atom.withRefresh(HOST_REQUESTS_POLL_MS)),
@@ -534,9 +491,6 @@ export function createManagedRelayQueryManager(
     },
     refreshDevices(registry: AtomRegistry.AtomRegistry, accountId: string): void {
       registry.refresh(devicesAtom(accountId));
-    },
-    refreshStorkChatLink(registry: AtomRegistry.AtomRegistry, accountId: string): void {
-      registry.refresh(storkChatLinkAtom(accountId));
     },
   };
 }

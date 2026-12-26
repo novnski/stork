@@ -15,12 +15,12 @@ import { SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
 const FAILURE_TITLES = {
-  install: msg("Could not install stork"),
-  uninstall: msg("Could not remove stork"),
-  addToPath: msg("Could not add stork to PATH"),
+  install: msg("Could not install acvila"),
+  uninstall: msg("Could not remove acvila"),
+  addToPath: msg("Could not add acvila to PATH"),
 } as const;
 
-/** The desktop `stork` command's state, and its actions with a toast on failure. */
+/** The desktop `acvila` command's state, and its actions with a toast on failure. */
 export function useDesktopCliCommand() {
   const m = useMessages();
   const bridge = getDesktopCliCommandBridge();
@@ -63,22 +63,22 @@ export function CliCommandSettingsRow() {
   const installed = state.installedPath !== null;
   const description = state.shadowedBy
     ? resolve(
-        msg`Another stork at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use Acvila's.`,
+        msg`Another acvila at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use Acvila's.`,
       )
     : state.wslDistro !== undefined
       ? !installed
         ? resolve(
-            msg`Run Acvila's CLI as \`stork\` from any terminal in WSL (${{ distro: state.wslDistro }}).`,
+            msg`Run Acvila's CLI as \`acvila\` from any terminal in WSL (${{ distro: state.wslDistro }}).`,
           )
         : state.onPath
           ? resolve(
               msg`Installed in WSL (${{ distro: state.wslDistro }}) at ${{ path: state.installedPath }}. Open a new WSL terminal to use it.`,
             )
           : resolve(
-              msg`Installed in WSL (${{ distro: state.wslDistro }}) at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`stork\`.`,
+              msg`Installed in WSL (${{ distro: state.wslDistro }}) at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`acvila\`.`,
             )
       : !installed
-        ? resolve(msg("Run Acvila's CLI as `stork` from any terminal."))
+        ? resolve(msg("Run Acvila's CLI as `acvila` from any terminal."))
         : state.onPath
           ? resolve(
               msg`Installed at ${{ path: state.installedPath }}. Open a new terminal to use it.`,
@@ -92,7 +92,7 @@ export function CliCommandSettingsRow() {
                   msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet.`,
                 )
               : resolve(
-                  msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`stork\`.`,
+                  msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`acvila\`.`,
                 );
 
   return (
@@ -113,8 +113,8 @@ export function CliCommandSettingsRow() {
             onClick={() => run(installed ? "uninstall" : "install")}
           >
             {installed
-              ? resolve(msg({ context: "verb, uninstalls the stork command" })`Remove`)
-              : resolve(msg({ context: "verb, installs the stork command" })`Install`)}
+              ? resolve(msg({ context: "verb, uninstalls the acvila command" })`Remove`)
+              : resolve(msg({ context: "verb, installs the acvila command" })`Install`)}
           </Button>
         </div>
       }

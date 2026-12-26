@@ -93,18 +93,18 @@ import {
 } from "./rpc.ts";
 import {
   buildPiRpcLaunch,
-  materializePiT3McpExtension,
+  materializePiAcvilaMcpExtension,
   resolvePiLaunchArgs,
 } from "./mcpInjection.ts";
 import {
   PI_FILE_CHANGE_TOOLS,
-  PI_T3_COMPACTION_EXTENSION_SOURCE,
-  PI_T3_SUGGESTION_GUARD_EXTENSION_SOURCE,
-  T3_PI_CACHE_SESSION_ID_ENV,
-  PI_T3_COMPACTION_POINT_COMMAND,
-  PI_T3_COMPACTION_POINT_STATUS,
-  PI_T3_PREPARED_COMPACTION_COMMAND,
-  PI_T3_SERVICE_TIER_COMMAND,
+  PI_ACVILA_COMPACTION_EXTENSION_SOURCE,
+  PI_ACVILA_SUGGESTION_GUARD_EXTENSION_SOURCE,
+  ACVILA_PI_CACHE_SESSION_ID_ENV,
+  PI_ACVILA_COMPACTION_POINT_COMMAND,
+  PI_ACVILA_COMPACTION_POINT_STATUS,
+  PI_ACVILA_PREPARED_COMPACTION_COMMAND,
+  PI_ACVILA_SERVICE_TIER_COMMAND,
 } from "./mcpExtensionSource.ts";
 import { PI_STANDARD_SERVICE_TIER } from "./modelCapabilities.ts";
 
@@ -129,7 +129,7 @@ const MAX_EXTENSION_STATUSES = 32;
 const MAX_EXTENSION_STATUS_KEY_LENGTH = 256;
 const MAX_EXTENSION_STATUS_TEXT_LENGTH = 4096;
 const PI_UNSOLICITED_ACTIVITY_ERROR =
-  "Pi started agent work outside an active Stork turn. The session was stopped to prevent invisible tool execution.";
+  "Pi started agent work outside an active Acvila turn. The session was stopped to prevent invisible tool execution.";
 const SETTLE_PROBE_MAX_ATTEMPTS = 3;
 import { PiProviderCapabilities } from "./capabilities.ts";
 /** pi-subagents batches an idle parent's completion wake for up to 1 s by default. */
@@ -479,7 +479,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         );
       // Always inject the permission hook even without MCP credentials; otherwise Supervised becomes unrestricted.
       const extensionPath = yield* provideCacheFs(
-        materializePiT3McpExtension(host.paths.providerStatusCacheDir),
+        materializePiAcvilaMcpExtension(host.paths.providerStatusCacheDir),
       );
       const resolvedLaunchArgs = resolvePiLaunchArgs(options.settings.launchArgs);
       if (!resolvedLaunchArgs.ok) {
@@ -520,7 +520,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             environment: {
               ...options.environment,
               ...ProviderAdapter.runtimePolicyEnvironment(input.runtimePolicy),
-              STORK_THREAD_ID: input.threadId,
+              ACVILA_THREAD_ID: input.threadId,
             },
             mcpSession,
             extensionPath,
@@ -550,7 +550,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           });
           // Finalizers run in reverse order: this precedes the connection's own kill.
           yield* Effect.addFinalizer(() => Effect.sync(stopper.beginTeardown));
-          // Its tools carry STORK_THREAD_ID, so port discovery must scan while Pi runs.
+          // Its tools carry ACVILA_THREAD_ID, so port discovery must scan while Pi runs.
           const trackAgent = host.trackAgent;
           if (trackAgent !== undefined) {
             yield* Effect.acquireRelease(Effect.sync(trackAgent), (release) =>
@@ -733,7 +733,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       // Pi rejects every prompt while it compacts, including compaction an
       // extension starts after the turn settled. Hold prompts until it ends.
       let nativeCompacting = false;
-      // Whether T3's extension may hold a prepared summary. Extension commands run even
+      // Whether Acvila's extension may hold a prepared summary. Extension commands run even
       // mid-compaction, so clears wait for compaction_end, which clears any summary: the
       // scheduler forgets its copy on every compaction, and a failed one leaves it installed.
       let preparedMayBeInstalled = false;
@@ -751,7 +751,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           heldPrompts.push(prompt);
           return;
         }
-        const id = `t3-prompt-${nextPromptId++}`;
+        const id = `acvila-prompt-${nextPromptId++}`;
         yield* connection.send({ ...prompt.record, id });
         pendingPromptResponsesDrained ??= yield* Deferred.make<
           void,
@@ -1058,7 +1058,10 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           return yield* Effect.gen(function* () {
             // RPC responses bypass the pump. Reset after all earlier native notifications.
             if (
-              !(yield* Queue.offer(connection.events, { type: "t3.extension_status_reset", reset }))
+              !(yield* Queue.offer(connection.events, {
+                type: "acvila.extension_status_reset",
+                reset,
+              }))
             )
               return yield* protocolError("Pi transport closed during status reset");
             yield* Deferred.await(reset.ready);
@@ -2166,7 +2169,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           ).pipe(
             Effect.andThen(
               Queue.offer(connection.events, {
-                type: "t3.ui_request_expired",
+                type: "acvila.ui_request_expired",
                 requestId: String(requestId),
                 pending,
               }),
@@ -2451,7 +2454,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           Effect.matchEffect({
             onSuccess: (data) =>
               Queue.offer(connection.events, {
-                type: "t3.settle_probe",
+                type: "acvila.settle_probe",
                 providerTurnId,
                 settleAfterAgentActivity,
                 settleProbeGeneration,
@@ -2461,7 +2464,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             // Failed probes must reach the pump; command-only turns emit no agent events to settle them.
             onFailure: () =>
               Queue.offer(connection.events, {
-                type: "t3.settle_probe",
+                type: "acvila.settle_probe",
                 providerTurnId,
                 settleAfterAgentActivity,
                 settleProbeGeneration,
@@ -2483,7 +2486,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       });
 
       const handleSessionEvent = Effect.fnUntraced(function* (event: PiRpcRecord) {
-        if (event["type"] === "t3.extension_status_reset") {
+        if (event["type"] === "acvila.extension_status_reset") {
           const reset = extensionStatusReset;
           if (reset !== null && event["reset"] === reset) {
             // Extensions restart with the session; their startup notices belong to no turn.
@@ -2497,7 +2500,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         }
         // A native wake may wait for a turn owner; status belongs to the live session immediately.
         if (event["type"] === "extension_ui_request" && event["method"] === "setStatus") {
-          if (recordString(event, "statusKey") === PI_T3_COMPACTION_POINT_STATUS) {
+          if (recordString(event, "statusKey") === PI_ACVILA_COMPACTION_POINT_STATUS) {
             const point = Option.getOrUndefined(
               decodePiJson(recordString(event, "statusText") ?? ""),
             );
@@ -2530,7 +2533,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           pendingWake !== null &&
           openToolTurn === undefined &&
           !interactiveUiRequest &&
-          !String(event["type"]).startsWith("t3.") &&
+          !String(event["type"]).startsWith("acvila.") &&
           event["type"] !== "response"
         ) {
           pendingWake.events.push(event);
@@ -3070,7 +3073,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             }
             return;
           }
-          case "t3.ui_request_expired": {
+          case "acvila.ui_request_expired": {
             const requestId = recordString(event, "requestId");
             if (requestId === undefined) return;
             const pending = pendingPrompts.get(requestId);
@@ -3079,18 +3082,18 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             yield* cancelPrompt(pending, yield* DateTime.now);
             return;
           }
-          case "t3.flush_extension_errors": {
+          case "acvila.flush_extension_errors": {
             for (const extensionError of outOfTurnExtensionErrors.splice(0)) {
               yield* emitExtensionError(extensionError);
             }
             return;
           }
-          case "t3.rollback_barrier": {
+          case "acvila.rollback_barrier": {
             if (rollbackBarrier !== null && event["barrier"] === rollbackBarrier)
               yield* Deferred.succeed(rollbackBarrier, undefined);
             return;
           }
-          case "t3.settle_probe": {
+          case "acvila.settle_probe": {
             const data = event["data"];
             const probeFailed = event["probeFailed"] === true;
             const settleAfterAgentActivity = event["settleAfterAgentActivity"] === true;
@@ -3365,12 +3368,12 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             // Extension commands run at once, even while a turn streams.
             const result = yield* request({
               type: "prompt",
-              message: `/${PI_T3_PREPARED_COMPACTION_COMMAND} ${encoded}`.trimEnd(),
+              message: `/${PI_ACVILA_PREPARED_COMPACTION_COMMAND} ${encoded}`.trimEnd(),
             });
             const disposition = recordString(result, "disposition");
             if (disposition !== undefined && disposition !== "handled") {
               return yield* protocolError(
-                "Stork's Pi extension did not take the prepared compaction",
+                "Acvila's Pi extension did not take the prepared compaction",
               );
             }
             if (payload === undefined) preparedMayBeInstalled = false;
@@ -3429,7 +3432,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
                 environment: {
                   ...options.environment,
                   ...copyInput.environment,
-                  STORK_THREAD_ID: input.threadId,
+                  ACVILA_THREAD_ID: input.threadId,
                 },
                 mcpSession,
                 extensionPath,
@@ -3554,11 +3557,13 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           const model = liveModelOf(live);
           if (stateSessionFile(live) !== sessionFile || model === undefined) return;
           const liveSessionId = recordString(live, "sessionId");
-          const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-pi-suggestion-" });
+          const dir = yield* fileSystem.makeTempDirectoryScoped({
+            prefix: "acvila-pi-suggestion-",
+          });
           const copied = yield* snapshotSessionFile(sessionFile, dir);
           if (copied === null) return;
           const guard = path.join(dir, "suggestion-guard.ts");
-          yield* fileSystem.writeFileString(guard, PI_T3_SUGGESTION_GUARD_EXTENSION_SOURCE);
+          yield* fileSystem.writeFileString(guard, PI_ACVILA_SUGGESTION_GUARD_EXTENSION_SOURCE);
           const { copy, reply } = yield* openSessionCopy({
             dir,
             snapshot: copied.snapshot,
@@ -3567,7 +3572,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             liveLike: true,
             ...(liveSessionId === undefined
               ? {}
-              : { environment: { [T3_PI_CACHE_SESSION_ID_ENV]: liveSessionId } }),
+              : { environment: { [ACVILA_PI_CACHE_SESSION_ID_ENV]: liveSessionId } }),
           });
           yield* copy.request({ type: "prompt", message: PROMPT_SUGGESTION_INSTRUCTION });
           const replyText = (yield* Deferred.await(reply)) ?? "";
@@ -3592,7 +3597,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         "orchestration-v2.pi-prompt-suggestion-failed",
       );
 
-      // Pi's own compaction on a copy of the session, handed to T3's extension in the live Pi,
+      // Pi's own compaction on a copy of the session, handed to Acvila's extension in the live Pi,
       // which uses it the next time Pi compacts. The live session keeps working meanwhile.
       const prepareCompaction = Effect.fn("PiAdapter.prepareCompaction")(
         function* (prepareInput: {
@@ -3629,7 +3634,9 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           let handed = false;
           const compactionsAtCopy = nativeCompactions;
           const helper = Effect.gen(function* () {
-            const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-pi-compaction-" });
+            const dir = yield* fileSystem.makeTempDirectoryScoped({
+              prefix: "acvila-pi-compaction-",
+            });
             const copied = yield* snapshotSessionFile(sessionFile, dir);
             if (copied === null) return null;
             const { bytes, end } = copied;
@@ -3643,7 +3650,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
               return null;
             }
             const hook = path.join(dir, "compaction.ts");
-            yield* fileSystem.writeFileString(hook, PI_T3_COMPACTION_EXTENSION_SOURCE);
+            yield* fileSystem.writeFileString(hook, PI_ACVILA_COMPACTION_EXTENSION_SOURCE);
             const { copy } = yield* openSessionCopy({
               dir,
               snapshot: copied.snapshot,
@@ -4170,12 +4177,12 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           serviceTierMayBeSet = true;
           const result = yield* request({
             type: "prompt",
-            message: `/${PI_T3_SERVICE_TIER_COMMAND} ${serviceTier ?? ""}`.trimEnd(),
+            message: `/${PI_ACVILA_SERVICE_TIER_COMMAND} ${serviceTier ?? ""}`.trimEnd(),
           });
           // Pi before 0.99 acknowledges a handled extension command without a disposition.
           const disposition = recordString(result, "disposition");
           if (disposition !== undefined && disposition !== "handled") {
-            return yield* protocolError("Stork's Pi extension did not apply the service tier");
+            return yield* protocolError("Acvila's Pi extension did not apply the service tier");
           }
           serviceTierMayBeSet = serviceTier !== null;
         }
@@ -4186,16 +4193,22 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         if (yield* backgroundCompactionEnabled) {
           if (continuation) return;
           // Each turn, so a setting turned on mid-session or a reloaded extension reports too.
-          yield* request({ type: "prompt", message: `/${PI_T3_COMPACTION_POINT_COMMAND}` }).pipe(
+          yield* request({
+            type: "prompt",
+            message: `/${PI_ACVILA_COMPACTION_POINT_COMMAND}`,
+          }).pipe(
             Effect.tap(() => Effect.sync(() => (compactionPointReporting = true))),
             Effect.ignore,
           );
           return;
         }
-        // Turned off since: nothing T3 handed over may outlive the setting.
+        // Turned off since: nothing Acvila handed over may outlive the setting.
         yield* clearPreparedCompaction;
         if (!compactionPointReporting) return;
-        yield* request({ type: "prompt", message: `/${PI_T3_COMPACTION_POINT_COMMAND} off` }).pipe(
+        yield* request({
+          type: "prompt",
+          message: `/${PI_ACVILA_COMPACTION_POINT_COMMAND} off`,
+        }).pipe(
           Effect.tap(() => Effect.sync(() => (compactionPointReporting = false))),
           Effect.ignore,
         );
@@ -4497,7 +4510,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
                   yield* finalizeTurn(state);
                 }
                 if (outOfTurnExtensionErrors.length > 0) {
-                  yield* Queue.offer(connection.events, { type: "t3.flush_extension_errors" });
+                  yield* Queue.offer(connection.events, { type: "acvila.flush_extension_errors" });
                 }
                 return null;
               }).pipe(
@@ -5138,7 +5151,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
                   }
                   // RPC responses bypass the pump; drain prior native events before replacing their binding.
                   const queued = yield* Queue.offer(connection.events, {
-                    type: "t3.rollback_barrier",
+                    type: "acvila.rollback_barrier",
                     barrier,
                   });
                   if (!queued) return yield* protocolError("Pi transport closed during rollback");
@@ -5520,7 +5533,7 @@ function piForkEntry<E>(
 }
 
 /**
- * Pi shares the server clock. An adopted wake can precede its T3 turn, so search from the target
+ * Pi shares the server clock. An adopted wake can precede its Acvila turn, so search from the target
  * turn's end through the boundary turn's end. A boundary turn still running has no end yet, so
  * the window stays open through the tree read. At thread start, use the earlier of thread
  * creation and turn start to include adopted wakes while preserving inherited session history.
@@ -5654,7 +5667,7 @@ const rpivField = (input: unknown, key: string) =>
   recordString(input, key)?.replace(/\r\n/g, "\n").replace(/\r/g, "");
 
 const rpivOptionLine = (option: unknown, index: number) =>
-  // oxlint-disable-next-line stork/no-em-dash-copy -- Matches the extension's option line format.
+  // oxlint-disable-next-line acvila/no-em-dash-copy -- Matches the extension's option line format.
   `${index + 1}. ${rpivField(option, "label")} — ${rpivField(option, "description")}`;
 
 /** The extension folds option previews into the select title, the only place clients show them. */

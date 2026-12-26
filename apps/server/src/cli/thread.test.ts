@@ -46,7 +46,7 @@ it.effect("list includes delegated threads across pages and still leaves out sub
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-list-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-thread-list-" });
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
@@ -93,14 +93,14 @@ it.effect("list includes delegated threads across pages and still leaves out sub
       baseDir,
     ]).pipe(
       provideToolSession((tool, args) => {
-        if (tool === "stork_project_list")
+        if (tool === "acvila_project_list")
           return Effect.succeed({
             structuredContent: {
               projects: [{ id: projectId, title: "Project", workspaceRoot: baseDir }],
               nextCursor: null,
             },
           });
-        if (tool === "stork_thread_list") {
+        if (tool === "acvila_thread_list") {
           const all = args.includeSubagents ? [root, subagent, delegated] : [root];
           const cursor = Number(args.cursor);
           return Effect.succeed({
@@ -130,7 +130,7 @@ it.effect("list includes delegated threads across pages and still leaves out sub
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { STORK_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ACVILA_PORT: "3773" } })),
       ),
     ),
   ),
@@ -140,7 +140,7 @@ it.effect("list --json lists every pull request linked to a thread, not the 5-en
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-list-prs-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-thread-list-prs-" });
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
@@ -196,14 +196,14 @@ it.effect("list --json lists every pull request linked to a thread, not the 5-en
       baseDir,
     ]).pipe(
       provideToolSession((tool) => {
-        if (tool === "stork_project_list")
+        if (tool === "acvila_project_list")
           return Effect.succeed({
             structuredContent: {
               projects: [{ id: projectId, title: "Project", workspaceRoot: baseDir }],
               nextCursor: null,
             },
           });
-        if (tool === "stork_thread_list")
+        if (tool === "acvila_thread_list")
           return Effect.succeed({
             structuredContent: {
               projectId,
@@ -239,7 +239,7 @@ it.effect("list --json lists every pull request linked to a thread, not the 5-en
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { STORK_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ACVILA_PORT: "3773" } })),
       ),
     ),
   ),
@@ -249,7 +249,7 @@ it.effect("list shows that a thread is waiting for an answer, not only that it i
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-list-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-thread-list-" });
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
@@ -290,14 +290,14 @@ it.effect("list shows that a thread is waiting for an answer, not only that it i
       baseDir,
     ]).pipe(
       provideToolSession((tool) => {
-        if (tool === "stork_project_list")
+        if (tool === "acvila_project_list")
           return Effect.succeed({
             structuredContent: {
               projects: [{ id: projectId, title: "Project", workspaceRoot: baseDir }],
               nextCursor: null,
             },
           });
-        if (tool === "stork_thread_list")
+        if (tool === "acvila_thread_list")
           return Effect.succeed({
             structuredContent: {
               projectId,
@@ -321,7 +321,7 @@ it.effect("list shows that a thread is waiting for an answer, not only that it i
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { STORK_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ACVILA_PORT: "3773" } })),
       ),
     ),
   ),
@@ -331,7 +331,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-send-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-thread-send-" });
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
@@ -344,7 +344,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
     let questions: ReadonlyArray<Record<string, unknown>> = [];
     const withSession = provideToolSession((tool, args) => {
       calls.push({ tool, args });
-      if (tool === "stork_thread_send") {
+      if (tool === "acvila_thread_send") {
         return Effect.succeed({
           structuredContent: {
             threadId,
@@ -355,7 +355,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
           },
         });
       }
-      if (tool !== "stork_pending_request") return Effect.die(`unexpected ${tool} call`);
+      if (tool !== "acvila_pending_request") return Effect.die(`unexpected ${tool} call`);
       const action = (args as { readonly action: string }).action;
       return Effect.succeed({
         structuredContent:
@@ -406,7 +406,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
     }
     assert.strictEqual((yield* TestConsole.logLines).at(-1), "Answered.");
 
-    const unanswered = `Thread ${threadId} is waiting on a question this message does not answer. Answer it in Stork.`;
+    const unanswered = `Thread ${threadId} is waiting on a question this message does not answer. Answer it in Acvila.`;
     for (const { pending, message, detail } of [
       {
         pending: [
@@ -414,7 +414,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
           { id: "size", options: [] },
         ],
         message: "blue",
-        detail: `Thread ${threadId} is waiting on 2 questions. Answer them in Stork.`,
+        detail: `Thread ${threadId} is waiting on 2 questions. Answer them in Acvila.`,
       },
       { pending: [fixed], message: "red", detail: unanswered },
       { pending: [fixed], message: "blue ", detail: unanswered },
@@ -448,7 +448,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
     requestIds = [];
     yield* send("Start over", "--fresh");
     assert.deepStrictEqual(calls.at(-1), {
-      tool: "stork_thread_send",
+      tool: "acvila_thread_send",
       args: { threadId, message: "Start over", mode: "queue", freshContext: true },
     });
   }).pipe(
@@ -458,7 +458,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { STORK_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ACVILA_PORT: "3773" } })),
       ),
     ),
   ),
@@ -468,7 +468,7 @@ it.effect("list resolves external tracked folders without overriding registered 
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-tracked-path-" });
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-thread-tracked-path-" });
     const baseDir = path.join(root, "state");
     const primary = path.join(root, "primary");
     const external = path.join(root, "shared");
@@ -513,9 +513,9 @@ it.effect("list resolves external tracked folders without overriding registered 
         ...(project === undefined ? [] : ["--project", project]),
       ]).pipe(
         provideToolSession((tool, args) => {
-          if (tool === "stork_project_list")
+          if (tool === "acvila_project_list")
             return Effect.succeed({ structuredContent: { projects, nextCursor: null } });
-          if (tool === "stork_thread_list") {
+          if (tool === "acvila_thread_list") {
             calls.push(args.projectId);
             return Effect.succeed({
               structuredContent: {
@@ -536,7 +536,7 @@ it.effect("list resolves external tracked folders without overriding registered 
     yield* list(path.join(external, "src", "not-created.ts"));
     assert.deepStrictEqual(calls, [first.id, first.id]);
     const notFound = yield* Effect.flip(list(unrelated));
-    assert.include(notFound.message, "No Stork project matches");
+    assert.include(notFound.message, "No Acvila project matches");
 
     projects = [first, other];
     const ambiguous = yield* Effect.flip(list());
@@ -562,7 +562,7 @@ it.effect(
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs
-        .makeTempDirectoryScoped({ prefix: "t3-thread-project-path-" })
+        .makeTempDirectoryScoped({ prefix: "acvila-thread-project-path-" })
         .pipe(Effect.flatMap((directory) => fs.realPath(directory)));
       const home = path.join(root, "home");
       const cwd = path.join(root, "current");
@@ -615,9 +615,9 @@ it.effect(
       });
       const withSession = provideToolSession((tool, args) => {
         switch (tool) {
-          case "stork_project_list":
+          case "acvila_project_list":
             return Effect.succeed({ structuredContent: { projects, nextCursor: null } });
-          case "stork_thread_launch":
+          case "acvila_thread_launch":
             return Effect.succeed({
               structuredContent: { threadId, projectId: args.projectId, runId: null },
             });
@@ -702,7 +702,7 @@ it.effect(
           NodeServices.layer,
           NodeCrypto.layer,
           NetService.layer,
-          ConfigProvider.layer(ConfigProvider.fromEnv({ env: { STORK_PORT: "3773" } })),
+          ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ACVILA_PORT: "3773" } })),
         ),
       ),
     ),
@@ -723,18 +723,18 @@ it.effect("--wait follows the sent run to its continuation's terminal status", (
   Effect.gen(function* () {
     const continuation = RunId.make("run-2");
     const { tools, calls } = scriptedTools({
-      stork_thread_wait: [
+      acvila_thread_wait: [
         { threadId, runId, status: "running", timedOut: true },
         { threadId, runId: continuation, status: "failed", timedOut: false },
       ],
-      stork_thread_read: [{ thread: { pendingRequestCount: 0 } }],
+      acvila_thread_read: [{ thread: { pendingRequestCount: 0 } }],
     });
 
     const outcome = yield* waitForRun(tools, threadId, runId);
 
     assert.deepStrictEqual(outcome, { type: "ended", runId: continuation, status: "failed" });
     assert.deepStrictEqual(
-      calls.filter((entry) => entry.tool === "stork_thread_wait").map((entry) => entry.args),
+      calls.filter((entry) => entry.tool === "acvila_thread_wait").map((entry) => entry.args),
       [
         { threadId, runId, timeoutMs: 15_000 },
         { threadId, runId, timeoutMs: 15_000 },
@@ -761,7 +761,7 @@ it.effect("--wait lasts until background work the agent waits on wakes it and th
   Effect.gen(function* () {
     const wakeRun = RunId.make("run-2");
     const { tools, calls } = scriptedTools({
-      stork_thread_wait: [
+      acvila_thread_wait: [
         { threadId, runId, status: "completed", timedOut: false },
         {
           threadId,
@@ -774,13 +774,13 @@ it.effect("--wait lasts until background work the agent waits on wakes it and th
         },
       ],
       // The wake run starts from a notification, which the messages view leaves out.
-      stork_thread_read: laterRunReads(wakeRun, []),
+      acvila_thread_read: laterRunReads(wakeRun, []),
     });
 
     const outcome = yield* waitForRun(tools, threadId, runId, true);
 
     assert.deepStrictEqual(
-      calls.filter((entry) => entry.tool === "stork_thread_wait").map((entry) => entry.args),
+      calls.filter((entry) => entry.tool === "acvila_thread_wait").map((entry) => entry.args),
       [
         { threadId, runId, timeoutMs: 15_000 },
         { threadId, runId, timeoutMs: 15_000, untilDelegatedWorkSettled: true },
@@ -811,7 +811,7 @@ it.effect(
         { thread: {}, items: [], nextPosition: null, hasMore: false },
       ];
       const { tools } = scriptedTools({
-        stork_thread_wait: [
+        acvila_thread_wait: [
           { threadId, runId, status: "completed", timedOut: false },
           { threadId, runId, status: "completed", timedOut: true },
           // The work ended, and the run it wakes is not recorded yet.
@@ -830,7 +830,7 @@ it.effect(
             resultRun: { runId: wakeRun, status: "completed" },
           },
         ],
-        stork_thread_read: [
+        acvila_thread_read: [
           ownOnly,
           { thread: { pendingRequestCount: 0 } },
           ownOnly,
@@ -853,11 +853,11 @@ it.effect(
 it.effect("--wait stops when the thread waits for an answer instead of polling forever", () =>
   Effect.gen(function* () {
     const { tools } = scriptedTools({
-      stork_thread_wait: [
+      acvila_thread_wait: [
         { threadId, runId, status: "queued", timedOut: true },
         { threadId, runId, status: "queued", timedOut: true },
       ],
-      stork_thread_read: [{ thread: { pendingRequestCount: 1 } }],
+      acvila_thread_read: [{ thread: { pendingRequestCount: 1 } }],
     });
 
     assert.deepStrictEqual(yield* waitForRun(tools, threadId, runId), { type: "needs_input" });
@@ -888,7 +888,7 @@ it.effect("configure sets the model, then prints what the thread now uses", () =
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-configure-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-thread-configure-" });
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
@@ -911,7 +911,7 @@ it.effect("configure sets the model, then prints what the thread now uses", () =
       baseDir,
     ]).pipe(
       provideToolSession((tool, args) => {
-        if (tool !== "stork_thread_configure") return Effect.die(`unexpected ${tool} call`);
+        if (tool !== "acvila_thread_configure") return Effect.die(`unexpected ${tool} call`);
         calls.push(args);
         const input = args as { readonly modelSelection?: unknown };
         if (input.modelSelection !== undefined) {
@@ -947,7 +947,7 @@ it.effect("configure sets the model, then prints what the thread now uses", () =
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { STORK_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ACVILA_PORT: "3773" } })),
       ),
     ),
   ),
@@ -957,7 +957,7 @@ it.effect("settle and unsettle organize the named thread and report its new stat
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-settle-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-thread-settle-" });
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
@@ -968,7 +968,7 @@ it.effect("settle and unsettle organize the named thread and report its new stat
     const calls: Array<unknown> = [];
     const run = Command.runWith(threadCommand, { version: "0.0.0" });
     const toolSession = provideToolSession((tool, args) => {
-      if (tool !== "stork_thread_organize") return Effect.die(`unexpected ${tool} call`);
+      if (tool !== "acvila_thread_organize") return Effect.die(`unexpected ${tool} call`);
       calls.push(args);
       return Effect.succeed({ structuredContent: { sequence: calls.length } });
     });
@@ -989,7 +989,7 @@ it.effect("settle and unsettle organize the named thread and report its new stat
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { STORK_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ACVILA_PORT: "3773" } })),
       ),
     ),
   ),
@@ -1005,7 +1005,7 @@ it.effect("show counts the replacement reply even when a withdrawn draft sorts l
       { ...message, position: 3, status: "cancelled" },
     ];
     const { tools } = scriptedTools({
-      stork_thread_read: [{ thread: { itemCount: items.length } }, { items, hasMore: false }],
+      acvila_thread_read: [{ thread: { itemCount: items.length } }, { items, hasMore: false }],
     });
     const { messages } = yield* readLatestMessages(tools, threadId, 3);
     assert.deepStrictEqual(
@@ -1015,7 +1015,7 @@ it.effect("show counts the replacement reply even when a withdrawn draft sorts l
   }),
 );
 
-/** Serves stork_thread_read pages the way the server does: positions count every item, and a cursorless read is the newest page. */
+/** Serves acvila_thread_read pages the way the server does: positions count every item, and a cursorless read is the newest page. */
 const timelineTools = (types: ReadonlyArray<string>) => {
   const items = types.map((type, position) => ({ position, itemId: `item-${position}`, type }));
   const served: Array<number> = [];
@@ -1126,18 +1126,18 @@ it.live("resolves a path inside a git worktree of the project's repository to th
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-thread-worktree-" });
+    const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-thread-worktree-" });
     const repo = path.join(root, "sample");
-    const worktree = path.join(root, "worktrees", "sample", "t3-8ff64c24");
+    const worktree = path.join(root, "worktrees", "sample", "acvila-8ff64c24");
     const feature = path.join(root, "wt", "feature");
-    const featureWorktree = path.join(root, "worktrees", "feature", "t3-1a2b3c4d");
+    const featureWorktree = path.join(root, "worktrees", "feature", "acvila-1a2b3c4d");
     yield* fileSystem.makeDirectory(path.join(repo, "pkg"), { recursive: true });
     yield* fileSystem.writeFileString(path.join(repo, "pkg", "index.ts"), "export {};\n");
     yield* git(repo, ["init", "--quiet", "-b", "main"]);
     yield* commitAll(repo);
-    yield* git(repo, ["worktree", "add", "--quiet", "-b", "t3/8ff64c24", worktree]);
+    yield* git(repo, ["worktree", "add", "--quiet", "-b", "acvila/8ff64c24", worktree]);
     yield* git(repo, ["worktree", "add", "--quiet", "-b", "feature", feature]);
-    yield* git(feature, ["worktree", "add", "--quiet", "-b", "t3/1a2b3c4d", featureWorktree]);
+    yield* git(feature, ["worktree", "add", "--quiet", "-b", "acvila/1a2b3c4d", featureWorktree]);
 
     const project = (id: string, workspaceRoot: string) => ({
       id: ProjectId.make(id),
@@ -1152,7 +1152,7 @@ it.live("resolves a path inside a git worktree of the project's repository to th
       identifier = ".",
     ) =>
       resolveProject(
-        scriptedTools({ stork_project_list: [{ projects, nextCursor: null }] }).tools,
+        scriptedTools({ acvila_project_list: [{ projects, nextCursor: null }] }).tools,
         identifier,
       ).pipe(Effect.provideService(HostProcess.WorkingDirectory, workingDirectory));
 

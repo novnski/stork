@@ -10,7 +10,7 @@ import {
 import type { ThreadPullRequestLink } from "@novnski/contracts/threadPullRequest";
 import * as Predicate from "effect/Predicate";
 
-import { resolveT3McpToolId } from "./t3McpToolPresentation.ts";
+import { resolveAcvilaMcpToolId } from "./acvilaMcpToolPresentation.ts";
 
 const BACKGROUND_TURN_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"]>([
   "command_execution",
@@ -61,9 +61,9 @@ export function deriveBlockedOnThreadWait(input: {
       continue;
     }
     if (item.type !== "dynamic_tool") return false;
-    const tool = resolveT3McpToolId(item.toolName);
+    const tool = resolveAcvilaMcpToolId(item.toolName);
     if (
-      tool !== "stork_thread_wait" &&
+      tool !== "acvila_thread_wait" &&
       !(
         tool === "delegate_task" &&
         Predicate.isObject(item.input) &&

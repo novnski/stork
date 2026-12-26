@@ -111,7 +111,7 @@ function categoryLabel(
       return resolve(msg("Electron utility"));
     case "resource-monitor":
       return resolve(msg("Monitor"));
-    case "unknown-t3":
+    case "unknown-acvila":
       return resolve(msg("Acvila process"));
   }
 }
@@ -923,7 +923,7 @@ function ResourceTelemetryDiagnosticsBody({
   const signalingKeysRef = useRef<ReadonlySet<string>>(new Set());
   const [isRetrying, setIsRetrying] = useState(false);
   const snapshot = telemetry.data;
-  const allT3 = snapshot?.groups.allT3;
+  const allAcvila = snapshot?.groups.allAcvila;
 
   const signalProcess = async (process: ResourceTelemetryProcess, signal: ServerProcessSignal) => {
     const targetEnvironmentId = environmentId;
@@ -1121,40 +1121,40 @@ function ResourceTelemetryDiagnosticsBody({
             <IconStat
               icon={<CpuIcon className="size-3.5" />}
               label={gt`Current CPU`}
-              value={allT3 ? `${formatCpuPercent(allT3.currentCpuPercent)}%` : "..."}
+              value={allAcvila ? `${formatCpuPercent(allAcvila.currentCpuPercent)}%` : "..."}
               detail={
-                allT3
-                  ? gt`${{ time: formatCpuTime(allT3.cpuTimeMs / 1_000, messages) }} observed CPU time`
+                allAcvila
+                  ? gt`${{ time: formatCpuTime(allAcvila.cpuTimeMs / 1_000, messages) }} observed CPU time`
                   : undefined
               }
             />
             <IconStat
               icon={<MemoryStickIcon className="size-3.5" />}
               label={gt`Resident memory`}
-              value={allT3 ? formatBytes(allT3.currentRssBytes) : "..."}
+              value={allAcvila ? formatBytes(allAcvila.currentRssBytes) : "..."}
               detail={
-                allT3
-                  ? gt`${{ bytes: formatBytes(allT3.peakRssBytes) }} combined process peaks`
+                allAcvila
+                  ? gt`${{ bytes: formatBytes(allAcvila.peakRssBytes) }} combined process peaks`
                   : undefined
               }
             />
             <IconStat
               icon={<ActivityIcon className="size-3.5" />}
               label={gt`Process count`}
-              value={allT3 ? String(allT3.processCount) : "..."}
+              value={allAcvila ? String(allAcvila.processCount) : "..."}
               detail={
-                allT3
+                allAcvila
                   ? gt`${plural(
-                      { processStarts: allT3.processStarts },
+                      { processStarts: allAcvila.processStarts },
                       {
-                        one: part`${{ processStarts: allT3.processStarts }} start`,
-                        other: part`${{ processStarts: allT3.processStarts }} starts`,
+                        one: part`${{ processStarts: allAcvila.processStarts }} start`,
+                        other: part`${{ processStarts: allAcvila.processStarts }} starts`,
                       },
                     )} · ${plural(
-                      { processExits: allT3.processExits },
+                      { processExits: allAcvila.processExits },
                       {
-                        one: part`${{ processExits: allT3.processExits }} exit`,
-                        other: part`${{ processExits: allT3.processExits }} exits`,
+                        one: part`${{ processExits: allAcvila.processExits }} exit`,
+                        other: part`${{ processExits: allAcvila.processExits }} exits`,
                       },
                     )}`
                   : undefined
@@ -1163,20 +1163,26 @@ function ResourceTelemetryDiagnosticsBody({
             <IconStat
               icon={<HardDriveIcon className="size-3.5" />}
               label={gt`Read throughput`}
-              value={allT3 ? formatRate(allT3.ioReadBytesPerSecond) : "..."}
-              detail={allT3 ? gt`${{ bytes: formatBytes(allT3.ioReadBytes) }} observed` : undefined}
+              value={allAcvila ? formatRate(allAcvila.ioReadBytesPerSecond) : "..."}
+              detail={
+                allAcvila
+                  ? gt`${{ bytes: formatBytes(allAcvila.ioReadBytes) }} observed`
+                  : undefined
+              }
             />
             <IconStat
               icon={<DatabaseIcon className="size-3.5" />}
               label={gt`Write throughput`}
-              value={allT3 ? formatRate(allT3.ioWriteBytesPerSecond) : "..."}
+              value={allAcvila ? formatRate(allAcvila.ioWriteBytesPerSecond) : "..."}
               detail={
-                allT3 ? gt`${{ bytes: formatBytes(allT3.ioWriteBytes) }} observed` : undefined
+                allAcvila
+                  ? gt`${{ bytes: formatBytes(allAcvila.ioWriteBytes) }} observed`
+                  : undefined
               }
               tone={
-                allT3 && allT3.ioWriteBytesPerSecond >= 10 * 1_024 * 1_024
+                allAcvila && allAcvila.ioWriteBytesPerSecond >= 10 * 1_024 * 1_024
                   ? "danger"
-                  : allT3 && allT3.ioWriteBytesPerSecond >= 1_024 * 1_024
+                  : allAcvila && allAcvila.ioWriteBytesPerSecond >= 1_024 * 1_024
                     ? "warning"
                     : "default"
               }

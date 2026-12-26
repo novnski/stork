@@ -1,4 +1,4 @@
-import { T3WebSocket } from "app-t3platform";
+import { AcvilaWebSocket } from "app-acvilaplatform";
 import * as Layer from "effect/Layer";
 import * as Socket from "effect/socket/Socket";
 import { ORCHESTRATION_V2_WS_METHODS } from "@novnski/contracts/orchestrationV2";
@@ -8,7 +8,7 @@ import { markStartupPhase, startupTraceIsActive } from "./startupTrace.ts";
 import { makeConstructor, type NativeSocket } from "./webSocketConnection.ts";
 
 function openHeaderSocket(url: string, headers: Readonly<Record<string, string>>): NativeSocket {
-  const socket = new T3WebSocket(url, { ...headers });
+  const socket = new AcvilaWebSocket(url, { ...headers });
   return {
     send: (data) => socket.send(data),
     close: () => socket.close(),

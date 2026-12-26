@@ -5,7 +5,7 @@ import * as Schema from "effect/Schema";
 
 import { readLocalStorageValue, writeLocalStorageValue } from "~/hooks/useLocalStorage";
 
-const STORAGE_KEY = "stork:html-render-heights:v1";
+const STORAGE_KEY = "acvila:html-render-heights:v1";
 const MAX_MEASUREMENTS = 200;
 const Measurements = Schema.Array(Schema.Tuple([Schema.String, Schema.Int]));
 

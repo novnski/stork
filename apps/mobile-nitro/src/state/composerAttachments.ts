@@ -39,7 +39,7 @@ import {
   PROVIDER_SEND_TURN_SUPPORTED_IMAGE_MIME_TYPES,
 } from "@novnski/contracts/chatAttachment";
 import type { ServerConfig } from "@novnski/contracts/server";
-import { T3UIKit, type PickedAttachment } from "app-t3uikit";
+import { AcvilaUIKit, type PickedAttachment } from "app-acvilauikit";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -50,7 +50,7 @@ import { Platform } from "nitro-ui-core";
 import { connectionAtomRuntime } from "../connection/runtime.ts";
 import { clearWhenEnvironmentRemoved } from "../connection/environmentOwnedData.ts";
 import { type MessageResolver, m as mNow } from "../i18n/messages.ts";
-import { randomUUID, t3Platform } from "../platform/native.ts";
+import { randomUUID, acvilaPlatform } from "../platform/native.ts";
 import { showAlert, showCameraError } from "../ui/uikit.ts";
 import { discardAttachmentFiles } from "./attachmentCache.ts";
 import { assetEnvironment } from "./assets.ts";
@@ -202,7 +202,7 @@ async function transfer(
   onTransportFailure: () => void,
 ): Promise<void> {
   const id = randomUUID();
-  const cancel = () => t3Platform().cancelUpload(id);
+  const cancel = () => acvilaPlatform().cancelUpload(id);
   signal.addEventListener("abort", cancel);
   // Native uploads to an origin that stopped accepting connections can hang without rejecting.
   let stallTimer: ReturnType<typeof setTimeout> | undefined;
@@ -216,7 +216,7 @@ async function transfer(
   armStallCheck();
   let status: number;
   try {
-    status = await t3Platform().uploadCacheFile(
+    status = await acvilaPlatform().uploadCacheFile(
       id,
       url,
       attachment.path,
@@ -549,9 +549,9 @@ export async function uploadAttachmentsForSend(
   );
 }
 
-let picker: T3UIKit | undefined;
+let picker: AcvilaUIKit | undefined;
 
-// Native T3UIKit treats non-positive maxImageEdge as 0 on iOS and falls back to 2048 on Android;
+// Native AcvilaUIKit treats non-positive maxImageEdge as 0 on iOS and falls back to 2048 on Android;
 // 1,000,000 preserves original dimensions on both without changing the native bridge.
 const UNBOUNDED_IMAGE_ATTACHMENT_MAX_EDGE = 1_000_000;
 
@@ -608,7 +608,7 @@ export async function addVoiceRecording(input: {
     input.signal.aborted ||
     existing.length + input.existingCount >= PROVIDER_SEND_TURN_MAX_ATTACHMENTS
   ) {
-    await t3Platform().removeCacheFiles(attachment.path);
+    await acvilaPlatform().removeCacheFiles(attachment.path);
     if (input.signal.aborted) return;
     throw new VoiceTranscriptionError({
       code: "transcription-failed",
@@ -623,7 +623,7 @@ async function copyM4aRecording(
   name: string,
   limit: number,
 ): Promise<DraftAttachment> {
-  picker ??= new T3UIKit();
+  picker ??= new AcvilaUIKit();
   const [file] = (
     await picker.importAttachmentFiles([`file://${encodeURI(path)}`], pickerOptions(1))
   ).attachments;
@@ -634,7 +634,7 @@ async function copyM4aRecording(
     });
   }
   if (file.sizeBytes > limit) {
-    await t3Platform().removeCacheFiles(file.path);
+    await acvilaPlatform().removeCacheFiles(file.path);
     throw new VoiceTranscriptionError({
       code: "transcription-failed",
       message: fileAttachmentTooLargeMessage(mNow(msg("Audio")), limit, mNow),
@@ -661,7 +661,7 @@ async function saveWavRecording(buffer: ArrayBuffer, limit: number): Promise<Dra
   }
   const id = randomUUID();
   const path = `composer-attachments/${id}-${name}`;
-  await t3Platform().writeCacheFileBytes(path, wav.buffer);
+  await acvilaPlatform().writeCacheFileBytes(path, wav.buffer);
   return {
     id,
     kind: "file",
@@ -701,9 +701,9 @@ async function importPastedImages(
   const remaining = draftLimit - readDraftAttachments(input.key).length;
   if (remaining <= 0) return fail(mNow(ATTACHMENT_LIMIT_MESSAGE));
   const files = input.fileURLs.slice(0, remaining);
-  let result: Awaited<ReturnType<T3UIKit["importAttachmentFiles"]>>;
+  let result: Awaited<ReturnType<AcvilaUIKit["importAttachmentFiles"]>>;
   try {
-    picker ??= new T3UIKit();
+    picker ??= new AcvilaUIKit();
     result = await picker.importAttachmentFiles(files, pickerOptions(remaining));
   } catch {
     if (isCurrent()) fail(mNow(msg("Try again.")));
@@ -790,14 +790,14 @@ async function importPastedText(
   const id = randomUUID();
   const path = `composer-attachments/${id}-${name}`;
   try {
-    await t3Platform().writeCacheFile(path, input.text);
+    await acvilaPlatform().writeCacheFile(path, input.text);
   } catch {
     if (isCurrent()) void showAlert(title, mNow(msg("Try again.")));
     return true;
   }
   const current = readDraftAttachments(input.key);
   if (!isCurrent() || current.length >= draftLimit) {
-    void t3Platform()
+    void acvilaPlatform()
       .removeCacheFiles(path)
       .catch(() => undefined);
     if (isCurrent()) void showAlert(title, mNow(ATTACHMENT_LIMIT_MESSAGE));
@@ -832,18 +832,18 @@ async function draftPreviewPaths(
     return attachments.map((attachment) => attachment.path);
   }
   // Quick Look reports no dismissal, so the copies stay until the next HTML preview.
-  await t3Platform()
+  await acvilaPlatform()
     .removeCacheFiles(HTML_PREVIEW_COPIES)
     .catch(() => undefined);
   return Promise.all(
     attachments.map(async (attachment) => {
       if (!isHtml(attachment)) return attachment.path;
       try {
-        const bytes = await t3Platform().readCacheFileBytes(attachment.path);
+        const bytes = await acvilaPlatform().readCacheFileBytes(attachment.path);
         const html = decodeUndeclaredUtf8Html(bytes);
         if (html === null) return attachment.path;
         const copy = `${HTML_PREVIEW_COPIES}/${attachment.id}.html`;
-        await t3Platform().writeCacheFile(copy, `\uFEFF${html}`);
+        await acvilaPlatform().writeCacheFile(copy, `\uFEFF${html}`);
         return copy;
       } catch {
         return attachment.path;
@@ -858,7 +858,7 @@ export async function previewDraftAttachments(
   id: string,
 ): Promise<void> {
   const paths = await draftPreviewPaths(attachments);
-  picker ??= new T3UIKit();
+  picker ??= new AcvilaUIKit();
   picker.previewCacheFiles(
     paths,
     attachments.map((attachment) =>
@@ -903,14 +903,14 @@ async function importPickedAttachments(
     void showAlert(title, mNow(ATTACHMENT_LIMIT_MESSAGE));
     return;
   }
-  picker ??= new T3UIKit();
+  picker ??= new AcvilaUIKit();
   // Android truncates document URIs before size validation. Keep the draft's import limit so
   // an oversized file doesn't hide a later valid pick.
   const options = pickerOptions(
     source === "files" ? draftSlots : remaining,
     clampFileAttachmentUploadBytes(maxUploadBytes ?? 0),
   );
-  let result: Awaited<ReturnType<T3UIKit["pickMedia"]>>;
+  let result: Awaited<ReturnType<AcvilaUIKit["pickMedia"]>>;
   try {
     result =
       source === "media"
@@ -992,8 +992,8 @@ async function importSharedAttachments(
   if (input.fileURLs.length > remaining) {
     warnings.push(mNow(ATTACHMENT_LIMIT_MESSAGE));
   }
-  picker ??= new T3UIKit();
-  let result: Awaited<ReturnType<T3UIKit["importAttachmentFiles"]>>;
+  picker ??= new AcvilaUIKit();
+  let result: Awaited<ReturnType<AcvilaUIKit["importAttachmentFiles"]>>;
   try {
     result = await picker.importAttachmentFiles(
       input.fileURLs.slice(0, remaining),

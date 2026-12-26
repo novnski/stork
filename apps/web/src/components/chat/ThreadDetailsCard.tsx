@@ -99,7 +99,7 @@ export function ThreadDetailsCard({
   // card leave popover mode. A flag left set would reopen the popover unasked
   // when the card returns to popover mode, so an open popover moves to inline; a card
   // opened as a popover before it measured can turn out to fit beside a preview.
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- moves the open flag in the right panel store from popover to inline when the derived mode turns inline
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- moves the open flag in the right panel store from popover to inline when the derived mode turns inline
   useLayoutEffect(() => {
     if (mode !== "inline" || !popoverOpen) return;
     const panels = useRightPanelStore.getState();
@@ -110,7 +110,7 @@ export function ThreadDetailsCard({
   const { environmentId, threadId } = threadRef;
   // Re-measures when the density or measurement key changes, so each density's
   // height is measured once it renders.
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- measures the card's DOM height via ResizeObserver and reports it to the canvas
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- measures the card's DOM height via ResizeObserver and reports it to the canvas
   useLayoutEffect(() => {
     const element = contentElement;
     if (!element || density === "essential") return;
@@ -167,7 +167,6 @@ export function ThreadDetailsCard({
             ? "grid h-full grid-rows-[minmax(0,1fr)] bg-background"
             : "dropdown-glass grid max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))] grid-rows-[minmax(0,1fr)] rounded-2xl",
       )}
-      style={isDocked && !isFloatingCard && placement ? { height } : undefined}
       onContextMenu={onContextMenu}
       data-thread-details-card
     >
@@ -233,7 +232,9 @@ export function ThreadDetailsCard({
             right: placement.right,
             top: placement.y,
             width: placement.width,
-            height,
+            // Top and bottom track fractional pixels at desktop zoom. Only a preview shortens the dock.
+            maxHeight:
+              canvas && height < canvas.container.height - placement.y ? height : undefined,
           }}
           data-density={density}
           data-thread-details-panel="inline"

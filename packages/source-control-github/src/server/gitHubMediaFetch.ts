@@ -119,7 +119,7 @@ export const make = Effect.gen(function* () {
             HttpClientRequest.setHeaders({
               ...headers,
               ...(URL.parse(target)?.hostname === API_HOST
-                ? { "x-github-api-version": "2022-11-28", "user-agent": "stork" }
+                ? { "x-github-api-version": "2022-11-28", "user-agent": "acvila" }
                 : {}),
               // The bytes are streamed straight through, so never let an encoding layer in.
               "accept-encoding": "identity",

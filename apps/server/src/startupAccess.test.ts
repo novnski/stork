@@ -224,7 +224,7 @@ describe("headlessServeOutput", () => {
     ).pipe(
       Layer.provide(
         ServerConfig.layerTest(process.cwd(), {
-          prefix: "stork-startup-access-test-",
+          prefix: "acvila-startup-access-test-",
         }).pipe(Layer.provide(NodeServices.layer)),
       ),
     );
@@ -394,9 +394,9 @@ describe("headlessServeOutput", () => {
       expect(text).not.toContain("oken");
       expect(text).toBe(
         [
-          "Stork server is ready.",
+          "Acvila server is ready.",
           "Connection string: http://127.0.0.1:3773",
-          "Run `stork pair` on this machine to connect a device.",
+          "Run `acvila pair` on this machine to connect a device.",
           "",
         ].join("\n"),
       );
@@ -406,10 +406,10 @@ describe("headlessServeOutput", () => {
     ),
   );
 
-  it.effect("names the service's T3 home in the pair command when it is not the default", () =>
+  it.effect("names the service's Acvila home in the pair command when it is not the default", () =>
     Effect.gen(function* () {
-      const { text } = yield* output(true, { baseDir: "/srv/t3 home" });
-      expect(text).toContain("Run `stork pair --base-dir '/srv/t3 home'` on this machine");
+      const { text } = yield* output(true, { baseDir: "/srv/acvila home" });
+      expect(text).toContain("Run `acvila pair --base-dir '/srv/acvila home'` on this machine");
     }).pipe(Effect.provideService(HostProcess.HomeDirectory, "/home/tester")),
   );
 });

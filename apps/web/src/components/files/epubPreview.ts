@@ -1095,7 +1095,7 @@ export async function openEpub(archive: JSZip) {
             // imports is emitted in several blocks, and each bare `@layer{}` would be a separate layer.
             ...(layer === undefined
               ? []
-              : [`@layer ${layer || `--stork-epub-anonymous-${anonymousLayers++}`}`]),
+              : [`@layer ${layer || `--acvila-epub-anonymous-${anonymousLayers++}`}`]),
           ]);
           stylePaths.delete(target);
         }

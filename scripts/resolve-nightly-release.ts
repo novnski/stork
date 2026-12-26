@@ -118,7 +118,7 @@ export const resolveNightlyReleaseMetadata = (
     baseVersion,
     version,
     tag: `v${version}`,
-    name: `Stork ${CHANNEL_RELEASE_LABELS[channel]} ${version} (${shortSha})`,
+    name: `Acvila ${CHANNEL_RELEASE_LABELS[channel]} ${version} (${shortSha})`,
     shortSha,
   };
 };

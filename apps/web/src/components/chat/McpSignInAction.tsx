@@ -3,7 +3,7 @@ import type { EnvironmentId, ProviderThreadId, ThreadId } from "@novnski/contrac
 import type { McpStartupFailure } from "@novnski/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { writeAgentMcpServerOff } from "@novnski/client-runtime/state/server";
-import { isAgentMcpServerOff, isT3McpServer } from "@novnski/shared/agentTools";
+import { isAgentMcpServerOff, isAcvilaMcpServer } from "@novnski/shared/agentTools";
 import { getMessages, T, useGT } from "gt-react";
 import { type KeyboardEvent } from "react";
 
@@ -46,7 +46,8 @@ export function McpSignInAction({
   const dismissedServers = settings?.dismissedMcpSignIns;
   // A server Acvila gives agents is switched in Settings → Tools; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
-  const ownServer = settings != null && !isT3McpServer(settings, server) && !server.includes(".");
+  const ownServer =
+    settings != null && !isAcvilaMcpServer(settings, server) && !server.includes(".");
   const turnedOff = settings != null && isAgentMcpServerOff(settings, server);
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
   if (!allowed) return null;

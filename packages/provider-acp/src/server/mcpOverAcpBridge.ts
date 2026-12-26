@@ -173,7 +173,7 @@ export const makeAcpMcpOverAcpBridge = Effect.fn("AcpMcpOverAcpBridge.make")(fun
               () => response.body?.cancel().catch(() => undefined) ?? Promise.resolve(),
             );
             return yield* new AcpMcpOverAcpError({
-              message: `Stork MCP endpoint responded with HTTP ${response.status}.`,
+              message: `Acvila MCP endpoint responded with HTTP ${response.status}.`,
             });
           }
           const payloads = [...(yield* Stream.runCollect(responsePayloads(response, bridgeError)))];
@@ -228,7 +228,7 @@ export const makeAcpMcpOverAcpBridge = Effect.fn("AcpMcpOverAcpBridge.make")(fun
       });
       if (!response.ok && response.status !== 404) {
         return yield* new AcpMcpOverAcpError({
-          message: `Stork MCP endpoint rejected disconnect with HTTP ${response.status}.`,
+          message: `Acvila MCP endpoint rejected disconnect with HTTP ${response.status}.`,
         });
       }
       yield* Effect.promise(
@@ -241,7 +241,7 @@ export const makeAcpMcpOverAcpBridge = Effect.fn("AcpMcpOverAcpBridge.make")(fun
         orElse: () =>
           Effect.fail(
             new AcpMcpOverAcpError({
-              message: "Stork MCP endpoint did not answer disconnect.",
+              message: "Acvila MCP endpoint did not answer disconnect.",
             }),
           ),
       }),
@@ -253,7 +253,7 @@ export const makeAcpMcpOverAcpBridge = Effect.fn("AcpMcpOverAcpBridge.make")(fun
 
   return {
     connect: Effect.fn("mcpOverAcpBridge.connect")(function* (request) {
-      if (request.serverId !== "stork") {
+      if (request.serverId !== "acvila") {
         return yield* new AcpMcpOverAcpError({
           message: `Unknown ACP MCP server "${request.serverId}".`,
         });

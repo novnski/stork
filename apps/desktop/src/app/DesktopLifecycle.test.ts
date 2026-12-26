@@ -268,16 +268,16 @@ describe("DesktopLifecycle", () => {
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),
-        Effect.provideService(HostProcess.ExecutablePath, "/opt/Stork/stork"),
+        Effect.provideService(HostProcess.ExecutablePath, "/opt/Acvila/acvila"),
         Effect.provideService(HostProcess.Arguments, [
-          "/opt/Stork/stork",
+          "/opt/Acvila/acvila",
           "--no-sandbox",
-          "STORK://pair?token=spent",
-          "stork://new?prompt=hello",
+          "ACVILA://pair?token=spent",
+          "acvila://new?prompt=hello",
         ]),
       );
 
-      assert.deepEqual(options, { execPath: "/opt/Stork/stork", args: ["--no-sandbox"] });
+      assert.deepEqual(options, { execPath: "/opt/Acvila/acvila", args: ["--no-sandbox"] });
     }),
   );
 

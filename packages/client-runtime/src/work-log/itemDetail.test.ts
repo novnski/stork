@@ -346,7 +346,7 @@ describe("tool text output formatting", () => {
     const payload = { projects: [{ id: "project-1", title: "Example" }], nextCursor: 20 };
     const output = {
       content: JSON.stringify(payload),
-      _meta: { "io.modelcontextprotocol/serverInfo": { name: "Stork", version: "0.1.14" } },
+      _meta: { "io.modelcontextprotocol/serverInfo": { name: "Acvila", version: "0.1.14" } },
       structuredContent: payload,
     };
     expect(turnItemOutputText(toolItem(output))).toBe(JSON.stringify(payload, null, 2));
@@ -384,7 +384,7 @@ describe("MCP app tool output", () => {
   it("shows the tool result, not the app wrapper", () => {
     const text = "Notice\nview\tcount\n/home\t42";
     const item = toolItem({
-      t3McpApp: {
+      acvilaMcpApp: {
         attachmentId: "app-html",
         server: "repro",
         tool: "aggregate_rum_events",

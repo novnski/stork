@@ -16,7 +16,7 @@ import * as SqlSchema from "effect/sql/SqlSchema";
  * Which of a project's `worktreeLayout` commands a person approved, by the hash of the exact
  * text. This side only reads. Recording an approval is `LayoutCommandApprovalWrites`, which only
  * the client RPC that a person's session calls may import
- * (stork/no-layout-command-approval-writes).
+ * (acvila/no-layout-command-approval-writes).
  */
 export class LayoutCommandApprovals extends Context.Service<
   LayoutCommandApprovals,
@@ -27,7 +27,7 @@ export class LayoutCommandApprovals extends Context.Service<
       readonly command: string;
     }) => Effect.Effect<boolean, TaskFolderError>;
   }
->()("stork/workspace/LayoutCommandApprovals") {}
+>()("acvila/workspace/LayoutCommandApprovals") {}
 
 export const failed = (cause: unknown) =>
   new TaskFolderError({

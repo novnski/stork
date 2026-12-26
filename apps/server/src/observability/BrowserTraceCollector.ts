@@ -12,7 +12,7 @@ export class BrowserTraceCollector extends Context.Service<
   {
     readonly record: (records: ReadonlyArray<TraceRecord>) => Effect.Effect<void>;
   }
->()("stork/observability/BrowserTraceCollector") {}
+>()("acvila/observability/BrowserTraceCollector") {}
 
 /** @public */
 export const make = (

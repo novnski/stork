@@ -5,7 +5,7 @@ import {
   PROJECT_FAVICON_THUMBNAIL_SIZE,
 } from "@novnski/client-runtime/project-favicon-cache";
 
-const DATABASE_NAME = "stork:project-favicons";
+const DATABASE_NAME = "acvila:project-favicons";
 const DATABASE_VERSION = 2;
 const STORE_NAME = "images";
 let database: Promise<IDBDatabase> | undefined;

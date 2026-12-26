@@ -138,7 +138,7 @@ describe("MuseAdapter", () => {
         const call = yield* fake.takeCall(nativeId ? "session/resume" : "session/start");
         assert.deepStrictEqual(call.params.config, {
           mcpServers: {
-            stork: {
+            acvila: {
               transport: "streamableHttp",
               mode: "optional",
               url: "http://127.0.0.1:43210/mcp",
@@ -164,8 +164,8 @@ describe("MuseAdapter", () => {
           agentFeedback: "auto",
         });
         const turnInputJson = JSON.stringify((yield* fake.takeCall("turn/start")).params.input);
-        assert.match(turnInputJson, /stork_feedback/);
-        assert.equal(turnInputJson.includes("## Stork browser"), browser);
+        assert.match(turnInputJson, /acvila_feedback/);
+        assert.equal(turnInputJson.includes("## Acvila browser"), browser);
       }
     }).pipe(Effect.scoped, Effect.provide(MUSE_TEST_LAYER)),
   );
@@ -306,8 +306,8 @@ describe("MuseAdapter", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const repo = yield* fs.makeTempDirectoryScoped({ prefix: "t3-muse-repo-" });
-        const base = yield* fs.makeTempDirectoryScoped({ prefix: "t3-muse-roots-" });
+        const repo = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-muse-repo-" });
+        const base = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-muse-roots-" });
         const target = path.join(base, "target");
         const link = path.join(base, "link");
         yield* fs.makeDirectory(target);
@@ -482,7 +482,7 @@ describe("MuseAdapter", () => {
           Effect.provideService(AgentScope, {
             ...AgentScope.defaultValue(),
             wrap: ({ command, args }) =>
-              Effect.succeed({ command, args, unit: "stork-muse-test.scope" }),
+              Effect.succeed({ command, args, unit: "acvila-muse-test.scope" }),
             stop: (unit) =>
               Effect.sync(() => {
                 stopped.push({ unit, hostExited });
@@ -500,7 +500,7 @@ describe("MuseAdapter", () => {
             yield* TestClock.adjust("1 millis");
             assert.deepStrictEqual(
               [...stopped],
-              [{ unit: "stork-muse-test.scope", hostExited: false }],
+              [{ unit: "acvila-muse-test.scope", hostExited: false }],
             );
             yield* Fiber.join(releasing);
           }).pipe(Effect.ensuring(Effect.sync(() => pipeClosed.resolve())));
@@ -509,7 +509,7 @@ describe("MuseAdapter", () => {
         }
         assert.strictEqual(fake.closeCount(), 1);
         assert.deepStrictEqual(stopped, [
-          { unit: "stork-muse-test.scope", hostExited: shutdown === "normal" },
+          { unit: "acvila-muse-test.scope", hostExited: shutdown === "normal" },
         ]);
         yield* Effect.promise(() => fake.host.exited);
         assert.isTrue(hostExited);
@@ -540,7 +540,7 @@ describe("MuseAdapter", () => {
           yield* turn.awaitRequest();
           yield* fake.exitProcess();
           yield* Deferred.await(stopped);
-          assert.deepStrictEqual(units, ["stork-muse-exit.scope"]);
+          assert.deepStrictEqual(units, ["acvila-muse-exit.scope"]);
           const terminal = yield* turn.awaitTerminal();
           assert.strictEqual(terminal.status, "failed");
           assert.strictEqual(terminal.threadDisposition, "broken");
@@ -562,14 +562,14 @@ describe("MuseAdapter", () => {
           Effect.provideService(AgentScope, {
             ...AgentScope.defaultValue(),
             wrap: ({ command, args }) =>
-              Effect.succeed({ command, args, unit: "stork-muse-exit.scope" }),
+              Effect.succeed({ command, args, unit: "acvila-muse-exit.scope" }),
             stop: (unit) =>
               Effect.sync(() => units.push(unit)).pipe(
                 Effect.andThen(Deferred.succeed(stopped, undefined)),
               ),
           }),
         );
-        assert.deepStrictEqual(units, ["stork-muse-exit.scope"]);
+        assert.deepStrictEqual(units, ["acvila-muse-exit.scope"]);
       }).pipe(Effect.provide(MUSE_TEST_LAYER)),
   );
 

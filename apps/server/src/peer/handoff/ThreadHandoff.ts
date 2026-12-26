@@ -129,7 +129,7 @@ export class ThreadHandoff extends Context.Service<
     /** Settles one thread's move now: what the follower does when its turn ends. */
     readonly settle: (threadId: ThreadId) => Effect.Effect<void>;
   }
->()("stork/peer/handoff/ThreadHandoff") {}
+>()("acvila/peer/handoff/ThreadHandoff") {}
 
 const stillFenced = (threadId: ThreadId) =>
   isMovedThreadId(threadId)
@@ -156,14 +156,14 @@ const movedBranch = (handoffId: string, index: number, from: string | null) => {
 // An older peer can omit the group, but must not silently lose the branches.
 const refusesArgument = (failure: OrchestratorMcpFailure, name: string) =>
   failure.code === "invalid_request" &&
-  /^Invalid parameters for tool 'stork_thread_import': Unknown arguments? (.+?)\. Accepted arguments: /
+  /^Invalid parameters for tool 'acvila_thread_import': Unknown arguments? (.+?)\. Accepted arguments: /
     .exec(failure.message)?.[1]
     ?.split(", ")
     .includes(`"${name}"`) === true;
 
 // Older peers returned invalid_request for conflicts that prove the thread already landed.
 const ALREADY_IMPORTED_REFUSAL = /^This handoff was already imported /;
-const NOT_PENDING = "The file must be a pending upload from stork_attachment_prepare_upload.";
+const NOT_PENDING = "The file must be a pending upload from acvila_attachment_prepare_upload.";
 
 const isLegacyWorkspaceRefusal = (message: string) =>
   message === "Only the caller that prepared a pending upload can import it." ||
@@ -185,9 +185,9 @@ const fromRemote = (cause: OrchestratorMcpFailure) =>
   new ThreadHandoffError({
     reason: "failed",
     message: refusesArgument(cause, "scratch")
-      ? "Update Stork on the other machine before moving a No project thread."
+      ? "Update Acvila on the other machine before moving a No project thread."
       : refusesArgument(cause, "subagentBranches")
-        ? "Update Stork on the other machine before moving a thread with subagent branches."
+        ? "Update Acvila on the other machine before moving a thread with subagent branches."
         : cause.message,
     cause,
   });
@@ -383,7 +383,10 @@ const make = Effect.gen(function* () {
         >;
         readonly nextCursor: number | null;
       } = yield* forwarding
-        .call(scope, ProjectToolkit.tools.stork_project_list, environmentId, { limit: 100, cursor })
+        .call(scope, ProjectToolkit.tools.acvila_project_list, environmentId, {
+          limit: 100,
+          cursor,
+        })
         .pipe(Effect.mapError(fromRemote));
       for (const { id, title, workspaceRoot, repositoryIdentity } of page.projects) {
         if (repositoryIdentity?.canonicalKey === key) {
@@ -512,7 +515,7 @@ const make = Effect.gen(function* () {
         ? [
             names.length <= 4_000
               ? `Branches carried by this move: ${names}.`
-              : `This move carried ${branches.length} branches. List them with git branch --list 'stork/moved/*'.`,
+              : `This move carried ${branches.length} branches. List them with git branch --list 'acvila/moved/*'.`,
           ]
         : []),
       ...(missing.length
@@ -594,7 +597,7 @@ const make = Effect.gen(function* () {
     const mimeType =
       packed.snapshot === undefined ? "application/x-tar" : "application/x-git-bundle";
     const prepared = yield* forwarding
-      .call(scope, AttachmentToolkit.tools.stork_attachment_prepare_upload, environmentId, {
+      .call(scope, AttachmentToolkit.tools.acvila_attachment_prepare_upload, environmentId, {
         upload: {
           type: "file",
           name:
@@ -633,7 +636,7 @@ const make = Effect.gen(function* () {
       .pipe(
         Effect.mapError(
           () =>
-            // oxlint-disable-next-line stork/require-error-cause -- the request error names the signed upload URL
+            // oxlint-disable-next-line acvila/require-error-cause -- the request error names the signed upload URL
             new ThreadHandoffError({
               reason: "failed",
               message: "The linked environment stopped answering mid-upload.",
@@ -721,7 +724,7 @@ const make = Effect.gen(function* () {
                   Effect.provideService(Path.Path, path),
                 )
               : [];
-      const tempDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-handoff-" }).pipe(
+      const tempDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-handoff-" }).pipe(
         Effect.mapError(
           (cause) =>
             new ThreadHandoffError({
@@ -870,7 +873,7 @@ const make = Effect.gen(function* () {
         Effect.suspend(() =>
           forwarding.call(
             scope,
-            ProjectToolkit.tools.stork_thread_import,
+            ProjectToolkit.tools.acvila_thread_import,
             handoff.environmentId,
             scratch === undefined ? args : { ...args, scratch },
           ),
@@ -989,7 +992,7 @@ const make = Effect.gen(function* () {
         (reply.failure.code === "thread_not_found" || reply.failure.code === "invalid_request") &&
         (confirmOnly
           ? reply.failure.message ===
-            "The file must be a pending upload from stork_attachment_prepare_upload."
+            "The file must be a pending upload from acvila_attachment_prepare_upload."
           : reply.failure.message === UPLOAD_OWNER_REFUSAL ||
             reply.failure.message === "The upload was not found. Upload it again.")
       ) {
@@ -1043,7 +1046,7 @@ const make = Effect.gen(function* () {
     if (original && rebuilt && original !== rebuilt) {
       for (const attachmentId of result.success.created ? [original] : [original, rebuilt]) {
         yield* forwarding
-          .call(scope, AttachmentToolkit.tools.stork_attachment_discard, handoff.environmentId, {
+          .call(scope, AttachmentToolkit.tools.acvila_attachment_discard, handoff.environmentId, {
             attachmentId,
           })
           .pipe(Effect.ignore, Effect.forkIn(handoffs));
@@ -1227,7 +1230,7 @@ const make = Effect.gen(function* () {
       if (scope.thread === undefined) {
         return yield* new ThreadHandoffError({
           reason: "refused",
-          message: "Only an agent running in a Stork thread can ask to move it.",
+          message: "Only an agent running in an Acvila thread can ask to move it.",
         });
       }
       const threadId = scope.thread.threadId;

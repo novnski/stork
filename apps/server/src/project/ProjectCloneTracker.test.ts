@@ -21,10 +21,10 @@ import { ProjectConflictError } from "./ProjectService.ts";
 const projectId = ProjectId.make("project-1");
 const startInput = {
   projectId,
-  title: "stork",
+  title: "acvila",
   createdAt: "2026-01-01T00:00:00.000Z",
-  remoteUrl: "git@github.com:octocat/stork.git",
-  destinationPath: "/workspace/stork",
+  remoteUrl: "git@github.com:octocat/acvila.git",
+  destinationPath: "/workspace/acvila",
 };
 
 function makeRepositoryService(
@@ -126,8 +126,8 @@ describe("ProjectCloneTracker", () => {
       );
 
       const result = yield* tracker.start(startInput, harness.hooks);
-      expect(result.cwd).toBe("/workspace/stork");
-      expect(harness.created).toEqual([{ projectId, workspaceRoot: "/workspace/stork" }]);
+      expect(result.cwd).toBe("/workspace/acvila");
+      expect(harness.created).toEqual([{ projectId, workspaceRoot: "/workspace/acvila" }]);
 
       yield* Deferred.await(progressed);
       const running = yield* tracker.get(projectId);
@@ -172,7 +172,7 @@ describe("ProjectCloneTracker", () => {
       expect(failed).toMatchObject({ phase: "failed", error: "fatal: repository not found" });
 
       expect(yield* tracker.retry(projectId)).toBe(true);
-      expect(harness.discarded).toEqual(["/workspace/stork"]);
+      expect(harness.discarded).toEqual(["/workspace/acvila"]);
       expect((yield* awaitPhase(tracker, projectId, "done")).phase).toBe("done");
       expect(protocols).toEqual(["ssh", "ssh"]);
     }).pipe(Effect.provide(harness.layer));
@@ -207,7 +207,7 @@ describe("ProjectCloneTracker", () => {
 
       expect(yield* tracker.cancel(projectId)).toBe(true);
       expect((yield* tracker.get(projectId))?.phase).toBe("cancelled");
-      expect(harness.discarded).toEqual(["/workspace/stork"]);
+      expect(harness.discarded).toEqual(["/workspace/acvila"]);
       expect(yield* tracker.cancel(projectId)).toBe(false);
       expect(yield* tracker.retry(projectId)).toBe(true);
     }).pipe(Effect.provide(harness.layer));
@@ -250,8 +250,8 @@ describe("ProjectCloneTracker", () => {
       prepare: (input) =>
         Effect.succeed({
           destinationPath: input.destinationPath,
-          remoteUrl: "https://github.com/octocat/stork.git",
-          cloneUrl: "https://user:s3cret@github.com/octocat/stork.git",
+          remoteUrl: "https://github.com/octocat/acvila.git",
+          cloneUrl: "https://user:s3cret@github.com/octocat/acvila.git",
           repository: null,
         }),
       clone: (input) =>
@@ -264,8 +264,8 @@ describe("ProjectCloneTracker", () => {
       const tracker = yield* ProjectCloneTracker.ProjectCloneTracker;
       const result = yield* tracker.start(startInput, harness.hooks);
       yield* awaitPhase(tracker, projectId, "done");
-      expect(result.remoteUrl).toBe("https://github.com/octocat/stork.git");
-      expect(cloneUrls).toEqual(["https://user:s3cret@github.com/octocat/stork.git"]);
+      expect(result.remoteUrl).toBe("https://github.com/octocat/acvila.git");
+      expect(cloneUrls).toEqual(["https://user:s3cret@github.com/octocat/acvila.git"]);
     }).pipe(Effect.provide(harness.layer));
   });
 
@@ -278,7 +278,7 @@ describe("ProjectCloneTracker", () => {
       yield* Deferred.await(hanging.started);
       yield* tracker.discard(projectId);
       expect(yield* tracker.get(projectId)).toBeNull();
-      expect(harness.discarded).toEqual(["/workspace/stork"]);
+      expect(harness.discarded).toEqual(["/workspace/acvila"]);
     }).pipe(Effect.provide(harness.layer));
   });
 

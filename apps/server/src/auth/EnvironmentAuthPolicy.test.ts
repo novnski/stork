@@ -22,7 +22,9 @@ const layerEnvironmentAuthPolicy = (overrides?: Partial<ServerConfig.ServerConfi
           } satisfies ServerConfig.ServerConfig["Service"];
         }),
       ).pipe(
-        Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-auth-policy-test-" })),
+        Layer.provide(
+          ServerConfig.layerTest(process.cwd(), { prefix: "acvila-auth-policy-test-" }),
+        ),
       ),
     ),
   );
@@ -55,7 +57,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
         expect(descriptor.policy).toBe("loopback-browser");
         expect(descriptor.bootstrapMethods).toEqual(["one-time-token"]);
         expect(descriptor.serverUpdateScope).toBe("environment:maintain");
-        expect(descriptor.sessionCookieName).toMatch(/^stork_session_3773_[a-f0-9]{12}$/);
+        expect(descriptor.sessionCookieName).toMatch(/^acvila_session_3773_[a-f0-9]{12}$/);
       }).pipe(
         Effect.provide(
           layerEnvironmentAuthPolicy({

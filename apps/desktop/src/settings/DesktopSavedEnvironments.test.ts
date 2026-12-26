@@ -27,7 +27,7 @@ const savedRegistryRecord: PersistedSavedEnvironmentRecord = {
   desktopSsh: {
     alias: "devbox",
     hostname: "devbox.example.com",
-    username: "julius",
+    username: "alex",
     port: 22,
   },
 };
@@ -118,7 +118,7 @@ function layer(
     runningUnderArm64Translation: false,
   }).pipe(
     Layer.provide(
-      Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ STORK_HOME: baseDir })),
+      Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ ACVILA_HOME: baseDir })),
     ),
   );
 
@@ -148,7 +148,7 @@ const withSavedEnvironments = <A, E, R>(
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-      prefix: "t3-desktop-saved-environments-test-",
+      prefix: "acvila-desktop-saved-environments-test-",
     });
     return yield* effect.pipe(Effect.provide(layer(baseDir, options)));
   }).pipe(Effect.provide(NodeServices.layer));
@@ -177,7 +177,7 @@ describe("DesktopSavedEnvironments", () => {
                 "desktopSsh": {
                   "alias": "devbox",
                   "hostname": "devbox.example.com",
-                  "username": "julius",
+                  "username": "alex",
                   "port": 22,
                 },
               },

@@ -26,7 +26,7 @@ import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 
-import { t3Platform } from "../platform/native.ts";
+import { acvilaPlatform } from "../platform/native.ts";
 import { discardAttachmentFiles, SavedDraftAttachment } from "./attachmentCache.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { clearWhenEnvironmentRemoved } from "../connection/environmentOwnedData.ts";
@@ -138,7 +138,7 @@ function mergeNewChatPicks(
 }
 
 function load() {
-  loading ??= t3Platform()
+  loading ??= acvilaPlatform()
     .readCacheFile(DRAFTS_FILE)
     .catch(() => undefined)
     .then((raw) => {
@@ -219,7 +219,7 @@ function save() {
               ],
         ),
       );
-      return t3Platform().writeCacheFile(
+      return acvilaPlatform().writeCacheFile(
         DRAFTS_FILE,
         encodeDocument({
           version: 1,

@@ -1,15 +1,15 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./acvila.ts";
 
-test("Agent tasks follows the German language setting", WEB, async ({ t3, app, screen }) => {
-  await t3.project("demo");
-  await t3.open("/settings/general");
+test("Agent tasks follows the German language setting", WEB, async ({ acvila, app, screen }) => {
+  await acvila.project("demo");
+  await acvila.open("/settings/general");
   await screen.getByLabel("Language", { exact: true }).tap({ timeout: 120_000 });
   await screen.getByText("Deutsch", { exact: true }).tap();
   await screen.getByLabel("Sprache", { exact: true }).waitFor();
 
-  await t3.open("/settings/appearance");
+  await acvila.open("/settings/appearance");
   await screen.getByRole("button", /^Thread-Details: \d+ von \d+ an$/).tap({ timeout: 120_000 });
   await screen.getByText("In Thread-Details anzeigen", { exact: true }).waitFor();
 

@@ -21,7 +21,7 @@ const config = {
 const json = JSON.stringify(config, null, 2);
 
 function runStep(stdout, exitCode = 0) {
-  const runnerTemp = mkdtempSync(join(tmpdir(), "t3-relay-state-test-"));
+  const runnerTemp = mkdtempSync(join(tmpdir(), "acvila-relay-state-test-"));
   try {
     const result = spawnSync(
       "bash",
@@ -57,9 +57,9 @@ for (const prefix of [
     assert.equal(result.stdout, "::add-mask::fixture-token\n");
     assert.equal(
       result.envFile,
-      "STORK_RELAY_CLIENT_OTLP_TRACES_URL=https://example.invalid/traces\n" +
-        "STORK_RELAY_CLIENT_OTLP_TRACES_DATASET=fixture-dataset\n" +
-        "STORK_RELAY_CLIENT_OTLP_TRACES_TOKEN=fixture-token\n",
+      "ACVILA_RELAY_CLIENT_OTLP_TRACES_URL=https://example.invalid/traces\n" +
+        "ACVILA_RELAY_CLIENT_OTLP_TRACES_DATASET=fixture-dataset\n" +
+        "ACVILA_RELAY_CLIENT_OTLP_TRACES_TOKEN=fixture-token\n",
     );
   });
 }

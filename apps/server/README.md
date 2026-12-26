@@ -1,3 +1,3 @@
 # Server
 
-Node.js WebSocket server for the Stork app.
+Node.js WebSocket server for the Acvila app.

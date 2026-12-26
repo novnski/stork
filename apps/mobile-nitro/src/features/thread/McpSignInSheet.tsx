@@ -16,8 +16,8 @@ import type {
 } from "@novnski/contracts/baseSchemas";
 import type { OrchestrationV2TurnItem } from "@novnski/contracts/orchestrationV2";
 import type { ServerSettings } from "@novnski/contracts/settings";
-import { isAgentMcpServerOff, isT3McpServer } from "@novnski/shared/agentTools";
-import { T3UIKit } from "app-t3uikit";
+import { isAgentMcpServerOff, isAcvilaMcpServer } from "@novnski/shared/agentTools";
+import { AcvilaUIKit } from "app-acvilauikit";
 import * as DateTime from "effect/DateTime";
 import { msg } from "gt-i18n";
 import * as Atom from "effect/reactivity/Atom";
@@ -25,7 +25,7 @@ import { useRef, useState } from "react";
 import { renderRoot, Text, ViewController } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
-import { t3Platform } from "../../platform/native.ts";
+import { acvilaPlatform } from "../../platform/native.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { threadEnvironment } from "../../state/threads.ts";
@@ -41,7 +41,7 @@ type McpSignInTarget =
       readonly providerThreadId: ProviderThreadId;
       readonly server: string;
     }
-  /** A server of the environment's or a project's, signed in from Settings → Tools; T3 keeps it. */
+  /** A server of the environment's or a project's, signed in from Settings → Tools; Acvila keeps it. */
   | { readonly gateway: true; readonly server: string; readonly projectId?: ProjectId };
 
 const NOT_SIGNED_IN = Atom.make(false);
@@ -89,9 +89,9 @@ const sheetTargetAtom = Atom.make<(SheetTarget & { readonly session: number }) |
   Atom.keepAlive,
 );
 let sheet: ViewController | undefined;
-let native: T3UIKit | undefined;
+let native: AcvilaUIKit | undefined;
 let sessions = 0;
-const uikit = () => (native ??= new T3UIKit());
+const uikit = () => (native ??= new AcvilaUIKit());
 
 export function openMcpSignInSheet(target: SheetTarget) {
   const session = ++sessions;
@@ -148,7 +148,7 @@ function McpSignIn(props: {
   const canDismiss = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const dismissedServers = settings?.dismissedMcpSignIns;
-  // A server T3 gives agents is switched in Settings; the agent's own one is turned off.
+  // A server Acvila gives agents is switched in Settings; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
   const target = props.target;
   const gateway = "gateway" in target;
@@ -159,7 +159,7 @@ function McpSignIn(props: {
   const ownServer =
     !gateway &&
     settings != null &&
-    !isT3McpServer(settings, props.target.server) &&
+    !isAcvilaMcpServer(settings, props.target.server) &&
     !props.target.server.includes(".");
   const [url, setUrl] = useState<string | null>(null);
   const callbackUrl = useRef("");
@@ -218,7 +218,7 @@ function McpSignIn(props: {
       setUrl(page);
     }
     setBusy(false);
-    if (!(await t3Platform().openURL(page)))
+    if (!(await acvilaPlatform().openURL(page)))
       setError(mNow(msg("Could not open the sign-in page.")));
   };
   const finish = async () => {

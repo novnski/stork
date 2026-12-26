@@ -201,7 +201,7 @@ describe("orchestration V2 wire projection", () => {
     const item = {
       ...base,
       type: "dynamic_tool" as const,
-      toolName: "mcp__stork__device_screenshot",
+      toolName: "mcp__acvila__device_screenshot",
       input: { deviceId: "phone" },
       output: {
         content: [{ type: "image", source: { type: "base64", media_type: "image/png", data } }],
@@ -212,7 +212,7 @@ describe("orchestration V2 wire projection", () => {
     });
     expect(item.output.content[0]?.source.data).toBe(data);
 
-    const t3McpApp = {
+    const acvilaMcpApp = {
       attachmentId: "app-html",
       server: "repro",
       tool: "chart",
@@ -223,12 +223,15 @@ describe("orchestration V2 wire projection", () => {
       ...item,
       toolName: "repro.chart",
       output: {
-        t3McpApp,
+        acvilaMcpApp,
         result: { content: [text, { type: "image", mimeType: "image/png", data }] },
       },
     };
     expect(projectTurnItemForDetail(appItem)).toMatchObject({
-      output: { t3McpApp, result: { content: [text, { type: "image", mimeType: "image/png" }] } },
+      output: {
+        acvilaMcpApp,
+        result: { content: [text, { type: "image", mimeType: "image/png" }] },
+      },
     });
     const largeOutput = projectTurnItemForDetail(appItem);
     expect(
@@ -236,7 +239,7 @@ describe("orchestration V2 wire projection", () => {
     ).not.toContain(data);
 
     const smallApp = {
-      t3McpApp,
+      acvilaMcpApp,
       result: { content: [text, { type: "image", mimeType: "image/png", data: "iVBORw0KGgo=" }] },
     };
     expect(projectTurnItemForDetail({ ...appItem, output: smallApp })).toMatchObject({
@@ -245,7 +248,7 @@ describe("orchestration V2 wire projection", () => {
 
     const forged = projectTurnItemForDetail({
       ...appItem,
-      output: { t3McpApp: { ...t3McpApp, resourceUri: data }, result: { content: [text] } },
+      output: { acvilaMcpApp: { ...acvilaMcpApp, resourceUri: data }, result: { content: [text] } },
     });
     expect(
       JSON.stringify(forged.type === "dynamic_tool" ? forged.output : null).length,
@@ -253,7 +256,7 @@ describe("orchestration V2 wire projection", () => {
   });
 
   it("never hands an MCP app a truncated string in place of its large tool result", () => {
-    const t3McpApp = {
+    const acvilaMcpApp = {
       attachmentId: "app-html",
       server: "repro",
       tool: "tasks",
@@ -270,11 +273,11 @@ describe("orchestration V2 wire projection", () => {
       type: "dynamic_tool" as const,
       toolName: "repro.tasks",
       input: {},
-      output: { t3McpApp, result },
+      output: { acvilaMcpApp, result },
     });
     const output = detail.type === "dynamic_tool" ? detail.output : undefined;
 
-    expect(output).toMatchObject({ t3McpApp });
+    expect(output).toMatchObject({ acvilaMcpApp });
     expect(typeof (output as { result?: unknown } | undefined)?.result).toBe("object");
     expect(output).toMatchObject({
       result: { structuredContent: result.structuredContent, _meta: result._meta },
@@ -289,7 +292,7 @@ describe("orchestration V2 wire projection", () => {
       toolName: "repro.tasks",
       input: {},
       output: {
-        t3McpApp,
+        acvilaMcpApp,
         result: { ...result, content: [{ type: "text", text: "\u0001".repeat(200_000) }] },
       },
     });
@@ -477,7 +480,7 @@ describe("live body deduper", () => {
         parentCheckpointId: null,
         ordinalWithinScope: 1,
         appRunOrdinal: null,
-        ref: CheckpointRef.make("refs/t3/checkpoints/large"),
+        ref: CheckpointRef.make("refs/acvila/checkpoints/large"),
         status: "ready",
         files,
         capturedAt: at,
@@ -859,7 +862,7 @@ describe("compactItemBodies wire projection", () => {
       parentCheckpointId: null,
       ordinalWithinScope: 1,
       appRunOrdinal: 1,
-      ref: CheckpointRef.make("refs/t3/checkpoints/compact"),
+      ref: CheckpointRef.make("refs/acvila/checkpoints/compact"),
       status: "ready" as const,
       files,
       capturedAt: at,

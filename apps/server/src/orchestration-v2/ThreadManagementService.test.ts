@@ -267,7 +267,7 @@ it.effect.each([
         Effect.fail(
           new WorktreeRecreateError({
             worktreePath: "/worktrees/gone",
-            branch: "t3/gone",
+            branch: "acvila/gone",
             cause: new Error("branch_checked_out_in_worktree"),
           }),
         ),
@@ -288,7 +288,7 @@ it.effect.each([
       modelSelection,
       runtimeMode: "full-access",
       interactionMode: "default",
-      branch: "t3/gone",
+      branch: "acvila/gone",
       worktreePath: "/worktrees/gone",
       createdBy: "user",
       creationSource: "web",

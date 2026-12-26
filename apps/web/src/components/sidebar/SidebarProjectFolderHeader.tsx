@@ -24,7 +24,7 @@ import { ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-const PROJECT_DRAG_TYPE = "application/x-stork-project-folder";
+const PROJECT_DRAG_TYPE = "application/x-acvila-project-folder";
 
 const FOLDER_DOT_CLASS_NAME = {
   attention: "bg-warning",

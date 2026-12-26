@@ -8,7 +8,7 @@ const sections = [
     title: "Connections",
     rows: [
       { id: "environments", title: "Environments", terms: ["servers", "pair", "tailscale"] },
-      { id: "connect", title: "Stork Connect", terms: ["sign in"] },
+      { id: "connect", title: "Acvila Connect", terms: ["sign in"] },
     ],
   },
   {

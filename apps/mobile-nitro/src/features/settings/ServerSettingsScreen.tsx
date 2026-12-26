@@ -1,5 +1,5 @@
 import {
-  STORK_TOOLS_TITLE,
+  ACVILA_TOOLS_TITLE,
   alwaysAllowedCount,
   projectToolApprovals,
   revokeToolApprovalWrites,
@@ -102,7 +102,7 @@ const WORKSPACE_CHOICES: ReadonlyArray<Choice<ThreadEnvMode | null>> = [
   {
     value: null,
     title: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's stork.json, or the current checkout."),
+    description: msg("Use the repository's acvila.json, or the current checkout."),
   },
   {
     value: "local",
@@ -156,7 +156,7 @@ const SUBMODULE_CHOICES: ReadonlyArray<Choice<WorktreeSubmodules | null>> = [
   {
     value: null,
     title: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's stork.json, or initialize recursively."),
+    description: msg("Use the repository's acvila.json, or initialize recursively."),
   },
   {
     value: "recursive",
@@ -370,7 +370,7 @@ function BranchNamingSettings(props: {
         >
           <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
             {m(
-              msg`Use ${{ short: "t3" }} or ${{ slash: "t3/" }} for ${{ example: "t3/add-search" }}. Leave empty for no prefix.`,
+              msg`Use ${{ short: "acvila" }} or ${{ slash: "acvila/" }} for ${{ example: "acvila/add-search" }}. Leave empty for no prefix.`,
             )}
           </Text>
           <View
@@ -415,7 +415,7 @@ function BranchNamingSettings(props: {
                 props.instructions === null
                   ? m(msg("Mixed. Enter instructions for all selected targets."))
                   : m(
-                      msg`Use ${{ prefix: "julius/" }} followed by the issue ID and a short description.`,
+                      msg`Use ${{ prefix: "dev/" }} followed by the issue ID and a short description.`,
                     )
               }
               multiline
@@ -854,7 +854,7 @@ export function ServerSettingsScreen() {
           <GroupedSection>
             <GroupedRow
               icon="wrench.and.screwdriver"
-              title={m(STORK_TOOLS_TITLE)}
+              title={m(ACVILA_TOOLS_TITLE)}
               detail={m(alwaysAllowedCount(rememberedApprovals.length))}
               accessory={
                 <Icon

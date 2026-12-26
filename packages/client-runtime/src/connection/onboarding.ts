@@ -74,7 +74,7 @@ export interface SshConnectionInput {
 
 export interface DirectPairingInput {
   readonly environmentId: EnvironmentId;
-  /** A route Stork Connect found (`isRelayLearnedRoute`). */
+  /** A route Acvila Connect found (`isRelayLearnedRoute`). */
   readonly routeId: string;
 }
 
@@ -99,9 +99,9 @@ export class ConnectionOnboarding extends Context.Service<
       ConnectionAttemptError | Persistence.ConnectionPersistenceError
     >;
     /**
-     * Pairs this device with an address Stork Connect found, using a code the host mints over the
+     * Pairs this device with an address Acvila Connect found, using a code the host mints over the
      * live Connect session and binds to this device's key. The host lists the new session like
-     * any paired device; a Stork Connect sign-out removes it from this device.
+     * any paired device; an Acvila Connect sign-out removes it from this device.
      */
     readonly pairDirectly: (
       input: DirectPairingInput,
@@ -280,7 +280,7 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       learned?._tag !== "BearerConnectionProfile"
     ) {
       return yield* directPairingError(
-        msg("Only an address Stork Connect found can be paired directly."),
+        msg("Only an address Acvila Connect found can be paired directly."),
       );
     }
     const mintCode = Effect.gen(function* () {
@@ -297,11 +297,13 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       );
       if (!signsInThroughConnect(active)) {
         return yield* directPairingError(
-          msg("Connect to this environment through Stork Connect before pairing directly."),
+          msg("Connect to this environment through Acvila Connect before pairing directly."),
         );
       }
       if (!supportsDirectPairing(prepared.descriptor)) {
-        return yield* directPairingError(msg("Update Stork on this environment to pair directly."));
+        return yield* directPairingError(
+          msg("Update Acvila on this environment to pair directly."),
+        );
       }
       return yield* executeConnectedEnvironmentHttpRequest({
         group: "auth",
@@ -356,12 +358,12 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       profile: new BearerConnectionProfile({
         ...paired.profile,
         ...(learned.network === undefined ? {} : { network: learned.network }),
-        pairedOver: "stork-connect",
+        pairedOver: "acvila-connect",
       }),
     });
     const directPairing = { generation, routeId: input.routeId };
     if (!(yield* registry.register(registration, { directPairing }))) {
-      return yield* directPairingError(msg("You signed out of Stork Connect while pairing."));
+      return yield* directPairingError(msg("You signed out of Acvila Connect while pairing."));
     }
   },
 );

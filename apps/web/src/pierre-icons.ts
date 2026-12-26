@@ -3,7 +3,7 @@ import {
   getBuiltInSpriteSheet,
   type FileTreeIcons,
 } from "@pierre/trees";
-import { T3_FILE_ICON_SPRITE, T3_PIERRE_ICONS } from "@novnski/shared/fileTreeIcons";
+import { ACVILA_FILE_ICON_SPRITE, ACVILA_PIERRE_ICONS } from "@novnski/shared/fileTreeIcons";
 import { fileIconPathForMimeType } from "@novnski/shared/mediaPreview";
 
 import type { ContextChipAccentKind } from "~/lib/contextChipAccents";
@@ -13,11 +13,11 @@ export interface PierreIconResolution {
   token?: string;
 }
 
-const PIERRE_ICON_SPRITE_ID = "stork-pierre-file-icon-sprite";
+const PIERRE_ICON_SPRITE_ID = "acvila-pierre-file-icon-sprite";
 
-export { T3_PIERRE_ICONS };
+export { ACVILA_PIERRE_ICONS };
 
-const icons: FileTreeIcons = T3_PIERRE_ICONS;
+const icons: FileTreeIcons = ACVILA_PIERRE_ICONS;
 
 const completeIconResolver = createFileTreeIconResolver(icons);
 
@@ -84,11 +84,11 @@ function resolveFileIcon(pathValue: string) {
 }
 
 const DOCUMENT_CHIP_KINDS: Readonly<Record<string, ContextChipAccentKind>> = {
-  "t3-file-icon-pdf": "doc-pdf",
-  "t3-file-icon-word": "doc-word",
-  "t3-file-icon-spreadsheet": "doc-spreadsheet",
-  "t3-file-icon-slides": "doc-slides",
-  "t3-file-icon-epub": "doc-epub",
+  "acvila-file-icon-pdf": "doc-pdf",
+  "acvila-file-icon-word": "doc-word",
+  "acvila-file-icon-spreadsheet": "doc-spreadsheet",
+  "acvila-file-icon-slides": "doc-slides",
+  "acvila-file-icon-epub": "doc-epub",
 };
 
 export function documentChipKindForFileName(fileName: string) {
@@ -113,6 +113,6 @@ export function ensurePierreIconSprite(
   container.style.height = "0";
   container.style.overflow = "hidden";
   container.style.pointerEvents = "none";
-  container.innerHTML = `${getBuiltInSpriteSheet("complete")}${T3_FILE_ICON_SPRITE}`;
+  container.innerHTML = `${getBuiltInSpriteSheet("complete")}${ACVILA_FILE_ICON_SPRITE}`;
   target.body.append(container);
 }

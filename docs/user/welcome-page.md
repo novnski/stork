@@ -20,23 +20,23 @@ Codex on another device shows a code instead: copy it, then enter it on the page
 - **Set up all**: Installs every agent that is not ready at the same time, then opens them one by one. When one is ready, the next one opens.
 - **Older servers**: When the computer cannot install or sign in for you, the step opens a terminal with the command typed in.
 - **Outdated or other agents**: **Update** or selecting the agent opens its page in **Settings → Providers**. **Browse** opens the ACP Registry.
-- **Desktop CLI**: Click **Add to PATH** if the `stork` command isn't yet on your shell `PATH`.
+- **Desktop CLI**: Click **Add to PATH** if the `acvila` command isn't yet on your shell `PATH`.
 - **From a chat**: When an agent is not installed or not signed in, its banner offers **Set up**, which opens this page with that agent's setup started.
 
 Projects and the phone open once one agent is ready. Click **Start** then, or **Start without an agent** to enter the app immediately.
 
 ## Phone
 
-Select **Set up** to scan the QR code for iOS or Android, then sign in to Stork Connect on both devices. If Stork Connect is unavailable or disabled by policy, pair with a code from **Settings → Sharing & access**.
+Select **Set up** to scan the QR code for iOS or Android, then sign in to Acvila Connect on both devices. If Acvila Connect is unavailable or disabled by policy, pair with a code from **Settings → Sharing & access**.
 
 ## Projects and conversation import
 
-Stork scans directories used by Claude Code, Codex, and Pi (turn on Pi under **Add more agents** to include Pi sessions).
+Acvila scans directories used by Claude Code, Codex, and Pi (turn on Pi under **Add more agents** to include Pi sessions).
 
 - Git repositories active in the last 30 days with at least three conversations are pre-selected (excluding already-added projects). Use **Review all** to customize the selection.
-- Your home directory, the system temporary directory, and `Downloads` are never offered on their own. Add one as a project first, for example `stork project add ~`, and it appears in **Review all** with its conversations.
+- Your home directory, the system temporary directory, and `Downloads` are never offered on their own. Add one as a project first, for example `acvila project add ~`, and it appears in **Review all** with its conversations.
 - Codex chats kept in its scratch folder count toward their Codex project.
-- Conversations active in the last 30 days are imported so you can continue them in Stork.
+- Conversations active in the last 30 days are imported so you can continue them in Acvila.
 
 ### Import limits
 

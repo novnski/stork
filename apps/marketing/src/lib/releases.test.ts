@@ -32,10 +32,10 @@ describe("createLatestReleaseLoader", () => {
   it("ignores an older load's failure once a newer load for the same channel resolved", async () => {
     const release = {
       tag_name: "v0.1.13",
-      html_url: "https://github.com/novnski/stork/releases/tag/v0.1.13",
+      html_url: "https://github.com/novnski/acvila/releases/tag/v0.1.13",
       published_at: "2026-12-01T00:00:00Z",
       assets: [
-        { name: "Stork-0.1.13-x64.exe", browser_download_url: "https://example.com/x64.exe" },
+        { name: "Acvila-0.1.13-x64.exe", browser_download_url: "https://example.com/x64.exe" },
       ],
     };
     const responses = [Promise.withResolvers<Response>(), Promise.withResolvers<Response>()];

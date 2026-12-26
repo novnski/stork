@@ -1,9 +1,9 @@
 ((guestId) => {
-  const state = globalThis.__storkPreviewFocus;
+  const state = globalThis.__acvilaPreviewFocus;
   const index = state ? state.presses.indexOf(guestId) : -1;
   if (index < 0) return;
   state.presses.splice(index, 1);
-  if (state.presses.length === 0) delete globalThis.__storkPreviewFocus;
+  if (state.presses.length === 0) delete globalThis.__acvilaPreviewFocus;
   const current = document.activeElement;
   try {
     if (

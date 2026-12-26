@@ -133,7 +133,7 @@ const layerScannerTest = (input: ScannerTestInput) =>
         }),
         ServerConfig.layerTest(
           input.claudeHomePath,
-          input.configBaseDir ?? { prefix: "stork-scanner-config-" },
+          input.configBaseDir ?? { prefix: "acvila-scanner-config-" },
         ),
         layerSeededStores(input),
       ),
@@ -225,9 +225,9 @@ const makeFileIdentityFixture = Effect.fn("AgentSessionScanner.test.makeFileIden
     const fileSystem = yield* FileSystem.FileSystem;
     const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
     yield* TestClock.setTime(nowMs);
-    const claudeHomePath = yield* makeTempDir("stork-large-id-claude-");
-    const codexHomePath = yield* makeTempDir("stork-large-id-codex-");
-    const workspace = yield* makeTempDir("stork-large-id-workspace-");
+    const claudeHomePath = yield* makeTempDir("acvila-large-id-claude-");
+    const codexHomePath = yield* makeTempDir("acvila-large-id-codex-");
+    const workspace = yield* makeTempDir("acvila-large-id-workspace-");
     const filePath = path.join(
       codexHomePath,
       "sessions",
@@ -346,10 +346,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("reads Claude project cwds from transcripts, newest first", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const olderWorkspace = yield* makeTempDir("stork-workspace-older-");
-        const newerWorkspace = yield* makeTempDir("stork-workspace-newer-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const olderWorkspace = yield* makeTempDir("acvila-workspace-older-");
+        const newerWorkspace = yield* makeTempDir("acvila-workspace-newer-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug-older", "a.jsonl"),
@@ -395,9 +395,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("merges the same cwd seen by both agents and flags imported projects", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -441,11 +441,11 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("scans each distinct home across multiple instances once", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const otherCodexHome = yield* makeTempDir("stork-codex-other-");
-        const workspace = yield* makeTempDir("stork-workspace-");
-        const otherWorkspace = yield* makeTempDir("stork-workspace-other-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const otherCodexHome = yield* makeTempDir("acvila-codex-other-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
+        const otherWorkspace = yield* makeTempDir("acvila-workspace-other-");
 
         for (const [home, cwd] of [
           [codexHomePath, workspace],
@@ -527,18 +527,18 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("honors provider instance home directory environment variables", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-legacy-");
-        const codexHomePath = yield* makeTempDir("stork-codex-legacy-");
-        const claudeEnvironmentHome = yield* makeTempDir("stork-claude-env-");
-        const codexEnvironmentHome = yield* makeTempDir("stork-codex-env-");
-        const piAgentDir = yield* makeTempDir("stork-pi-agent-");
-        const piSessionDir = yield* makeTempDir("stork-pi-sessions-");
-        const claudeWorkspace = yield* makeTempDir("stork-workspace-claude-");
-        const codexWorkspace = yield* makeTempDir("stork-workspace-codex-");
-        const piWorkspace = yield* makeTempDir("stork-workspace-pi-");
-        const piFlatWorkspace = yield* makeTempDir("stork-workspace-pi-flat-");
-        const piInstanceHome = yield* makeTempDir("stork-pi-instance-home-");
-        const piHomeWorkspace = yield* makeTempDir("stork-workspace-pi-home-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-legacy-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-legacy-");
+        const claudeEnvironmentHome = yield* makeTempDir("acvila-claude-env-");
+        const codexEnvironmentHome = yield* makeTempDir("acvila-codex-env-");
+        const piAgentDir = yield* makeTempDir("acvila-pi-agent-");
+        const piSessionDir = yield* makeTempDir("acvila-pi-sessions-");
+        const claudeWorkspace = yield* makeTempDir("acvila-workspace-claude-");
+        const codexWorkspace = yield* makeTempDir("acvila-workspace-codex-");
+        const piWorkspace = yield* makeTempDir("acvila-workspace-pi-");
+        const piFlatWorkspace = yield* makeTempDir("acvila-workspace-pi-flat-");
+        const piInstanceHome = yield* makeTempDir("acvila-pi-instance-home-");
+        const piHomeWorkspace = yield* makeTempDir("acvila-workspace-pi-home-");
 
         // Pi nests sessions per cwd by default and keeps a custom session directory flat.
         for (const [filePath, cwd, mtime] of [
@@ -642,8 +642,8 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("drops candidates whose directory no longer exists", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -657,13 +657,13 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       }),
     );
 
-    it.effect("excludes home, tmp, and T3 data dir until home is added as a project", () =>
+    it.effect("excludes home, tmp, and Acvila data dir until home is added as a project", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const configBaseDir = yield* makeTempDir("stork-scanner-base-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const configBaseDir = yield* makeTempDir("acvila-scanner-base-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
 
         for (const [index, cwd] of [
           NodeOS.homedir(),
@@ -706,14 +706,14 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       }),
     );
 
-    it.effect("excludes T3-managed worktree sandboxes", () =>
+    it.effect("excludes Acvila-managed worktree sandboxes", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
         const fileSystem = yield* FileSystem.FileSystem;
 
-        const worktreeCwd = path.join(claudeHomePath, ".stork", "worktrees", "stork", "wt-1");
+        const worktreeCwd = path.join(claudeHomePath, ".acvila", "worktrees", "acvila", "wt-1");
         yield* fileSystem.makeDirectory(worktreeCwd, { recursive: true });
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -731,18 +731,18 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const repo = yield* makeTempDir("stork-workspace-repo-");
-        const worktree = yield* makeTempDir("stork-workspace-worktree-");
-        const plain = yield* makeTempDir("stork-workspace-plain-");
-        const noRemote = yield* makeTempDir("stork-workspace-noremote-");
-        const submodule = yield* makeTempDir("stork-workspace-submodule-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const repo = yield* makeTempDir("acvila-workspace-repo-");
+        const worktree = yield* makeTempDir("acvila-workspace-worktree-");
+        const plain = yield* makeTempDir("acvila-workspace-plain-");
+        const noRemote = yield* makeTempDir("acvila-workspace-noremote-");
+        const submodule = yield* makeTempDir("acvila-workspace-submodule-");
 
         yield* fileSystem.makeDirectory(path.join(repo, ".git"));
         yield* fileSystem.writeFileString(
           path.join(repo, ".git", "config"),
-          '[core]\n\tbare = false\n[remote "origin"]\n\turl = git@github.com:novnski/stork.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n',
+          '[core]\n\tbare = false\n[remote "origin"]\n\turl = git@github.com:novnski/acvila.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n',
         );
         const worktreeGitDir = path.join(repo, ".git", "worktrees", "wt");
         yield* fileSystem.makeDirectory(worktreeGitDir, { recursive: true });
@@ -764,8 +764,8 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           `gitdir: ${submoduleGitDir}\n`,
         );
         // A repository whose sessions all ran in a linked worktree is still offered.
-        const worktreeOnly = yield* makeTempDir("stork-workspace-worktree-only-");
-        const worktreeOnlyCheckout = yield* makeTempDir("stork-workspace-worktree-only-wt-");
+        const worktreeOnly = yield* makeTempDir("acvila-workspace-worktree-only-");
+        const worktreeOnlyCheckout = yield* makeTempDir("acvila-workspace-worktree-only-wt-");
         const worktreeOnlyGitDir = path.join(worktreeOnly, ".git", "worktrees", "wt");
         yield* fileSystem.makeDirectory(worktreeOnlyGitDir, { recursive: true });
         yield* fileSystem.writeFileString(
@@ -779,10 +779,12 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         );
 
         // Not offered: the config is unreadable, so the repository could be bare; and
-        // the main checkout is reached through a symlink into T3's own state.
-        const configBaseDir = yield* fileSystem.realPath(yield* makeTempDir("stork-scanner-base-"));
-        const links = yield* makeTempDir("stork-workspace-links-");
-        const unknown = yield* makeTempDir("stork-workspace-unknown-");
+        // the main checkout is reached through a symlink into Acvila's own state.
+        const configBaseDir = yield* fileSystem.realPath(
+          yield* makeTempDir("acvila-scanner-base-"),
+        );
+        const links = yield* makeTempDir("acvila-workspace-links-");
+        const unknown = yield* makeTempDir("acvila-workspace-unknown-");
         yield* fileSystem.makeDirectory(path.join(configBaseDir, "state-repo"));
         yield* fileSystem.symlink(path.join(configBaseDir, "state-repo"), path.join(links, "repo"));
         const hiddenCheckouts: Array<string> = [];
@@ -796,7 +798,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             yield* fileSystem.writeFileString(path.join(main, ".git", "config"), config);
           }
           yield* fileSystem.writeFileString(path.join(gitDir, "commondir"), "../..\n");
-          const checkout = yield* makeTempDir("stork-workspace-hidden-wt-");
+          const checkout = yield* makeTempDir("acvila-workspace-hidden-wt-");
           yield* fileSystem.writeFileString(path.join(checkout, ".git"), `gitdir: ${gitDir}\n`);
           hiddenCheckouts.push(checkout);
         }
@@ -844,7 +846,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           { path: plain, git: null, threadCount: 1 },
           {
             path: repo,
-            git: { remoteKey: "github.com/novnski/stork", repository: "novnski/stork" },
+            git: { remoteKey: "github.com/novnski/acvila", repository: "novnski/acvila" },
             threadCount: 2,
           },
         ]);
@@ -856,9 +858,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const repo = yield* makeTempDir("stork-workspace-repo-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const repo = yield* makeTempDir("acvila-workspace-repo-");
         const branch = "feat\u00a0";
         const worktree = path.join(repo, ".claude", "worktrees", "feature\u2028tools");
         yield* Effect.sync(() => {
@@ -926,9 +928,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           const path = yield* Path.Path;
           const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
           yield* TestClock.setTime(nowMs);
-          const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-          const codexHomePath = yield* makeTempDir("stork-codex-home-");
-          const repo = yield* makeTempDir("stork-workspace-repo-");
+          const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+          const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+          const repo = yield* makeTempDir("acvila-workspace-repo-");
           const worktree = path.join(repo, ".claude", "worktrees", "feature");
           yield* Effect.sync(() => {
             const git = (...args: string[]) =>
@@ -1000,9 +1002,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("finds the cwd on a later line when the first records carry none", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
 
         const contents = `{"type":"file-history-snapshot","messageId":"m1"}\n{"type":"queue-operation","operation":"enqueue"}\n${claudeSessionLine(workspace)}`;
         yield* writeTranscript({
@@ -1020,9 +1022,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("reads cwds from short records exactly as the streaming reader does", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const prefix = "stork-workspace-";
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const prefix = "acvila-workspace-";
         const { firstKey, lastKey, noisy, budgeted, overBudget } = yield* Effect.all({
           firstKey: makeTempDir(prefix),
           lastKey: makeTempDir(prefix),
@@ -1057,9 +1059,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("skips malformed transcripts without failing the scan", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-broken", "a.jsonl"),
@@ -1097,9 +1099,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
         yield* writeTranscript({
           filePath: path.join(
             codexHomePath,
@@ -1132,9 +1134,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
         yield* writeCompressedTranscript({
           filePath: path.join(
             codexHomePath,
@@ -1192,11 +1194,11 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const piAgentDir = yield* makeTempDir("stork-pi-agent-");
-        const workspace = yield* makeTempDir("stork-workspace-");
-        const otherWorkspace = yield* makeTempDir("stork-workspace-other-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const piAgentDir = yield* makeTempDir("acvila-pi-agent-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
+        const otherWorkspace = yield* makeTempDir("acvila-workspace-other-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-selected", "claude-recent.jsonl"),
@@ -1342,10 +1344,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const customHome = yield* makeTempDir("stork-codex-custom-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const customHome = yield* makeTempDir("acvila-codex-custom-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
 
         yield* writeTranscript({
           filePath: path.join(customHome, "sessions", "2026", "08", "24", "rollout-custom.jsonl"),
@@ -1384,9 +1386,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-11-08T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const homeDir = yield* makeTempDir("stork-home-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const homeDir = yield* makeTempDir("acvila-home-");
         const projectDir = path.join(homeDir, "code", "my-project");
         const scratchDir = path.join(homeDir, "Documents", "Codex", "2026-11-08", "new-chat");
         const otherDir = path.join(homeDir, "code", "other-project");
@@ -1517,9 +1519,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
         const threadId = "019a0000-0000-7000-8000-000000000001";
         const rolloutId = "019a0000-0000-7000-8000-000000000002";
         const prompt = (message: string) =>
@@ -1596,9 +1598,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const workspaceRoot = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const workspaceRoot = yield* makeTempDir("acvila-workspace-");
         const dir = path.join(codexHomePath, "sessions", "2026", "08", "24");
         const ids = Array.from(
           { length: 100 },
@@ -1635,9 +1637,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           const path = yield* Path.Path;
           const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
           yield* TestClock.setTime(nowMs);
-          const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-          const codexHomePath = yield* makeTempDir("stork-codex-home-");
-          const workspaceRoot = yield* makeTempDir("stork-workspace-");
+          const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+          const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+          const workspaceRoot = yield* makeTempDir("acvila-workspace-");
           const dir = path.join(codexHomePath, "sessions", "2026", "08", "24");
           const id = "019a0000-0000-7000-8000-000000000001";
           // A copy or a coarse-timestamp filesystem can give both rollouts the same mtime.
@@ -1676,9 +1678,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-        const codexHomePath = yield* makeTempDir("stork-codex-home-");
-        const workspace = yield* makeTempDir("stork-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+        const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+        const workspace = yield* makeTempDir("acvila-workspace-");
         const subagentSources = [
           { subagent: { thread_spawn: { parent_thread_id: "session-100", depth: 1 } } },
           { subagent: "review" },
@@ -1764,9 +1766,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-large-image-claude-");
-        const codexHomePath = yield* makeTempDir("stork-large-image-codex-");
-        const workspace = yield* makeTempDir("stork-large-image-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-large-image-claude-");
+        const codexHomePath = yield* makeTempDir("acvila-large-image-codex-");
+        const workspace = yield* makeTempDir("acvila-large-image-workspace-");
         const sessionId = "large-image-session";
         const contents = [
           { type: "queue-operation", operation: "enqueue", sessionId },
@@ -1821,9 +1823,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-repeat-import-claude-");
-        const codexHomePath = yield* makeTempDir("stork-repeat-import-codex-");
-        const workspace = yield* makeTempDir("stork-repeat-import-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-repeat-import-claude-");
+        const codexHomePath = yield* makeTempDir("acvila-repeat-import-codex-");
+        const workspace = yield* makeTempDir("acvila-repeat-import-workspace-");
         const sessionIds = Array.from(
           { length: 102 },
           (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
@@ -1907,7 +1909,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
 
         yield* update(false, codexHomePath);
         expect.soft(yield* read).toHaveLength(0);
-        yield* update(true, yield* makeTempDir("stork-other-codex-"));
+        yield* update(true, yield* makeTempDir("acvila-other-codex-"));
         expect.soft(yield* read).toHaveLength(0);
         expect.soft(opens()).toBe(before);
 
@@ -1951,9 +1953,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("stork-long-claude-");
-        const codexHomePath = yield* makeTempDir("stork-long-codex-");
-        const workspace = yield* makeTempDir("stork-long-workspace-");
+        const claudeHomePath = yield* makeTempDir("acvila-long-claude-");
+        const codexHomePath = yield* makeTempDir("acvila-long-codex-");
+        const workspace = yield* makeTempDir("acvila-long-workspace-");
         const record = (fields: Record<string, unknown>) =>
           encodeTranscriptRecord({ sessionId: "first-session", ...fields });
         const toolResult = record({
@@ -2042,9 +2044,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const fileSystem = yield* FileSystem.FileSystem;
-          const claudeHomePath = yield* makeTempDir("stork-claude-home-");
-          const codexHomePath = yield* makeTempDir("stork-codex-home-");
-          const repo = yield* makeTempDir("stork-workspace-fifo-config-");
+          const claudeHomePath = yield* makeTempDir("acvila-claude-home-");
+          const codexHomePath = yield* makeTempDir("acvila-codex-home-");
+          const repo = yield* makeTempDir("acvila-workspace-fifo-config-");
           yield* fileSystem.makeDirectory(path.join(repo, ".git"));
           yield* makeOpenGate(path.join(repo, ".git", "config"));
           const transcriptPath = path.join(claudeHomePath, "projects", "-fifo", "a.jsonl");

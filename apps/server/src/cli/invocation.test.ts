@@ -26,133 +26,133 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       Effect.provideService(HostProcess.Environment, { PATH: input.path ?? "", ...input.env }),
     );
 
-  const pathWithStork = Effect.gen(function* () {
+  const pathWithAcvila = Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const bin = yield* fs.makeTempDirectoryScoped();
-    yield* fs.writeFileString(path.join(bin, "stork"), "#!/bin/sh\n", { mode: 0o755 });
+    yield* fs.writeFileString(path.join(bin, "acvila"), "#!/bin/sh\n", { mode: 0o755 });
     return bin;
   });
 
   it.effect("keeps a user-installed Node reachable when the command runs under sudo", () =>
     Effect.gen(function* () {
-      const npx = "/home/theo/.npm/_npx/abc/node_modules/t3/dist/bin.mjs";
+      const npx = "/home/taylor/.npm/_npx/abc/node_modules/acvila/dist/bin.mjs";
       expect(yield* rootCommand({ node: "/usr/bin/node", entry: npx })).toBe(
-        "sudo npx stork browser setup",
+        "sudo npx acvila browser setup",
       );
       expect(
-        yield* rootCommand({ node: "/home/theo/.nvm/versions/node/v24/bin/node", entry: npx }),
-      ).toBe('sudo env "PATH=$PATH" npx stork browser setup');
+        yield* rootCommand({ node: "/home/taylor/.nvm/versions/node/v24/bin/node", entry: npx }),
+      ).toBe('sudo env "PATH=$PATH" npx acvila browser setup');
       expect(
         yield* rootCommand({
-          node: "/home/theo/.local/node/bin/node",
-          entry: "/home/theo/.local/lib/node_modules/t3/dist/bin.mjs",
-          path: yield* pathWithStork,
+          node: "/home/taylor/.local/node/bin/node",
+          entry: "/home/taylor/.local/lib/node_modules/acvila/dist/bin.mjs",
+          path: yield* pathWithAcvila,
         }),
-      ).toBe('sudo env "PATH=$PATH" stork browser setup');
+      ).toBe('sudo env "PATH=$PATH" acvila browser setup');
     }),
   );
 
-  it.effect("names this install's launcher when stork is not on PATH", () =>
+  it.effect("names this install's launcher when acvila is not on PATH", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const home = yield* fs.makeTempDirectoryScoped();
-      const shim = path.join(home, ".local bin", "stork");
+      const shim = path.join(home, ".local bin", "acvila");
       yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
       yield* fs.writeFileString(shim, "#!/bin/sh\n", { mode: 0o755 });
       const desktop = {
-        node: "/tmp/.mount_T3abc/stork",
-        entry: "/tmp/.mount_T3abc/resources/app.asar/apps/server/dist/bin.mjs",
-        env: { STORK_CLI_PATH: shim },
+        node: "/tmp/.mount_Acvilaabc/acvila",
+        entry: "/tmp/.mount_Acvilaabc/resources/app.asar/apps/server/dist/bin.mjs",
+        env: { ACVILA_CLI_PATH: shim },
       };
 
       expect(yield* rootCommand(desktop)).toBe(`sudo '${shim}' browser setup`);
 
-      // An unrelated `stork` on PATH, such as an older npm global, is another install's CLI.
-      expect(yield* rootCommand({ ...desktop, path: yield* pathWithStork })).toBe(
+      // An unrelated `acvila` on PATH, such as an older npm global, is another install's CLI.
+      expect(yield* rootCommand({ ...desktop, path: yield* pathWithAcvila })).toBe(
         `sudo '${shim}' browser setup`,
       );
 
-      // The link the app installs onto PATH leads to its own launcher, so plain `stork` is right.
+      // The link the app installs onto PATH leads to its own launcher, so plain `acvila` is right.
       const linked = yield* fs.makeTempDirectoryScoped();
-      yield* fs.symlink(shim, path.join(linked, "stork"));
+      yield* fs.symlink(shim, path.join(linked, "acvila"));
       expect(yield* rootCommand({ ...desktop, path: linked })).toBe(
-        'sudo env "PATH=$PATH" stork browser setup',
+        'sudo env "PATH=$PATH" acvila browser setup',
       );
 
       expect(
         yield* rootCommand({
-          node: "/opt/t3/t3",
-          entry: "/opt/t3/t3",
+          node: "/opt/acvila/acvila",
+          entry: "/opt/acvila/acvila",
           executable: true,
         }),
-      ).toBe("sudo /opt/t3/t3 browser setup");
+      ).toBe("sudo /opt/acvila/acvila browser setup");
 
       // A standalone executable started directly (systemd, no launcher) is still this install.
       expect(
         yield* rootCommand({
-          node: "/opt/t3/t3",
-          entry: "/opt/t3/t3",
+          node: "/opt/acvila/acvila",
+          entry: "/opt/acvila/acvila",
           executable: true,
-          path: yield* pathWithStork,
+          path: yield* pathWithAcvila,
         }),
-      ).toBe("sudo /opt/t3/t3 browser setup");
+      ).toBe("sudo /opt/acvila/acvila browser setup");
 
       // The POSIX install script execs the versioned runtime instead of symlinking it.
-      const runtime = path.join(home, "data/runtime/versions/1.0.0/t3");
-      const otherRuntime = path.join(home, "data/runtime/versions/0.9.0/t3");
-      const runtimeAlias = path.join(home, ".stork/runtime/versions/1.0.0/t3");
+      const runtime = path.join(home, "data/runtime/versions/1.0.0/acvila");
+      const otherRuntime = path.join(home, "data/runtime/versions/0.9.0/acvila");
+      const runtimeAlias = path.join(home, ".acvila/runtime/versions/1.0.0/acvila");
       const installBin = path.join(home, "install-bin");
       yield* fs.makeDirectory(path.dirname(runtime), { recursive: true });
       yield* fs.makeDirectory(path.dirname(otherRuntime), { recursive: true });
       yield* fs.makeDirectory(installBin, { recursive: true });
       yield* fs.writeFileString(runtime, "", { mode: 0o755 });
       yield* fs.writeFileString(otherRuntime, "", { mode: 0o755 });
-      yield* fs.symlink(path.join(home, "data"), path.join(home, ".stork"));
-      const installLauncher = path.join(installBin, "stork");
+      yield* fs.symlink(path.join(home, "data"), path.join(home, ".acvila"));
+      const installLauncher = path.join(installBin, "acvila");
       const installed = { node: runtime, entry: runtime, executable: true, path: installBin };
       yield* fs.writeFileString(installLauncher, posixLauncherScript(runtimeAlias), {
         mode: 0o755,
       });
-      expect(yield* rootCommand(installed)).toBe('sudo env "PATH=$PATH" stork browser setup');
+      expect(yield* rootCommand(installed)).toBe('sudo env "PATH=$PATH" acvila browser setup');
       const launcherAlias = path.join(home, "launcher-alias");
       yield* fs.makeDirectory(launcherAlias, { recursive: true });
-      yield* fs.symlink(installLauncher, path.join(launcherAlias, "stork"));
+      yield* fs.symlink(installLauncher, path.join(launcherAlias, "acvila"));
       expect(yield* rootCommand({ ...installed, path: launcherAlias })).toBe(
-        'sudo env "PATH=$PATH" stork browser setup',
+        'sudo env "PATH=$PATH" acvila browser setup',
       );
       yield* fs.writeFileString(installLauncher, posixLauncherScript(otherRuntime), {
         mode: 0o755,
       });
       expect(yield* rootCommand(installed)).toBe(`sudo ${runtime} browser setup`);
-      yield* fs.writeFileString(installLauncher, posixLauncherScript("./t3"), { mode: 0o755 });
+      yield* fs.writeFileString(installLauncher, posixLauncherScript("./acvila"), { mode: 0o755 });
       expect(yield* rootCommand(installed)).toBe(`sudo ${runtime} browser setup`);
 
-      // A global npm launcher runs the downloaded executable; PATH's `stork` is that launcher.
+      // A global npm launcher runs the downloaded executable; PATH's `acvila` is that launcher.
       const prefix = path.join(home, "npm");
-      const npmLauncher = path.join(prefix, "lib/node_modules/t3/bin/t3.mjs");
+      const npmLauncher = path.join(prefix, "lib/node_modules/acvila/bin/acvila.mjs");
       yield* fs.makeDirectory(path.dirname(npmLauncher), { recursive: true });
       yield* fs.makeDirectory(path.join(prefix, "bin"));
       yield* fs.writeFileString(npmLauncher, "", { mode: 0o755 });
       yield* fs.writeFileString(
-        path.join(prefix, "lib/node_modules/t3/package.json"),
-        `{"name":"t3","version":"${packageJson.version}"}`,
+        path.join(prefix, "lib/node_modules/acvila/package.json"),
+        `{"name":"acvila","version":"${packageJson.version}"}`,
       );
-      yield* fs.symlink(npmLauncher, path.join(prefix, "bin/stork"));
+      yield* fs.symlink(npmLauncher, path.join(prefix, "bin/acvila"));
       expect(
         yield* rootCommand({
-          node: "/home/theo/.stork/runtime/versions/1.0.0/t3",
-          entry: "/home/theo/.stork/runtime/versions/1.0.0/t3",
+          node: "/home/taylor/.acvila/runtime/versions/1.0.0/acvila",
+          entry: "/home/taylor/.acvila/runtime/versions/1.0.0/acvila",
           executable: true,
           path: path.join(prefix, "bin"),
-          env: { STORK_NPM_LAUNCHER_PATH: npmLauncher },
+          env: { ACVILA_NPM_LAUNCHER_PATH: npmLauncher },
         }),
-      ).toBe('sudo env "PATH=$PATH" stork browser setup');
+      ).toBe('sudo env "PATH=$PATH" acvila browser setup');
 
       expect(
-        yield* rootCommand({ ...desktop, env: { STORK_CLI_PATH: path.join(home, "gone") } }),
-      ).toBe('sudo env "PATH=$PATH" stork browser setup');
+        yield* rootCommand({ ...desktop, env: { ACVILA_CLI_PATH: path.join(home, "gone") } }),
+      ).toBe('sudo env "PATH=$PATH" acvila browser setup');
     }),
   );
 });
@@ -163,30 +163,30 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped();
-      const executable = path.join(root, ".stork/runtime/versions/1.0.0/t3");
+      const executable = path.join(root, ".acvila/runtime/versions/1.0.0/acvila");
       yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
       yield* fs.writeFileString(executable, "");
       for (const [relative, kind] of [
-        ["npm/_npx/hash/node_modules/t3/dist/bin.mjs", "npx"],
-        ["npm/_npx/hash/node_modules/t3/bin/t3.mjs", "npx"],
-        ["pnpm/dlx/hash/node_modules/t3/dist/bin.mjs", "pnpm-dlx"],
-        [".bun/install/cache/t3/dist/bin.mjs", "bunx"],
+        ["npm/_npx/hash/node_modules/acvila/dist/bin.mjs", "npx"],
+        ["npm/_npx/hash/node_modules/acvila/bin/acvila.mjs", "npx"],
+        ["pnpm/dlx/hash/node_modules/acvila/dist/bin.mjs", "pnpm-dlx"],
+        [".bun/install/cache/acvila/dist/bin.mjs", "bunx"],
       ] as const) {
         const entry = path.join(root, relative);
         yield* fs.makeDirectory(path.dirname(entry), { recursive: true });
         yield* fs.writeFileString(entry, "");
         yield* fs.writeFileString(
           path.join(path.dirname(entry), "../package.json"),
-          `{"name":"t3","version":"${packageJson.version}","bin":{"t3":"./bin/t3.mjs"}}`,
+          `{"name":"acvila","version":"${packageJson.version}","bin":{"acvila":"./bin/acvila.mjs"}}`,
         );
-        const launchedBy = entry.endsWith("t3.mjs");
+        const launchedBy = entry.endsWith("acvila.mjs");
         const installation = yield* resolveServerInstallation.pipe(
           Effect.provideService(HostProcess.Arguments, [launchedBy ? executable : "node", entry]),
           Effect.provideService(HostProcess.ExecutablePath, executable),
           Effect.provideService(HostProcess.IsExecutable, launchedBy),
           Effect.provideService(
             HostProcess.Environment,
-            launchedBy ? { STORK_NPM_LAUNCHER_PATH: entry } : {},
+            launchedBy ? { ACVILA_NPM_LAUNCHER_PATH: entry } : {},
           ),
         );
         expect(installation).toEqual({ kind });
@@ -200,15 +200,15 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped();
       const prefix = path.join(root, "bunx-tools");
-      const packageRoot = path.join(prefix, "lib/node_modules/t3");
+      const packageRoot = path.join(prefix, "lib/node_modules/acvila");
       const entry = path.join(packageRoot, "dist/bin.mjs");
-      const globalBin = path.join(prefix, "bin/t3");
+      const globalBin = path.join(prefix, "bin/acvila");
       yield* fs.makeDirectory(path.dirname(entry), { recursive: true });
       yield* fs.makeDirectory(path.dirname(globalBin), { recursive: true });
       yield* fs.writeFileString(entry, "");
       yield* fs.writeFileString(
         path.join(packageRoot, "package.json"),
-        '{"name":"t3","version":"0.0.45","bin":{"t3":"./dist/bin.mjs"}}',
+        '{"name":"acvila","version":"0.0.45","bin":{"acvila":"./dist/bin.mjs"}}',
       );
       const resolve = resolveServerInstallation.pipe(
         Effect.provideService(HostProcess.Arguments, ["node", entry]),
@@ -219,7 +219,7 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       yield* fs.symlink(entry, globalBin);
       expect(yield* resolve).toEqual({ kind: "npm-global", prefix });
       yield* fs.remove(globalBin);
-      yield* fs.writeFileString(globalBin, "an unrelated t3 command");
+      yield* fs.writeFileString(globalBin, "an unrelated acvila command");
       expect(yield* resolve).toBeNull();
       expect(yield* resolve.pipe(Effect.provideService(HostProcess.Platform, "win32"))).toBeNull();
     }),
@@ -230,20 +230,20 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
-      // The install script's launcher names ~/.stork, which here links to a home elsewhere.
-      const executable = path.join(root, "data/t3/runtime/versions/1.0.0/t3");
-      const launcher = path.join(root, "bin/t3");
-      const copy = path.join(root, "bin/t3-copy");
+      // The install script's launcher names ~/.acvila, which here links to a home elsewhere.
+      const executable = path.join(root, "data/acvila/runtime/versions/1.0.0/acvila");
+      const launcher = path.join(root, "bin/acvila");
+      const copy = path.join(root, "bin/acvila-copy");
       yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.writeFileString(executable, "", { mode: 0o755 });
       yield* fs.writeFileString(copy, "", { mode: 0o755 });
-      yield* fs.symlink(path.join(root, "data/t3"), path.join(root, ".stork"));
-      yield* fs.symlink(path.join(root, ".stork/runtime/versions/1.0.0/t3"), launcher);
-      // Earlier PATH entries hold a directory and a non-executable file named t3.
-      yield* fs.makeDirectory(path.join(root, "shadow-dir/t3"), { recursive: true });
+      yield* fs.symlink(path.join(root, "data/acvila"), path.join(root, ".acvila"));
+      yield* fs.symlink(path.join(root, ".acvila/runtime/versions/1.0.0/acvila"), launcher);
+      // Earlier PATH entries hold a directory and a non-executable file named acvila.
+      yield* fs.makeDirectory(path.join(root, "shadow-dir/acvila"), { recursive: true });
       yield* fs.makeDirectory(path.join(root, "shadow-file"));
-      yield* fs.writeFileString(path.join(root, "shadow-file/t3"), "");
+      yield* fs.writeFileString(path.join(root, "shadow-file/acvila"), "");
       const resolve = (invokedAs: string, PATH = "shadow-dir:shadow-file:bin") =>
         resolveServerInstallation.pipe(
           Effect.provideService(HostProcess.ExecutablePath, executable),
@@ -254,10 +254,10 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
           Effect.provideService(HostProcess.HomeDirectory, root),
           Effect.provideService(HostProcess.Platform, "linux"),
         );
-      const baseDir = path.join(root, ".stork");
+      const baseDir = path.join(root, ".acvila");
 
-      expect(yield* resolve("t3")).toEqual({ kind: "t3-launcher", launcher, baseDir });
-      expect(yield* resolve(launcher)).toEqual({ kind: "t3-launcher", launcher, baseDir });
+      expect(yield* resolve("acvila")).toEqual({ kind: "acvila-launcher", launcher, baseDir });
+      expect(yield* resolve(launcher)).toEqual({ kind: "acvila-launcher", launcher, baseDir });
       expect(yield* resolve(executable)).toBeNull();
       expect(yield* resolve(copy)).toBeNull();
 
@@ -265,11 +265,11 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       yield* fs.remove(launcher);
       yield* fs.writeFileString(
         launcher,
-        posixLauncherScript(path.join(root, ".stork/runtime/versions/1.0.0/t3")),
+        posixLauncherScript(path.join(root, ".acvila/runtime/versions/1.0.0/acvila")),
         { mode: 0o755 },
       );
       expect(yield* resolve(executable, path.join(root, "bin"))).toEqual({
-        kind: "t3-launcher",
+        kind: "acvila-launcher",
         launcher,
         baseDir,
       });
@@ -281,19 +281,19 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
-      const baseDir = path.join(root, ".stork");
-      const executable = path.join(root, "data/t3/runtime/versions/1.0.0/t3");
-      const launcher = path.join(root, "real/bin/t3");
+      const baseDir = path.join(root, ".acvila");
+      const executable = path.join(root, "data/acvila/runtime/versions/1.0.0/acvila");
+      const launcher = path.join(root, "real/bin/acvila");
       yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.makeDirectory(path.join(root, "alias"));
       yield* fs.makeDirectory(path.join(root, "loop"));
       yield* fs.writeFileString(executable, "", { mode: 0o755 });
-      yield* fs.symlink(path.join(root, "data/t3"), baseDir);
+      yield* fs.symlink(path.join(root, "data/acvila"), baseDir);
       // `..` in a relative target counts from the link's real directory, not the one PATH named.
-      yield* fs.symlink("../../.stork/runtime/versions/1.0.0/t3", launcher);
+      yield* fs.symlink("../../.acvila/runtime/versions/1.0.0/acvila", launcher);
       yield* fs.symlink(path.dirname(launcher), path.join(root, "bin"));
-      yield* fs.symlink("../bin/t3", path.join(root, "alias/t3"));
+      yield* fs.symlink("../bin/acvila", path.join(root, "alias/acvila"));
       yield* fs.symlink("b", path.join(root, "loop/a"));
       yield* fs.symlink("a", path.join(root, "loop/b"));
       const resolve = (invokedAs: string) =>
@@ -307,7 +307,7 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
           Effect.provideService(HostProcess.Platform, "linux"),
         );
 
-      expect(yield* resolve("t3")).toEqual({ kind: "t3-launcher", launcher, baseDir });
+      expect(yield* resolve("acvila")).toEqual({ kind: "acvila-launcher", launcher, baseDir });
       expect(yield* resolve(path.join(root, "loop/a"))).toBeNull();
     }),
   );

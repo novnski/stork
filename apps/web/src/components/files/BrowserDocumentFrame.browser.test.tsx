@@ -120,7 +120,7 @@ describe("HtmlRenderDocument", () => {
   });
 
   it("opens a clicked issue link beside the thread, as chat Markdown does", async () => {
-    const issueUrl = "https://github.com/novnski/stork/issues/41939";
+    const issueUrl = "https://github.com/novnski/acvila/issues/41939";
     const html = injectHtmlRenderBootstrap(
       `<!doctype html><html><body><a href="${issueUrl}">Issue #41939</a></body></html>`,
     );
@@ -145,7 +145,7 @@ describe("HtmlRenderDocument", () => {
 
   it("cancels a clicked thread link so the frame does not navigate away from the report", async () => {
     const html = injectHtmlRenderBootstrap(`<!doctype html><html><body>
-      <a href="t3-thread://v2/environment/thread">Open owner</a>
+      <a href="acvila-thread://v2/environment/thread">Open owner</a>
       <script>
         document.addEventListener("click", (event) => {
           parent.postMessage({ linkClick: true, cancelled: event.defaultPrevented }, "*");

@@ -3,15 +3,15 @@ import type { V2AdditionalContextEntry } from "effect-codex-app-server/schema";
 import { buildRuntimeInstructions } from "@novnski/provider-core/server/runtimeInstructions";
 
 import {
-  STORK_BROWSER_TOOL_INSTRUCTIONS,
-  STORK_DEVICE_TOOL_INSTRUCTIONS,
-  storkOrchestrationSections,
+  ACVILA_BROWSER_TOOL_INSTRUCTIONS,
+  ACVILA_DEVICE_TOOL_INSTRUCTIONS,
+  acvilaOrchestrationSections,
 } from "@novnski/provider-core/server/orchestrationInstructions";
 
 /** Codex silently truncates additionalContext values over 1,000 tokens, counted as UTF-8 bytes / 4. */
 export const CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES = 4_000;
 
-export interface StorkToolAvailability {
+export interface AcvilaToolAvailability {
   readonly browser: boolean;
   readonly device: boolean;
   readonly nativeSubagents?: boolean;
@@ -20,15 +20,15 @@ export interface StorkToolAvailability {
 }
 
 const normalizeAvailability = (
-  availability: boolean | StorkToolAvailability,
-): StorkToolAvailability =>
+  availability: boolean | AcvilaToolAvailability,
+): AcvilaToolAvailability =>
   typeof availability === "boolean" ? { browser: availability, device: false } : availability;
 
 /** Instructions for unavailable tools would steer the model away from its remaining automation. */
-const toolInstructions = (tools: StorkToolAvailability): string =>
+const toolInstructions = (tools: AcvilaToolAvailability): string =>
   [
-    tools.browser ? STORK_BROWSER_TOOL_INSTRUCTIONS : "",
-    tools.device ? STORK_DEVICE_TOOL_INSTRUCTIONS : "",
+    tools.browser ? ACVILA_BROWSER_TOOL_INSTRUCTIONS : "",
+    tools.device ? ACVILA_DEVICE_TOOL_INSTRUCTIONS : "",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -43,26 +43,26 @@ export interface CodexRuntimeInfo {
 /** Keep this outside collaboration mode; model-catalog mode text overrides client developer_instructions. */
 export function buildCodexAdditionalContext(
   runtime: CodexRuntimeInfo,
-  toolsAvailable: boolean | StorkToolAvailability = true,
+  toolsAvailable: boolean | AcvilaToolAvailability = true,
 ): Record<string, V2AdditionalContextEntry> {
   const availability = normalizeAvailability(toolsAvailable);
   const tools = toolInstructions(availability);
   // Split values to fit per-entry caps; number keys because Codex emits them in key order.
   return {
     ...Object.fromEntries(
-      storkOrchestrationSections(availability.nativeSubagents, {
+      acvilaOrchestrationSections(availability.nativeSubagents, {
         themeRouting: true,
         widgetRouting: availability.homeWidgets === true,
         linkRouting: availability.linkMcp === true,
       }).map((section, index) => [
-        `stork_orchestration_${String(index + 1).padStart(2, "0")}`,
+        `acvila_orchestration_${String(index + 1).padStart(2, "0")}`,
         { kind: "application" as const, value: section },
       ]),
     ),
-    stork_runtime: {
+    acvila_runtime: {
       kind: "application",
       value: buildRuntimeInstructions({ harness: "Codex", ...runtime }),
     },
-    ...(tools ? { stork_tools: { kind: "application", value: tools } } : {}),
+    ...(tools ? { acvila_tools: { kind: "application", value: tools } } : {}),
   };
 }

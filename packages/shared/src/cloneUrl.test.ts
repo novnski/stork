@@ -112,11 +112,11 @@ describe("cloneUrlForProtocol", () => {
   });
 
   it("switches between scp-style SSH and HTTPS", () => {
-    expect(cloneUrlForProtocol("git@github.com:novnski/stork.git", "https")).toBe(
-      "https://github.com/novnski/stork.git",
+    expect(cloneUrlForProtocol("git@github.com:novnski/acvila.git", "https")).toBe(
+      "https://github.com/novnski/acvila.git",
     );
-    expect(cloneUrlForProtocol("https://github.com/novnski/stork.git", "ssh")).toBe(
-      "git@github.com:novnski/stork.git",
+    expect(cloneUrlForProtocol("https://github.com/novnski/acvila.git", "ssh")).toBe(
+      "git@github.com:novnski/acvila.git",
     );
     expect(cloneUrlForProtocol("ssh://git@gitlab.com/group/sub/repo.git", "https")).toBe(
       "https://gitlab.com/group/sub/repo.git",

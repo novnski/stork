@@ -43,14 +43,14 @@ const { registry, phaseAtoms, configAtoms, runAttachmentUploadCycle, uploadCache
   }),
 );
 
-vi.mock("app-t3uikit", () => ({ T3UIKit: vi.fn() }));
+vi.mock("app-acvilauikit", () => ({ AcvilaUIKit: vi.fn() }));
 vi.mock("nitro-ui-core", () => ({ Platform: { OS: "ios" } }));
 vi.mock("./preferences.ts", () => ({
   readPreferences: () => ({ resizeImageAttachments: true }),
 }));
 vi.mock("../platform/native.ts", () => ({
   randomUUID: () => "id",
-  t3Platform: () => ({
+  acvilaPlatform: () => ({
     readCacheFile: async () => undefined,
     writeCacheFile: async () => {},
     uploadCacheFile,

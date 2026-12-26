@@ -27,7 +27,7 @@ export function DelimitedFilePreview(props: {
                     selectable
                     className={
                       rowIndex === 0
-                        ? "text-sm font-stork-semibold text-foreground"
+                        ? "text-sm font-acvila-semibold text-foreground"
                         : "text-sm text-foreground"
                     }
                   >

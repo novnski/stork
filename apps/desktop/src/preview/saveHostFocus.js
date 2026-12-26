@@ -1,5 +1,5 @@
 (async (guestId) => {
-  const composition = globalThis.__storkPreviewComposition;
+  const composition = globalThis.__acvilaPreviewComposition;
   if (composition) {
     const field = document.activeElement;
     let timer;
@@ -16,11 +16,11 @@
     } finally {
       clearTimeout(timer);
     }
-    if (document.activeElement !== field || globalThis.__storkPreviewComposition) {
+    if (document.activeElement !== field || globalThis.__acvilaPreviewComposition) {
       throw new Error("The active input changed. Retry the pointer action.");
     }
   }
-  const state = (globalThis.__storkPreviewFocus ??= { saved: null, presses: [] });
+  const state = (globalThis.__acvilaPreviewFocus ??= { saved: null, presses: [] });
   const active = document.activeElement;
   let pressed = false;
   try {

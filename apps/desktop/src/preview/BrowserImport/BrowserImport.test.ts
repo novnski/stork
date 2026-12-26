@@ -57,7 +57,7 @@ const layerRejectedBeforeSession = Layer.succeed(
 
 const withImporter = Effect.fnUntraced(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "stork-import-" });
+  const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-import-" });
   const layerEnvironment = Layer.succeed(HostProcess.Environment, { HOME: home });
   const context = yield* sourcePathContext.pipe(
     Effect.provideService(HostProcess.Environment, { HOME: home }),
@@ -75,7 +75,7 @@ const withImporter = Effect.fnUntraced(function* () {
         Layer.provide(DesktopManagedPolicy.layerTest()),
         Layer.provide(layerEnvironment),
         Layer.provide(Layer.succeed(HostProcess.Platform, "darwin")),
-        Layer.provide(Layer.succeed(HostProcess.ExecutablePath, "/Applications/Stork.app")),
+        Layer.provide(Layer.succeed(HostProcess.ExecutablePath, "/Applications/Acvila.app")),
         Layer.provide(NodeServices.layer),
       ),
     ),
@@ -92,7 +92,7 @@ describe("BrowserImport.importCookies", () => {
     ({ platform, cookiePath, directory }) =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "stork-chromium-" });
+        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-chromium-" });
         const root =
           platform === "darwin"
             ? `${home}/Library/Application Support/Chromium`
@@ -160,7 +160,7 @@ describe("BrowserImport.importCookies", () => {
               Layer.provide(DesktopManagedPolicy.layerTest()),
               Layer.provide(Layer.succeed(HostProcess.Environment, { HOME: home })),
               Layer.provide(Layer.succeed(HostProcess.Platform, platform)),
-              Layer.provide(Layer.succeed(HostProcess.ExecutablePath, "/fixture/stork")),
+              Layer.provide(Layer.succeed(HostProcess.ExecutablePath, "/fixture/acvila")),
               Layer.provide(NodeServices.layer),
             ),
           ),
@@ -179,7 +179,7 @@ describe("BrowserImport.importCookies", () => {
         assert.deepEqual(
           yield* importer.importCookies({
             input,
-            scope: "persist:stork-preview-test",
+            scope: "persist:acvila-preview-test",
             persistent: true,
           }),
           { imported: 1, skipped: 0, skippedDomains: [] },
@@ -223,7 +223,7 @@ describe("BrowserImport.importCookies", () => {
             sourceProfileDirectory: "../../../../secrets",
             targetProfileId: "default",
           },
-          scope: "persist:stork-preview-test",
+          scope: "persist:acvila-preview-test",
           persistent: true,
         })
         .pipe(Effect.flip);
@@ -248,7 +248,7 @@ describe("BrowserImport.importCookies", () => {
               sourceProfileDirectory: "Default",
               targetProfileId: "default",
             },
-            scope: "persist:stork-preview-test",
+            scope: "persist:acvila-preview-test",
             persistent: true,
           })
           .pipe(Effect.flip);
@@ -263,7 +263,7 @@ describe("BrowserImport.checkBrowserImportPolicy", () => {
   it.effect("allows imports unless a readable policy turns them off, and fails closed", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "stork-import-policy-" });
+      const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-import-policy-" });
       const outcome = (contents: string | undefined) =>
         Effect.gen(function* () {
           const policyPath = `${dir}/policy.json`;

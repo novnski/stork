@@ -55,7 +55,7 @@ import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 
 /**
  * Short enough that a run which stops to ask the user something is noticed
- * soon, since `stork_thread_wait` only returns on a terminal run.
+ * soon, since `acvila_thread_wait` only returns on a terminal run.
  */
 const WAIT_SLICE_MS = 15_000;
 const WAKE_GRACE_MS = 10_000;
@@ -77,7 +77,7 @@ export class ThreadServerNotRunningError extends Schema.TaggedError<ThreadServer
 ) {
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
-    return `No running Stork server uses ${this.baseDir}. Start Stork, then retry.`;
+    return `No running Acvila server uses ${this.baseDir}. Start Acvila, then retry.`;
   }
 }
 
@@ -88,7 +88,7 @@ export class ThreadServerUnreachableError extends Schema.TaggedError<ThreadServe
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
     const reason = this.cause instanceof Error ? ` ${this.cause.message}` : "";
-    return `Could not reach the Stork server at ${this.origin}.${reason}`;
+    return `Could not reach the Acvila server at ${this.origin}.${reason}`;
   }
 }
 
@@ -109,7 +109,7 @@ class ThreadToolMissingError extends Schema.TaggedError<ThreadToolMissingError>(
 ) {
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
-    return `This Stork server has no ${this.tool} tool. Update Stork, then retry.`;
+    return `This Acvila server has no ${this.tool} tool. Update Acvila, then retry.`;
   }
 }
 
@@ -129,7 +129,7 @@ export class ThreadProjectNotFoundError extends Schema.TaggedError<ThreadProject
 ) {
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
-    return `No Stork project matches '${this.identifier}'. Pass a project id or a path inside a project.`;
+    return `No Acvila project matches '${this.identifier}'. Pass a project id or a path inside a project.`;
   }
 }
 
@@ -142,7 +142,7 @@ export class ThreadNeedsInputError extends Schema.TaggedError<ThreadNeedsInputEr
   override readonly [Runtime.errorExitCode] = 2;
 
   override get message(): string {
-    return `Thread ${this.threadId} is waiting for an answer. Open it in Stork to respond.`;
+    return `Thread ${this.threadId} is waiting for an answer. Open it in Acvila to respond.`;
   }
 }
 
@@ -233,7 +233,7 @@ const makeThreadTools = (session: McpToolSession, origin: string) => {
   const unexpected = (tool: string) =>
     new ThreadToolFailedError({
       tool,
-      detail: `The server sent an unexpected ${tool} result. Update the stork CLI to match the server.`,
+      detail: `The server sent an unexpected ${tool} result. Update the acvila CLI to match the server.`,
     });
   return {
     call: Effect.fn("cli.thread.callTool")(function* <S extends Schema.Decoder<unknown>>(
@@ -298,7 +298,7 @@ export const withThreadTools = Effect.fn("cli.thread.withThreadTools")(function*
     const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
     const issued = yield* Effect.acquireRelease(
       environmentAuth.issueMcpClientSession({
-        label: flags.clientLabel ?? "stork thread cli",
+        label: flags.clientLabel ?? "acvila thread cli",
         // The CLI runs as the machine's owner. New threads still start at
         // the project's default mode, never at this ceiling by default.
         access: "full-access",
@@ -312,7 +312,7 @@ export const withThreadTools = Effect.fn("cli.thread.withThreadTools")(function*
     const session = yield* connectSession({
       endpoint: new URL("/mcp", origin).href,
       authorization: `Bearer ${issued.token}`,
-      clientName: "stork-thread-cli",
+      clientName: "acvila-thread-cli",
     }).pipe(Effect.mapError((cause) => new ThreadServerUnreachableError({ origin, cause })));
     return yield* run(makeThreadTools(session, origin));
   }).pipe(
@@ -380,7 +380,7 @@ const listAllProjects = Effect.fn("cli.thread.listAllProjects")(function* (tools
   let cursor: number | null = 0;
   while (cursor !== null) {
     const page: typeof ProjectListResult.Type = yield* tools.call(
-      "stork_project_list",
+      "acvila_project_list",
       { cursor, limit: 100 },
       ProjectListResult,
     );
@@ -618,7 +618,7 @@ const readTimeline = Effect.fn("cli.thread.readTimeline")(function* (
   let page: OrchestratorMcpThreadReadResult;
   do {
     page = yield* tools.call(
-      "stork_thread_read",
+      "acvila_thread_read",
       {
         threadId,
         view,
@@ -650,7 +650,7 @@ export const readLatestMessages = Effect.fn("cli.thread.readLatestMessages")(fun
   count: number,
 ) {
   let { thread } = yield* tools.call(
-    "stork_thread_read",
+    "acvila_thread_read",
     { threadId, limit: 1, runLimit: 1 },
     OrchestratorMcpThreadReadResult,
   );
@@ -669,7 +669,7 @@ export const readLatestMessages = Effect.fn("cli.thread.readLatestMessages")(fun
     let page: OrchestratorMcpThreadReadResult;
     do {
       page = yield* tools.call(
-        "stork_thread_read",
+        "acvila_thread_read",
         {
           threadId,
           view: "messages",
@@ -710,7 +710,7 @@ const readFullText = Effect.fn("cli.thread.readFullText")(function* (
   let nextTextOffset = item.textTruncated ? (item.nextTextOffset ?? null) : null;
   while (nextTextOffset !== null) {
     const page = yield* tools.call(
-      "stork_thread_read",
+      "acvila_thread_read",
       {
         threadId,
         itemId: item.itemId,
@@ -777,7 +777,7 @@ const threadIsIdle = Effect.fn("cli.thread.threadIsIdle")(function* (
   threadId: ThreadId,
 ) {
   const waited = yield* tools.call(
-    "stork_thread_wait",
+    "acvila_thread_wait",
     { threadId, timeoutMs: 1, untilDelegatedWorkSettled: true },
     OrchestratorMcpThreadWaitResult,
   );
@@ -795,7 +795,7 @@ const runsAfter = Effect.fn("cli.thread.runsAfter")(function* (
   runId: RunId,
 ) {
   const { recentRuns } = yield* tools.call(
-    "stork_thread_read",
+    "acvila_thread_read",
     { threadId, limit: 1, runLimit: 50 },
     OrchestratorMcpThreadReadResult,
   );
@@ -824,7 +824,7 @@ export const waitForRun = Effect.fn("cli.thread.waitForRun")(function* (
 ) {
   const waitSlice = (timeoutMs: number, untilDelegatedWorkSettled?: true) =>
     tools.call(
-      "stork_thread_wait",
+      "acvila_thread_wait",
       {
         threadId,
         runId,
@@ -847,7 +847,7 @@ export const waitForRun = Effect.fn("cli.thread.waitForRun")(function* (
       // A pending request on this run, or on an earlier run this one is queued
       // behind, blocks it until someone answers.
       const { thread } = yield* tools.call(
-        "stork_thread_read",
+        "acvila_thread_read",
         { threadId, limit: 1, runLimit: 1 },
         OrchestratorMcpThreadReadResult,
       );
@@ -899,7 +899,7 @@ export const waitForRun = Effect.fn("cli.thread.waitForRun")(function* (
     }
     workOutlivedRun = true;
     const { thread } = yield* tools.call(
-      "stork_thread_read",
+      "acvila_thread_read",
       { threadId, limit: 1, runLimit: 1 },
       OrchestratorMcpThreadReadResult,
     );
@@ -1108,7 +1108,7 @@ const threadListCommand = Command.make("list", {
         let cursor: number | null = 0;
         while (cursor !== null) {
           const page: OrchestratorMcpThreadListResult = yield* tools.call(
-            "stork_thread_list",
+            "acvila_thread_list",
             { projectId: project.id, includeSubagents: true, limit: 100, cursor },
             OrchestratorMcpThreadListResult,
           );
@@ -1184,7 +1184,7 @@ const threadStartCommand = Command.make("start", {
         Effect.fn("cli.thread.start")(function* (tools) {
           const project = yield* resolveProject(tools, flags.project);
           const launched = yield* tools.call(
-            "stork_thread_launch",
+            "acvila_thread_launch",
             {
               projectId: project.id,
               title,
@@ -1269,7 +1269,7 @@ const answerPendingQuestion = Effect.fn("cli.thread.answerPendingQuestion")(func
   fresh: boolean,
 ) {
   const { requestIds } = yield* tools.call(
-    "stork_pending_request",
+    "acvila_pending_request",
     { action: "list", threadId },
     PendingRequestList,
   );
@@ -1277,32 +1277,32 @@ const answerPendingQuestion = Effect.fn("cli.thread.answerPendingQuestion")(func
   if (requestId === undefined) return null;
   if (fresh) {
     return yield* new ThreadUsageError({
-      detail: `Thread ${threadId} is waiting on a question, so --fresh can't start a new session. Answer the question first (send without --fresh, or in Stork).`,
+      detail: `Thread ${threadId} is waiting on a question, so --fresh can't start a new session. Answer the question first (send without --fresh, or in Acvila).`,
     });
   }
   if (others.length > 0) {
     return yield* new ThreadUsageError({
-      detail: `Thread ${threadId} is waiting on ${requestIds.length} questions. Answer them in Stork.`,
+      detail: `Thread ${threadId} is waiting on ${requestIds.length} questions. Answer them in Acvila.`,
     });
   }
   const { questions } = yield* tools.call(
-    "stork_pending_request",
+    "acvila_pending_request",
     { action: "read", threadId, requestId },
     PendingQuestions,
   );
   if (questions.length > 1) {
     return yield* new ThreadUsageError({
-      detail: `Thread ${threadId} is waiting on ${questions.length} questions. Answer them in Stork.`,
+      detail: `Thread ${threadId} is waiting on ${questions.length} questions. Answer them in Acvila.`,
     });
   }
   const answers = questions.map((question) => [question.id, messageAnswer(question, message)]);
   if (answers.some(([, answer]) => answer === null)) {
     return yield* new ThreadUsageError({
-      detail: `Thread ${threadId} is waiting on a question this message does not answer. Answer it in Stork.`,
+      detail: `Thread ${threadId} is waiting on a question this message does not answer. Answer it in Acvila.`,
     });
   }
   yield* tools.call(
-    "stork_pending_request",
+    "acvila_pending_request",
     { action: "respond", threadId, requestId, answers: Object.fromEntries(answers) },
     PendingRequestAnswered,
   );
@@ -1340,7 +1340,7 @@ const threadSendCommand = Command.make("send", {
           if (requestId !== null) {
             if (flags.wait) {
               const { thread } = yield* tools.call(
-                "stork_thread_read",
+                "acvila_thread_read",
                 { threadId, limit: 1, runLimit: 1 },
                 OrchestratorMcpThreadReadResult,
               );
@@ -1354,7 +1354,7 @@ const threadSendCommand = Command.make("send", {
               : Console.log("Answered.");
           }
           const sent = yield* tools.call(
-            "stork_thread_send",
+            "acvila_thread_send",
             {
               threadId,
               message,
@@ -1478,13 +1478,13 @@ const threadConfigureCommand = Command.make("configure", {
         Effect.fn("cli.thread.configure")(function* (tools) {
           if (modelSelection !== undefined) {
             yield* tools.call(
-              "stork_thread_configure",
+              "acvila_thread_configure",
               { threadId, modelSelection },
               ThreadConfigured,
             );
           }
           const configuration = yield* tools.call(
-            "stork_thread_configure",
+            "acvila_thread_configure",
             { threadId },
             ThreadConfiguration,
           );
@@ -1526,7 +1526,7 @@ const makeSettlementCommand = (action: "settle" | "unsettle") =>
         yield* withThreadTools(
           flags,
           Effect.fn("cli.thread.organize")(function* (tools) {
-            yield* tools.call("stork_thread_organize", { threadId, action }, ThreadOrganized);
+            yield* tools.call("acvila_thread_organize", { threadId, action }, ThreadOrganized);
             yield* flags.json
               ? printJson({ threadId, settled: action === "settle" })
               : Console.log(action === "settle" ? "Settled." : "Unsettled.");

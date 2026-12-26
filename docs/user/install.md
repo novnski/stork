@@ -1,88 +1,88 @@
-# Install Stork
+# Install Acvila
 
-Stork runs coding agents on your computer (or server) and lets you control them from the desktop app, web app, or mobile app. Install Stork on the machine where your agents will run first.
+Acvila runs coding agents on your computer (or server) and lets you control them from the desktop app, web app, or mobile app. Install Acvila on the machine where your agents will run first.
 
 ## Requirements
 
-You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch Stork first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
+You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch Acvila first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
 
 ## Command line
 
-Install the `stork` command to `~/.local/bin`:
+Install the `acvila` command to `~/.local/bin`:
 
 ```bash
 # macOS / Linux
-curl -fsSL https://stork.codes/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/novnski/acvila/main/scripts/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://stork.codes/install.ps1 | iex
+irm https://raw.githubusercontent.com/novnski/acvila/main/scripts/install.ps1 | iex
 ```
 
-Set `STORK_CHANNEL=nightly` for nightly builds or `STORK_VERSION=<ver>` to pin a version. To try once without installing, run `npx t3@latest` (requires Node.js; always runs the latest stable release).
+Set `ACVILA_CHANNEL=nightly` for nightly builds or `ACVILA_VERSION=<ver>` to pin a version. To try once without installing, run `npx acvila@latest` (requires Node.js; always runs the latest stable release).
 
-| Task                          | Command                                                                    |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| Start server and open web app | `stork` (or `stork ./my-project`)                                          |
-| Start server without browser  | `stork serve`                                                              |
-| Set up remote access          | `stork up` ([Remote access](./remote-access.md))                           |
-| Run in the background         | `stork service install` ([Background service](./background-service.md))    |
-| Update                        | `stork update`                                                             |
-| Reclaim database space        | `stork doctor` ([Details](./background-service.md#reclaim-database-space)) |
-| Uninstall                     | `stork uninstall`                                                          |
+| Task                          | Command                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| Start server and open web app | `acvila` (or `acvila ./my-project`)                                         |
+| Start server without browser  | `acvila serve`                                                              |
+| Set up remote access          | `acvila up` ([Remote access](./remote-access.md))                           |
+| Run in the background         | `acvila service install` ([Background service](./background-service.md))    |
+| Update                        | `acvila update`                                                             |
+| Reclaim database space        | `acvila doctor` ([Details](./background-service.md#reclaim-database-space)) |
+| Uninstall                     | `acvila uninstall`                                                          |
 
-If `stork` reports a server is already running, connect with `stork pair` or pass a separate `--base-dir`. Run `stork --help` for all commands.
+If `acvila` reports a server is already running, connect with `acvila pair` or pass a separate `--base-dir`. Run `acvila --help` for all commands.
 
 ### Intel Macs
 
-There is no standalone `stork` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/novnski/stork/blob/main/docs/operations/00_development.md#first-checkout)):
+There is no standalone `acvila` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/novnski/acvila/blob/main/docs/operations/00_development.md#first-checkout)):
 
 ```bash
-git clone https://github.com/novnski/stork
-cd stork && vp i && vp run build:desktop
+git clone https://github.com/novnski/acvila
+cd acvila && vp i && vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 
 ## Desktop app
 
-Choose your installer on the [download page](https://stork.codes/download) or install via a package manager:
+Choose your installer on [GitHub Releases](https://github.com/novnski/acvila/releases) or install via a package manager:
 
-| Platform                | Command                                                        |
-| ----------------------- | -------------------------------------------------------------- |
-| macOS                   | `brew install --cask stork`                                    |
-| Windows                 | `winget install Novnski.Stork` or `scoop install extras/stork` |
-| Debian / Ubuntu         | `sudo apt install ./Stork-*.deb`                               |
-| Arch Linux              | `yay -S stork-bin` (or `yay -S stork-nightly-bin`)             |
-| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#stork`    |
+| Platform                | Command                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| macOS                   | `brew install --cask acvila`                                     |
+| Windows                 | `winget install Novnski.Acvila` or `scoop install extras/acvila` |
+| Debian / Ubuntu         | `sudo apt install ./Acvila-*.deb`                                |
+| Arch Linux              | `yay -S acvila-bin` (or `yay -S acvila-nightly-bin`)             |
+| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#acvila`     |
 
 If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
 
-- **Ubuntu and Debian**: Install the `.deb` package. Stork asks for your password when it installs an update.
-- **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./Stork-*.AppImage && ./Stork-*.AppImage`). Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
+- **Ubuntu and Debian**: Install the `.deb` package. Acvila asks for your password when it installs an update.
+- **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./Acvila-*.AppImage && ./Acvila-*.AppImage`). Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
 - **Arch Linux**: Update AUR packages with your AUR helper (`yay -Syu`).
-- **NixOS / Home Manager**: Add `pkgs.stork` to `environment.systemPackages` or `home.packages` (`stork-desktop` launches the app; `stork` is included). Update via Nix rather than the in-app updater.
+- **NixOS / Home Manager**: Add `pkgs.acvila` to `environment.systemPackages` or `home.packages` (`acvila-desktop` launches the app; `acvila` is included). Update via Nix rather than the in-app updater.
 
-### The `stork` command
+### The `acvila` command
 
-The desktop app bundles `stork` and sets it up on first launch (manage anytime under **Settings → About → t3 command**). Use **Add to PATH** if needed, then open a new terminal.
+The desktop app bundles `acvila` and sets it up on first launch (manage anytime under **Settings → About → acvila command**). Use **Add to PATH** if needed, then open a new terminal.
 
-- **Open a folder in the running desktop app**: Run `stork app` (or `stork app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
+- **Open a folder in the running desktop app**: Run `acvila app` (or `acvila app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
 
 ### Windows Subsystem for Linux
 
-Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). Stork manages its own server runtime inside WSL automatically. With **WSL only** on, the `stork` command installs inside that distro, where it uses the same server and data as the app.
+Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). Acvila manages its own server runtime inside WSL automatically. With **WSL only** on, the `acvila` command installs inside that distro, where it uses the same server and data as the app.
 
 ## Mobile app
 
-Install from the [App Store](https://apps.apple.com/us/app/stork-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.novnski.stork) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
+Install mobile builds from [GitHub Releases](https://github.com/novnski/acvila/releases) or build from source (`apps/mobile` / `apps/mobile-nitro`). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
 
-- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/novnski/stork/releases?q=android-beta-).
+- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/novnski/acvila/releases?q=android-beta-).
 - If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.
 
 ## Providers
 
-Open **Settings → Providers**, select the environment, and enable the providers you use. Installation and sign-in always happen on the **environment's machine**. The mobile app lists each account once for all your environments: tap one, then an environment, to turn it on, sign in, or change its settings and environment variables. **Add provider** adds another account or provider to the environments you choose. If Codex, Claude or Antigravity is missing on an environment, you can install it there as you sign in. The same page updates a provider that is behind, or shows the command to run when Stork can't update that installation.
+Open **Settings → Providers**, select the environment, and enable the providers you use. Installation and sign-in always happen on the **environment's machine**. The mobile app lists each account once for all your environments: tap one, then an environment, to turn it on, sign in, or change its settings and environment variables. **Add provider** adds another account or provider to the environments you choose. If Codex, Claude or Antigravity is missing on an environment, you can install it there as you sign in. The same page updates a provider that is behind, or shows the command to run when Acvila can't update that installation.
 
 | Provider         | Install and authenticate                                                                                                                | Guide                                     |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -103,29 +103,29 @@ Open **Settings → Providers**, select the environment, and enable the provider
 
 ### Provider check timeouts
 
-If a working CLI times out during Stork's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
+If a working CLI times out during Acvila's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
 
 ```bash
-STORK_CODEX_PROBE_TIMEOUT_MS=60000 STORK_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
+ACVILA_CODEX_PROBE_TIMEOUT_MS=60000 ACVILA_CLAUDE_PROBE_TIMEOUT_MS=60000 acvila serve
 ```
 
-| Provider     | Environment variable                  |
-| ------------ | ------------------------------------- |
-| Codex        | `STORK_CODEX_PROBE_TIMEOUT_MS`        |
-| Claude       | `STORK_CLAUDE_PROBE_TIMEOUT_MS`       |
-| Grok Build   | `STORK_CURSOR_PROBE_TIMEOUT_MS`       |
-| Antigravity  | `STORK_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
-| Kiro         | `STORK_KIRO_PROBE_TIMEOUT_MS`         |
-| fx           | `STORK_FX_PROBE_TIMEOUT_MS`           |
-| Pi           | `STORK_PI_PROBE_TIMEOUT_MS`           |
-| Muse Code    | `STORK_MUSE_PROBE_TIMEOUT_MS`         |
-| OpenCode     | `STORK_OPENCODE_PROBE_TIMEOUT_MS`     |
-| ACP Registry | `STORK_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
+| Provider     | Environment variable                   |
+| ------------ | -------------------------------------- |
+| Codex        | `ACVILA_CODEX_PROBE_TIMEOUT_MS`        |
+| Claude       | `ACVILA_CLAUDE_PROBE_TIMEOUT_MS`       |
+| Grok Build   | `ACVILA_CURSOR_PROBE_TIMEOUT_MS`       |
+| Antigravity  | `ACVILA_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
+| Kiro         | `ACVILA_KIRO_PROBE_TIMEOUT_MS`         |
+| fx           | `ACVILA_FX_PROBE_TIMEOUT_MS`           |
+| Pi           | `ACVILA_PI_PROBE_TIMEOUT_MS`           |
+| Muse Code    | `ACVILA_MUSE_PROBE_TIMEOUT_MS`         |
+| OpenCode     | `ACVILA_OPENCODE_PROBE_TIMEOUT_MS`     |
+| ACP Registry | `ACVILA_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
 
 ## Next steps
 
-- [User guide index](./README.md): overview of how Stork works.
+- [User guide index](./README.md): overview of how Acvila works.
 - [Working with threads](./thread-sidebar.md): start tasks and organize parallel work.
 - [Permission modes](./permission-modes.md): control when agents ask before acting.
 - [Remote access](./remote-access.md): connect from another device.
-- [Updating Stork](./updating.md): keep apps, servers, and providers up to date.
+- [Updating Acvila](./updating.md): keep apps, servers, and providers up to date.

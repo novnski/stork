@@ -38,7 +38,7 @@ export function Notice(props: {
   const gt = useGT();
   const tone = TONES[props.tone ?? "default"];
   const announcement = props.title ? `${props.title} ${props.message}` : props.message;
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- announces the message to VoiceOver through AccessibilityInfo
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- announces the message to VoiceOver through AccessibilityInfo
   useEffect(() => {
     // Live regions reach TalkBack; VoiceOver needs an explicit announcement.
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(announcement);
@@ -57,7 +57,7 @@ export function Notice(props: {
       ) : null}
       <View className="min-w-0 flex-1 gap-0.5">
         {props.title ? (
-          <AppText selectable className={cn("text-base font-stork-semibold", tone.text)}>
+          <AppText selectable className={cn("text-base font-acvila-semibold", tone.text)}>
             {props.title}
           </AppText>
         ) : null}
@@ -65,7 +65,7 @@ export function Notice(props: {
           selectable
           textRole="footnote"
           accessibilityLiveRegion="polite"
-          className={cn(tone.text, !props.floating && !props.title && "font-stork-medium")}
+          className={cn(tone.text, !props.floating && !props.title && "font-acvila-medium")}
         >
           {props.message}
         </AppText>

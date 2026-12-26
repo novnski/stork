@@ -159,7 +159,7 @@ export function PullRequestReviewersScreen({ route }: StaticScreenProps<PullRequ
   const listCandidates = pr?.capabilities.reviewers.listCandidates === true;
   // Loaded rows first: they carry the request state mutations update.
   const latest = [...(result.data?.candidates ?? []), ...(searchResult.data?.candidates ?? [])];
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- picks are sent when the sheet leaves the navigation stack, however it is dismissed
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- picks are sent when the sheet leaves the navigation stack, however it is dismissed
   useEffect(
     () =>
       navigation.addListener("beforeRemove", () => {
@@ -289,7 +289,7 @@ export function PullRequestReviewersScreen({ route }: StaticScreenProps<PullRequ
                 >
                   <PullRequestAvatar actor={item} size={32} />
                   <View className="min-w-0 flex-1 gap-0.5">
-                    <Text className="text-sm font-stork-medium" numberOfLines={1}>
+                    <Text className="text-sm font-acvila-medium" numberOfLines={1}>
                       {item.name || item.login}
                     </Text>
                     <Text className="text-xs text-foreground-muted" numberOfLines={1}>

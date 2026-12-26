@@ -128,7 +128,7 @@ describe("linkCreatedPullRequest", () => {
         result: prResult({
           status: "created",
           number: 42,
-          url: "https://github.com/novnski/stork/pull/42",
+          url: "https://github.com/novnski/acvila/pull/42",
         }),
         cwd: "/work/project",
         commandId: Effect.succeed(CommandId.make("server:pr-created-link:1")),
@@ -142,12 +142,12 @@ describe("linkCreatedPullRequest", () => {
       });
 
       const linked = (yield* orchestrator.getThreadShell(THREAD_ID))?.pullRequests ?? [];
-      expect(linked.map((pr) => pr.repository)).toEqual(["novnski/stork", "platform/tracked"]);
+      expect(linked.map((pr) => pr.repository)).toEqual(["novnski/acvila", "platform/tracked"]);
       expect(linked[0]).toMatchObject({
         host: "github.com",
-        repository: "novnski/stork",
+        repository: "novnski/acvila",
         number: 42,
-        url: "https://github.com/novnski/stork/pull/42",
+        url: "https://github.com/novnski/acvila/pull/42",
         source: "created",
       });
       expect(linked[1]).toMatchObject({
@@ -225,7 +225,7 @@ describe("linkCreatedPullRequest", () => {
       expect(lookups).toEqual({ thread: 0, identity: 0 });
 
       yield* link(
-        { status: "created", number: 42, url: "https://github.com/novnski/stork/pull/42" },
+        { status: "created", number: 42, url: "https://github.com/novnski/acvila/pull/42" },
         "/work/tracked",
       );
       expect(lookups).toEqual({ thread: 1, identity: 0 });
@@ -238,7 +238,7 @@ describe("linkCreatedPullRequest", () => {
 
       const linked = (yield* orchestrator.getThreadShell(THREAD_ID))?.pullRequests ?? [];
       expect(linked.map((pr) => [pr.repository, pr.number])).toEqual([
-        ["novnski/stork", 42],
+        ["novnski/acvila", 42],
         ["platform/tracked", 7],
       ]);
     }).pipe(Effect.provide(makeTestLayer())),

@@ -22,7 +22,7 @@ import {
   resolveModelFavoriteSlug,
   resolveModelPreferences,
 } from "@novnski/shared/serverSettings";
-import { T3UIKit } from "app-t3uikit";
+import { AcvilaUIKit } from "app-acvilauikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import {
@@ -1081,8 +1081,8 @@ function ModelPickerContent() {
   );
 }
 
-let native: T3UIKit | undefined;
-const uikit = () => (native ??= new T3UIKit());
+let native: AcvilaUIKit | undefined;
+const uikit = () => (native ??= new AcvilaUIKit());
 let sheet: ViewController | undefined;
 
 function presentModelSheet(target: PickerTarget): void {

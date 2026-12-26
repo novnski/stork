@@ -30,12 +30,15 @@ import { UnresolvedChip } from "../contextChipParts";
 import { ThreadContextChip } from "../ThreadContextChip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-/** Origins whose thread routes show as chips: this page's, the hosted app's, the message's server's. */
-export const threadLinkOrigins = (environmentId: EnvironmentId | null) => [
-  window.location.origin,
-  configuredHostedAppUrl(),
-  ...(environmentId ? [readPreparedConnection(environmentId)?.httpBaseUrl ?? ""] : []),
-];
+/** Origins whose thread routes show as chips: this page's, any configured web origin's, the message's server's. */
+export const threadLinkOrigins = (environmentId: EnvironmentId | null) => {
+  const hostedAppUrl = configuredHostedAppUrl();
+  return [
+    window.location.origin,
+    ...(hostedAppUrl ? [hostedAppUrl] : []),
+    ...(environmentId ? [readPreparedConnection(environmentId)?.httpBaseUrl ?? ""] : []),
+  ];
+};
 
 const NO_THREAD_SHELL = Atom.make<EnvironmentThreadShell | null>(null);
 const selectShellTitle = (shell: EnvironmentThreadShell | null) =>

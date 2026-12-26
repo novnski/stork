@@ -48,7 +48,7 @@ export class WorktreeMcpService extends Context.Service<
       },
     ) => Effect.Effect<VcsListRefsResult, GitCommandError | PlatformError.PlatformError>;
   }
->()("stork/mcp/WorktreeMcpService") {}
+>()("acvila/mcp/WorktreeMcpService") {}
 
 function failure(code: WorktreeMcpFailure["code"], message: string): WorktreeMcpFailure {
   return new WorktreeMcpFailure({ code, message });
@@ -88,7 +88,7 @@ const make = Effect.gen(function* () {
       ? Effect.fail(
           failure(
             "thread_credential_required",
-            "Worktree handoff and status act as the calling Stork thread, so they need an agent running inside Stork.",
+            "Worktree handoff and status act as the calling Acvila thread, so they need an agent running inside Acvila.",
           ),
         )
       : Effect.succeed(scope as McpThreadInvocationScope);

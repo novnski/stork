@@ -81,7 +81,7 @@ export function AccessRow(props: {
             <Text textRole="footnote" className="text-foreground-muted">
               {props.status}
             </Text>
-            <Text textRole="footnote" className="pt-2 font-stork-medium text-foreground">
+            <Text textRole="footnote" className="pt-2 font-acvila-medium text-foreground">
               <T>Granted scopes</T>
             </Text>
             {props.scopes.map((scope) => {

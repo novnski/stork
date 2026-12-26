@@ -1,5 +1,5 @@
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
-import type { AppShortcutItem } from "app-t3platform";
+import type { AppShortcutItem } from "app-acvilaplatform";
 import { msg } from "gt-i18n";
 
 import { m, type MessageResolver } from "../../i18n/messages.ts";

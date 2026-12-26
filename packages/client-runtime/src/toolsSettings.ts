@@ -12,7 +12,7 @@ import type { McpGatewayServer, McpGatewaySignOutInput } from "@novnski/contract
 import type { ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import type { McpStartupFailure, ServerProvider } from "@novnski/contracts/server";
 import type { ServerSettings, ServerSettingsPatch } from "@novnski/contracts/settings";
-import { isAgentMcpServerOff, isT3McpServer } from "@novnski/shared/agentTools";
+import { isAgentMcpServerOff, isAcvilaMcpServer } from "@novnski/shared/agentTools";
 import { fileDisplayName } from "@novnski/shared/path";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, type Msg } from "gt-i18n";
@@ -170,7 +170,7 @@ export function mcpFailureSource(
       return projectId && transport ? { transport, projectId } : null;
     }
     case "agent":
-      return canDisable && !isT3McpServer(settings, name) ? "agent" : null;
+      return canDisable && !isAcvilaMcpServer(settings, name) ? "agent" : null;
   }
 }
 
@@ -215,12 +215,12 @@ export async function removeMcpServer(
 export function removeMcpServerCopy(source: McpServerSource): string {
   if (source === "agent") {
     return msg(
-      "Agents in Stork will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
+      "Agents in Acvila will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
     );
   }
   return source.transport.type === "http"
-    ? msg("Stork signs out unless another configuration uses this sign-in.")
-    : msg("Agents stop getting it from Stork.");
+    ? msg("Acvila signs out unless another configuration uses this sign-in.")
+    : msg("Agents stop getting it from Acvila.");
 }
 
 /**
@@ -250,7 +250,7 @@ export function projectCheckouts(
 }
 
 /**
- * The gateway being off is stated once for the section, so rows still group by whether T3
+ * The gateway being off is stated once for the section, so rows still group by whether Acvila
  * holds a sign-in or can sign in once the gateway is on.
  */
 export function classifyMcpServerGroup(server: McpGatewayServer): McpServerGroup {
@@ -413,11 +413,11 @@ function sameVariables(found: McpServerTransport, saved: McpServerTransport): bo
 }
 
 /**
- * Added when T3 has the server at the same address and variables under the agent's name, or the
+ * Added when Acvila has the server at the same address and variables under the agent's name, or the
  * `-<n>` name an import picks when that one is taken; a different server sharing the name is still
  * offered.
  */
-export function isAgentMcpServerInT3(
+export function isAgentMcpServerInAcvila(
   server: AgentMcpServer,
   configs: Readonly<Record<string, McpServerConfig>>,
 ): boolean {
@@ -441,7 +441,7 @@ function sortAgentMcpServers(
 ): ReadonlyArray<AgentMcpServer> {
   const rank = (server: AgentMcpServer) => {
     if (server.transport === undefined) return 2;
-    return isAgentMcpServerInT3(server, configs) ? 1 : 0;
+    return isAgentMcpServerInAcvila(server, configs) ? 1 : 0;
   };
   return [...servers].sort(
     (left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name),
@@ -470,7 +470,7 @@ export function agentMcpServerList(
   ];
   // An agent whose servers are gone falls back to all of them.
   const shown = agents.some((source) => source.driver === agentFilter) ? agentFilter : ALL_AGENTS;
-  // A disabled server may come from a file T3 doesn't read, such as a plugin's.
+  // A disabled server may come from a file Acvila doesn't read, such as a plugin's.
   const found = new Set((servers ?? []).map((server) => server.name));
   return {
     agents,
@@ -551,18 +551,18 @@ export function mcpServerNoteCopy(
     case "signed-in-turned-off":
       return {
         label: msg({ context: "MCP server status" })`Turned off`,
-        detail: msg("Turned off in settings. Stork still holds its sign-in."),
+        detail: msg("Turned off in settings. Acvila still holds its sign-in."),
       };
     case "signed-in-local":
       return {
         label: msg({ context: "MCP server runs locally as a command" })`Local`,
-        detail: msg("Runs on this machine. Stork still holds its sign-in."),
+        detail: msg("Runs on this machine. Acvila still holds its sign-in."),
       };
     case "signed-in-insecure":
       return {
         label: msg({ context: "MCP server uses unencrypted HTTP" })`Plain HTTP`,
         detail: msg(
-          "Plain HTTP to another machine; Stork won't send it a sign-in. Stork still holds its sign-in.",
+          "Plain HTTP to another machine; Acvila won't send it a sign-in. Acvila still holds its sign-in.",
         ),
       };
     case "unreachable":
@@ -570,7 +570,7 @@ export function mcpServerNoteCopy(
         return {
           label: msg({ context: "MCP server status" })`Untrusted certificate`,
           detail: msg(
-            "Stork couldn't verify the MCP server's TLS certificate when checking for sign-in. If you use a private CA, set NODE_EXTRA_CA_CERTS to its PEM file and restart the Stork server.",
+            "Acvila couldn't verify the MCP server's TLS certificate when checking for sign-in. If you use a private CA, set NODE_EXTRA_CA_CERTS to its PEM file and restart the Acvila server.",
           ),
         };
       }
@@ -600,7 +600,7 @@ export function mcpServerNoteCopy(
     case "insecure":
       return {
         label: msg({ context: "MCP server uses unencrypted HTTP" })`Plain HTTP`,
-        detail: msg("Plain HTTP to another machine; Stork won't send it a sign-in."),
+        detail: msg("Plain HTTP to another machine; Acvila won't send it a sign-in."),
       };
     case "turned-off":
       return {

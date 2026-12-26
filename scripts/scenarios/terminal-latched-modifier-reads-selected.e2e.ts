@@ -1,23 +1,27 @@
 import { expect } from "e2e";
 
 import { MOBILE } from "../e2e.config.ts";
-import { environmentId, runPromise } from "./t3.ts";
-import { IOS, test } from "./t3-mobile.ts";
+import { environmentId, runPromise } from "./acvila.ts";
+import { IOS, test } from "./acvila-mobile.ts";
 
 test(
   "A latched terminal ctrl key reads as selected to iOS accessibility",
   IOS,
-  async ({ t3, app, screen, device }) => {
-    const project = await t3.project("demo");
-    const { threadId } = await t3.thread({ project, title: "Latched keys", messages: ["hello"] });
-    await t3.open();
+  async ({ acvila, app, screen, device }) => {
+    const project = await acvila.project("demo");
+    const { threadId } = await acvila.thread({
+      project,
+      title: "Latched keys",
+      messages: ["hello"],
+    });
+    await acvila.open();
     await screen.getByText("Latched keys", { exact: false }).first().waitFor({ timeout: 120_000 });
 
     const environment = await runPromise(
       environmentId(`http://${MOBILE.host}:${MOBILE.serverPort}`),
     );
-    await device.openLink(`stork-dev://threads/${environment}/${threadId}/terminal`, {
-      app: "com.novnski.stork.dev",
+    await device.openLink(`acvila-dev://threads/${environment}/${threadId}/terminal`, {
+      app: "com.novnski.acvila.dev",
     });
     await device.alert("accept").catch(() => {});
 

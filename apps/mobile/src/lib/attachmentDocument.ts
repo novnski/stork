@@ -138,7 +138,7 @@ export function useAttachmentDocument(input: {
       : filePreviewKind(input, { richDocuments: false });
   const delimiter = filePreviewDelimiter(input);
   const shareController = useRef<AbortController | null>(null);
-  // oxlint-disable-next-line stork/no-unreasoned-state-sync -- aborts the in-flight attachment share download when the component unmounts
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- aborts the in-flight attachment share download when the component unmounts
   useEffect(() => () => shareController.current?.abort(), []);
   const resource = {
     _tag: "attachment" as const,

@@ -31,29 +31,29 @@
   "96ec24c29daf506b": "O Acvila vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar.",
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
   "2f3c9d425905f3d1": "Usando o backend do Windows para que o Acvila possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida.",
-  "c1e26f1684f62181": "Outro servidor do Acvila, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `stork update`. Se o inicializador mais antigo não conseguir atualizar, execute `stork service uninstall` e, se quiser, reinstale com `stork service install` a partir de uma CLI atual. Use `npx stork@latest` se o `stork` estiver ausente ou desatualizado e passe `--base-dir` com o Acvila home do serviço em cada comando. Depois, reabra o Acvila. Você também pode definir um STORK_HOME separado e parear com o servidor em execução.",
-  "6c0f12ca1e119c46": [
-    "Outro servidor do Acvila, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `stork update`. Se o inicializador mais antigo não conseguir atualizar, execute `stork service uninstall` e, se quiser, reinstale com `stork service install` a partir de uma CLI atual. Use `npx stork@latest` se o `stork` estiver ausente ou desatualizado e passe `",
+  "ac842fc3890da5ec": "Outro servidor do Acvila, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `acvila update`. Se o inicializador mais antigo não conseguir atualizar, execute `acvila service uninstall` e, se quiser, reinstale com `acvila service install` a partir de uma CLI atual. Use `npx acvila@latest` se o `acvila` estiver ausente ou desatualizado e passe `--base-dir` com o Acvila home do serviço em cada comando. Depois, reabra o Acvila. Você também pode definir um ACVILA_HOME separado e parear com o servidor em execução.",
+  "204b396de90d6791": [
+    "Outro servidor do Acvila, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `acvila update`. Se o inicializador mais antigo não conseguir atualizar, execute `acvila service uninstall` e, se quiser, reinstale com `acvila service install` a partir de uma CLI atual. Use `npx acvila@latest` se o `acvila` estiver ausente ou desatualizado e passe `",
     ["flag"],
-    "` em cada comando. Depois, reabra o Acvila. Você também pode definir um STORK_HOME separado e parear com o servidor em execução."
+    "` em cada comando. Depois, reabra o Acvila. Você também pode definir um ACVILA_HOME separado e parear com o servidor em execução."
   ],
-  "ba36c98a23a54787": ["O serviço em segundo plano do Acvila está usando este Acvila home (PID ", ["pid"], ", porta ", ["port"], ", versão ", ["version"], "). Pare-o com `", ["command"], "` e reabra o Acvila. Você também pode definir um STORK_HOME separado e parear com o servidor em execução."],
-  "6dd11c78e7596c4e": ["O serviço em segundo plano do Acvila está usando este Acvila home (PID ", ["pid"], ", porta ", ["port"], "). Pare-o com `", ["command"], "` e reabra o Acvila. Você também pode definir um STORK_HOME separado e parear com o servidor em execução."],
-  "5a79a9e9c098f1c3": [
-    "Outro servidor do Acvila (por exemplo, `stork serve` ou um iniciado por SSH) está usando este Acvila home (PID ",
+  "4e900af1dc6bfee8": ["O serviço em segundo plano do Acvila está usando este Acvila home (PID ", ["pid"], ", porta ", ["port"], ", versão ", ["version"], "). Pare-o com `", ["command"], "` e reabra o Acvila. Você também pode definir um ACVILA_HOME separado e parear com o servidor em execução."],
+  "c784276f681ae93f": ["O serviço em segundo plano do Acvila está usando este Acvila home (PID ", ["pid"], ", porta ", ["port"], "). Pare-o com `", ["command"], "` e reabra o Acvila. Você também pode definir um ACVILA_HOME separado e parear com o servidor em execução."],
+  "04ae05f1223f94b9": [
+    "Outro servidor do Acvila (por exemplo, `acvila serve` ou um iniciado por SSH) está usando este Acvila home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
     ", versão ",
     ["version"],
-    "). Se um app do Acvila em outra máquina o iniciou por SSH, esse app o reinicia: remova ou desconecte esse ambiente SSH lá ou feche esse app. Depois, pare o servidor e reabra o Acvila. Você também pode definir um STORK_HOME separado e parear com o servidor em execução."
+    "). Se um app do Acvila em outra máquina o iniciou por SSH, esse app o reinicia: remova ou desconecte esse ambiente SSH lá ou feche esse app. Depois, pare o servidor e reabra o Acvila. Você também pode definir um ACVILA_HOME separado e parear com o servidor em execução."
   ],
-  "8165703510f4ba01": [
-    "Outro servidor do Acvila (por exemplo, `stork serve` ou um iniciado por SSH) está usando este Acvila home (PID ",
+  "6474608b534fe528": [
+    "Outro servidor do Acvila (por exemplo, `acvila serve` ou um iniciado por SSH) está usando este Acvila home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
-    "). Se um app do Acvila em outra máquina o iniciou por SSH, esse app o reinicia: remova ou desconecte esse ambiente SSH lá ou feche esse app. Depois, pare o servidor e reabra o Acvila. Você também pode definir um STORK_HOME separado e parear com o servidor em execução."
+    "). Se um app do Acvila em outra máquina o iniciou por SSH, esse app o reinicia: remova ou desconecte esse ambiente SSH lá ou feche esse app. Depois, pare o servidor e reabra o Acvila. Você também pode definir um ACVILA_HOME separado e parear com o servidor em execução."
   ],
   "8d0e24a49eef1cd1": "Verifique o servidor de desenvolvimento e tente novamente.",
   "84da4a267b180590": "Compile o app web nesta pasta. A janela recarrega quando o index.html aparecer.",

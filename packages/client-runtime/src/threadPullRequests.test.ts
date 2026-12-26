@@ -57,9 +57,9 @@ function link(
 ): ThreadPullRequestLink {
   return {
     host: "github.com",
-    repository: "novnski/stork",
+    repository: "novnski/acvila",
     number,
-    url: `https://github.com/novnski/stork/pull/${number}`,
+    url: `https://github.com/novnski/acvila/pull/${number}`,
     source: "manual",
     linkedAt: `2026-01-01T00:00:${String(number).padStart(2, "0")}.000Z`,
     snapshot: null,
@@ -76,11 +76,11 @@ describe("applyThreadPullRequestLinkUpdate", () => {
         repository,
         url: `https://source.tanstack.com/@${repository}/pull/49038`,
       });
-    const companion = source("novnski/stork.private");
-    expect(threadPullRequestKeysEqual(companion, source("novnski/stork"))).toBe(true);
-    const updated = { ...source("novnski/stork"), snapshot: snapshot() };
+    const companion = source("novnski/acvila.private");
+    expect(threadPullRequestKeysEqual(companion, source("novnski/acvila"))).toBe(true);
+    const updated = { ...source("novnski/acvila"), snapshot: snapshot() };
     const thread = {
-      pullRequests: [link(1), companion, source("novnski/stork")],
+      pullRequests: [link(1), companion, source("novnski/acvila")],
     } as unknown as Parameters<typeof applyThreadPullRequestLinkUpdate>[0];
     expect(applyThreadPullRequestLinkUpdate(thread, updated).pullRequests).toEqual([
       link(1),
@@ -118,7 +118,7 @@ describe("resolveThreadCurrentPullRequest", () => {
       kind: "native" as const,
       id: "s1",
       number: 1,
-      url: "https://github.com/novnski/stork/stacks/1",
+      url: "https://github.com/novnski/acvila/stacks/1",
       base: "main",
       layers: [
         { number: 10, headBranch: "a", state: "open" as const },
@@ -155,7 +155,7 @@ describe("resolveThreadPullRequestChains", () => {
       kind: "native" as const,
       id: "s1",
       number: 1,
-      url: "https://github.com/novnski/stork/stacks/1",
+      url: "https://github.com/novnski/acvila/stacks/1",
       base: "main",
       layers: [
         { number: 5, headBranch: "a", state: "merged" as const },
@@ -245,9 +245,9 @@ describe("chain selection and badge state", () => {
 describe("threadSearchPullRequests", () => {
   const branchPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "novnski/Stork",
+    repository: "novnski/Acvila",
     number: 42,
-    url: "https://github.com/novnski/stork/pull/42",
+    url: "https://github.com/novnski/acvila/pull/42",
   };
 
   it("drops a branch PR that duplicates a titled link", () => {
@@ -265,7 +265,7 @@ describe("threadSearchPullRequests", () => {
       {
         number: 42,
         title: "Fix login crash",
-        references: ["novnski/stork#42", "https://github.com/novnski/stork/pull/42"],
+        references: ["novnski/acvila#42", "https://github.com/novnski/acvila/pull/42"],
       },
     ]);
   });
@@ -293,7 +293,7 @@ describe("isBranchPullRequestLinkedElsewhere", () => {
     ...others: ReadonlyArray<ReturnType<typeof thread>>
   ) =>
     isBranchPullRequestLinkedElsewhere([target, ...others], target, {
-      url: "https://github.com/novnski/stork/pull/42",
+      url: "https://github.com/novnski/acvila/pull/42",
       number: 42,
     });
 
@@ -320,8 +320,8 @@ describe("threadPullRequestSearchTerms", () => {
       ],
     });
     expect(terms).toContain("#12");
-    expect(terms).toContain("novnski/stork#12");
-    expect(terms).toContain("https://github.com/novnski/stork/pull/12");
+    expect(terms).toContain("novnski/acvila#12");
+    expect(terms).toContain("https://github.com/novnski/acvila/pull/12");
     expect(terms).toContain("Fix login");
     expect(terms).toContain("#34");
     expect(terms.join(" ")).not.toContain("56");
@@ -410,7 +410,7 @@ describe("selectInlineLinkedPullRequests", () => {
 
     const plan = selectInlineLinkedPullRequests(
       allLinks,
-      "https://github.com/novnski/stork/pull/11/",
+      "https://github.com/novnski/acvila/pull/11/",
       "open_pr",
     );
     expect(plan.inline.map((line) => line.link.number)).toEqual([11, 10, 12]);
@@ -458,9 +458,9 @@ describe("selectInlineLinkedPullRequests", () => {
         .quickActionDuplicatesLinkedPr,
     ).toBe(true);
     for (const url of [
-      "https://github.example.com/novnski/stork/pull/10",
+      "https://github.example.com/novnski/acvila/pull/10",
       "https://github.com/other/repo/pull/10",
-      "https://github.com/novnski/stork/pull/11",
+      "https://github.com/novnski/acvila/pull/11",
     ]) {
       expect(
         selectInlineLinkedPullRequests([suffixed], url, "open_pr").quickActionDuplicatesLinkedPr,

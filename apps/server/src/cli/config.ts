@@ -34,11 +34,13 @@ import { resolveHostCliCommand } from "./invocation.ts";
 import { baseDirFlag, devUrlFlag } from "./serverFlags.ts";
 export { baseDirFlag, sharedServerCommandFlags } from "./serverFlags.ts";
 
-export const traceFileConfig = Config.String("STORK_TRACE_FILE").pipe(
+export const traceFileConfig = Config.String("ACVILA_TRACE_FILE").pipe(
   Config.option,
   Config.map(Option.getOrUndefined),
 );
-export const traceMaxFilesConfig = Config.Int("STORK_TRACE_MAX_FILES").pipe(Config.withDefault(10));
+export const traceMaxFilesConfig = Config.Int("ACVILA_TRACE_MAX_FILES").pipe(
+  Config.withDefault(10),
+);
 
 // `--log-level` takes lowercase names and `warning`; the env vars accept the same spellings.
 const logLevelsByName = new Map<string, LogLevel.LogLevel>([
@@ -65,46 +67,46 @@ const LogLevelFromString = Schema.String.pipe(
 );
 
 const EnvServerConfig = Config.all({
-  logLevel: Config.schema(LogLevelFromString, "STORK_LOG_LEVEL").pipe(Config.withDefault("Info")),
-  traceMinLevel: Config.schema(LogLevelFromString, "STORK_TRACE_MIN_LEVEL").pipe(
+  logLevel: Config.schema(LogLevelFromString, "ACVILA_LOG_LEVEL").pipe(Config.withDefault("Info")),
+  traceMinLevel: Config.schema(LogLevelFromString, "ACVILA_TRACE_MIN_LEVEL").pipe(
     Config.withDefault("Info"),
   ),
-  traceTimingEnabled: Config.Boolean("STORK_TRACE_TIMING_ENABLED").pipe(Config.withDefault(true)),
+  traceTimingEnabled: Config.Boolean("ACVILA_TRACE_TIMING_ENABLED").pipe(Config.withDefault(true)),
   traceFile: traceFileConfig,
-  traceMaxBytes: Config.Int("STORK_TRACE_MAX_BYTES").pipe(Config.withDefault(10 * 1024 * 1024)),
+  traceMaxBytes: Config.Int("ACVILA_TRACE_MAX_BYTES").pipe(Config.withDefault(10 * 1024 * 1024)),
   traceMaxFiles: traceMaxFilesConfig,
-  traceBatchWindowMs: Config.Int("STORK_TRACE_BATCH_WINDOW_MS").pipe(Config.withDefault(1_000)),
-  otlpTracesUrl: Config.String("STORK_OTLP_TRACES_URL").pipe(
+  traceBatchWindowMs: Config.Int("ACVILA_TRACE_BATCH_WINDOW_MS").pipe(Config.withDefault(1_000)),
+  otlpTracesUrl: Config.String("ACVILA_OTLP_TRACES_URL").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  otlpMetricsUrl: Config.String("STORK_OTLP_METRICS_URL").pipe(
+  otlpMetricsUrl: Config.String("ACVILA_OTLP_METRICS_URL").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  otlpLogsUrl: Config.String("STORK_OTLP_LOGS_URL").pipe(
+  otlpLogsUrl: Config.String("ACVILA_OTLP_LOGS_URL").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  otlpExportIntervalMs: Config.Int("STORK_OTLP_EXPORT_INTERVAL_MS").pipe(
+  otlpExportIntervalMs: Config.Int("ACVILA_OTLP_EXPORT_INTERVAL_MS").pipe(
     Config.withDefault(10_000),
   ),
-  otlpHeaders: Config.schema(OtlpHeadersFromString, "STORK_OTLP_HEADERS").pipe(
+  otlpHeaders: Config.schema(OtlpHeadersFromString, "ACVILA_OTLP_HEADERS").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  otlpProtocol: Config.schema(OtlpProtocol, "STORK_OTLP_PROTOCOL").pipe(
+  otlpProtocol: Config.schema(OtlpProtocol, "ACVILA_OTLP_PROTOCOL").pipe(
     Config.withDefault("http/json"),
   ),
-  mode: Config.schema(ServerConfig.RuntimeMode, "STORK_MODE").pipe(
+  mode: Config.schema(ServerConfig.RuntimeMode, "ACVILA_MODE").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  port: Config.Port("STORK_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  host: Config.String("STORK_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  t3Home: Config.String("STORK_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  port: Config.Port("ACVILA_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  host: Config.String("ACVILA_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  acvilaHome: Config.String("ACVILA_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
   devUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  devAllowedOrigins: Config.String("STORK_DEV_ALLOWED_ORIGINS").pipe(
+  devAllowedOrigins: Config.String("ACVILA_DEV_ALLOWED_ORIGINS").pipe(
     Config.withDefault(""),
     Config.map((value) =>
       value
@@ -113,34 +115,34 @@ const EnvServerConfig = Config.all({
         .filter((entry) => entry.length > 0),
     ),
   ),
-  noBrowser: Config.Boolean("STORK_NO_BROWSER").pipe(
+  noBrowser: Config.Boolean("ACVILA_NO_BROWSER").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  bootstrapFd: Config.Int("STORK_BOOTSTRAP_FD").pipe(
+  bootstrapFd: Config.Int("ACVILA_BOOTSTRAP_FD").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  autoBootstrapProjectFromCwd: Config.Boolean("STORK_AUTO_BOOTSTRAP_PROJECT_FROM_CWD").pipe(
+  autoBootstrapProjectFromCwd: Config.Boolean("ACVILA_AUTO_BOOTSTRAP_PROJECT_FROM_CWD").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  logWebSocketEvents: Config.Boolean("STORK_LOG_WS_EVENTS").pipe(
+  logWebSocketEvents: Config.Boolean("ACVILA_LOG_WS_EVENTS").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServeEnabled: Config.Boolean("STORK_TAILSCALE_SERVE").pipe(
+  tailscaleServeEnabled: Config.Boolean("ACVILA_TAILSCALE_SERVE").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServePort: Config.Port("STORK_TAILSCALE_SERVE_PORT").pipe(
+  tailscaleServePort: Config.Port("ACVILA_TAILSCALE_SERVE_PORT").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  lan: Config.Boolean("STORK_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  lan: Config.Boolean("ACVILA_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
 });
 
-const DevAuthTokenConfig = Config.Redacted("STORK_DEV_AUTH_TOKEN").pipe(
+const DevAuthTokenConfig = Config.Redacted("ACVILA_DEV_AUTH_TOKEN").pipe(
   Config.map((token) => Redacted.make(Redacted.value(token).trim())),
   Config.mapEffect((token) =>
     Redacted.value(token).length === 0 || Redacted.value(token).length >= 32
@@ -149,7 +151,7 @@ const DevAuthTokenConfig = Config.Redacted("STORK_DEV_AUTH_TOKEN").pipe(
           new Config.ConfigError(
             new Schema.SchemaError(
               new SchemaIssue.InvalidValue({
-                message: "STORK_DEV_AUTH_TOKEN must contain at least 32 characters.",
+                message: "ACVILA_DEV_AUTH_TOKEN must contain at least 32 characters.",
               }),
             ),
           ),
@@ -273,11 +275,11 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     mode === "web" && devUrl !== undefined ? yield* DevAuthTokenConfig : undefined;
   const explicitBaseDir = resolveOptionPrecedence(
     normalizedFlags.baseDir,
-    Option.fromUndefinedOr(env.t3Home),
+    Option.fromUndefinedOr(env.acvilaHome),
   ).pipe(Option.filter((value) => value.trim().length > 0));
   const baseDir = yield* resolveBaseDir(
     Option.getOrUndefined(
-      resolveOptionPrecedence(explicitBaseDir, Option.fromUndefinedOr(bootstrap?.t3Home)),
+      resolveOptionPrecedence(explicitBaseDir, Option.fromUndefinedOr(bootstrap?.acvilaHome)),
     ),
   );
   const rawCwd = Option.isSome(normalizedFlags.cwd)
@@ -301,13 +303,13 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
       (runtime.value.ownerId === undefined ||
         isServerOwnershipHeld(derivedPaths.serverRuntimeStatePath))
     ) {
-      // Bare `stork pair` prefers a linked worktree's `.stork`, so always name this home.
+      // Bare `acvila pair` prefers a linked worktree's `.acvila`, so always name this home.
       const { command: pairCommand } = yield* resolveHostCliCommand("pair", [
         "--base-dir",
         baseDir,
       ]);
       return yield* new CliError.UserError({
-        cause: `A Stork server is already running for ${baseDir} (pid ${runtime.value.pid}, ${runtime.value.origin}). To open it, run \`${pairCommand}\` and open the pairing URL it prints. To start another server, stop this one first or use a different --base-dir.`,
+        cause: `An Acvila server is already running for ${baseDir} (pid ${runtime.value.pid}, ${runtime.value.origin}). To open it, run \`${pairCommand}\` and open the pairing URL it prints. To start another server, stop this one first or use a different --base-dir.`,
       });
     }
   }
@@ -388,8 +390,8 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     }),
   );
   // Private networks only, so clients learn a LAN address and prefer it over
-  // Stork Connect. `stork service install` writes STORK_LAN=false for a new
-  // service; one installed before STORK_LAN existed keeps listening.
+  // Acvila Connect. `acvila service install` writes ACVILA_LAN=false for a new
+  // service; one installed before ACVILA_LAN existed keeps listening.
   const lan = resolveOptionPrecedence(normalizedFlags.lan, Option.fromUndefinedOr(env.lan));
   const privateNetworkOnly =
     Option.isNone(explicitHost) &&

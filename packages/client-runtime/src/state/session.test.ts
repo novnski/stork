@@ -45,7 +45,7 @@ const SESSION = {
     policy: "remote-reachable",
     bootstrapMethods: [],
     sessionMethods: [],
-    sessionCookieName: "stork_session",
+    sessionCookieName: "acvila_session",
   },
   scopes: ["orchestration:read"],
 } satisfies AuthSessionState;

@@ -490,7 +490,7 @@ it.each([{ richText: true, composing: false, text: "*", expected: "*word*" }])(
 );
 
 it("collects a typed draft's context references once per keystroke", async () => {
-  const chip = (id: string) => `[${id}](t3-context://v1/thread/${id})`;
+  const chip = (id: string) => `[${id}](acvila-context://v1/thread/${id})`;
   const value = [
     "```ts",
     "const a = 1;",
@@ -624,7 +624,7 @@ it("keeps a pasted web link beside an imported thread chip", async () => {
   const editor = editorIn(screen.container);
   await act(async () => {
     const clipboardData = new DataTransfer();
-    const thread = "https://app.stork.codes/threads/env-1/thread-1";
+    const thread = "acvila://threads/env-1/thread-1";
     clipboardData.setData("text/plain", `${thread} and Setup guide`);
     clipboardData.setData(
       "text/html",
@@ -633,7 +633,7 @@ it("keeps a pasted web link beside an imported thread chip", async () => {
     editor.view.dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData, cancelable: true }));
   });
   expect(serializeEditorDoc(editor.state.doc).value).toMatch(
-    /^\[Thread\]\(t3-context:\/\/v1\/thread\/[^)]+\) and \[Setup guide\]\(https:\/\/example\.com\/setup\)$/,
+    /^\[Thread\]\(acvila-context:\/\/v1\/thread\/[^)]+\) and \[Setup guide\]\(https:\/\/example\.com\/setup\)$/,
   );
 });
 

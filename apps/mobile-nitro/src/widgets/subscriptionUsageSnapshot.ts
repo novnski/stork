@@ -204,11 +204,11 @@ function subscriptionUsageText(
     asOf: resolve(msg`As of ${{ time: "{time}" }}`),
     tapToConnect: resolve(msg`Tap to connect in ${{ app: "Acvila" }}`),
     providerAccessibility: resolve(
-      // oxlint-disable-next-line stork/no-untranslated-copy -- placeholders the widget fills in
+      // oxlint-disable-next-line acvila/no-untranslated-copy -- placeholders the widget fills in
       msg`${{ provider: "{provider}" }}. ${{ detail: "{detail}" }}.`,
     ),
     windowAccessibility: resolve(
-      // oxlint-disable-next-line stork/no-untranslated-copy -- placeholders the widget fills in
+      // oxlint-disable-next-line acvila/no-untranslated-copy -- placeholders the widget fills in
       msg`${{ provider: "{provider}" }}, ${{ window: "{window}" }}, ${{ remaining: "{remaining}" }} percent remaining. ${{ reset: "{reset}" }}. ${{ detail: "{detail}" }}.`,
     ),
     moreInApp: Object.fromEntries(

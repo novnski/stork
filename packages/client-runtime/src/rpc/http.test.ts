@@ -29,14 +29,14 @@ describe("environment HTTP API clients", () => {
 
       yield* Effect.ignore((yield* metadataClient(first, "https://b.test/")).descriptor());
       yield* Effect.ignore((yield* metadataClient(second, "https://a.test/")).descriptor());
-      expect(toFirst).toEqual(["https://b.test/.well-known/stork/environment"]);
-      expect(toSecond).toEqual(["https://a.test/.well-known/stork/environment"]);
+      expect(toFirst).toEqual(["https://b.test/.well-known/acvila/environment"]);
+      expect(toSecond).toEqual(["https://a.test/.well-known/acvila/environment"]);
 
       expect(makeEnvironmentHttpApiUrlBuilder("https://a.test/x")).toBe(
         makeEnvironmentHttpApiUrlBuilder("https://a.test/"),
       );
       expect(makeEnvironmentHttpApiUrlBuilder("https://b.test/").metadata.descriptor()).toBe(
-        "https://b.test/.well-known/stork/environment",
+        "https://b.test/.well-known/acvila/environment",
       );
     }),
   );

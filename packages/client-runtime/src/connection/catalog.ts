@@ -24,17 +24,17 @@ export class BearerConnectionProfile extends Schema.TaggedClass<BearerConnection
     httpBaseUrl: Schema.String,
     wsBaseUrl: Schema.String,
     learned: Schema.optionalKey(Schema.Literal(true)),
-    authorization: Schema.optionalKey(Schema.Literal("stork-connect")),
+    authorization: Schema.optionalKey(Schema.Literal("acvila-connect")),
     /**
      * "tailscale" on a learned route the server found on its Tailscale
      * interface. A bare 100.64.0.0/10 address could belong to any VPN.
      */
     network: Schema.optionalKey(Schema.Literal("tailscale")),
     /**
-     * Paired with a code minted over Stork Connect. The session is the host's own, but this device
+     * Paired with a code minted over Acvila Connect. The session is the host's own, but this device
      * holds it for the signed-in account, so signing out or switching accounts removes it.
      */
-    pairedOver: Schema.optionalKey(Schema.Literal("stork-connect")),
+    pairedOver: Schema.optionalKey(Schema.Literal("acvila-connect")),
   },
 ) {}
 

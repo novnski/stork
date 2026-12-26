@@ -142,7 +142,7 @@ export function EnvironmentAccess({
   return (
     <>
       {labelled ? (
-        <Text className="px-2 text-base font-stork-medium text-foreground">{label}</Text>
+        <Text className="px-2 text-base font-acvila-medium text-foreground">{label}</Text>
       ) : null}
       {access.unavailable !== null ? (
         <Text className="px-2 text-sm text-foreground-muted">{access.unavailable}</Text>

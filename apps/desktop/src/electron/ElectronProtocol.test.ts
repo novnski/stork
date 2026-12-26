@@ -70,12 +70,12 @@ describe("ElectronProtocol", () => {
       });
       const protocol = yield* ElectronProtocol.ElectronProtocol;
       yield* protocol.registerDesktopProtocol({
-        scheme: "stork",
+        scheme: "acvila",
         custom: () => undefined,
         assetDirectory: directory,
       });
       const request = (pathname: string, init?: RequestInit) =>
-        Effect.promise(() => handler!(new Request(`stork://app${pathname}`, init)));
+        Effect.promise(() => handler!(new Request(`acvila://app${pathname}`, init)));
 
       const page = yield* request("/settings/connections");
       assert.equal(yield* Effect.promise(() => page.text()), "<html>app</html>");
@@ -126,14 +126,14 @@ describe("ElectronProtocol", () => {
           handler = next;
         });
         yield* (yield* ElectronProtocol.ElectronProtocol).registerDesktopProtocol({
-          scheme: "stork",
+          scheme: "acvila",
           assetDirectory: directory,
           custom: frontend.current,
         });
         const document = () =>
           Effect.promise(() =>
             handler!(
-              new Request("stork://app/", {
+              new Request("acvila://app/", {
                 headers: { accept: "text/html" },
               }),
             ).then((response) => response.text()),
@@ -144,7 +144,7 @@ describe("ElectronProtocol", () => {
         yield* fs.remove(`${custom}/index.html`);
         assert.include(yield* document(), "Use bundled frontend");
         const missing = yield* Effect.promise(() =>
-          handler!(new Request("stork://app/missing.js")),
+          handler!(new Request("acvila://app/missing.js")),
         );
         assert.equal(missing.status, 404);
         yield* frontend.restore;
@@ -168,12 +168,12 @@ describe("ElectronProtocol", () => {
         const frontend = yield* DesktopCustomFrontend.DesktopCustomFrontend;
         const settings = yield* DesktopAppSettings.DesktopAppSettings;
         yield* protocol.registerDesktopProtocol({
-          scheme: "stork",
+          scheme: "acvila",
           custom: frontend.current,
           assetDirectory: directory,
         });
         const request = (path: string) =>
-          Effect.promise(() => handler!(new Request(`stork://app${path}`)));
+          Effect.promise(() => handler!(new Request(`acvila://app${path}`)));
         let changed = yield* Deferred.make<void>();
         yield* frontend.onChange(() => Deferred.doneUnsafe(changed, Effect.void));
         const select = (server: string) => frontend.choose({ server }, () => Effect.succeed(true));
@@ -281,7 +281,7 @@ describe("ElectronProtocol", () => {
         Effect.gen(function* () {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
-            scheme: "stork-dev",
+            scheme: "acvila-dev",
             custom: () => undefined,
             targetOrigin: new URL("http://127.0.0.1:3773/"),
           });
@@ -289,11 +289,11 @@ describe("ElectronProtocol", () => {
 
           const response = yield* Effect.promise(() =>
             handler!(
-              new Request("stork-dev://app/api/health?verbose=1", {
+              new Request("acvila-dev://app/api/health?verbose=1", {
                 headers: {
                   accept: "application/json",
-                  origin: "stork-dev://app",
-                  referer: "stork-dev://app/",
+                  origin: "acvila-dev://app",
+                  referer: "acvila-dev://app/",
                   "sec-fetch-site": "same-origin",
                 },
               }),
@@ -310,18 +310,18 @@ describe("ElectronProtocol", () => {
           );
           assert.include(
             response.headers.get("content-security-policy") ?? "",
-            "img-src 'self' stork-dev: blob: data: http: https:",
+            "img-src 'self' acvila-dev: blob: data: http: https:",
           );
           assert.include(
             response.headers.get("content-security-policy") ?? "",
-            "font-src 'self' stork-dev: data:",
+            "font-src 'self' acvila-dev: data:",
           );
         }),
       );
 
       assert.deepEqual(
         handleMock.mock.calls.map((call) => call[0]),
-        ["stork-dev"],
+        ["acvila-dev"],
       );
       assert.equal(netFetchMock.mock.calls[0]?.[0], "http://127.0.0.1:3773/api/health?verbose=1");
       const forwardedHeaders = new Headers(netFetchMock.mock.calls[0]?.[1]?.headers);
@@ -329,7 +329,7 @@ describe("ElectronProtocol", () => {
       assert.isNull(forwardedHeaders.get("origin"));
       assert.isNull(forwardedHeaders.get("referer"));
       assert.isNull(forwardedHeaders.get("sec-fetch-site"));
-      assert.deepEqual(unhandleMock.mock.calls, [["stork-dev"]]);
+      assert.deepEqual(unhandleMock.mock.calls, [["acvila-dev"]]);
     }).pipe(Effect.provide(layerProtocol)),
   );
 });

@@ -2,7 +2,7 @@ import { graphemePrefix } from "@novnski/shared/graphemes";
 
 import type { ProjectId } from "@novnski/contracts/baseSchemas";
 import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@novnski/contracts/project";
-import { T3_PROJECT_FILE_NAME } from "@novnski/contracts/t3ProjectFile";
+import { ACVILA_PROJECT_FILE_NAME } from "@novnski/contracts/acvilaProjectFile";
 import {
   type TaskFolder,
   type WorkspaceFolder,
@@ -15,7 +15,7 @@ import {
 import { expandHomePath } from "@novnski/provider-core/server/pathExpansion";
 import * as HostProcess from "@novnski/shared/HostProcess";
 import { fromLenientJson } from "@novnski/shared/schemaJson";
-import { parseT3ProjectFile } from "@novnski/shared/t3ProjectFile";
+import { parseAcvilaProjectFile } from "@novnski/shared/acvilaProjectFile";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import { directoryCandidateNames } from "@novnski/shared/directoryEntries";
@@ -82,7 +82,7 @@ export class WorkspaceFolders extends Context.Service<
       input: WorkspaceScanFoldersInput,
     ) => Effect.Effect<WorkspaceScanFoldersResult, WorkspaceFoldersError>;
   }
->()("stork/workspace/WorkspaceFolders") {}
+>()("acvila/workspace/WorkspaceFolders") {}
 
 const DETECTION_CONCURRENCY = 8;
 // Every scan in the process shares Node's 4 libuv workers. A folder macOS privacy protection
@@ -219,7 +219,7 @@ const folderProbes = Effect.fnUntraced(function* (declaredSubmodules?: DeclaredS
   const stat = (target: string) =>
     probe(fileSystem.stat(target)).pipe(Effect.orElseSucceed(() => undefined));
   const gitEntry = (folder: string) => stat(path.join(folder, ".git"));
-  // A T3 project can start below a Git root, where its own scan cannot see the .gitmodules file.
+  // An Acvila project can start below a Git root, where its own scan cannot see the .gitmodules file.
   const isDeclaredSubmodule = Effect.fnUntraced(function* (folder: string) {
     for (let parent = path.dirname(folder); ; parent = path.dirname(parent)) {
       if ((yield* gitEntry(parent)) !== undefined) {
@@ -331,7 +331,7 @@ const scanFolders = Effect.fn("WorkspaceFolders.scan")(function* (
   );
   const entries = yield* readEntries(root).pipe(
     Effect.mapError(
-      // oxlint-disable-next-line stork/require-error-cause -- RPC wire error with no cause field; clients show only this detail
+      // oxlint-disable-next-line acvila/require-error-cause -- RPC wire error with no cause field; clients show only this detail
       () => new WorkspaceFoldersError({ operation: "scan", detail: `Could not read ${root}.` }),
     ),
   );
@@ -475,7 +475,7 @@ const scanFolders = Effect.fn("WorkspaceFolders.scan")(function* (
 
 /**
  * The repositories inside a project folder, read from disk: the ones a scan finds there, less
- * those the project's `stork.json` leaves out. A folder outside it is never found this way, since
+ * those the project's `acvila.json` leaves out. A folder outside it is never found this way, since
  * tracking one grants agents a place they could not reach before.
  */
 export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function* (
@@ -492,8 +492,8 @@ export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function* 
   const { realPath, ownsHistory } = yield* folderProbes(declaredSubmodules);
   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
   const ignored = (
-    parseT3ProjectFile(
-      yield* readRegularFile(path.join(root, T3_PROJECT_FILE_NAME)).pipe(
+    parseAcvilaProjectFile(
+      yield* readRegularFile(path.join(root, ACVILA_PROJECT_FILE_NAME)).pipe(
         Effect.orElseSucceed(() => ""),
       ),
     )?.ignoreRepositories ?? []
@@ -583,7 +583,7 @@ const make = Effect.gen(function* () {
   const readProject = Effect.fn("WorkspaceFolders.readProject")(function* (projectId: ProjectId) {
     const row = yield* projects.get(projectId).pipe(
       Effect.mapError(
-        // oxlint-disable-next-line stork/require-error-cause -- RPC wire error with no cause field; clients show only this detail
+        // oxlint-disable-next-line acvila/require-error-cause -- RPC wire error with no cause field; clients show only this detail
         () => new WorkspaceFoldersError({ operation: "list", detail: "Failed to read project." }),
       ),
     );

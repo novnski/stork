@@ -141,7 +141,7 @@ const scratchProject = {
   id: ProjectId.make("scratch"),
   environmentId: EnvironmentId.make("environment"),
   title: "No project",
-  workspaceRoot: "/home/user/.stork/scratch",
+  workspaceRoot: "/home/user/.acvila/scratch",
   scripts: [],
 };
 const repositoryProject = {

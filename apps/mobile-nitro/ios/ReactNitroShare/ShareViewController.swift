@@ -11,8 +11,8 @@ private struct SharePayloadRecord: Codable, Sendable {
 }
 
 final class ShareViewController: UIViewController {
-  private static let appGroupId = "group.com.novnski.nitrotrial"
-  private static let payloadsKey = "t3.incomingShare.payloads"
+  private static let appGroupId = "group.com.novnski.acvila.nitro"
+  private static let payloadsKey = "acvila.incomingShare.payloads"
   private var started = false
 
   override func viewDidLoad() {
@@ -73,7 +73,7 @@ final class ShareViewController: UIViewController {
   private func openHostApp() {
     let rawScheme = (Bundle.main.object(forInfoDictionaryKey: "APP_URL_SCHEME") as? String)?
       .trimmingCharacters(in: .whitespacesAndNewlines)
-    let scheme = (rawScheme?.isEmpty == false) ? rawScheme! : "storknitro"
+    let scheme = (rawScheme?.isEmpty == false) ? rawScheme! : "acvilanitro"
     guard let url = URL(string: "\(scheme)://incoming-share") else { return }
 
     // Extension-safe host app launch via responder chain selector lookup (APPLICATION_EXTENSION_API_ONLY = YES).
