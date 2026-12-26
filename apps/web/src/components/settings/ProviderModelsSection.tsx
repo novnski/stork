@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, StarIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, StarIcon, XIcon } from "@novnski/icons";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { memo, useEffect, useId, useRef, useState } from "react";
 import { ProviderDriverKind, type ProviderInstanceId } from "@novnski/contracts/providerInstance";

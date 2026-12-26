@@ -19,7 +19,7 @@ import {
   isConfiguredAcpRegistryAgent,
   isFirstClassAcpAgent,
 } from "@novnski/client-runtime/acp-agents";
-import { ExternalLinkIcon, SearchIcon } from "lucide-react";
+import { ExternalLinkIcon, SearchIcon } from "@novnski/icons";
 import { type M, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { type FormEvent, useState } from "react";
 

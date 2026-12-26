@@ -1,5 +1,5 @@
 import { T, useGT } from "gt-react";
-import { FolderIcon, GitBranchIcon, LayersIcon } from "lucide-react";
+import { FolderIcon, GitBranchIcon, LayersIcon } from "@novnski/icons";
 
 import { cn } from "~/lib/utils";
 

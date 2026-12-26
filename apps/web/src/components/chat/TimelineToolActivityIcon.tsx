@@ -25,7 +25,7 @@ import {
   Code2Icon,
   XIcon,
   ZapIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { useAssetUrlState } from "../../assets/assetUrls";
 import { cn } from "~/lib/utils";
 import { TimelineRowCtx } from "./timelineRowContext";

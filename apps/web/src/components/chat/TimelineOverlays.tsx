@@ -1,5 +1,5 @@
 import { T, useGT } from "gt-react";
-import { ChevronDownIcon, PaperclipIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PaperclipIcon, XIcon } from "@novnski/icons";
 
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 

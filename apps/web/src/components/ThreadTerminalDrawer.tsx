@@ -24,7 +24,7 @@ import {
   Trash2,
   ChevronDown,
   EllipsisIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import {
   AuthPreviewOperateScope,
   AuthFilesystemReadScope,

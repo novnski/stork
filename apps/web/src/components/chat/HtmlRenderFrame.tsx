@@ -9,7 +9,7 @@ import {
   type HtmlRenderReference,
 } from "@novnski/shared/htmlRender";
 import { T, useGT, Var } from "gt-react";
-import { Maximize2Icon } from "lucide-react";
+import { Maximize2Icon } from "@novnski/icons";
 import { type ComponentProps, useEffect, useState } from "react";
 
 import { useAssetUrlRefresh } from "~/assets/assetUrls";

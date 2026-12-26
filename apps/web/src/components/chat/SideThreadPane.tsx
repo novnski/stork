@@ -19,7 +19,7 @@ import { isOrchestrationV2WorkActive } from "@novnski/contracts/orchestrationV2"
 import { threadContextRecord } from "@novnski/shared/composerContextReferences";
 import { deriveSubagentElapsedMs } from "@novnski/shared/orchestrationTiming";
 import { T, useGT, useMessages } from "gt-react";
-import { ArrowLeftIcon, ArrowUpRightIcon, SquareIcon, Trash2Icon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowUpRightIcon, SquareIcon, Trash2Icon, XIcon } from "@novnski/icons";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useClosedViewStore } from "../../closedViewStore";

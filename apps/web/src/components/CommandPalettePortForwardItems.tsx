@@ -3,7 +3,7 @@ import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import type { DesktopPortForward } from "@novnski/contracts/ipc";
 import { useAtomValue } from "@effect/atom-react";
 import { useMessages, useGT } from "gt-react";
-import { CableIcon, ClipboardCopyIcon, ExternalLinkIcon, SquareIcon } from "lucide-react";
+import { CableIcon, ClipboardCopyIcon, ExternalLinkIcon, SquareIcon } from "@novnski/icons";
 
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readLocalApi } from "../localApi";

@@ -1,6 +1,6 @@
 import type { PullRequestInvolvement, PullRequestListState } from "@novnski/contracts/pullRequest";
 import { T, useGT, useMessages } from "gt-react";
-import { Plug2Icon, SearchIcon } from "lucide-react";
+import { Plug2Icon, SearchIcon } from "@novnski/icons";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { isElectron } from "~/env";

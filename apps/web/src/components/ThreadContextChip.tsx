@@ -5,7 +5,7 @@ import type { EnvironmentThreadShell } from "@novnski/client-runtime/state/model
 import type { ProjectId } from "@novnski/contracts/baseSchemas";
 import type { ThreadContextRecord } from "@novnski/contracts/composerContext";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { MessagesSquareIcon } from "lucide-react";
+import { MessagesSquareIcon } from "@novnski/icons";
 import { useGT } from "gt-react";
 
 import { useClientSettings } from "~/hooks/useSettings";

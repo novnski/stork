@@ -12,7 +12,7 @@ import { AuthOrchestrationOperateScope } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@novnski/contracts/project";
 import type { WorkspaceFolderState } from "@novnski/contracts/workspaceFolders";
-import { FolderIcon, PlusIcon } from "lucide-react";
+import { FolderIcon, PlusIcon } from "@novnski/icons";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
 import { useId, useState } from "react";
 

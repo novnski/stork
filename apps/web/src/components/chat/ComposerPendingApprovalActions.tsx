@@ -7,7 +7,7 @@ import type {
 import { PROJECT_APPROVAL_LABEL } from "@novnski/client-runtime/state/thread-requests";
 import { msg, useGT, useMessages } from "gt-react";
 import { memo } from "react";
-import { EllipsisIcon, TriangleAlertIcon } from "lucide-react";
+import { EllipsisIcon, TriangleAlertIcon } from "@novnski/icons";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { composerFloatingLayerProps } from "./composerEventScope";

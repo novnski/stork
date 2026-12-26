@@ -1,7 +1,7 @@
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { UnifiedSettings } from "@novnski/contracts/settings";
 import { T, useGT, Var } from "gt-react";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon } from "@novnski/icons";
 import { useState } from "react";
 
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";

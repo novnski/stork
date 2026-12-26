@@ -1,6 +1,6 @@
 import { isIndefiniteSnooze, snoozeWakeLabel } from "@novnski/client-runtime/state/thread-settled";
 import { useGT, useMessages } from "gt-react";
-import { AlarmClockIcon, CheckCircle2Icon } from "lucide-react";
+import { AlarmClockIcon, CheckCircle2Icon } from "@novnski/icons";
 import type { ReactNode } from "react";
 
 import { useNowMinute } from "../../hooks/useNowMinute";

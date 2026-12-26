@@ -11,7 +11,7 @@ import {
 } from "@novnski/client-runtime/state/issue-trackers";
 import { squashAtomCommandFailure } from "@novnski/client-runtime/state/runtime";
 import { T, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "@novnski/icons";
 import { useState, type ElementType } from "react";
 import type { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@novnski/contracts/issue";

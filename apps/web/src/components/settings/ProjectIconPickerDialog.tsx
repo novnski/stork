@@ -2,7 +2,7 @@ import { deriveProjectIdentity } from "../../projectIdentity";
 import { textDirection } from "~/textDirection";
 import type { ProjectIconColor, ProjectIconOverride } from "@novnski/contracts/project";
 import { T, useGT, useMessages } from "gt-react";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon } from "@novnski/icons";
 import { createElement, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   filterProjectIconNames,

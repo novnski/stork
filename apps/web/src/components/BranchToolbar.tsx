@@ -14,7 +14,7 @@ import { ComposerContextLabel } from "./ComposerContextLabel";
 import { scopeProjectRef, scopeThreadRef } from "@novnski/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@novnski/contracts/baseSchemas";
 import { type M, msg, T, useGT, useMessages } from "gt-react";
-import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
+import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "@novnski/icons";
 import {
   Fragment,
   type Ref,

@@ -1,5 +1,5 @@
 import { faviconUrlForOrigin } from "@novnski/shared/favicon";
-import { GlobeIcon } from "lucide-react";
+import { GlobeIcon } from "@novnski/icons";
 import { Children, memo, useState, type ReactNode } from "react";
 
 import { sourceControlClients } from "@novnski/client-runtime/source-control-clients";

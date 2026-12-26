@@ -6,7 +6,7 @@ import type { ProjectId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { foldSearchText } from "@novnski/shared/path";
 import { useMessages, T, useGT } from "gt-react";
-import { FolderXIcon, MessageSquareDashedIcon, SearchIcon } from "lucide-react";
+import { FolderXIcon, MessageSquareDashedIcon, SearchIcon } from "@novnski/icons";
 import { useRef, useState } from "react";
 import { textDirection } from "~/textDirection";
 

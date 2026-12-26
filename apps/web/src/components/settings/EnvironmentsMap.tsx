@@ -34,7 +34,7 @@ import {
   UnfoldVerticalIcon,
   FoldVerticalIcon,
   XIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import {
   memo,
   type FocusEvent,

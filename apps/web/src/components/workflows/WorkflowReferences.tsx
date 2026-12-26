@@ -7,7 +7,7 @@ import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { WorkflowRunReference, WorkflowRunSubject } from "@novnski/contracts/workflow";
 import { useNavigate } from "@tanstack/react-router";
 import { T } from "gt-react";
-import { CircleCheckIcon, CircleDotIcon, ExternalLinkIcon, LinkIcon } from "lucide-react";
+import { CircleCheckIcon, CircleDotIcon, ExternalLinkIcon, LinkIcon } from "@novnski/icons";
 
 import { isElectron } from "~/env";
 import { isTerminalFocused } from "../../lib/terminalFocus";

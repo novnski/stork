@@ -10,7 +10,7 @@ import type { RuntimeMode } from "@novnski/contracts/providerPolicy";
 import type { EffortDisplay } from "@novnski/contracts/settings";
 import { getProviderOptionCurrentLabel } from "@novnski/shared/model";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
-import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "@novnski/icons";
 import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
 
 import type { MessageResolver } from "~/i18n/messages";

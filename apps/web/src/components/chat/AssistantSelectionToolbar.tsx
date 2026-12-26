@@ -6,7 +6,7 @@ import {
 import { MessageId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { useGT } from "gt-react";
-import { MessagesSquareIcon, QuoteIcon, Volume2Icon } from "lucide-react";
+import { MessagesSquareIcon, QuoteIcon, Volume2Icon } from "@novnski/icons";
 import {
   type MouseEvent,
   use,

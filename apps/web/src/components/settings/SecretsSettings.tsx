@@ -1,7 +1,7 @@
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { SecretProviderId } from "@novnski/contracts/secretReference";
 import type { SecretProviderConfig } from "@novnski/contracts/settings";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon } from "@novnski/icons";
 import { useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 

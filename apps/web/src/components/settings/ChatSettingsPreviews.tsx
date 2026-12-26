@@ -6,7 +6,7 @@ import {
   FilePenLineIcon,
   FileTextIcon,
   TerminalIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 
 export function ToolCallVisibilityPreview(props: { readonly visibility: ToolCallVisibility }) {
   const gt = useGT();

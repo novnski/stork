@@ -2,7 +2,7 @@ import { scopedThreadKey, scopeThreadRef } from "@novnski/client-runtime/environ
 import type { EnvironmentThreadShell } from "@novnski/client-runtime/state/models";
 import { threadSearchMatchKey } from "@novnski/client-runtime/state/thread-search";
 import { useGT } from "gt-react";
-import { ArrowUpLeftIcon } from "lucide-react";
+import { ArrowUpLeftIcon } from "@novnski/icons";
 import type { ComponentProps, RefObject } from "react";
 import { createStore, useStore } from "zustand";
 

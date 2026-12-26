@@ -10,7 +10,7 @@ import {
   type UsageProviderKind,
   type UsageSummaryInput,
 } from "@novnski/contracts/usage";
-import { CircleAlertIcon, ChevronDownIcon, InfoIcon, SlidersHorizontalIcon } from "lucide-react";
+import { CircleAlertIcon, ChevronDownIcon, InfoIcon, SlidersHorizontalIcon } from "@novnski/icons";
 import { T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
 import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import { settlePromise } from "@novnski/client-runtime/state/runtime";

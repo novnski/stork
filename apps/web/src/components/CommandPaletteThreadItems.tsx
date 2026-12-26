@@ -17,7 +17,7 @@ import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import * as Atom from "effect/reactivity/Atom";
-import { MessageSquareIcon } from "lucide-react";
+import { MessageSquareIcon } from "@novnski/icons";
 import { createContext, use, useState } from "react";
 import { useGT, useMessages } from "gt-react";
 

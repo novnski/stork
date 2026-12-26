@@ -1,7 +1,7 @@
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@novnski/contracts/environment";
 import { useGT } from "gt-react";
-import { ChevronDownIcon, ChevronUpIcon, ServerIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, ServerIcon } from "@novnski/icons";
 import { useId, useState } from "react";
 
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";

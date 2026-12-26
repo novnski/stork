@@ -10,7 +10,7 @@ import {
   isSecretReference,
   type SettingsSecretValue,
 } from "@novnski/contracts/settingsSecretValue";
-import { XIcon } from "lucide-react";
+import { XIcon } from "@novnski/icons";
 
 import { deviceEasAccountCheck, deviceEnvironment } from "../../state/device";
 import { useAtomCommand } from "../../state/use-atom-command";

@@ -23,7 +23,7 @@ import {
   Link2Icon,
   PlayIcon,
   RefreshCwIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { useState } from "react";
 
 import { ensureLocalApi } from "../../localApi";

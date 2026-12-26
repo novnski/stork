@@ -15,7 +15,7 @@ import {
   type PullRequestComposerTrigger,
 } from "@novnski/shared/pullRequestComposerTrigger";
 import { msg, useMessages } from "gt-react";
-import { CircleCheckIcon, CircleDotIcon } from "lucide-react";
+import { CircleCheckIcon, CircleDotIcon } from "@novnski/icons";
 import { useId, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 

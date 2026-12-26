@@ -6,6 +6,8 @@ import {
 } from "@novnski/contracts/project";
 import { PROJECT_ICON_COLORS } from "@novnski/shared/mobileTheme";
 import { countProjectMonogramGraphemes, projectMonogram } from "@novnski/shared/projectMonogram";
+import { ICON_KEY_BY_KEBAB_NAME } from "@novnski/icons/data";
+import { renderIconSvg } from "@novnski/icons/svg";
 import * as Schema from "effect/Schema";
 import emojiRegex from "emoji-regex";
 import { msg } from "gt-i18n";
@@ -81,12 +83,17 @@ export function groupIconNames(query: string): ReadonlyArray<string> {
 }
 
 export function groupIconSvg(icon: Extract<ProjectIconOverride, { kind: "lucide" }>) {
+  const color = PROJECT_ICON_COLORS[icon.color];
+  const acvilaKey = Object.hasOwn(ICON_KEY_BY_KEBAB_NAME, icon.name)
+    ? ICON_KEY_BY_KEBAB_NAME[icon.name]
+    : undefined;
+  if (acvilaKey) return renderIconSvg(acvilaKey, { size: 24, color });
   const key = icon.name
     .split("-")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join("");
-  const nodes = iconsByName[key] ?? icons.FolderCode;
-  const color = PROJECT_ICON_COLORS[icon.color];
+  const nodes = Object.hasOwn(iconsByName, key) ? iconsByName[key] : undefined;
+  if (!nodes) return renderIconSvg("FolderCode", { size: 24, color });
   const body = nodes
     .map(([tag, attrs]) => {
       const attributes = Object.entries(attrs)

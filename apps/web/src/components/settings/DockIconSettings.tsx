@@ -1,7 +1,7 @@
 import { DEFAULT_CLIENT_SETTINGS, DockIcon } from "@novnski/contracts/settings";
 import * as Equal from "effect/Equal";
 import { useGT } from "gt-react";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon } from "@novnski/icons";
 import { useId } from "react";
 
 import light from "../../../../../assets/dock/light.svg";

@@ -8,7 +8,7 @@ import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import type { ProviderDriverKind, ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import type { ServerProvider } from "@novnski/contracts/server";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
-import { ChevronDownIcon, SquareIcon } from "lucide-react";
+import { ChevronDownIcon, SquareIcon } from "@novnski/icons";
 import { useState, type ReactNode } from "react";
 
 import { AgentElapsed, WorkflowMemberElapsed } from "./AgentElapsed";

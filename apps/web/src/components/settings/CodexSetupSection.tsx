@@ -30,7 +30,7 @@ import {
 } from "@novnski/client-runtime/chatgpt-accounts";
 import { codexAuthHandoffUrl } from "@novnski/shared/codexAuthHandoff";
 import { providerAuthReturnUrl } from "@novnski/shared/providerAuthReturnUrl";
-import { ChevronRightIcon, ExternalLinkIcon, LockKeyholeIcon } from "lucide-react";
+import { ChevronRightIcon, ExternalLinkIcon, LockKeyholeIcon } from "@novnski/icons";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { T, useGT, useMessages } from "gt-react";
 

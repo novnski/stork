@@ -18,7 +18,7 @@ import {
   PaperclipIcon,
   PlayIcon,
   XIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { type ComponentProps, type Ref, useLayoutEffect, useRef } from "react";
 
 import {

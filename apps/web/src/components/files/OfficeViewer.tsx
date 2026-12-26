@@ -3,7 +3,7 @@ import { FilePasswordPrompt } from "./FilePasswordPrompt";
 import { formatAttachmentSize } from "@novnski/client-runtime/state/attachments";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import type { OfficePreviewKind } from "@novnski/shared/filePreview";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "@novnski/icons";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useEffectEvent, lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
 

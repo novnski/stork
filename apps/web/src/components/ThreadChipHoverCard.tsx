@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { resolveProviderInstanceDisplayName } from "@novnski/client-runtime/state/provider-instance-display";
 import * as Atom from "effect/reactivity/Atom";
-import { CircleAlertIcon, GitBranchIcon } from "lucide-react";
+import { CircleAlertIcon, GitBranchIcon } from "@novnski/icons";
 import { useGT } from "gt-react";
 
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";

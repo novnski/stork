@@ -2,7 +2,7 @@ import { AuthOrchestrationOperateScope } from "@novnski/contracts/auth";
 import { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { FolderOpenIcon, FolderPlusIcon, LayersIcon, Trash2Icon } from "lucide-react";
+import { FolderOpenIcon, FolderPlusIcon, LayersIcon, Trash2Icon } from "@novnski/icons";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { useRemoveProjectMembers } from "../../hooks/useRemoveProjectMembers";

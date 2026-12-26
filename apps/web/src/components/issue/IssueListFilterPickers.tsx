@@ -6,7 +6,7 @@ import {
   type IssueInvolvement,
   type IssueListState,
 } from "@novnski/contracts/issue";
-import { FolderGit2Icon, LayersIcon, ListFilterIcon, TagIcon, UserIcon } from "lucide-react";
+import { FolderGit2Icon, LayersIcon, ListFilterIcon, TagIcon, UserIcon } from "@novnski/icons";
 import { T, useGT, plural, part } from "gt-react";
 import { useState, type ReactNode } from "react";
 

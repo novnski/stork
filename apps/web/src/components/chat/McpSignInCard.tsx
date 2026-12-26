@@ -1,7 +1,7 @@
 import type { EnvironmentId, ProviderThreadId, ThreadId } from "@novnski/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, useMessages } from "gt-react";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon } from "@novnski/icons";
 
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";

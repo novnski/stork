@@ -2148,14 +2148,14 @@ body {
   font-variant-ligatures: none;
 }
 
-/* Lighter default icon stroke. In the base layer so stroke-* utilities still win; any
-   CSS beats lucide's stroke-width="2" attribute. */
+/* Lighter default icon stroke for legacy Lucide fallback icons. In the base layer so
+   stroke-* utilities still win; any CSS beats lucide's stroke-width="2" attribute. */
 @layer base {
-  :where(svg.lucide[stroke-width="2"]) {
+  :where(svg.lucide:not(.acvila-icon)[stroke-width="2"]) {
     stroke-width: 1.55;
   }
 
-  :root[data-chrome-typography="classic"] :where(svg.lucide[stroke-width="2"]) {
+  :root[data-chrome-typography="classic"] :where(svg.lucide:not(.acvila-icon)[stroke-width="2"]) {
     stroke-width: 1.75;
   }
 

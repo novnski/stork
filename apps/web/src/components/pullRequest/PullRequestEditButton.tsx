@@ -1,4 +1,4 @@
-import { PencilIcon } from "lucide-react";
+import { PencilIcon } from "@novnski/icons";
 import type { ComponentProps } from "react";
 
 import { cn } from "../../lib/utils";

@@ -1,6 +1,6 @@
 import { secretRequestPrivacyNote } from "@novnski/client-runtime/secret-request";
 import { useMessages } from "gt-react";
-import { LockIcon } from "lucide-react";
+import { LockIcon } from "@novnski/icons";
 import { ContextChip, ContextChipLabel } from "../ContextChip";
 
 export function SavedSecretChip({ name, copyMarkdown }: { name: string; copyMarkdown?: string }) {

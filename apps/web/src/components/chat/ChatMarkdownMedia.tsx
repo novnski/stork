@@ -12,7 +12,7 @@ import {
   resolveWorkspaceFilePath,
 } from "@novnski/shared/path";
 import { msg, useGT, useMessages } from "gt-react";
-import { TriangleAlertIcon } from "lucide-react";
+import { TriangleAlertIcon } from "@novnski/icons";
 import {
   createContext,
   memo,

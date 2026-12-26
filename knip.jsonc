@@ -181,6 +181,10 @@
       // These workspace packages are private to this monorepo.
       "includeEntryExports": true,
     },
+    "packages/icons": {
+      // Icon library exports both Foo and FooIcon aliases alongside full icon data/symbol tables.
+      "ignoreIssues": { "src/**": ["exports", "duplicates"] },
+    },
     "packages/shared": {
       "includeEntryExports": true,
       // The HTML render generator bundles these entries by path.

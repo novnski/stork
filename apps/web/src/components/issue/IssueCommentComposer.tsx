@@ -9,7 +9,7 @@ import { squashAtomCommandFailure } from "@novnski/client-runtime/state/runtime"
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { IssueCommentAudience, IssueRef } from "@novnski/contracts/issue";
 import { useMessages, msg, useGT } from "gt-react";
-import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
+import { ArrowUpIcon, ChevronDownIcon } from "@novnski/icons";
 import { useContext, useRef } from "react";
 import { flushSync } from "react-dom";
 

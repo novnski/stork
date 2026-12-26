@@ -1,4 +1,4 @@
-import { CircleAlertIcon, RefreshCwIcon } from "lucide-react";
+import { CircleAlertIcon, RefreshCwIcon } from "@novnski/icons";
 import {
   createContext,
   use,

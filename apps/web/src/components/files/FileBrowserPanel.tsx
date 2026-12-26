@@ -17,7 +17,7 @@ import { resolveEventKeys } from "@novnski/shared/keybindingMatching";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
 import { T, useGT, useMessages } from "gt-react";
-import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "@novnski/icons";
 import { type Ref, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { dismissChatOverlaysIn } from "~/components/chat/dismissChatOverlaysIn";

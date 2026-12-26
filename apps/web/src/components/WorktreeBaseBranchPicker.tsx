@@ -1,7 +1,7 @@
 import { trimAsciiWhitespace, type EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages, plural, part } from "gt-react";
-import { ChevronDownIcon, GitBranchIcon } from "lucide-react";
+import { ChevronDownIcon, GitBranchIcon } from "@novnski/icons";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { usePaginatedBranches } from "../state/queries";

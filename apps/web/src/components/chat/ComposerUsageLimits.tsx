@@ -3,7 +3,7 @@ import type { UsageLimitsReport } from "@novnski/contracts/providerUsageLimits";
 import type { TimestampFormat } from "@novnski/contracts/settings";
 import { limitsNotice } from "@novnski/shared/usageLimitsCopy";
 import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
-import { GaugeIcon } from "lucide-react";
+import { GaugeIcon } from "@novnski/icons";
 
 import type { MessageResolver } from "../../i18n/messages";
 import { ensureLocalApi } from "../../localApi";

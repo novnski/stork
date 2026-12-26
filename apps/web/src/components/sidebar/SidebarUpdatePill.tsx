@@ -4,7 +4,7 @@ import { managedUpdatesDenial } from "@novnski/client-runtime/contract-labels";
 import type { DesktopBridge, DesktopUpdateState } from "@novnski/contracts/ipc";
 import { desktopDownloadPage } from "@novnski/shared/cliRelease";
 import * as Schema from "effect/Schema";
-import { ArrowUpCircleIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowUpCircleIcon, TriangleAlertIcon } from "@novnski/icons";
 import { getMessages, msg, T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, type ReactNode, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";

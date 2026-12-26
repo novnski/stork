@@ -1,7 +1,7 @@
 import { errorDisplayMessage } from "@novnski/client-runtime/errors";
 
 import { MICROPHONE_PERMISSION_ERROR } from "@novnski/client-runtime/voice-input";
-import { MicIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, XIcon } from "lucide-react";
+import { MicIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, XIcon } from "@novnski/icons";
 import { T, useGT, useMessages } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 

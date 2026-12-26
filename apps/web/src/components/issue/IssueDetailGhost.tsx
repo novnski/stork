@@ -1,6 +1,6 @@
 import type { IssueListEntry } from "@novnski/contracts/issue";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon } from "@novnski/icons";
 
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";

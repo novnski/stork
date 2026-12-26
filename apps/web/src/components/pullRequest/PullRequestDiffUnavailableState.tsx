@@ -1,7 +1,7 @@
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { SourceControlProviderKind } from "@novnski/contracts/sourceControl";
 import { T, useMessages, Var } from "gt-react";
-import { ExternalLinkIcon, TriangleAlertIcon } from "lucide-react";
+import { ExternalLinkIcon, TriangleAlertIcon } from "@novnski/icons";
 
 import { useOpenLink } from "~/browser/useOpenLink";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";

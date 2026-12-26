@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import type { SourceControlProviderAuth } from "@novnski/contracts/sourceControl";
 import { scopeProjectRef } from "@novnski/client-runtime/environment";
-import { BookMarkedIcon, EyeIcon, EyeOffIcon, PlusIcon, UsersIcon, XIcon } from "lucide-react";
+import { BookMarkedIcon, EyeIcon, EyeOffIcon, PlusIcon, UsersIcon, XIcon } from "@novnski/icons";
 import { type ReactNode, useState } from "react";
 import { T, useGT, Var } from "gt-react";
 

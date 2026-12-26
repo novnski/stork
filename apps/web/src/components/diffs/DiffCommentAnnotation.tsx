@@ -2,7 +2,7 @@ import type { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import { T, useGT, useMessages } from "gt-react";
 import { reviewCommentRangeText } from "~/lib/composerContextRecords";
 import { isMacPlatform } from "~/lib/utils";
-import { MessageCircle, Trash2 } from "lucide-react";
+import { MessageCircle, Trash2 } from "@novnski/icons";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";

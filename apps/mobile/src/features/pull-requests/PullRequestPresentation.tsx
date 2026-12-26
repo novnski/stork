@@ -1,11 +1,14 @@
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import type { ChangeRequestTerminology } from "@novnski/client-runtime/source-control-clients";
 import type { PullRequestActor } from "@novnski/contracts/pullRequest";
-import IconAlertTriangle from "@tabler/icons-react-native/IconAlertTriangle";
+import { ICONS } from "@novnski/icons/data";
 import { Image } from "expo-image";
 import { useGT, select } from "gt-react-native";
 import { View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { useResolveClassNames } from "uniwind";
+
+import { SymbolView } from "../../components/ui/AppSymbol";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
@@ -45,9 +48,21 @@ export function PullRequestConflictBadge(props: { readonly surfaceClassName: str
   const { color: surface } = useResolveClassNames(props.surfaceClassName);
   return (
     <View pointerEvents="none" className="absolute -right-1 -bottom-1">
-      <IconAlertTriangle size={15} strokeWidth={2.5} color={surface} fill={surface} />
+      <Svg viewBox="0 0 20 20" width={15} height={15}>
+        {ICONS.OaiExclamationmarkTriangleFill.paths.map((path) => (
+          <Path
+            key={path.d}
+            d={path.d}
+            fill={surface}
+            fillRule={path.fillRule}
+            stroke={surface}
+            strokeWidth={2.4}
+            strokeLinejoin="round"
+          />
+        ))}
+      </Svg>
       <View className="absolute inset-0">
-        <IconAlertTriangle size={15} strokeWidth={2.5} color={color} />
+        <SymbolView name="exclamationmark.triangle" size={15} tintColor={color} />
       </View>
     </View>
   );

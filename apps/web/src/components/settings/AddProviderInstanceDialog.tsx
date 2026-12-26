@@ -3,7 +3,7 @@ import { thrownErrorMessage } from "@novnski/client-runtime/errors";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon } from "@novnski/icons";
 import { useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import {

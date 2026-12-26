@@ -21,7 +21,7 @@ import type { AgentMcpServer, McpServerConfig } from "@novnski/contracts/agentTo
 import type { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, useMessages } from "gt-react";
-import { PlusIcon, XIcon } from "lucide-react";
+import { PlusIcon, XIcon } from "@novnski/icons";
 import { useId, useRef, useState } from "react";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";

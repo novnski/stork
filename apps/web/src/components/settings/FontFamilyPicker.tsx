@@ -2,7 +2,7 @@ import { foldSearchText } from "@novnski/shared/path";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { T, useGT } from "gt-react";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon } from "@novnski/icons";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   displayFontFamily,

@@ -8,7 +8,7 @@ import {
 import type { PreviewAnnotationPoint, PreviewAnnotationRect } from "@novnski/contracts/ipc";
 import { resolveEventKeys } from "@novnski/shared/keybindingMatching";
 import { useGT } from "gt-react";
-import { EraserIcon, MoveUpRightIcon, PencilIcon, TypeIcon, Undo2Icon } from "lucide-react";
+import { EraserIcon, MoveUpRightIcon, PencilIcon, TypeIcon, Undo2Icon } from "@novnski/icons";
 import { use, useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 
 import { isContextMenuOpen } from "../../contextMenuFallback";

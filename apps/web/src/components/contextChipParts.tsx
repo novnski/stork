@@ -1,7 +1,13 @@
 import type { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import type { PullRequestContextMetadata } from "@novnski/contracts/composerContext";
 import { useGT } from "gt-react";
-import { CircleDashedIcon, FilmIcon, ImageIcon, PaperclipIcon, RefreshCwIcon } from "lucide-react";
+import {
+  CircleDashedIcon,
+  FilmIcon,
+  ImageIcon,
+  PaperclipIcon,
+  RefreshCwIcon,
+} from "@novnski/icons";
 import { type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 
 import { PULL_REQUEST_STATE_PRESENTATION } from "~/components/pullRequest/pullRequestIcons";

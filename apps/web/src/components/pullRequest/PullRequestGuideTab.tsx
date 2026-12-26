@@ -2,7 +2,7 @@ import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { PullRequestRef } from "@novnski/contracts/pullRequest";
 import type { PullRequestReviewGuideStop } from "@novnski/contracts/pullRequestReviewGuide";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { ScrollTextIcon, TriangleAlertIcon } from "lucide-react";
+import { ScrollTextIcon, TriangleAlertIcon } from "@novnski/icons";
 import { useEffect, useEffectEvent } from "react";
 
 import type { ShortcutMatchContext } from "~/keybindings";

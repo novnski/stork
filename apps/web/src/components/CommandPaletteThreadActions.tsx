@@ -24,7 +24,7 @@ import {
   SquareArrowOutUpRightIcon,
   TimerIcon,
   Trash2Icon,
-} from "lucide-react";
+} from "@novnski/icons";
 
 import { useThreadActionMenu } from "../hooks/useThreadActionMenu";
 import {

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useGT } from "gt-react";
-import { Volume2Icon } from "lucide-react";
+import { Volume2Icon } from "@novnski/icons";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { ReadAloudSettings } from "@novnski/contracts/readAloud";
 import { useClientSettings } from "../../hooks/useSettings";

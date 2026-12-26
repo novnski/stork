@@ -21,7 +21,7 @@ import {
   turnItemOutputText,
 } from "@novnski/client-runtime/work-log/item-detail";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon } from "@novnski/icons";
 import { memo, type ReactNode, Suspense, use } from "react";
 
 import { canOpenLinksInApp, resolveLinkTarget } from "../../browser/browserLinkTarget";

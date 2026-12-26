@@ -1,0 +1,24 @@
+{
+  "name": "@novnski/icons",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/react.tsx",
+    "./data": "./src/data.ts",
+    "./symbols": "./src/symbols.ts",
+    "./svg": "./src/svg.ts"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "*"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

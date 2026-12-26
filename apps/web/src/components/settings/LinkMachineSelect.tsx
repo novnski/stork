@@ -6,7 +6,7 @@ import {
   linkPairingNotice,
 } from "@novnski/client-runtime/link-request";
 import { T, useGT, useMessages } from "gt-react";
-import { CloudOffIcon } from "lucide-react";
+import { CloudOffIcon } from "@novnski/icons";
 import { useId } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";

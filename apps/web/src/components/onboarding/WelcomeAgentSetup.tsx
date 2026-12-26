@@ -13,7 +13,7 @@ import {
 import { vendorCliInstallCommand } from "@novnski/shared/vendorCliInstall";
 import type * as Atom from "effect/reactivity/Atom";
 import { type M, msg, T, useGT, useMessages } from "gt-react";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CheckIcon, CopyIcon } from "@novnski/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { isWebUrl } from "@novnski/shared/url";

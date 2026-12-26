@@ -3,7 +3,7 @@ import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { threadIssueKeyOf, type ThreadIssueLink } from "@novnski/contracts/issue";
 import { formatCount } from "@novnski/shared/usageFormat";
 import { useGT, useLocale, plural, part } from "gt-react";
-import { MessageSquareIcon } from "lucide-react";
+import { MessageSquareIcon } from "@novnski/icons";
 import { memo, type MouseEvent } from "react";
 
 import { useFormattingLocale } from "~/i18n/I18nProvider";

@@ -3,7 +3,7 @@ import { composerModelMentionsToPlainText } from "@novnski/client-runtime/compos
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { graphemePrefix } from "@novnski/shared/graphemes";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
-import { BookmarkIcon, FileIcon, FileTextIcon } from "lucide-react";
+import { BookmarkIcon, FileIcon, FileTextIcon } from "@novnski/icons";
 import { memo, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { assistantCitationsToPlainText } from "@novnski/shared/assistantCitations";
 import { replaceComposerContextReferences } from "@novnski/shared/composerContextReferences";

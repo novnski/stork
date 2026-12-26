@@ -1,6 +1,6 @@
 import type { DiffColorScheme, DiffLayout } from "@novnski/contracts/settings";
 import { T, useGT } from "gt-react";
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon } from "@novnski/icons";
 import { useState } from "react";
 
 const DIFF_LINES = {

@@ -31,6 +31,7 @@
     "@noble/hashes": "catalog:",
     "@novnski/client-runtime": "workspace:*",
     "@novnski/contracts": "workspace:*",
+    "@novnski/icons": "workspace:*",
     "@novnski/provider-core": "workspace:*",
     "@novnski/secret-provider-definitions": "workspace:*",
     "@novnski/secret-provider-onepassword": "workspace:*",

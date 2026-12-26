@@ -10,7 +10,7 @@ import { isRuntimeModeAbove } from "@novnski/contracts/providerPolicy";
 import { managedRuntimeModeCeilingMessage } from "@novnski/client-runtime/contract-labels";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { isLoopbackHost } from "@novnski/shared/preview";
-import { EyeIcon, type LucideIcon } from "lucide-react";
+import { EyeIcon, type LucideIcon } from "@novnski/icons";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

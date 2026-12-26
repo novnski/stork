@@ -286,6 +286,7 @@
   },
   "dependencies": {
     "@novnski/contracts": "workspace:*",
+    "@novnski/icons": "workspace:*",
     "@novnski/issue-tracker-linear": "workspace:*",
     "@novnski/provider-acp-registry": "workspace:*",
     "@novnski/provider-core": "workspace:*",

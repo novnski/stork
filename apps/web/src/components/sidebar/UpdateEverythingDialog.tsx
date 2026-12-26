@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "@novnski/icons";
 import { msg, T, useGT, useMessages, plural, part, Var } from "gt-react";
 import { Fragment, type ReactNode, type RefObject, useRef } from "react";
 

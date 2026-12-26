@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { T, useGT } from "gt-react";
-import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon } from "@novnski/icons";
 import type { ReactNode } from "react";
 
 import { Button } from "../ui/button";

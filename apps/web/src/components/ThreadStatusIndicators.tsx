@@ -29,7 +29,7 @@ import type {
   ThreadPullRequestLink,
 } from "@novnski/contracts/threadPullRequest";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
-import { FolderGit2Icon, TerminalIcon } from "lucide-react";
+import { FolderGit2Icon, TerminalIcon } from "@novnski/icons";
 import type { MessageResolver } from "../i18n/messages";
 import {
   useEnvironmentLabel,

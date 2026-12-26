@@ -10,7 +10,7 @@ import {
   squashAtomCommandFailure,
 } from "@novnski/client-runtime/state/runtime";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@novnski/shared/keybindings";
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon } from "@novnski/icons";
 import { useMessages, T, useGT } from "gt-react";
 import { useState } from "react";
 import { useAcvilaProjectFileState } from "../../hooks/useAcvilaProjectFileScripts";

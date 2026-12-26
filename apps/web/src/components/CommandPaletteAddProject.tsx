@@ -4,7 +4,7 @@ import {
 } from "@novnski/client-runtime/operations/projects";
 import { sourceControlClients } from "@novnski/client-runtime/source-control-clients";
 import type { SourceControlProviderKind } from "@novnski/contracts/sourceControl";
-import { FolderGit2Icon, LinkIcon } from "lucide-react";
+import { FolderGit2Icon, LinkIcon } from "@novnski/icons";
 import { type ReactNode, useState } from "react";
 import { T, useGT } from "gt-react";
 

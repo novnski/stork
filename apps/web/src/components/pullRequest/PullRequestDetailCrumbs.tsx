@@ -2,7 +2,7 @@ import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@novnski/client-runtime/source-control-clients";
 import { type M, useMessages, T, useGT, select } from "gt-react";
-import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
+import { ArrowLeftIcon, ExternalLinkIcon } from "@novnski/icons";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";

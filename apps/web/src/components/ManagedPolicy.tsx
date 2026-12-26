@@ -1,6 +1,6 @@
 import type { ManagedPolicySummary } from "@novnski/contracts/managedPolicy";
 import { T, Var } from "gt-react";
-import { BuildingIcon } from "lucide-react";
+import { BuildingIcon } from "@novnski/icons";
 import type { ReactNode } from "react";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 

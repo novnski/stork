@@ -14,7 +14,7 @@ import type { ImageLoader } from "nitro-ui-renderer/hybrids";
 
 import { sourceControlMarks } from "../features/settings/sourceControlIcons/index.ts";
 import { fileIcons, glyphIcons } from "./icons/index.ts";
-import { PIERRE_ICON_PAD, pierreSymbolIcons } from "./icons/pierreSymbols.ts";
+import { pierreSymbolIcons } from "./icons/pierreSymbols.ts";
 import { preloadSymbols } from "./uikit.ts";
 
 interface NativeSymbolIconProps extends SharedViewProps {
@@ -62,37 +62,6 @@ function iconLayout(size: number, marginLeft?: number) {
   return layout;
 }
 
-type PierreLayout = {
-  readonly width: number;
-  readonly height: number;
-  readonly marginTop: number;
-  readonly marginBottom: number;
-  readonly marginLeft: number;
-  readonly marginRight: number;
-};
-
-const pierreLayoutByKey = new Map<string, PierreLayout>();
-
-// Pierre icons keep a margin around their 24 grid for badges drawn past it, so the image is that
-// much larger and negative margins take it back: the glyph lands where a `size` box would.
-function pierreLayout(size: number, marginLeft?: number) {
-  const key = `${size}:${marginLeft ?? 0}`;
-  let layout = pierreLayoutByKey.get(key);
-  if (layout === undefined) {
-    const pad = (size * PIERRE_ICON_PAD) / 24;
-    layout = {
-      width: size + 2 * pad,
-      height: size + 2 * pad,
-      marginTop: -pad,
-      marginBottom: -pad,
-      marginLeft: (marginLeft ?? 0) - pad,
-      marginRight: -pad,
-    };
-    pierreLayoutByKey.set(key, layout);
-  }
-  return layout;
-}
-
 function opacityStyle(opacity: number | undefined): { readonly opacity: number } | undefined {
   if (opacity === undefined || opacity === 1) return undefined;
   let style = opacityStyleByValue.get(opacity);
@@ -132,8 +101,8 @@ export function fileIconName(path: string): string {
 }
 
 /**
- * An SF Symbol or app glyph in any color. SF Symbols render through a cached native CGImage
- * layer; tinted custom glyphs use native Image `tintColor` (no offscreen CALayer.mask pass).
+ * Unified @novnski/icons SVG tinted with native Image `tintColor` on both iOS and Android,
+ * falling back to native SF Symbols only for unmapped names.
  */
 function IconView(props: {
   /** An SF Symbol name, an app glyph name, a `fileIconName` or a `sourcecontrol.` mark. */
@@ -171,14 +140,13 @@ function IconView(props: {
     );
   }
   const name = ALIASES[props.name] ?? props.name;
-  const pierre =
-    Platform.OS === "android" && mark === undefined ? pierreSymbolIcons[name] : undefined;
-  if (pierre !== undefined) {
+  const iconSvg = mark === undefined ? pierreSymbolIcons[name] : undefined;
+  if (iconSvg !== undefined) {
     return (
       <Image
-        image={pierre}
+        image={iconSvg}
         resizeMode="contain"
-        layout={pierreLayout(size, props.marginLeft)}
+        layout={layout}
         style={tintedImageStyle(props.color, props.opacity)}
       />
     );
@@ -222,7 +190,7 @@ export function preloadIcons(
   const symbols = icons.flatMap((icon) => {
     if (icon.name.startsWith(FILE_ICON_PREFIX) || icon.name.startsWith(MARK_PREFIX)) return [];
     const name = ALIASES[icon.name] ?? icon.name;
-    return glyphIcons[name] === undefined
+    return pierreSymbolIcons[name] === undefined && glyphIcons[name] === undefined
       ? [{ name, size: icon.size, color: toCssColor(icon.color) }]
       : [];
   });

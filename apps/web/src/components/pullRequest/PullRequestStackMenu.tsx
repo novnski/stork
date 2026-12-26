@@ -5,7 +5,7 @@ import type {
   PullRequestMergeMethod,
 } from "@novnski/contracts/pullRequest";
 import { squashAtomCommandFailure } from "@novnski/client-runtime/state/runtime";
-import { ClockIcon, RefreshCwIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { ClockIcon, RefreshCwIcon, TriangleAlertIcon, XIcon } from "@novnski/icons";
 import { useMessages, msg, T, useGT, Var, plural, part, select } from "gt-react";
 import { useState } from "react";
 

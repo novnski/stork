@@ -1,6 +1,6 @@
 import type { DesktopPreviewColorScheme } from "@novnski/contracts/ipc";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
-import { Minus, MoreVertical, Plus as PlusIcon, RotateCcw } from "lucide-react";
+import { Minus, MoreVertical, Plus as PlusIcon, RotateCcw } from "@novnski/icons";
 import type { ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";

@@ -1,7 +1,7 @@
 import type { ResolvedKeybindingsConfig } from "@novnski/contracts/keybindings";
 import type { ProjectScript } from "@novnski/contracts/project";
 import { T, useGT } from "gt-react";
-import { SettingsIcon } from "lucide-react";
+import { SettingsIcon } from "@novnski/icons";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { commandForProjectScript } from "../../projectScripts";
 import { textDirection } from "../../textDirection";

@@ -1,4 +1,4 @@
-import { GlobeIcon, TerminalIcon } from "lucide-react";
+import { GlobeIcon, TerminalIcon } from "@novnski/icons";
 
 import { cn } from "../lib/utils";
 

@@ -1,6 +1,6 @@
 import type { EnvironmentIssueEntry } from "@novnski/client-runtime/issue-list";
 import { formatCount } from "@novnski/shared/usageFormat";
-import { MessageSquareIcon } from "lucide-react";
+import { MessageSquareIcon } from "@novnski/icons";
 import { memo } from "react";
 
 import { useFormattingLocale } from "~/i18n/I18nProvider";

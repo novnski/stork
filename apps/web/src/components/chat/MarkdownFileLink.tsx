@@ -13,7 +13,7 @@ import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { ContextMenuSource } from "@novnski/contracts/ipc";
 import { memo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useGT, useMessages } from "gt-react";
-import { FolderIcon } from "lucide-react";
+import { FolderIcon } from "@novnski/icons";
 
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../../contextMenuSource";
 import { readLocalApi } from "../../localApi";

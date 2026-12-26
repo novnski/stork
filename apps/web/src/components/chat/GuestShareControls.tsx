@@ -11,7 +11,7 @@ import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { ThreadGuestShare } from "@novnski/contracts/guestShare";
 import { useQuietThreadShell } from "../../state/entities";
 import { msg, T, useGT, plural, part } from "gt-react";
-import { CheckIcon, CopyIcon, UserIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, UserIcon } from "@novnski/icons";
 import { useState } from "react";
 import * as Atom from "effect/reactivity/Atom";
 

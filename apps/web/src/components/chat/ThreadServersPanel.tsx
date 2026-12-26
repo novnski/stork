@@ -11,7 +11,7 @@ import {
 import { isLoopbackHost } from "@novnski/shared/preview";
 import { useMessages, T, useGT, Var } from "gt-react";
 
-import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "@novnski/icons";
 import { memo, type MouseEvent, useState } from "react";
 
 import {

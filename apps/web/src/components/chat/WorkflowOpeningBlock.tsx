@@ -12,7 +12,7 @@ import {
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { ProviderDriverKind, ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import type { ServerProvider } from "@novnski/contracts/server";
-import { ChevronRightIcon, WorkflowIcon } from "lucide-react";
+import { ChevronRightIcon, WorkflowIcon } from "@novnski/icons";
 import { useState } from "react";
 
 import { cn } from "../../lib/utils";

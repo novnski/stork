@@ -6,7 +6,7 @@ import { assistantCitationsToPlainText } from "@novnski/shared/assistantCitation
 import { replaceComposerContextReferences } from "@novnski/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@novnski/shared/composerInlineTokens";
 import { T, useGT, useMessages, plural, part } from "gt-react";
-import { SquarePenIcon, XIcon } from "lucide-react";
+import { SquarePenIcon, XIcon } from "@novnski/icons";
 import {
   memo,
   useState,

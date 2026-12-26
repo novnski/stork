@@ -1,6 +1,6 @@
 import type { ResolvedKeybindingsConfig } from "@novnski/contracts/keybindings";
 import { useGT } from "gt-react";
-import { PinIcon, PinOffIcon } from "lucide-react";
+import { PinIcon, PinOffIcon } from "@novnski/icons";
 import type { KeyboardEvent } from "react";
 
 import { resolveShortcutCommand } from "../keybindings";

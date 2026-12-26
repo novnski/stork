@@ -36,7 +36,7 @@ import {
   HourglassIcon,
   MoonIcon,
   SquareIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { secondTick } from "@novnski/client-runtime/clock";
 import {
   createContext,

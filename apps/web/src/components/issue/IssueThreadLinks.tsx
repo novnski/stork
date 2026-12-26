@@ -5,7 +5,7 @@ import { AuthOrchestrationOperateScope } from "@novnski/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { threadIssueKeysEqual, type IssueDetail, type IssueRef } from "@novnski/contracts/issue";
-import { Link2Icon, Link2OffIcon, MessageSquareIcon } from "lucide-react";
+import { Link2Icon, Link2OffIcon, MessageSquareIcon } from "@novnski/icons";
 import { useMessages, msg, T, useGT, plural, part } from "gt-react";
 import { useRef, useState } from "react";
 

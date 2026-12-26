@@ -24,7 +24,7 @@ import {
   nextEarlierHistoryContinuationBudget,
 } from "@novnski/client-runtime/state/thread-history-merge";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { ArrowUpIcon, PaperclipIcon, XIcon } from "lucide-react";
+import { ArrowUpIcon, PaperclipIcon, XIcon } from "@novnski/icons";
 import {
   useEffect,
   useReducer,

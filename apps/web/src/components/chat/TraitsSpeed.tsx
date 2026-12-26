@@ -3,7 +3,7 @@ import type { ProviderOptionDescriptor } from "@novnski/contracts/model";
 import type { ProviderDriverKind } from "@novnski/contracts/providerInstance";
 import { getProviderOptionCurrentValue } from "@novnski/shared/model";
 import { mSource, msg, T } from "gt-react";
-import { ZapIcon } from "lucide-react";
+import { ZapIcon } from "@novnski/icons";
 import type { MessageResolver } from "~/i18n/messages";
 import { UltrafastIcon } from "../Icons";
 import { cn } from "~/lib/utils";

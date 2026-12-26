@@ -29,51 +29,51 @@ import chip_terminal from "../../../../mobile/assets/context-chip-icons/terminal
 export const chipIcons: Record<string, { readonly image: ImageLoader; readonly asset: string }> = {
   bot: {
     image: chip_bot,
-    asset: "nitro_image_ec32130674ac3e144c75d5aa85165d24dc12b5b402110527c54eb18da2b4be90",
+    asset: "nitro_image_caaac4315ed7d54c5c8781727d4d29d253035a43a94e862e5f939c5870ebccf6",
   },
   "circle-dashed": {
     image: chip_circle_dashed,
-    asset: "nitro_image_b2e2af842b2396f3baf5fec9f7c3ae0a2aef2f38a1357da5ca87ff35de1fde58",
+    asset: "nitro_image_b68eb6b1b61fa4a116ce52710a66f9c1a9fdcf9b8c4192f2a501ea6d9b4a2fb0",
   },
   film: {
     image: chip_film,
-    asset: "nitro_image_537bbad623b69c5b17137d7100cd3b4b1063147cd65a1d2a304e615ec0ae3835",
+    asset: "nitro_image_745e8f281f7f27adf127d1376835b71430b5294249b9d845f52bc6b96318e5e2",
   },
   "git-merge": {
     image: chip_git_merge,
-    asset: "nitro_image_311d050d0ac1b1ed749a59330e2972156b04e388d258e9ddf0632a5cbd6d21e1",
+    asset: "nitro_image_37adb7b3f17bcc0cec27cbb92bd2ce8692fd44aed131067de3e2829c47b454f1",
   },
   "git-pull-request-arrow": {
     image: chip_git_pull_request_arrow,
-    asset: "nitro_image_efb0ec5bb848146d6fa361d0327f07443571bf53a828ea6dddcefd1fa0d33ae8",
+    asset: "nitro_image_7359d83e1e13dd145653082022c2b854560d7b8c3b3c8f33af50d81b0d0159e4",
   },
   "git-pull-request-closed": {
     image: chip_git_pull_request_closed,
-    asset: "nitro_image_270c3c10f41d1f9b241d56e2384599736c537474419437c9ccb65e338b2d82eb",
+    asset: "nitro_image_8e800d6cbb75d3bac13a2eb891a57ffd62e1b9ef9841457dd0b4bf50c59c8549",
   },
   "git-pull-request-draft": {
     image: chip_git_pull_request_draft,
-    asset: "nitro_image_6040feb10d28081410a76f494ba33da86ae08f25e9db71202d5a088755168bab",
+    asset: "nitro_image_c7768643ff098a754163fad679efb5c527d18aefc5e25a82e7f27b6587dd620b",
   },
   image: {
     image: chip_image,
-    asset: "nitro_image_b4db4e1804f8cc72b7045f9851beee0e3bb07926ac3ce81dc53d1769f672bc05",
+    asset: "nitro_image_3fe57b084b64b5e06a368a561d3db82b91532de0c2244bf3593ee4cd45aab8d9",
   },
   lock: {
     image: chip_lock,
-    asset: "nitro_image_15951a51f30d0c869ce1f312a1c12579fcd9e89ecb2191f55e0f6910cce38d4b",
+    asset: "nitro_image_1f507e5820dcea34ba3af9a7cfefec875dbf1298e0bad4014e10573160a7e196",
   },
   "message-circle": {
     image: chip_message_circle,
-    asset: "nitro_image_9d55bfae9d54b77f167e3c1e757ec2faf119ec749ef5799dfaceefbbd3499b2e",
+    asset: "nitro_image_4fe50d2e41ba7d103aa154247699e8afe8e1d8cd2c1c1b065808a8b4ce8dd2b5",
   },
   "messages-square": {
     image: chip_messages_square,
-    asset: "nitro_image_bb9157e13eb7517060865c1588471bce7ee3bfdae04538bbcdf260da0a912092",
+    asset: "nitro_image_83939c5a57fc1d97749abf3c9bf9a5d1ddd704ce738057bf4076026e3b00192c",
   },
   "mouse-pointer-click": {
     image: chip_mouse_pointer_click,
-    asset: "nitro_image_29e3ed2e7c690d035c573888178b03bf6e1a33f4e3fbce4e3534c30fd74dd266",
+    asset: "nitro_image_3f2993e87ed4edaf0194a92ea4641d882d4c0242d27362d861d486fef8f8abc8",
   },
   "provider-claudeAgent": {
     image: chip_provider_claudeAgent,
@@ -109,15 +109,15 @@ export const chipIcons: Record<string, { readonly image: ImageLoader; readonly a
   },
   server: {
     image: chip_server,
-    asset: "nitro_image_f54fa2a95380616326371c761838c6f27ac826d5a80fdc6519f559f98e721270",
+    asset: "nitro_image_80efce51092283e838eab94158f0008887ebf6995090d479fc62b586e5d52652",
   },
   skill: {
     image: chip_skill,
-    asset: "nitro_image_3c979ab244adeb0131a228bd3c97f1fa6db9eceab87a34f1353ccd7a3b4dbeb2",
+    asset: "nitro_image_84923f5c61b4fba5db5ae82ccf416e19adbaace22d56cacf0507a3f9300b246a",
   },
   terminal: {
     image: chip_terminal,
-    asset: "nitro_image_aae01d745f6500a978cef4910de1ffde3c1d22f47eea9d5f6d4beac12a567b27",
+    asset: "nitro_image_a4321d6c23ca4df46449969426dcf76a5adb69f00987bb5ce1fc9e24247c46bb",
   },
 };
 

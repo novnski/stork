@@ -2,7 +2,7 @@ import { DeviceHostUpdates } from "./DeviceHostUpdates";
 import { AuthSettingsWriteScope } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { DevicePlatform, DeviceServiceState } from "@novnski/contracts/device";
-import { Check, CircleAlert } from "lucide-react";
+import { Check, CircleAlert } from "@novnski/icons";
 import { useAtomMount } from "@effect/atom-react";
 import { mSource, msg, T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";

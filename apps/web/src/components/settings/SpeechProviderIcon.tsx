@@ -2,7 +2,7 @@ import { elevenLabsIcon, openRouterIcon, xaiIcon } from "@novnski/client-runtime
 import { ProviderDriverKind } from "@novnski/contracts/providerInstance";
 import type { ReadAloudSettings } from "@novnski/contracts/readAloud";
 import { CLOUD_SPEECH_LABELS, type CloudSpeechProvider } from "@novnski/contracts/speech";
-import { CpuIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
+import { CpuIcon, Volume2Icon, VolumeXIcon } from "@novnski/icons";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderPackageIcon } from "../chat/ProviderPackageIcon";
 

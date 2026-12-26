@@ -80,7 +80,7 @@ import {
 } from "@novnski/client-runtime/environment";
 import { resolveListedAncestorThreadRef } from "@novnski/client-runtime/state/threads";
 
-import { ChevronDownIcon, ListFilterIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, ListFilterIcon, PlusIcon, XIcon } from "@novnski/icons";
 import {
   memo,
   useEffect,

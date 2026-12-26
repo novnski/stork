@@ -30,7 +30,7 @@ import {
   TargetIcon,
   TerminalIcon,
   TriangleAlertIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { Fragment } from "react";
 import type { MessageResolver } from "~/i18n/messages";
 import { tickLiveDuration } from "~/lib/tickTextContent";

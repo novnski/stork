@@ -1,6 +1,6 @@
 import { settlePromise } from "@novnski/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { PlayIcon, RotateCwIcon, TriangleAlertIcon } from "lucide-react";
+import { PlayIcon, RotateCwIcon, TriangleAlertIcon } from "@novnski/icons";
 import { useGT } from "gt-react";
 import { useState, type CSSProperties } from "react";
 

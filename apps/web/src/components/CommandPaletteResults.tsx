@@ -3,7 +3,7 @@ import { useLegendListRef } from "~/hooks/useLegendListRef";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import type { ResolvedKeybindingsConfig } from "@novnski/contracts/keybindings";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "@novnski/icons";
 import { type ComponentProps, Fragment, memo, type RefObject, useState } from "react";
 import { T } from "gt-react";
 import { createStore, useStore } from "zustand";

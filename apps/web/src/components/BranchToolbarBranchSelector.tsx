@@ -20,7 +20,7 @@ import {
 import type { VcsRef } from "@novnski/contracts/git";
 import type { ContextMenuItem } from "@novnski/contracts/ipc";
 import { msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
-import { GitBranchIcon } from "lucide-react";
+import { GitBranchIcon } from "@novnski/icons";
 import {
   useEffect,
   useEffectEvent,

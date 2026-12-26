@@ -1,83 +1,42 @@
 // oxlint-disable effecttsgo/node-builtin-import -- a one-off generator script, not app code.
-// Writes the custom glyphs src/ui/Icon.tsx draws in place of SF Symbols as bundled SVGs (React
-// Nitro has no runtime SVG), from the same artwork apps/mobile uses: the Tabler icons its iOS
-// AppSymbol swaps in, its BrowserAppIcon, and the Pierre file icons of its file tree and file
-// links (apps/mobile/scripts/sync-pierre-file-icons.mjs, here as vectors). Run after one changes:
+// Writes the custom glyphs src/ui/Icon.tsx draws as bundled SVGs (from @novnski/icons) and the
+// Pierre file icons of its file tree and file links (apps/mobile/scripts/sync-pierre-file-icons.mjs,
+// here as vectors), plus chipIcons.ts hashes. Run after one changes:
 //   vp run app-icons
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
-import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
+import { renderIconSvg } from "@novnski/icons/svg";
+import { SYMBOL_TO_ICON, type SymbolIconRef } from "@novnski/icons/symbols";
+import { ACVILA_FILE_ICON_SPRITE as customSprite } from "@novnski/shared/fileTreeIcons";
+
 const mobile = NodePath.join(import.meta.dirname, "../../mobile");
-const requireFromMobile = NodeModule.createRequire(NodePath.join(mobile, "package.json"));
 
-// apps/mobile/src/components/ui/AppSymbol.tsx's CUSTOM_ICONS, plus the glyph names this app
-// already used for them.
-const TABLER_GLYPHS: Record<string, string> = {
-  "file.diff": "IconFileDiff",
-  "arrow.triangle.pull": "IconGitPullRequest",
-  "arrow.triangle.merge": "IconGitMerge",
-  "arrow.triangle.branch": "IconGitBranch",
-  "arrow.branch": "IconGitBranch",
-  "git.pull-request.closed": "IconGitPullRequestClosed",
-  "git.pull-request.draft": "IconGitPullRequestDraft",
-  "git.commit": "IconGitCommit",
-  "git.issue": "IconCircleDot",
-  robot: "IconRobot",
-  "user.exclamation": "IconUserExclamation",
-};
+// Custom glyph names previously sourced from @tabler/icons-react-native and BrowserAppIcon.tsx.
+const GLYPH_NAMES = [
+  "arrow.branch",
+  "arrow.triangle.branch",
+  "arrow.triangle.merge",
+  "arrow.triangle.pull",
+  "browser.app",
+  "file.diff",
+  "git.commit",
+  "git.issue",
+  "git.pull-request.closed",
+  "git.pull-request.draft",
+  "robot",
+  "user.exclamation",
+] as const;
 
-type SvgNode = readonly [string, Record<string, string>];
+const toSnake = (key: string) =>
+  key
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
+    .toLowerCase();
 
-function tablerIcon(component: string): {
-  readonly kind: "outline" | "filled";
-  readonly nodes: ReadonlyArray<SvgNode>;
-} {
-  const source = NodeFS.readFileSync(
-    requireFromMobile.resolve(`@tabler/icons-react-native/${component}`),
-    "utf8",
-  );
-  const match = source.match(
-    /createReactNativeComponent(?:\.default)?\("(outline|filled)", [^[]*(\[.*\])\);/,
-  );
-  if (match === null) throw new Error(`Could not read the nodes of ${component}`);
-  return { kind: match[1] as "outline" | "filled", nodes: JSON.parse(match[2]!) };
-}
-
-const element = ([tag, { key: _key, ...attributes }]: SvgNode) =>
-  `<${tag} ${Object.entries(attributes)
-    .map(([name, value]) => `${name}="${value}"`)
-    .join(" ")}/>`;
-
-// Drawn as a tinted mask, so black stands for the tint.
-const strokeSvg = (nodes: ReadonlyArray<SvgNode>, strokeWidth: number) =>
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" ' +
-  `stroke="#000000" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">` +
-  nodes.map(element).join("") +
-  "</svg>\n";
-
-const filledSvg = (nodes: ReadonlyArray<SvgNode>) =>
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="#000000" stroke="none">' +
-  nodes.map(element).join("") +
-  "</svg>\n";
-
-const tablerSvg = (component: string, strokeWidth = 2) => {
-  const icon = tablerIcon(component);
-  return icon.kind === "filled" ? filledSvg(icon.nodes) : strokeSvg(icon.nodes, strokeWidth);
-};
-
-// apps/mobile/src/features/threads/BrowserAppIcon.tsx.
-const BROWSER_APP: ReadonlyArray<SvgNode> = [
-  [
-    "path",
-    { d: "M8.5 19H7.2C4.4 19 3 17.5 3 14.6V7.4C3 4.5 4.5 3 7.4 3h8.2C18.5 3 20 4.5 20 7.4v2.4" },
-  ],
-  ["circle", { cx: "7.4", cy: "7.2", r: "0.75", fill: "#000000", stroke: "none" }],
-  ["path", { d: "M11.2 7.2h4.3" }],
-  ["path", { d: "m12.4 11.4 7.5 2.6-3.4 1.6-1.5 3.6z", fill: "#000000", stroke: "none" }],
-];
+const assetName = (ref: SymbolIconRef) => `${toSnake(ref.key)}${ref.filled ? "_fill" : ""}`;
 
 /** An object literal from apps/mobile's Pierre icon script, so its colors stay the one source. */
 function scriptObject(source: string, name: string): Record<string, string> {
@@ -112,40 +71,44 @@ const pierreScript = NodeFS.readFileSync(
 );
 const colors = scriptObject(pierreScript, "colors");
 const customIcons = scriptObject(pierreScript, "customIcons");
-const webIcons = NodeFS.readFileSync(NodePath.join(mobile, "../web/src/pierre-icons.ts"), "utf8");
-const customSprite = webIcons.match(/const ACVILA_FILE_ICON_SPRITE = `([\s\S]*?)`;/)?.[1];
-if (customSprite === undefined) throw new Error("Could not read ACVILA_FILE_ICON_SPRITE");
 const trees: { getBuiltInSpriteSheet: (set: string) => string } = await import(
   NodeURL.pathToFileURL(NodePath.join(mobile, "node_modules/@pierre/trees/dist/index.js")).href
 );
 const builtInSprite = trees.getBuiltInSpriteSheet("complete");
 
 const directory = NodePath.join(import.meta.dirname, "../src/ui/icons");
-NodeFS.rmSync(directory, { recursive: true, force: true });
-NodeFS.mkdirSync(NodePath.join(directory, "files"), { recursive: true });
+const glyphDirectory = NodePath.join(directory, "glyphs");
+const filesDirectory = NodePath.join(directory, "files");
+// Only regenerate glyphs/ and files/ so sibling dirs (pierre/, pierre-android/) stay intact.
+NodeFS.rmSync(glyphDirectory, { recursive: true, force: true });
+NodeFS.rmSync(filesDirectory, { recursive: true, force: true });
+for (const entry of NodeFS.readdirSync(directory)) {
+  if (/^(?:tabler-.+|browser-app)\.svg$/u.test(entry)) {
+    NodeFS.rmSync(NodePath.join(directory, entry));
+  }
+}
+NodeFS.mkdirSync(glyphDirectory, { recursive: true });
+NodeFS.mkdirSync(filesDirectory, { recursive: true });
 
 const glyphImports: string[] = [];
 const glyphEntries: string[] = [];
-const writeGlyph = (name: string, file: string, svg: string) => {
-  const identifier = `glyph_${file.replace(/[^A-Za-z0-9]/g, "_")}`;
-  if (!glyphImports.some((line) => line.includes(` ${identifier} `))) {
-    NodeFS.writeFileSync(NodePath.join(directory, `${file}.svg`), svg);
-    glyphImports.push(`import ${identifier} from "./${file}.svg";`);
+const writtenGlyphs = new Set<string>();
+const symbolLookup: Readonly<Record<string, SymbolIconRef>> = SYMBOL_TO_ICON;
+for (const name of [...GLYPH_NAMES].toSorted()) {
+  const ref = symbolLookup[name];
+  if (ref === undefined) throw new Error(`Missing symbol in @novnski/icons: ${name}`);
+  const file = assetName(ref);
+  const identifier = `glyph_${file}`;
+  if (!writtenGlyphs.has(file)) {
+    writtenGlyphs.add(file);
+    NodeFS.writeFileSync(
+      NodePath.join(glyphDirectory, `${file}.svg`),
+      renderIconSvg(ref.key, { size: 24, color: "#000000", filled: ref.filled }),
+    );
+    glyphImports.push(`import ${identifier} from "./glyphs/${file}.svg";`);
   }
   glyphEntries.push(`  ${JSON.stringify(name)}: ${identifier},`);
-};
-for (const [name, component] of Object.entries(TABLER_GLYPHS).toSorted(([a], [b]) =>
-  a.localeCompare(b),
-)) {
-  const file = component
-    .replace(/^Icon/, "")
-    .replace(/(?<=[a-z])(?=[A-Z])/g, "-")
-    .toLowerCase();
-  writeGlyph(name, `tabler-${file}`, tablerSvg(component, 2));
 }
-writeGlyph("browser.app", "browser-app", strokeSvg(BROWSER_APP, 1.9));
-
-// Android draws SF Symbols with Pierre icons instead: scripts/pierre-symbols.ts.
 
 const fileImports: string[] = [];
 const fileEntries: string[] = [];
@@ -159,7 +122,7 @@ for (const token of tokens) {
       ? spriteSymbol(customSprite, customIcons[token])
       : spriteSymbol(builtInSprite, `file-tree-builtin-${token}`);
   NodeFS.writeFileSync(
-    NodePath.join(directory, "files", `${token}.svg`),
+    NodePath.join(filesDirectory, `${token}.svg`),
     fileSvg(symbol, colors[token] ?? colors.default!),
   );
   fileImports.push(`import file_${token} from "./files/${token}.svg";`);
@@ -184,7 +147,7 @@ const bitmapAssetName = (path: string) => {
 };
 const fileAssetEntries = tokens.map(
   (token) =>
-    `  ${token}: ${JSON.stringify(vectorAssetName(NodeFS.readFileSync(NodePath.join(directory, "files", `${token}.svg`), "utf8")))},`,
+    `  ${token}: ${JSON.stringify(vectorAssetName(NodeFS.readFileSync(NodePath.join(filesDirectory, `${token}.svg`), "utf8")))},`,
 );
 
 // apps/mobile's composer chip icons (contextChipIcons.generated.ts), imported in place.

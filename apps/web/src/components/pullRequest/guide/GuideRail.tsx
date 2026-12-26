@@ -1,6 +1,6 @@
 import type { PullRequestReviewGuideStop } from "@novnski/contracts/pullRequestReviewGuide";
 import { T, useGT, useMessages, plural, part } from "gt-react";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon } from "@novnski/icons";
 
 import { cn } from "~/lib/utils";
 

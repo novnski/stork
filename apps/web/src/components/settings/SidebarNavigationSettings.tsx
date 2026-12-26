@@ -3,7 +3,7 @@ import {
   OPTIONAL_NAVIGATION_ENTRIES,
 } from "@novnski/client-runtime/navigation-entries";
 import { T, useGT, useMessages } from "gt-react";
-import { ChartNoAxesColumnIcon, CheckIcon, SettingsIcon } from "lucide-react";
+import { ChartNoAxesColumnIcon, CheckIcon, SettingsIcon } from "@novnski/icons";
 
 import { cn } from "~/lib/utils";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";

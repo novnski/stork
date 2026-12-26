@@ -7,7 +7,7 @@ import type {
 import { FileDiff } from "@pierre/diffs/react";
 import type { PullRequestReviewPosition } from "@novnski/contracts/pullRequest";
 import type { PullRequestReviewGuideExcerpt } from "@novnski/contracts/pullRequestReviewGuide";
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "@novnski/icons";
 import { type M, useMessages, T, useGT, Var, plural, part } from "gt-react";
 import { useState } from "react";
 

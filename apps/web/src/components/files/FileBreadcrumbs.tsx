@@ -3,7 +3,7 @@ import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { Spinner } from "~/components/ui/spinner";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { projectEntryPath, projectPanelPath } from "@novnski/client-runtime/project-entry-path";
-import { ArrowLeftIcon, ChevronRightIcon, EllipsisIcon, CopyIcon, CheckIcon } from "lucide-react";
+import { ArrowLeftIcon, ChevronRightIcon, EllipsisIcon, CopyIcon, CheckIcon } from "@novnski/icons";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 

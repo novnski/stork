@@ -3,7 +3,7 @@ import {
   findThreadSearchOccurrences,
 } from "@novnski/shared/threadSearch";
 import { useGT } from "gt-react";
-import { ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, XIcon } from "@novnski/icons";
 import {
   useEffect,
   useEffectEvent,

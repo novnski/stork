@@ -1,6 +1,6 @@
 import type { ChromeTypography, EffortDisplay } from "@novnski/contracts/settings";
 import { T, useGT } from "gt-react";
-import { ArrowUpIcon, FolderIcon, LockIcon } from "lucide-react";
+import { ArrowUpIcon, FolderIcon, LockIcon } from "@novnski/icons";
 import type { CSSProperties } from "react";
 
 import { cn } from "~/lib/utils";

@@ -30,7 +30,7 @@ import {
   pendingRouteOrder,
   signsInThroughConnect,
 } from "@novnski/client-runtime/connection";
-import { GripVerticalIcon, PlusIcon, XIcon } from "lucide-react";
+import { GripVerticalIcon, PlusIcon, XIcon } from "@novnski/icons";
 import { errorDisplayMessage } from "@novnski/client-runtime/errors";
 import {
   isAtomCommandInterrupted,

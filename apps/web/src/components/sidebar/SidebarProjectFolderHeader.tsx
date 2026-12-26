@@ -9,7 +9,7 @@ import {
   MessageCircleIcon,
   PinIcon,
   PlusIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { memo, useState } from "react";
 

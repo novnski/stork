@@ -12,7 +12,7 @@ import {
 import type { EnvironmentThreadShell } from "@novnski/client-runtime/state/shell";
 import { Navigate, useNavigate } from "@tanstack/react-router";
 import { mSource, msg, useGT } from "gt-react";
-import { ArrowUpRightIcon, MonitorUpIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowUpRightIcon, MonitorUpIcon, TriangleAlertIcon } from "@novnski/icons";
 import { useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";

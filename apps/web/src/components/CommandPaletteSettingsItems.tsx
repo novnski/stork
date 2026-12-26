@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { composerRequiresModifier } from "@novnski/client-runtime/composer-shortcut-context";
 import { useAtomValue } from "@effect/atom-react";
 import { mSource, useMessages } from "gt-react";
-import { SettingsIcon } from "lucide-react";
+import { SettingsIcon } from "@novnski/icons";
 
 import { useClientSettings } from "../hooks/useSettings";
 import { shortcutContextForCommand } from "../keybindings";

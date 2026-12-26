@@ -1,5 +1,5 @@
 import { thrownErrorMessage } from "@novnski/client-runtime/errors";
-import { DownloadIcon, PlusIcon } from "lucide-react";
+import { DownloadIcon, PlusIcon } from "@novnski/icons";
 import type { ChangeEvent, DragEvent, UIEvent } from "react";
 import { settlePromise } from "@novnski/client-runtime/state/runtime";
 import { useEffect, useRef, useState } from "react";

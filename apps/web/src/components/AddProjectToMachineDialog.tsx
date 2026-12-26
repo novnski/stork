@@ -19,7 +19,7 @@ import {
   cloneUrlProtocol,
   withoutRemoteUrlCredentials,
 } from "@novnski/shared/cloneUrl";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon } from "@novnski/icons";
 import { useId, useState } from "react";
 import { useMessages, T, useGT, Var, plural, part } from "gt-react";
 import { create } from "zustand";

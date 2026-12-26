@@ -22,7 +22,7 @@ import { errorDisplayMessage, thrownErrorMessage } from "@novnski/client-runtime
 import { managedCapabilityDenial } from "@novnski/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
-import { ChevronRightIcon, EllipsisIcon, PencilIcon, PinIcon, PinOffIcon } from "lucide-react";
+import { ChevronRightIcon, EllipsisIcon, PencilIcon, PinIcon, PinOffIcon } from "@novnski/icons";
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Fragment, useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";

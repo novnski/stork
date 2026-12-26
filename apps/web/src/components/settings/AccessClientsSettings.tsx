@@ -30,7 +30,7 @@ import {
   MonitorIcon,
   SmartphoneIcon,
   TabletIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { useClientSettings } from "../../hooks/useSettings";

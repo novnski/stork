@@ -8,7 +8,7 @@ import {
   EyeIcon,
   QuoteIcon,
   Table2Icon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { shortcutLabelForCommand } from "~/keybindings";
 import { type MessageResolver } from "~/i18n/messages";
@@ -56,7 +56,7 @@ import {
   squashAtomCommandFailure,
 } from "@novnski/client-runtime/state/runtime";
 import { mediaFileReference } from "@novnski/client-runtime/media-reference";
-import { FolderTree, Globe2, WrapTextIcon } from "lucide-react";
+import { FolderTree, Globe2, WrapTextIcon } from "@novnski/icons";
 import * as Schema from "effect/Schema";
 import {
   lazy,

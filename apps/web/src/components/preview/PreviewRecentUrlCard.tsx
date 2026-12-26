@@ -1,6 +1,6 @@
 import { useGT } from "gt-react";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
-import { X } from "lucide-react";
+import { X } from "@novnski/icons";
 
 import { isValidHistoryTimestamp, type BrowserHistoryEntry } from "~/browserHistoryStore";
 import { RelativeTime } from "~/components/RelativeTime";

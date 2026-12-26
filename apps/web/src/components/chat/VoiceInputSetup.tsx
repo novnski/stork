@@ -11,7 +11,7 @@ import { AuthSettingsWriteScope } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { EnvironmentSpeechModel, EnvironmentSpeechStatus } from "@novnski/contracts/speech";
 import { useNavigate } from "@tanstack/react-router";
-import { CircleAlertIcon, MicIcon, RefreshCwIcon } from "lucide-react";
+import { CircleAlertIcon, MicIcon, RefreshCwIcon } from "@novnski/icons";
 import { memo, useEffect, useRef, useState } from "react";
 
 import { useClientSettings } from "../../hooks/useSettings";

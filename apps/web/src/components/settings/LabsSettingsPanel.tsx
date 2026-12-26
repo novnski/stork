@@ -2,7 +2,7 @@ import {
   backgroundCompactionDescription,
   managedCapabilityDenial,
 } from "@novnski/client-runtime/contract-labels";
-import { TriangleAlertIcon, XIcon } from "lucide-react";
+import { TriangleAlertIcon, XIcon } from "@novnski/icons";
 import {
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
   MAX_WORKFLOW_SKIPPED_RUNS_KEPT,

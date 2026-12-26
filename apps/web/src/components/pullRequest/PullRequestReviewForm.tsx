@@ -1,7 +1,7 @@
 import { useAtomCommand } from "~/state/use-atom-command";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { PullRequestRef, PullRequestReviewVerdict } from "@novnski/contracts/pullRequest";
-import { CheckIcon, MessageSquareIcon, XCircleIcon } from "lucide-react";
+import { CheckIcon, MessageSquareIcon, XCircleIcon } from "@novnski/icons";
 import { getMessages, msg, useGT, useMessages, type Msg } from "gt-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 

@@ -376,8 +376,6 @@ internal class AcvilaMenu private constructor(
     return row
   }
 
-  // Pierre drawables keep a margin around their 24 grid for badges that overflow it, so the view
-  // is that much larger and the margins take it back: the glyph lands where a [glyph]dp box would.
   private fun iconParams(glyph: Float, start: Float, end: Float): LinearLayout.LayoutParams {
     val pad = glyph * ICON_PAD / 24f
     return LinearLayout.LayoutParams(dp(glyph + 2 * pad), dp(glyph + 2 * pad)).apply {
@@ -431,8 +429,8 @@ internal class AcvilaMenu private constructor(
 
   companion object {
     private val EMPHASIZED = PathInterpolator(0.2f, 0f, 0f, 1f)
-    /** scripts/pierre-symbols.ts's PAD: the viewport margin around each Pierre icon's 24 grid. */
-    private const val ICON_PAD = 3f
+    /** scripts/pierre-symbols.ts's PAD: 0 for OpenAI Light 20×20 icons. */
+    private const val ICON_PAD = 0f
     private val EMPHASIZED_ACCELERATE = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
 
     /** Opens [sections] under [anchor], or over it when there is more room above. */

@@ -11,7 +11,7 @@ import {
   squashAtomCommandFailure,
 } from "@novnski/client-runtime/state/runtime";
 import { projectScriptMenuLabel } from "@novnski/shared/projectScriptsCopy";
-import { ChevronDownIcon, DownloadIcon, PlusIcon, SettingsIcon, WrenchIcon } from "lucide-react";
+import { ChevronDownIcon, DownloadIcon, PlusIcon, SettingsIcon, WrenchIcon } from "@novnski/icons";
 import React, { useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 

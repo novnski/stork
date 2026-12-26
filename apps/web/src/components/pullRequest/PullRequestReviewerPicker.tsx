@@ -13,7 +13,7 @@ import {
   selectionChanges,
   toggleSelection,
 } from "@novnski/client-runtime/pull-request-selection";
-import { CheckIcon, UserPlusIcon } from "lucide-react";
+import { CheckIcon, UserPlusIcon } from "@novnski/icons";
 import { msg, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 

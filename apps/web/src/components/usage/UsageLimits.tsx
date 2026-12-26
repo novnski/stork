@@ -19,7 +19,7 @@ import {
   usageLimitDisplayPercent,
   type ResetCreditChoice,
 } from "@novnski/shared/usageLimits";
-import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
+import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "@novnski/icons";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { Fragment, useLayoutEffect, useState } from "react";
 

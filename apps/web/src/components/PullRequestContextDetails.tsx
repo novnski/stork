@@ -1,7 +1,7 @@
 import type { PullRequestContextMetadata } from "@novnski/contracts/composerContext";
 import { sourceControlClients } from "@novnski/client-runtime/source-control-clients";
 import { useGT, useMessages, select } from "gt-react";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon } from "@novnski/icons";
 
 import { cn } from "~/lib/utils";
 

@@ -2,7 +2,7 @@ import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@novnski/contracts/server";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { ChevronRightIcon, LayersIcon } from "lucide-react";
+import { ChevronRightIcon, LayersIcon } from "@novnski/icons";
 import type { ReactNode } from "react";
 
 import { cn } from "../../lib/utils";

@@ -1,3 +1,4 @@
+import { ICONS } from "@novnski/icons/data";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import {
@@ -216,8 +217,10 @@ describe("IssuesPage selection", () => {
     await expect.element(screen.getByText("Could not load issues")).toBeVisible();
     expect(screen.container.textContent).not.toContain("pull requests");
     expect(
-      screen.container.querySelector('[data-slot="empty-media"] svg.lucide-circle-dot'),
-    ).not.toBeNull();
+      Array.from(
+        screen.container.querySelectorAll('[data-slot="empty-media"] svg.acvila-icon path'),
+      ).map((path) => path.getAttribute("d")),
+    ).toEqual(ICONS.CircleDot.paths.map((path) => path.d));
   });
 
   it("hides the issue panel when Back clears the selection and reopens it on Forward", async () => {

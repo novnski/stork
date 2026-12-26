@@ -5,7 +5,14 @@ import { contextMenuSourceOf } from "../../contextMenuSource";
 
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { Spinner } from "~/components/ui/spinner";
-import { ArchiveIcon, ArchiveX, CheckCheckIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
+import {
+  ArchiveIcon,
+  ArchiveX,
+  CheckCheckIcon,
+  SearchIcon,
+  Trash2Icon,
+  XIcon,
+} from "@novnski/icons";
 import { scopeThreadRef, scopedThreadKey } from "@novnski/client-runtime/environment";
 import { presentThreadShell } from "@novnski/client-runtime/state/shell";
 import { threadSearchSubject } from "@novnski/client-runtime/state/thread-search";

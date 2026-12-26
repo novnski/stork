@@ -1,6 +1,6 @@
 import type { ProviderOptionDescriptor } from "@novnski/contracts/model";
 import { DEFAULT_VARIANT_CHOICE_ID } from "@novnski/shared/model";
-import { ZapIcon } from "lucide-react";
+import { ZapIcon } from "@novnski/icons";
 
 import type { ComposerControlSize } from "./ComposerControl";
 

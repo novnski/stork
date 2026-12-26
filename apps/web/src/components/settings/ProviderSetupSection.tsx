@@ -13,7 +13,7 @@ import type { ServerProvider } from "@novnski/contracts/server";
 import { ANTIGRAVITY_AUTH_METHODS, type AntigravityAuthMethod } from "@novnski/contracts/settings";
 import { T, useGT, useMessages } from "gt-react";
 import { useRef, useState } from "react";
-import { Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "@novnski/icons";
 
 import { ensureLocalApi } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";

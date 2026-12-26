@@ -7,7 +7,7 @@ import {
   PinIcon,
   PinOffIcon,
   RouteIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { useState } from "react";

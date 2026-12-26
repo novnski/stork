@@ -9,7 +9,7 @@ import { resolveEnvironmentMachineKind } from "@novnski/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@novnski/client-runtime/environment";
 import { isScratchProject } from "@novnski/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { ChevronDownIcon, FolderPlusIcon, ListTreeIcon } from "lucide-react";
+import { ChevronDownIcon, FolderPlusIcon, ListTreeIcon } from "@novnski/icons";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 

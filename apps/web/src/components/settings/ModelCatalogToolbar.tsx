@@ -1,7 +1,7 @@
 import { speechLanguageLabel } from "@novnski/client-runtime/speech-model-search";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { foldSearchText } from "@novnski/shared/path";
-import { ArrowDownUpIcon, LanguagesIcon, SearchIcon } from "lucide-react";
+import { ArrowDownUpIcon, LanguagesIcon, SearchIcon } from "@novnski/icons";
 import { T, useGT, useLocale } from "gt-react";
 import { useState } from "react";
 import { Button } from "../ui/button";

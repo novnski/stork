@@ -5,7 +5,7 @@ import {
   type PreviewViewportSetting,
 } from "@novnski/contracts/preview";
 import { PREVIEW_VIEWPORT_PRESETS, resolvePreviewViewport } from "@novnski/shared/previewViewport";
-import { Link2, Unlink2, X } from "lucide-react";
+import { Link2, Unlink2, X } from "@novnski/icons";
 import { useState } from "react";
 import { msg, T, useGT, useMessages } from "gt-react";
 

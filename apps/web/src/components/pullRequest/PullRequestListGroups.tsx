@@ -1,7 +1,7 @@
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { PullRequestAction } from "@novnski/contracts/pullRequest";
 import { type EnvironmentPullRequestEntry } from "@novnski/client-runtime/pull-request-list-merge";
-import { EyeIcon, LayersIcon, PenLineIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { EyeIcon, LayersIcon, PenLineIcon, UsersIcon, type LucideIcon } from "@novnski/icons";
 import { useMessages } from "gt-react";
 import { Fragment, useDeferredValue, type RefCallback } from "react";
 

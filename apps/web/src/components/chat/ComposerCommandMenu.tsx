@@ -18,7 +18,7 @@ import {
   SettingsIcon,
   UserRoundIcon,
   type LucideIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 import {
   memo,

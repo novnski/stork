@@ -10,7 +10,7 @@ import {
   type ClientSettingsPatch,
   type SnapShotShortcut,
 } from "@novnski/contracts/settings";
-import { PlayIcon } from "lucide-react";
+import { PlayIcon } from "@novnski/icons";
 import { settlePromise } from "@novnski/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 import { useContext, useRef, useState } from "react";

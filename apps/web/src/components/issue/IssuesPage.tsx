@@ -35,7 +35,7 @@ import {
   Plug2Icon,
   UserCheckIcon,
   UsersIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import {

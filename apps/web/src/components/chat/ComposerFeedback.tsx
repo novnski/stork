@@ -3,7 +3,7 @@ import {
   type CodexFeedbackSubmission,
 } from "@novnski/client-runtime/state/threads";
 import { mSource, msg } from "gt-react";
-import { MessageSquareIcon } from "lucide-react";
+import { MessageSquareIcon } from "@novnski/icons";
 
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import type { MessageResolver } from "../../i18n/messages";

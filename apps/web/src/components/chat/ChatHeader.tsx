@@ -15,7 +15,7 @@ import {
 } from "@novnski/client-runtime/state/runtime";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { scratchProjectDefaultLabel } from "@novnski/client-runtime/state/scratch-project-title";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon } from "@novnski/icons";
 import {
   memo,
   useEffect,

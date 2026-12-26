@@ -1,7 +1,7 @@
 import type { ProviderDriverKind } from "@novnski/contracts/providerInstance";
 import type { ServerProvider } from "@novnski/contracts/server";
 import { mSource, msg } from "gt-react";
-import { BotIcon, type LucideIcon } from "lucide-react";
+import { BotIcon, type LucideIcon } from "@novnski/icons";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import {

@@ -58,7 +58,7 @@ import {
   PlusIcon,
   SquareIcon,
   UnplugIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { memo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { MessageResolver } from "~/i18n/messages";

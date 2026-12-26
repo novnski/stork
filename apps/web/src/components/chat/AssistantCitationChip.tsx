@@ -7,7 +7,7 @@ import {
 } from "@novnski/shared/assistantCitations";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { PencilIcon, QuoteIcon } from "lucide-react";
+import { PencilIcon, QuoteIcon } from "@novnski/icons";
 import {
   useEffect,
   useEffectEvent,

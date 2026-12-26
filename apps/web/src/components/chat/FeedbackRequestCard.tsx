@@ -17,7 +17,7 @@ import {
 import type { AgentFeedbackPreview } from "@novnski/contracts/agentFeedback";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { OrchestrationV2ProjectedTurnItem } from "@novnski/contracts/orchestrationV2";
-import { CheckIcon, ChevronDownIcon, LockIcon, MessageSquareIcon, MinusIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, LockIcon, MessageSquareIcon, MinusIcon } from "@novnski/icons";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 

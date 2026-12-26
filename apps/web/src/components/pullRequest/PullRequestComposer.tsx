@@ -1,7 +1,7 @@
 import { sourceControlClients } from "@novnski/client-runtime/source-control-clients";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { PullRequestDetailView, PullRequestRef } from "@novnski/contracts/pullRequest";
-import { MessageSquareIcon, Trash2Icon, XIcon } from "lucide-react";
+import { MessageSquareIcon, Trash2Icon, XIcon } from "@novnski/icons";
 import { T, useGT, plural, part, select } from "gt-react";
 import { useRef, useState } from "react";
 

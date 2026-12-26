@@ -1,7 +1,7 @@
 import type { VoiceInputState } from "@novnski/client-runtime/voice-input";
 import { speechModelDownloadPercent } from "@novnski/shared/speech";
 import { mSource, msg, useGT, useMessages } from "gt-react";
-import { MicIcon, XIcon } from "lucide-react";
+import { MicIcon, XIcon } from "@novnski/icons";
 import { useEffect, useEffectEvent, type PointerEvent } from "react";
 
 import { tickLiveDuration } from "~/lib/tickTextContent";

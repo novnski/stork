@@ -22,7 +22,7 @@ import {
   FolderGitIcon,
   PinOffIcon,
   PlusIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { useMessages, msg, T, useGT } from "gt-react";
 import { memo, useState } from "react";
 

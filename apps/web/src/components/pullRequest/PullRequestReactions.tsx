@@ -6,7 +6,7 @@ import type {
   PullRequestRef,
 } from "@novnski/contracts/pullRequest";
 import { msg, useGT, useLocale, useMessages } from "gt-react";
-import { SmilePlusIcon } from "lucide-react";
+import { SmilePlusIcon } from "@novnski/icons";
 import { useState } from "react";
 
 import { cn } from "~/lib/utils";

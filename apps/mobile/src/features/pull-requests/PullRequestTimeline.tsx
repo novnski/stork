@@ -5,7 +5,6 @@ import {
 import { PullRequestEntryRow } from "./PullRequestEntryRow";
 import { PullRequestBodyToggle } from "./PullRequestBodyToggle";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
-import IconGitCommit from "@tabler/icons-react-native/IconGitCommit";
 import {
   pullRequestConversationThreads,
   type PullRequestActivity,
@@ -45,13 +44,12 @@ function TimelineEvent(props: {
           <View className="absolute top-0 bottom-0 w-px bg-border-subtle" />
           <View className="size-8 items-center justify-center rounded-full border border-border-subtle bg-grouped-card">
             {props.icon === "commit" ? (
-              <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <IconGitCommit
-                  size={17}
-                  color={colors["--color-foreground-muted"] ?? "#838383"}
-                  strokeWidth={1.8}
-                />
-              </View>
+              <SymbolView
+                name="git.commit"
+                size={17}
+                tintColor={colors["--color-foreground-muted"] ?? "#838383"}
+                style={{ transform: [{ rotate: "90deg" }] }}
+              />
             ) : (
               <SymbolView
                 name={props.icon}

@@ -7,7 +7,7 @@ import { settlePromise, squashAtomCommandFailure } from "@novnski/client-runtime
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { PullRequestRef } from "@novnski/contracts/pullRequest";
-import { MessageSquareIcon } from "lucide-react";
+import { MessageSquareIcon } from "@novnski/icons";
 import { useMessages, Select, msg, T, useGT, select, plural, part } from "gt-react";
 import { useState } from "react";
 

@@ -6,7 +6,7 @@ import {
 import type { EnvironmentProject } from "@novnski/client-runtime/state/shell";
 import { trimAsciiWhitespace } from "@novnski/contracts/baseSchemas";
 import { foldSearchText } from "@novnski/shared/path";
-import { FolderGitIcon } from "lucide-react";
+import { FolderGitIcon } from "@novnski/icons";
 import { T, useGT, useMessages } from "gt-react";
 import { Fragment, memo, useEffect, useEffectEvent, useState } from "react";
 

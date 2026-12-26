@@ -54,7 +54,7 @@ import {
   Redo2Icon,
   PencilIcon,
   LinkIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { Button } from "../ui/button";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { FreshSessionRow, useModelSwitchNote } from "./V2LifecycleRow";

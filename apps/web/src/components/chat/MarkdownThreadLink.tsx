@@ -5,7 +5,7 @@ import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
 import * as Atom from "effect/reactivity/Atom";
 import { useGT, useMessages } from "gt-react";
-import { MessagesSquareIcon } from "lucide-react";
+import { MessagesSquareIcon } from "@novnski/icons";
 import {
   formatHostedThreadLink,
   guessThreadLinkRef,

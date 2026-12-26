@@ -4,7 +4,7 @@ import { thrownErrorMessage } from "@novnski/client-runtime/errors";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { previewPdfAssetUrl } from "@novnski/shared/preview";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
-import { PanelRightIcon, PictureInPicture2, XIcon } from "lucide-react";
+import { PanelRightIcon, PictureInPicture2, XIcon } from "@novnski/icons";
 import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,

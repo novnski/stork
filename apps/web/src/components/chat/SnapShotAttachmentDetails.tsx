@@ -1,6 +1,6 @@
 import type { SnapShotSource } from "@novnski/contracts/chatAttachment";
 import { useMessages, T, useGT } from "gt-react";
-import { CheckIcon, CopyIcon, ImageIcon, TextIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, ImageIcon, TextIcon } from "@novnski/icons";
 import { Suspense, useRef, useState } from "react";
 
 import { useRenderedAppearance } from "../../hooks/useTheme";

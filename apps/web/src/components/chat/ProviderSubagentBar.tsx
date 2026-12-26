@@ -4,7 +4,7 @@ import {
 } from "@novnski/client-runtime/state/thread-execution";
 import { isOrchestrationV2WorkActive } from "@novnski/contracts/orchestrationV2";
 import { T, useGT, useMessages } from "gt-react";
-import { ArrowUpLeftIcon } from "lucide-react";
+import { ArrowUpLeftIcon } from "@novnski/icons";
 import type { ReactNode } from "react";
 
 import { tickTextContent } from "~/lib/tickTextContent";

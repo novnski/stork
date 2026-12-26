@@ -3,7 +3,7 @@ import { canPerformPullRequestAction } from "@novnski/client-runtime/pull-reques
 import { useAtomCommand } from "~/state/use-atom-command";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { PullRequestDetailView, PullRequestRef } from "@novnski/contracts/pullRequest";
-import { SendIcon } from "lucide-react";
+import { SendIcon } from "@novnski/icons";
 import { getMessages, msg, T, useGT, select } from "gt-react";
 import { useEffect, useState, type RefObject } from "react";
 

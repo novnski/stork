@@ -1,7 +1,7 @@
 import type { EnvironmentProject } from "@novnski/client-runtime/state/shell";
 import type { ThreadGroup } from "@novnski/contracts/orchestrationV2";
 import type { ProjectIconOverride } from "@novnski/contracts/project";
-import { FolderCodeIcon, FolderIcon, ListTreeIcon } from "lucide-react";
+import { FolderCodeIcon, FolderIcon, ListTreeIcon } from "@novnski/icons";
 import type { ComponentType, ReactNode } from "react";
 import { createElement, lazy, Suspense } from "react";
 import { projectIconColorClassName } from "../projectIconColors";

@@ -1,5 +1,5 @@
 import type { EditorId } from "@novnski/contracts/editor";
-import { FolderClosedIcon } from "lucide-react";
+import { FolderClosedIcon } from "@novnski/icons";
 
 import { isMacPlatform, isWindowsPlatform } from "~/lib/utils";
 import {

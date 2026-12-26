@@ -3,7 +3,7 @@ import { type EnvironmentPullRequestEntry } from "@novnski/client-runtime/pull-r
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@novnski/client-runtime/source-control-clients";
 import { T, useMessages } from "gt-react";
-import { EyeIcon, SearchIcon, type LucideIcon } from "lucide-react";
+import { EyeIcon, SearchIcon, type LucideIcon } from "@novnski/icons";
 import { PullRequestChangeBreakdownStat } from "./PullRequestChangeBreakdownStat";
 import { PullRequestStackPopover } from "./PullRequestStackPopover";
 import {

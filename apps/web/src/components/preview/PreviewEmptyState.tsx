@@ -2,7 +2,7 @@ import { T } from "gt-react";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { parseUrl } from "@novnski/shared/url";
-import { Globe, History, RadioTower } from "lucide-react";
+import { Globe, History, RadioTower } from "@novnski/icons";
 
 import type { BrowserHistoryEntry } from "~/browserHistoryStore";
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "~/components/ui/empty";

@@ -1,7 +1,7 @@
 import { graphemePrefix } from "@novnski/shared/graphemes";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { part, plural, T, useGT, Var } from "gt-react";
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon, SearchIcon } from "@novnski/icons";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { Button } from "../ui/button";

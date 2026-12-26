@@ -3,7 +3,7 @@ import {
   type InterfaceStylePreset,
 } from "@novnski/contracts/settings";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
-import { ArrowUpIcon, GitBranchIcon } from "lucide-react";
+import { ArrowUpIcon, GitBranchIcon } from "@novnski/icons";
 
 import { cn } from "~/lib/utils";
 import { useScopedSettings } from "./useScopedSettings";

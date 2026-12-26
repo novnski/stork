@@ -1,3 +1,5 @@
+import { CONTEXT_CHIP_ICONS } from "@novnski/icons/symbols";
+import { renderIconSvg } from "@novnski/icons/svg";
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
@@ -9,70 +11,20 @@ const repositoryRoot = NodePath.resolve(appDirectory, "../..");
 const outputDirectory = NodePath.join(appDirectory, "assets/context-chip-icons");
 const generatedModulePath = NodePath.join(appDirectory, "src/lib/contextChipIcons.generated.ts");
 
-const requireFromWeb = NodeModule.createRequire(
-  NodePath.join(repositoryRoot, "apps/web/package.json"),
-);
 const requireFromScripts = NodeModule.createRequire(
   NodePath.join(repositoryRoot, "scripts/package.json"),
 );
 const sharp = requireFromScripts("sharp");
-const lucideIconsDirectory = NodePath.join(
-  NodePath.dirname(requireFromWeb.resolve("lucide-react/package.json")),
-  "dist/esm/icons",
-);
-const webChipSource = NodeFS.readFileSync(
-  NodePath.join(repositoryRoot, "apps/web/src/components/composerInlineChip.ts"),
-  "utf8",
-);
-const skillSvg = webChipSource.match(/SKILL_CHIP_ICON_SVG = `([\s\S]*?)`;/)?.[1];
 
-if (!skillSvg) {
-  throw new Error(
-    "Could not read SKILL_CHIP_ICON_SVG from apps/web/src/components/composerInlineChip.ts",
-  );
-}
-
-const lucideIcons = [
-  "bot",
-  "circle-dashed",
-  "film",
-  "git-merge",
-  "git-pull-request-arrow",
-  "git-pull-request-closed",
-  "git-pull-request-draft",
-  "image",
-  "lock",
-  "message-circle",
-  "messages-square",
-  "mouse-pointer-click",
-  "server",
-  "terminal",
-];
-
-async function lucideSvg(name) {
-  const module = await import(
-    NodeURL.pathToFileURL(NodePath.join(lucideIconsDirectory, `${name}.js`)).href
-  );
-  const body = module.__iconNode
-    .map(([tag, { key: _key, ...attributes }]) => {
-      const attributeText = Object.entries(attributes)
-        .map(([attribute, value]) => `${attribute}="${value}"`)
-        .join(" ");
-      return `<${tag} ${attributeText}/>`;
-    })
-    .join("");
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-}
-
-async function renderIcon(token, svg) {
+async function renderIcon(token, svg, viewBoxSize = 24) {
   const sized = svg
     .replace(/^<svg[^>]*?>/, (tag) =>
       tag
-        .replace(/ (?:width|height)="[^"]*"/g, "")
+        .replace(/ (?:xmlns|width|height)="[^"]*"/g, "")
         .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" '),
     )
     .replaceAll("currentColor", "#ffffff");
-  await sharp(Buffer.from(sized), { density: 72 * (64 / 24) })
+  await sharp(Buffer.from(sized), { density: 72 * (64 / viewBoxSize) })
     .resize(64, 64)
     .png()
     .toFile(NodePath.join(outputDirectory, `${token}.png`));
@@ -81,10 +33,19 @@ async function renderIcon(token, svg) {
 NodeFS.rmSync(outputDirectory, { recursive: true, force: true });
 NodeFS.mkdirSync(outputDirectory, { recursive: true });
 
-for (const name of lucideIcons) {
-  await renderIcon(name, await lucideSvg(name));
+const chipTokens = Object.keys(CONTEXT_CHIP_ICONS).sort();
+for (const token of chipTokens) {
+  const ref = CONTEXT_CHIP_ICONS[token];
+  await renderIcon(
+    token,
+    renderIconSvg(ref.key, {
+      size: 64,
+      color: "#ffffff",
+      filled: "filled" in ref ? ref.filled : undefined,
+    }),
+    20,
+  );
 }
-await renderIcon("skill", skillSvg);
 
 // Provider logos, so a model chip can show what the model menu shows. Native chips take images,
 // not SVG. Logos that swap between black and white per theme take the text color, like the chip;
@@ -158,7 +119,7 @@ for (const { driverKind, svg } of providerLogos) {
   await renderIcon(`provider-${driverKind}`, svg);
 }
 
-const tokens = [...lucideIcons, "skill"].sort();
+const tokens = chipTokens;
 const generatedSource = `import type { ImageSourcePropType } from "react-native";\n\nexport const CONTEXT_CHIP_ICON_SOURCES = {\n${tokens
   .map(
     (token) =>

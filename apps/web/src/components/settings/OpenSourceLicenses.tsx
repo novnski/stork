@@ -3,7 +3,7 @@ import {
   translatableMessage,
   thrownErrorMessage,
 } from "@novnski/client-runtime/errors";
-import { ChevronRightIcon, ExternalLinkIcon, SearchIcon } from "lucide-react";
+import { ChevronRightIcon, ExternalLinkIcon, SearchIcon } from "@novnski/icons";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";

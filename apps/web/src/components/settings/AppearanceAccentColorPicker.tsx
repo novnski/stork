@@ -4,7 +4,7 @@ import {
   normalizeAccentColor,
 } from "@novnski/shared/accentColor";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
-import { ArrowUpIcon, CheckIcon, PlusIcon, RotateCcwIcon, SlashIcon } from "lucide-react";
+import { ArrowUpIcon, CheckIcon, PlusIcon, RotateCcwIcon, SlashIcon } from "@novnski/icons";
 import { useRef, useState, type PointerEvent } from "react";
 
 import { useRenderedAppearance } from "../../hooks/useTheme";

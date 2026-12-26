@@ -4,7 +4,13 @@ import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@novnski/contracts/environment";
 import type { ResolvedKeybindingsConfig } from "@novnski/contracts/keybindings";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
+import {
+  CheckIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  ListFilterIcon,
+  SettingsIcon,
+} from "@novnski/icons";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,

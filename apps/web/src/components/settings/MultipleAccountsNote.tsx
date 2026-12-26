@@ -3,7 +3,7 @@ import { MULTIPLE_ACCOUNTS_FAQ_URL } from "@novnski/client-runtime/new-provider"
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { ProviderDriverKind } from "@novnski/contracts/providerInstance";
 import { T, Var } from "gt-react";
-import { InfoIcon } from "lucide-react";
+import { InfoIcon } from "@novnski/icons";
 
 import { providersIgnoringCheckedAtAtom } from "../../state/server";
 import { Alert, AlertDescription } from "../ui/alert";

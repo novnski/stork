@@ -1,7 +1,7 @@
 /* oxlint-disable eslint/no-restricted-imports -- Resolves saved project icons by name, so it needs the whole set. */
+import { acvilaIconByKebabName, type AcvilaIcon } from "@novnski/icons";
 // Import lazily: one chunk avoids lucide-react/dynamic emitting about 1,900 icon chunks.
 import * as Lucide from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
 const iconComponents = new Set<unknown>(Object.values(Lucide.icons));
 const lucideExports: Record<string, unknown> = Lucide;
@@ -21,7 +21,9 @@ function toKebabName(pascalName: string): string {
 
 export const lucideIconNames: ReadonlyArray<string> = Object.keys(Lucide.icons).map(toKebabName);
 
-export function lucideIconByName(name: string): LucideIcon | undefined {
+export function lucideIconByName(name: string): AcvilaIcon | undefined {
+  const acvilaIcon = acvilaIconByKebabName(name);
+  if (acvilaIcon) return acvilaIcon;
   const icon = lucideExports[toPascalName(name)];
-  return iconComponents.has(icon) ? (icon as LucideIcon) : undefined;
+  return iconComponents.has(icon) ? (icon as AcvilaIcon) : undefined;
 }

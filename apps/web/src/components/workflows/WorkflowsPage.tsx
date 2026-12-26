@@ -4,7 +4,7 @@ import { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { WorkflowRunSubject } from "@novnski/contracts/workflow";
 import { Link, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
-import { FileCode2Icon } from "lucide-react";
+import { FileCode2Icon } from "@novnski/icons";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { isElectron } from "~/env";

@@ -18,7 +18,7 @@ import type {
 } from "@novnski/contracts/device";
 import { isManagedSettingPath } from "@novnski/contracts/managedPolicy";
 import type { ServerSettingsPatch } from "@novnski/contracts/settings";
-import { ChevronDownIcon, MoreVertical, PlusIcon } from "lucide-react";
+import { ChevronDownIcon, MoreVertical, PlusIcon } from "@novnski/icons";
 
 import { cn, randomUUID } from "../../lib/utils";
 import { deviceEnvironment } from "../../state/device";

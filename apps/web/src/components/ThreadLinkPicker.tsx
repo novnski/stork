@@ -15,7 +15,7 @@ import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import { type ThreadIssueLink, threadIssueKeysEqual } from "@novnski/contracts/issue";
 import type { ThreadPullRequestLink } from "@novnski/contracts/threadPullRequest";
 import * as Atom from "effect/reactivity/Atom";
-import { CheckIcon, MessageSquareIcon } from "lucide-react";
+import { CheckIcon, MessageSquareIcon } from "@novnski/icons";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 

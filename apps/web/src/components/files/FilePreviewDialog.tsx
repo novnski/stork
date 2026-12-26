@@ -6,7 +6,7 @@ import type { ResolvedKeybindingsConfig } from "@novnski/contracts/keybindings";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { T } from "gt-react";
-import { PanelRightIcon } from "lucide-react";
+import { PanelRightIcon } from "@novnski/icons";
 import { type KeyboardEvent as ReactKeyboardEvent, Suspense, useState } from "react";
 
 import type { DraftId } from "../../composerDraftStore";

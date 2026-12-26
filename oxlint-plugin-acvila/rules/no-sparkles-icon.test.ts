@@ -11,6 +11,7 @@ describe("acvila/no-sparkles-icon", () => {
     "allows icons that name the action",
     `
       import { BotIcon, ShieldCheckIcon } from "lucide-react";
+      import { TerminalIcon } from "@novnski/icons";
       import IconRobot from "@tabler/icons-react-native/IconRobot";
 
       const icon = <SymbolView name={{ ios: "puzzlepiece", android: "extension" }} />;
@@ -26,6 +27,11 @@ describe("acvila/no-sparkles-icon", () => {
   );
 
   rule.invalid("reports Lucide sparkles icons", `import { SparklesIcon } from "lucide-react";`);
+
+  rule.invalid(
+    "reports @novnski/icons sparkles icons",
+    `import { SparklesIcon } from "@novnski/icons";`,
+  );
 
   rule.invalid(
     "reports Tabler sparkles deep imports",

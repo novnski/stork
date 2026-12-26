@@ -24,7 +24,7 @@ import {
   ShieldCheckIcon,
   WrenchIcon,
   XIcon,
-} from "lucide-react";
+} from "@novnski/icons";
 import { resolveEventKeys } from "@novnski/shared/keybindings";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
