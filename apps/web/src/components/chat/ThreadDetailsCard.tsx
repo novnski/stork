@@ -1,4 +1,5 @@
 import { T, useGT } from "gt-react";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useClientSettings } from "../../hooks/useSettings";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import {
@@ -67,6 +68,7 @@ export function ThreadDetailsCard({
   children: (density: "full" | "compact" | "essential") => ReactNode;
 }) {
   const gt = useGT();
+  const forcedColors = useMediaQuery("(forced-colors: active)");
   const rightPanelStyle = useClientSettings((settings) => settings.rightPanelStyle);
   const ownerDocument = useOwnerWindow().document;
   const detailsArea = workspaceAreaProps("details", 3, gt`Thread details`);
@@ -174,7 +176,12 @@ export function ThreadDetailsCard({
           <T>Overview</T>
         </div>
       ) : null}
-      <ScrollArea scrollFade className="min-h-0">
+      <ScrollArea
+        scrollFade={!forcedColors}
+        hideScrollbars={!forcedColors}
+        observeContent
+        className="min-h-0"
+      >
         <div ref={setContentElement} className={cn(isDocked && "py-1")}>
           {children(density)}
         </div>

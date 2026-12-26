@@ -89,6 +89,7 @@ export function DeviceWorkspace(props: {
         ) : null}
         <div className="min-h-0 flex-1">
           <DeviceStreamView
+            key={JSON.stringify([props.environmentId, props.device.hostId, props.device.id])}
             environmentId={props.environmentId}
             platform={props.device.platform}
             deviceName={props.device.name}

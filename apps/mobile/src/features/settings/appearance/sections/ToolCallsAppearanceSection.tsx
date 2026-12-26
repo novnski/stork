@@ -1,3 +1,4 @@
+import { TOOL_CALL_VISIBILITY_HELP } from "@novnski/client-runtime/work-log/thread-feed";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
@@ -36,6 +37,7 @@ export function ToolCallsAppearanceSection() {
           <ListChoiceRow
             key={option.value}
             label={m(option.label)}
+            description={m(TOOL_CALL_VISIBILITY_HELP[option.value])}
             selected={selected === option.value}
             separated={index > 0}
             disabled={selected === null}
@@ -46,10 +48,7 @@ export function ToolCallsAppearanceSection() {
         ))}
       </SettingsSection>
       <Text className="px-2 text-sm text-foreground-muted">
-        <T>
-          Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen
-          shows only final answers. Approvals, questions, and errors always show.
-        </T>
+        <T>Approvals, questions, and conversation errors always show.</T>
       </Text>
     </View>
   );

@@ -332,6 +332,10 @@ export function WorkflowsPage() {
                   ))}
                 </SelectPopup>
               </Select>
+            ) : serverLabel ? (
+              <span dir="auto" className="max-w-48 truncate text-xs text-muted-foreground">
+                {serverLabel}
+              </span>
             ) : null}
             {search.file === undefined ? null : (
               <div ref={setFileActions} className="flex shrink-0 items-center gap-2" />

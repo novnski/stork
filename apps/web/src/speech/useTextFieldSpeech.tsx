@@ -157,7 +157,13 @@ export function TextFieldDictationCover({
       ) : null}
       {speech && levelFloats ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-full z-20 mb-1 flex justify-center">
-          <ComposerDictationLevelPill ownerKey={speech.ownerKey} live={phase === "recording"} />
+          <ComposerDictationLevelPill
+            rawAudio={false}
+            startedAt={speech.recordingStartedAt}
+            onCancel={speech.cancel}
+            ownerKey={speech.ownerKey}
+            live={phase === "recording"}
+          />
         </div>
       ) : null}
     </div>

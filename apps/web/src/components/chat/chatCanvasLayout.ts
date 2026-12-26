@@ -38,11 +38,18 @@ export function resolveChatCanvasLayout({
   detailsCard?: PreviewMiniPlayerObstacles["detailsCard"];
   findBar?: PreviewMiniPlayerObstacles["detailsCard"];
 }) {
-  const availableWidth = detailsCard ? detailsCard.left : container.width;
+  // A docked panel owns its whole column. An inset card only constrains the right edge of the conversation.
+  const insetCard = detailsCard !== null && detailsCard.right < container.width;
+  const availableWidth = detailsCard && !insetCard ? detailsCard.left : container.width;
   const centeredWidth = Math.max(0, Math.min(maxChatWidth, availableWidth - padding * 2));
-  const laneRight = availableWidth - padding;
-  const normalWidth = centeredWidth;
-  const normalLeft = Math.max(padding, (availableWidth - normalWidth) / 2);
+  const laneRight = insetCard
+    ? detailsCard.left - DETAILS_CARD_CLEARANCE
+    : availableWidth - padding;
+  const normalWidth = Math.max(0, Math.min(centeredWidth, laneRight - padding));
+  const normalLeft = Math.max(
+    padding,
+    Math.min((availableWidth - normalWidth) / 2, laneRight - normalWidth),
+  );
   let chat = {
     left: normalLeft,
     width: normalWidth,

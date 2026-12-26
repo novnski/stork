@@ -120,14 +120,14 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
             className="mt-3 border-t border-border/60 pt-2"
           >
             <p id={dismissLabelId} className="text-xs text-muted-foreground">
-              <T>Dismiss notice</T>
+              <T>Mute resource warning</T>
             </p>
             <div className="-mx-2 mt-1 flex flex-col">
               {canHideUntilClear ? (
                 <Button variant="ghost" size="compact" onClick={() => hide("untilClear")}>
                   <CircleCheckIcon />
                   <span className="me-auto">
-                    <T>Until it clears</T>
+                    <T>Until resource pressure clears</T>
                   </span>
                 </Button>
               ) : null}
@@ -292,7 +292,8 @@ function HostPressureAgentRow(props: {
       ) : null}
       {threadId !== null && forceStop.canForceStop ? (
         <InlineButton
-          tone="muted"
+          tone="destructive"
+          aria-label={gt`Force stop ${{ thread: name }}`}
           disabled={forceStop.stoppingThreadId === threadId}
           onClick={() => void forceStop.forceStopThread(threadId)}
         >

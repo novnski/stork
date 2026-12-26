@@ -418,7 +418,7 @@ const CARD_MENU_ACTIONS: UnresolvedMenuAction[] = [
 const SLIM_MENU_ACTIONS: UnresolvedMenuAction[] = [
   {
     id: "unsettle",
-    title: msg({ context: "verb, thread action" })`Un-settle`,
+    title: msg({ context: "verb, thread action" })`Restore`,
     image: "arrow.uturn.backward",
   },
   {
@@ -2347,11 +2347,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     }
     return swipeActions.primary === "unsettle"
       ? {
-          accessibilityLabel: gt`Un-settle ${{ title: thread.title }}`,
+          accessibilityLabel: gt`Restore ${{ title: thread.title }}`,
           icon: "arrow.uturn.backward" as const,
-          label: gt({ context: "verb, thread action" })`Un-settle`,
-          swipeHint: gt`Opens the thread. Swipe left to un-settle.`,
-          swipeSnoozeHint: gt`Opens the thread. Swipe left for un-settle and snooze actions.`,
+          label: gt({ context: "verb, thread action" })`Restore`,
+          swipeHint: gt`Opens the thread. Swipe left to restore.`,
+          swipeSnoozeHint: gt`Opens the thread. Swipe left for restore and snooze actions.`,
           onPress: handleUnsettle,
         }
       : {

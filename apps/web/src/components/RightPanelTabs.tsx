@@ -44,6 +44,7 @@ import {
   CircleDotIcon,
   Smartphone,
   ChevronDown,
+  InfoIcon,
   ChevronLeft,
   ChevronRight,
   FileDiff,
@@ -368,6 +369,7 @@ function RightPanelEmptyState(props: {
   onAddBrowser: () => void;
   onAddBrowserInProfile: (profileId: string) => void;
   browserProfiles: ReadonlyArray<{ readonly id: string; readonly name: string }>;
+  defaultProfileName?: string | undefined;
   onAddTerminal: () => void;
   onAddDiff: () => void;
   onAddFiles: () => void;
@@ -552,7 +554,7 @@ function RightPanelEmptyState(props: {
       tabIndex={0}
       onKeyDown={handleKeyDown}
       role="group"
-      aria-label={gt`Open a surface`}
+      aria-label={gt`Workspace tools`}
       data-surface-launcher-keys={
         props.open ? availableActions.map((action) => action.shortcut).join("") : undefined
       }
@@ -563,7 +565,7 @@ function RightPanelEmptyState(props: {
     >
       <div className="w-full max-w-xs py-6">
         <h3 className="mb-3 text-center font-medium text-foreground text-sm">
-          <T>Open a surface</T>
+          <T>Workspace tools</T>
         </h3>
         <div className="flex flex-col gap-0.5">
           {actions.map((action) =>
@@ -597,6 +599,11 @@ function RightPanelEmptyState(props: {
                     )}
                   >
                     {messages(action.label)}
+                    {action.label === "Browser" && props.defaultProfileName ? (
+                      <span className="ms-2 text-xs text-muted-foreground">
+                        <bdi>{props.defaultProfileName}</bdi>
+                      </span>
+                    ) : null}
                   </span>
                   <Kbd>{action.shortcut}</Kbd>
                 </button>
@@ -642,6 +649,7 @@ function RightPanelEmptyState(props: {
                   >
                     {actionIcon(action, "size-4")}
                     <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
+                    <InfoIcon className="size-3.5" aria-hidden />
                     <Kbd>{action.shortcut}</Kbd>
                   </div>
                 }
@@ -1295,7 +1303,11 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   const messages = useMessages();
   const focusedSurface = props.surfaces.find((surface) => surface.id === props.activeSurfaceId);
   const ownsDesktopTitleBar = isElectron && props.mode === "inline";
-  const browserProfiles = useBrowserDefaults().profiles;
+  const { profiles: browserProfiles, profileId: defaultProfileId } = useBrowserDefaults();
+  const defaultProfileName =
+    browserProfiles.length > 1
+      ? browserProfiles.find((profile) => profile.id === defaultProfileId)?.name
+      : undefined;
   const { resolvedTheme } = useTheme();
   const tabListRef = useRef<HTMLDivElement>(null);
   const addSurfaceTriggerRef = useRef<HTMLButtonElement>(null);
@@ -1883,6 +1895,11 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                             >
                               <Icon />
                               {messages(action.label)}
+                              {defaultProfileName ? (
+                                <bdi className="max-w-28 truncate text-xs text-muted-foreground">
+                                  {defaultProfileName}
+                                </bdi>
+                              ) : null}
                               <MenuShortcut>{action.shortcut}</MenuShortcut>
                             </MenuSubTrigger>
                             <MenuSubPopup className="max-w-56">
@@ -1990,6 +2007,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddBrowser={props.onAddBrowser}
             onAddBrowserInProfile={props.onAddBrowserInProfile}
             browserProfiles={browserProfiles}
+            defaultProfileName={defaultProfileName}
             onAddTerminal={props.onAddTerminal}
             onAddDiff={props.onAddDiff}
             onAddFiles={props.onAddFiles}

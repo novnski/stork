@@ -65,7 +65,7 @@ export function SidebarThreadHeader({
     : gt`New thread`;
 
   return (
-    <div className="isolate flex items-center gap-1">
+    <div className="isolate flex items-center gap-1 not-pointer-fine:relative not-pointer-fine:z-10 not-pointer-fine:pb-2.5">
       <div
         className={cn(
           "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-sidebar-border/80 bg-sidebar-control-surface/90 px-2 py-1.5 text-chrome font-normal text-sidebar-muted-foreground",
@@ -101,7 +101,7 @@ export function SidebarThreadHeader({
           </Button>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center">
+      <div className="flex shrink-0 items-center not-pointer-fine:gap-3">
         {hasProjects ? projectScope : null}
         <SidebarHeaderIconButton
           label={gt`New thread`}
@@ -160,7 +160,7 @@ function SidebarSearchInput({
       onChange={(event) => props.onQueryChange(event.currentTarget.value)}
       onFocus={props.onFocus}
       onKeyDown={props.onKeyDown}
-      placeholder={gt({ context: "search field placeholder" })`Search`}
+      placeholder={gt`Search threads`}
       aria-label={gt`Search threads`}
       role="combobox"
       aria-autocomplete="list"
@@ -205,7 +205,7 @@ export function SidebarHeaderIconButton({
       {children}
       <span
         aria-hidden
-        className="absolute left-1/2 top-1/2 -z-10 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
+        className="absolute left-1/2 top-1/2 -z-10 h-[max(100%,3.5rem)] w-[calc(100%+0.75rem)] -translate-1/2 pointer-fine:hidden"
       />
     </SharedTooltipTrigger>
   );

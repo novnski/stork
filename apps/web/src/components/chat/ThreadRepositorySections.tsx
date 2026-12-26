@@ -38,6 +38,7 @@ import { useThreadRepositoryPins, useThreadRepositoryPinsStore } from "~/threadR
 
 import { GitActionsControl } from "../GitActionsControl";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
+import { MiddleTruncate } from "../ui/middle-truncate";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { useDiffTotalFormat } from "./DiffStatLabel";
@@ -154,17 +155,24 @@ const RepositorySection = memo(function RepositorySection(props: {
           aria-hidden
         />
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <span dir={textDirection(props.name)} className="min-w-0 max-w-2/3 truncate">
+          <span
+            dir={textDirection(props.name)}
+            className="w-[38%] min-w-0 max-w-32 shrink truncate"
+          >
             {props.name}
           </span>
           <span
             dir={detailDir}
             className="min-w-0 flex-1 truncate font-normal text-muted-foreground"
           >
-            {detail}
+            {detailDir === "ltr" ? (
+              <MiddleTruncate value={detail} showTitle={false} tail={4} />
+            ) : (
+              detail
+            )}
           </span>
           {summary?.isRepository ? (
-            <span className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums">
+            <span className="ml-auto flex shrink-0 items-baseline gap-1.5 font-mono tabular-nums">
               {summary.pullRequest ? (
                 <span className="font-sans font-normal text-muted-foreground">
                   #{summary.pullRequest.number}
@@ -176,10 +184,16 @@ const RepositorySection = memo(function RepositorySection(props: {
                   aria-label={gt`${{ additions: summary.insertions }} additions, ${{ deletions: summary.deletions }} deletions`}
                   className="flex items-baseline gap-2"
                 >
-                  <span aria-hidden="true" className="text-diff-addition-foreground">
+                  <span
+                    aria-hidden="true"
+                    className="min-w-[4ch] text-right text-diff-addition-foreground"
+                  >
                     +{formatDiffTotal(summary.insertions)}
                   </span>
-                  <span aria-hidden="true" className="text-diff-deletion-foreground">
+                  <span
+                    aria-hidden="true"
+                    className="min-w-[4ch] text-right text-diff-deletion-foreground"
+                  >
                     -{formatDiffTotal(summary.deletions)}
                   </span>
                 </span>

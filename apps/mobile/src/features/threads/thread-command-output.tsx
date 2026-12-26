@@ -1,7 +1,14 @@
 import { T, useGT } from "gt-react-native";
 import type { EnvironmentId, ThreadId, TurnItemId } from "@novnski/contracts/baseSchemas";
-import { TERMINAL_PALETTES, terminalOutputSpans } from "@novnski/shared/terminalOutput";
+import {
+  TERMINAL_PALETTES,
+  terminalOutputPlainText,
+  terminalOutputSpans,
+} from "@novnski/shared/terminalOutput";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type React from "react";
+import { toolOutputPreview } from "@novnski/client-runtime/work-log/item-detail";
+import { Sheet } from "../../components/ui/Sheet";
 import { useMemo, useRef, useState } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
@@ -19,6 +26,67 @@ import { useEnvironmentQuery } from "../../state/query";
 
 const FOLLOW_SLACK = 8;
 
+export function WorkCopyButton({ text, command }: { text: string; command?: boolean }) {
+  const gt = useGT();
+  const [until, setUntil] = useState<number | null>(null);
+  const expired = useDeadlinePassed(until);
+  return (
+    <Button
+      tone="text"
+      label={until !== null && !expired ? gt`Copied` : command ? gt`Copy command` : gt`Copy output`}
+      onPress={async () => {
+        if (await tryCopyTextWithHaptic(text)) setUntil(Date.now() + 1500);
+        else Dialog.alert(gt`Could not copy`, gt`Try again.`);
+      }}
+    />
+  );
+}
+
+export function OutputActions({
+  text,
+  truncated,
+  children,
+}: {
+  text: string;
+  truncated: boolean;
+  children?: React.ReactNode;
+}) {
+  const gt = useGT();
+  const [open, setOpen] = useState<boolean | null>(null);
+  const insets = useSafeAreaInsets();
+  return (
+    <>
+      <View className="min-h-11 flex-row flex-wrap items-center gap-2">
+        {children}
+        <WorkCopyButton text={text} />
+        {truncated ? (
+          <Button tone="text" label={gt`View full output`} onPress={() => setOpen(true)} />
+        ) : null}
+      </View>
+      {open !== null ? (
+        <Sheet fullHeight open={open} title={gt`Tool output`} onClose={() => setOpen(null)}>
+          <ScrollView
+            contentInsetAdjustmentBehavior="automatic"
+            className="flex-1"
+            contentContainerStyle={{ padding: 16 }}
+          >
+            <Text selectable className="font-mono text-sm text-foreground">
+              {text}
+            </Text>
+          </ScrollView>
+          <View
+            className="min-h-11 flex-row items-center justify-between px-4"
+            style={{ paddingBottom: Math.max(16, insets.bottom) }}
+          >
+            <WorkCopyButton text={text} />
+            <Button tone="text" label={gt`Done`} onPress={() => setOpen(false)} />
+          </View>
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
+
 export function useCommandOutputStreaming(environmentId: EnvironmentId): boolean {
   return (
     useServerConfigs().get(environmentId)?.environment.capabilities.commandOutputStreaming === true
@@ -34,7 +102,7 @@ export function ThreadCommandOutput(props: {
   readonly themeAppearance: "light" | "dark";
 }) {
   const gt = useGT();
-  const { data, error } = useEnvironmentQuery(
+  const { data, error, refresh } = useEnvironmentQuery(
     orchestrationEnvironment.v2.commandOutput({
       environmentId: props.environmentId,
       input: { threadId: props.threadId, itemId: props.itemId },
@@ -43,9 +111,12 @@ export function ThreadCommandOutput(props: {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const followRef = useRef(true);
   const text = data?.output.text ?? "";
+  const settled = data && !data.running ? terminalOutputPlainText(text) : null;
+  const preview = settled !== null && !props.resizeLabel ? toolOutputPreview(settled) : null;
+  const visible = preview !== null && preview !== settled ? preview : text;
   const spans = useMemo(
-    () => terminalOutputSpans(text, TERMINAL_PALETTES[props.themeAppearance]),
-    [text, props.themeAppearance],
+    () => terminalOutputSpans(visible, TERMINAL_PALETTES[props.themeAppearance]),
+    [visible, props.themeAppearance],
   );
   if (text.length === 0 && data?.savedOutputPath === undefined) {
     const message = error
@@ -56,32 +127,16 @@ export function ThreadCommandOutput(props: {
           ? null
           : gt`No output.`;
     return message === null ? null : (
-      <Text className="pt-1.5 font-mono text-2xs leading-normal text-foreground-muted">
-        {message}
-      </Text>
+      <View>
+        <Text className="pt-1.5 font-mono text-2xs leading-normal text-foreground-muted">
+          {message}
+        </Text>
+        {error ? <Button tone="text" label={gt`Retry loading output`} onPress={refresh} /> : null}
+      </View>
     );
   }
-  const output = (
-    <ScrollView
-      ref={scrollRef}
-      nestedScrollEnabled
-      directionalLockEnabled
-      showsVerticalScrollIndicator
-      className={props.resizeLabel ? "shrink" : "max-h-60"}
-      onLayout={() => {
-        if (followRef.current) scrollRef.current?.scrollToEnd({ animated: false });
-      }}
-      contentContainerStyle={{ paddingRight: 8 }}
-      scrollEventThrottle={100}
-      onScroll={(event) => {
-        const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-        followRef.current =
-          contentSize.height - contentOffset.y - layoutMeasurement.height <= FOLLOW_SLACK;
-      }}
-      onContentSizeChange={() => {
-        if (followRef.current) scrollRef.current?.scrollToEnd({ animated: false });
-      }}
-    >
+  const content = (
+    <>
       {data?.output.truncated ? (
         <Text className="pb-0.5 text-3xs text-foreground-muted">
           <T>Earlier output not shown</T>
@@ -106,15 +161,45 @@ export function ThreadCommandOutput(props: {
           ),
         )}
       </Text>
-    </ScrollView>
+    </>
   );
+  const output =
+    preview !== null ? (
+      content
+    ) : (
+      <ScrollView
+        ref={scrollRef}
+        nestedScrollEnabled
+        directionalLockEnabled
+        showsVerticalScrollIndicator
+        className={props.resizeLabel ? "shrink" : "max-h-60"}
+        onLayout={() => {
+          if (followRef.current) scrollRef.current?.scrollToEnd({ animated: false });
+        }}
+        contentContainerStyle={{ paddingRight: 8 }}
+        scrollEventThrottle={100}
+        onScroll={(event) => {
+          const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+          followRef.current =
+            contentSize.height - contentOffset.y - layoutMeasurement.height <= FOLLOW_SLACK;
+        }}
+        onContentSizeChange={() => {
+          if (followRef.current) scrollRef.current?.scrollToEnd({ animated: false });
+        }}
+      >
+        {content}
+      </ScrollView>
+    );
   return (
     <>
-      {props.resizeLabel ? (
+      {props.resizeLabel && (text.length > 120 || text.trimEnd().includes("\n")) ? (
         <ResizableOutput label={props.resizeLabel}>{output}</ResizableOutput>
       ) : (
         <View className="pt-1.5">{output}</View>
       )}
+      {settled ? (
+        <OutputActions text={settled} truncated={preview !== null && preview !== settled} />
+      ) : null}
       {data?.savedOutputPath !== undefined ? (
         <CommandOutputNotice path={data.savedOutputPath} />
       ) : null}

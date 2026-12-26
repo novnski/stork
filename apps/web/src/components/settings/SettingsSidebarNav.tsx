@@ -48,6 +48,7 @@ import { scrollToSettingsTarget } from "./settingsLayout";
 import { useSettingsSectionPrefetch } from "./useSettingsSectionPrefetch";
 import {
   searchSettings,
+  getSettingsSearchTargetScope,
   revealSettingsSearchTarget,
   settingsNavGroups,
   SETTINGS_NAV_LABELS,
@@ -123,6 +124,24 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   const searchableItems = useAvailableSettingsSearchItems();
   const navGroups = settingsNavGroups(useHasSecretProvidersEnvironment());
   const results = searchSettings(query, searchableItems, m);
+  const scopeHint = (item: SettingsSearchItem) => {
+    if (item.id === "tool-call-visibility" || item.id === "thread-notifications")
+      return gt`This device`;
+    switch (getSettingsSearchTargetScope(item.id)?.scope) {
+      case "project":
+        return gt`Project`;
+      case "checkout":
+        return gt`Checkout`;
+      case "environment":
+        return gt`Environment`;
+      case "project-defaults":
+        return gt`Project defaults`;
+      case "environment-defaults":
+        return gt`Environment defaults`;
+      default:
+        return null;
+    }
+  };
   const isSearching = query.trim().length > 0;
   const hasResults = results.length > 0;
   const maxResultIndex = Math.max(results.length - 1, 0);
@@ -393,7 +412,9 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                         }
                         description={
                           <span className="truncate text-2xs text-sidebar-muted-foreground/75">
-                            {m(SETTINGS_SECTION_LABELS[item.to])}
+                            {[m(SETTINGS_SECTION_LABELS[item.to]), scopeHint(item)]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </span>
                         }
                       />

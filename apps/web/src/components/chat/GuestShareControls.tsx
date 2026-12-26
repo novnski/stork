@@ -9,12 +9,15 @@ import type { GuestMessageId } from "@novnski/contracts/baseSchemas";
 import type { ChatAttachment } from "@novnski/contracts/chatAttachment";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { ThreadGuestShare } from "@novnski/contracts/guestShare";
+import { useQuietThreadShell } from "../../state/entities";
 import { msg, T, useGT, plural, part } from "gt-react";
 import { CheckIcon, CopyIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 import * as Atom from "effect/reactivity/Atom";
 
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
+import { useClientSettings } from "~/hooks/useSettings";
+import { formatDateTimeTimestamp } from "../../timestampFormat";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { serverEnvironment } from "~/state/server";
 import { useEnvironmentScope } from "~/state/session";
@@ -66,7 +69,7 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string }
+  | { readonly status: "created"; readonly url: string; readonly expiresAt: string }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -77,6 +80,8 @@ function GuestShareDialog({
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const threadTitle = useQuietThreadShell(threadRef)?.title;
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const activeShare = useThreadGuestShare(threadRef);
   const canCreate = useAtomValue(
     serverEnvironment.createGuestShare.permissionAtom(threadRef.environmentId),
@@ -92,6 +97,7 @@ function GuestShareDialog({
     },
   });
   const [state, setState] = useState<CreateState>({ status: "idle" });
+  const expiresAt = state.status === "created" ? state.expiresAt : activeShare?.expiresAt;
 
   const create = async () => {
     setState({ status: "creating" });
@@ -100,7 +106,11 @@ function GuestShareDialog({
       input: { threadId: threadRef.threadId },
     });
     if (result._tag === "Success") {
-      setState({ status: "created", url: result.value.url });
+      setState({
+        status: "created",
+        url: result.value.url,
+        expiresAt: result.value.share.expiresAt,
+      });
       return;
     }
     if (isAtomCommandInterrupted(result)) {
@@ -125,6 +135,12 @@ function GuestShareDialog({
         <DialogHeader>
           <DialogTitle>
             <T>Share with guest</T>
+            {threadTitle ? (
+              <>
+                {" "}
+                · <bdi className="wrap-anywhere">{threadTitle}</bdi>
+              </>
+            ) : null}
           </DialogTitle>
           <DialogDescription>
             <T>
@@ -134,18 +150,22 @@ function GuestShareDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
+          {expiresAt && Number.isFinite(Date.parse(expiresAt)) ? (
+            <p className="mb-2 text-xs text-muted-foreground">{gt`Guest access expires ${{ date: formatDateTimeTimestamp(expiresAt, timestampFormat) }}`}</p>
+          ) : null}
           {state.status === "created" ? (
             <div className="flex items-center gap-2">
               <Input
                 data-broadcast-field
                 readOnly
+                type="password"
                 aria-label={gt`Guest link`}
                 value={state.url}
                 onFocus={(event) => event.currentTarget.select()}
               />
               <Button size="sm" variant="outline" onClick={() => copyToClipboard(state.url)}>
                 {isCopied ? <CheckIcon /> : <CopyIcon />}
-                {isCopied ? gt`Copied` : gt({ context: "verb, copy the link" })`Copy`}
+                {isCopied ? gt`Copied` : gt`Copy guest link`}
               </Button>
             </div>
           ) : (
@@ -216,7 +236,7 @@ export function GuestShareIndicator({ threadRef }: { readonly threadRef: ScopedT
           setClosing(false);
         }}
       >
-        <T>Stop sharing</T>
+        <T>Revoke guest access</T>
       </Button>
     </div>
   );

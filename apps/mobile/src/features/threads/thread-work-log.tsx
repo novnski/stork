@@ -8,10 +8,13 @@ import {
   WorkLogIconSlot,
   WorkLogPressable,
 } from "./work-log-layout";
+import { resolveHighlightLanguage } from "../../lib/highlightLanguage";
 import { QuestionAnswerHistory } from "./QuestionAnswerHistory";
 import { McpSignInSheet, type McpSignInTarget } from "./McpSignInSheet";
 import {
   CommandOutputNotice,
+  WorkCopyButton,
+  OutputActions,
   ThreadCommandOutput,
   useCommandOutputStreaming,
 } from "./thread-command-output";
@@ -41,7 +44,6 @@ import {
   Animated as NativeAnimated,
   type ColorValue,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text as RNText,
   useAnimatedValue,
@@ -88,6 +90,7 @@ import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { THREAD_WORK_ROW_MIN_HEIGHT, type deriveThreadWorkLogSizing } from "../../lib/layout";
 import {
   formatItemFullDetail,
+  threadToolResult,
   formatLiveThoughtPreview,
   type ThreadFeedActivity,
   type ThreadFeedStreamingTextSource,
@@ -100,7 +103,6 @@ import {
   toolArgumentLanguage,
   toolCallLines,
   turnItemOutputImages,
-  turnItemOutputText,
 } from "@novnski/client-runtime/work-log/item-detail";
 import { useTurnItemDetail } from "../../state/queries";
 import {
@@ -426,6 +428,8 @@ function workRowSymbolName(icon: ThreadFeedActivity["icon"]): WorkContentIcon {
       return "chevron.left.forwardslash.chevron.right";
     case "edit":
       return { ios: "square.and.pencil", android: "edit" };
+    case "file-text":
+      return "doc.text";
     case "eye":
       return { ios: "eye", android: "visibility" };
     case "globe":
@@ -935,7 +939,7 @@ function ToolCodeText({
   theme,
 }: {
   readonly code: string;
-  readonly language: "typescript" | "html" | "json";
+  readonly language: string;
   readonly theme: "light" | "dark";
 }) {
   const lines = useMarkdownCodeHighlight({ code, language, theme, enabled: true });
@@ -1272,8 +1276,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
           : expanded && shownItem.type === "web_search"
             ? toolCallLines({ args: { query: shownItem.patterns?.join(", ") } })
             : null;
-  const failedExitCode =
-    call && shownItem.type === "command_execution" && shownItem.exitCode
+  const exitCode =
+    call && shownItem.type === "command_execution" && shownItem.exitCode != null
       ? shownItem.exitCode
       : null;
   const fullDetail =
@@ -1288,29 +1292,44 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
       : null;
   const outputImages = expanded && fetchedItem ? turnItemOutputImages(fetchedItem) : [];
   const viewedImagePath = workEntryViewedImagePath(row.workEntry);
+  const result =
+    expanded && !streamsOutput && !reasoning ? threadToolResult(shownItem, isRead) : null;
+  const commandToCopy =
+    call?.command && shownItem.type === "command_execution" ? shownItem.input : null;
   const fetchedOutput =
-    !expanded || streamsOutput || reasoning !== null
+    result?.preview ??
+    (!expanded ||
+    streamsOutput ||
+    reasoning !== null ||
+    shownItem.type === "file_search" ||
+    shownItem.type === "web_search"
       ? null
-      : shownItem.type === "file_search" || shownItem.type === "web_search"
-        ? turnItemOutputText(shownItem)
-        : fetchedItem
-          ? (turnItemOutputText(fetchedItem) ??
-            (fetchedItem.type === "notification"
-              ? fetchedItem.summary
-              : fullDetail || outputImages.length > 0 || viewedImagePath
-                ? null
-                : gt`No output.`))
-          : fetchedDetail.error
-            ? gt`Couldn't load output: ${{ error: fetchedDetail.error }}`
-            : row.fetchesDetail
-              ? fetchedDetail.data
-                ? gt`Output is no longer available.`
-                : gt`Loading output…`
-              : null;
+      : fetchedItem
+        ? fetchedItem.type === "notification"
+          ? fetchedItem.summary
+          : fullDetail || outputImages.length > 0 || viewedImagePath
+            ? null
+            : gt`No output.`
+        : fetchedDetail.error
+          ? gt`Couldn't load output: ${{ error: fetchedDetail.error }}`
+          : row.fetchesDetail
+            ? fetchedDetail.data
+              ? gt`Output is no longer available.`
+              : gt`Loading output…`
+            : shownItem.type === "command_execution" &&
+                shownItem.status === "completed" &&
+                shownItem.savedOutputPath === undefined
+              ? gt`No output.`
+              : null);
   const exitLine =
-    failedExitCode === null ? null : (
-      <Text className="mt-1.5 font-mono text-2xs leading-normal text-danger-foreground">
-        exit {failedExitCode}
+    exitCode === null ? null : (
+      <Text
+        className={cn(
+          "mt-1.5 font-mono text-2xs leading-normal",
+          exitCode === 0 ? "text-foreground-muted" : "text-danger-foreground",
+        )}
+      >
+        {gt`Exit ${{ code: exitCode }}`}
       </Text>
     );
   const toolPresentation = resolveWorkEntryToolPresentation(workEntry, undefined, messages);
@@ -1597,13 +1616,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               </View>
             ))}
           </FilePreviewGallery>
-          <ScrollView
-            nestedScrollEnabled
-            directionalLockEnabled
-            showsVerticalScrollIndicator
-            className="max-h-60"
-            contentContainerStyle={{ paddingRight: 8 }}
-          >
+          <View className="pr-2">
             {reasoningText !== null ? (
               <>
                 {reasoningText ? props.renderReasoning(reasoningText) : null}
@@ -1672,7 +1685,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                       line
                     ) /* oxlint-enable react/no-array-index-key */,
                 )
-            ) : fullDetail ? (
+            ) : fullDetail && fullDetail !== result?.text && !(isRead && result) ? (
               <Text selectable className="font-mono text-2xs leading-normal text-foreground-muted">
                 {isJsonToolText(fullDetail) ? (
                   <ToolCodeText code={fullDetail} language="json" theme={props.themeAppearance} />
@@ -1689,10 +1702,12 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                   (!call || call.command || call.args || call.argsText) && "mt-1.5",
                 )}
               >
-                {isJsonToolText(fetchedOutput) ? (
+                {result?.path || isJsonToolText(fetchedOutput) ? (
                   <ToolCodeText
                     code={fetchedOutput}
-                    language="json"
+                    language={
+                      result?.path ? resolveHighlightLanguage({ path: result.path }) : "json"
+                    }
                     theme={props.themeAppearance}
                   />
                 ) : (
@@ -1701,7 +1716,17 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               </Text>
             ) : null}
             {streamsOutput ? null : exitLine}
-          </ScrollView>
+          </View>
+          {fetchedDetail.error && !streamsOutput ? (
+            <Button tone="text" label={gt`Retry loading output`} onPress={fetchedDetail.refresh} />
+          ) : null}
+          {result ? (
+            <OutputActions text={result.text} truncated={result.preview !== result.text}>
+              {commandToCopy ? <WorkCopyButton command text={commandToCopy} /> : null}
+            </OutputActions>
+          ) : commandToCopy ? (
+            <WorkCopyButton command text={commandToCopy} />
+          ) : null}
           {!streamsOutput &&
           shownItem.type === "command_execution" &&
           shownItem.savedOutputPath !== undefined ? (
@@ -2023,7 +2048,7 @@ function toolGroupSummarySymbolName(kind: ToolGroupSummaryKind): AppSymbolName {
     case "unwatch-pr":
       return PullRequestGlyph.pullRequest;
     case "read":
-      return { ios: "eye", android: "visibility" };
+      return "doc.text";
     case "edit":
       return { ios: "square.and.pencil", android: "edit" };
     case "thread-create":
@@ -2036,6 +2061,7 @@ function toolGroupSummarySymbolName(kind: ToolGroupSummaryKind): AppSymbolName {
     case "search":
       return { ios: "globe", android: "public" };
     case "file-search":
+    case "unspecified-search":
     case "code-search":
       return "magnifyingglass";
     case "other":

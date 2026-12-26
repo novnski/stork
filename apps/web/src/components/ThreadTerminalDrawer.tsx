@@ -22,7 +22,8 @@ import {
   SquareSplitVertical,
   TerminalSquare,
   Trash2,
-  X,
+  ChevronDown,
+  EllipsisIcon,
 } from "lucide-react";
 import {
   AuthPreviewOperateScope,
@@ -37,6 +38,7 @@ import type { ResolvedKeybindingsConfig } from "@novnski/contracts/keybindings";
 import type { ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import { TerminalProcessChangedError, type TerminalWriteInput } from "@novnski/contracts/terminal";
 import { getTerminalLabel } from "@novnski/shared/terminalLabelsCopy";
+import { fileDisplayName } from "@novnski/shared/path";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
@@ -51,7 +53,7 @@ import {
 } from "react";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { Button } from "~/components/ui/button";
-import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
+import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuSeparator } from "~/components/ui/menu";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { readTextFromClipboard, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { cn } from "~/lib/utils";
@@ -1651,11 +1653,49 @@ function TerminalSplitPanes({
   );
 }
 
+function TerminalSessionMenu({
+  label,
+  directory,
+  closeLabel,
+  onClose,
+}: {
+  label: string;
+  directory: string;
+  closeLabel: string;
+  onClose: (() => void) | undefined;
+}) {
+  const gt = useGT();
+  return (
+    <Menu>
+      <MenuTrigger
+        aria-label={gt`Terminal options for ${{ terminal: label }}`}
+        render={<Button variant="ghost-muted" size="icon-micro" />}
+      >
+        <EllipsisIcon className="size-3.5" />
+      </MenuTrigger>
+      <MenuPopup align="end">
+        <div className="max-w-72 px-2 py-1 text-xs">
+          <div className="font-medium wrap-anywhere">{label}</div>
+          <bdi dir="ltr" className="text-muted-foreground wrap-anywhere">
+            {directory}
+          </bdi>
+        </div>
+        <MenuSeparator />
+        <MenuItem variant="destructive" disabled={!onClose} onClick={onClose}>
+          <Trash2 />
+          {closeLabel}
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
+  );
+}
+
 function TerminalSidebarGroup({
   terminalGroup,
   activeTerminalId,
   showHeader,
   terminalLabelById,
+  resolveLaunchLocation,
   closeShortcutLabel,
   canOperateTerminal,
   onActiveTerminalChange,
@@ -1665,6 +1705,7 @@ function TerminalSidebarGroup({
   activeTerminalId: string;
   showHeader: boolean;
   terminalLabelById: ReadonlyMap<string, string>;
+  resolveLaunchLocation: (terminalId: string) => TerminalLaunchLocation;
   closeShortcutLabel: string | undefined;
   canOperateTerminal: boolean;
   onActiveTerminalChange: (terminalId: string) => void;
@@ -1710,6 +1751,8 @@ function TerminalSidebarGroup({
         {terminalGroup.terminalIds.map((terminalId) => {
           const isActive = terminalId === activeTerminalId;
           const terminalLabel = terminalLabelById.get(terminalId) ?? gt`Terminal`;
+          const launch = resolveLaunchLocation(terminalId);
+          const directory = launch.worktreePath ?? launch.cwd;
           const closeTerminalLabel =
             isActive && closeShortcutLabel
               ? gt`Close ${{ terminal: terminalLabel }} (${{ shortcut: closeShortcutLabel }})`
@@ -1721,31 +1764,32 @@ function TerminalSidebarGroup({
                 if (event.target === event.currentTarget) onActiveTerminalChange(terminalId);
               }}
               className={cn(
-                "group/tab flex h-6 w-full cursor-pointer items-center gap-0.5 rounded-md pl-1.5 text-xs",
+                "flex min-h-9 w-full cursor-pointer items-center gap-0.5 rounded-md pl-1.5 text-xs",
                 isActive
                   ? "bg-accent text-foreground forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
                   : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
               )}
             >
-              {canOperateTerminal ? (
-                <PanelTabCloseButton
-                  label={closeTerminalLabel}
-                  onClick={() => onCloseTerminal(terminalId)}
-                  tooltip={closeTerminalLabel}
-                >
-                  <TerminalSquare className="size-3 shrink-0" />
-                </PanelTabCloseButton>
-              ) : (
-                <TerminalSquare className="size-3 shrink-0" />
-              )}
               <button
                 type="button"
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 self-stretch pr-2 text-left"
                 aria-pressed={isActive}
                 onClick={() => onActiveTerminalChange(terminalId)}
               >
-                <span className="truncate">{terminalLabel}</span>
+                <TerminalSquare className="size-3 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block truncate">{terminalLabel}</span>
+                  <bdi dir="ltr" className="block truncate text-2xs text-muted-foreground">
+                    {fileDisplayName(directory)}
+                  </bdi>
+                </span>
               </button>
+              <TerminalSessionMenu
+                label={terminalLabel}
+                directory={directory}
+                closeLabel={closeTerminalLabel}
+                onClose={canOperateTerminal ? () => onCloseTerminal(terminalId) : undefined}
+              />
             </div>
           );
         })}
@@ -1944,6 +1988,9 @@ export default function ThreadTerminalDrawer({
       ...(worktreePath !== undefined ? { worktreePath } : {}),
       ...(runtimeEnv ? { runtimeEnv } : {}),
     };
+  const activeLaunch = resolveTerminalLaunchLocation(resolvedActiveTerminalId);
+  const directory = activeLaunch.worktreePath ?? activeLaunch.cwd;
+  const activeLabel = terminalLabelById.get(resolvedActiveTerminalId) ?? gt`Terminal`;
   const splitTerminalActionLabel = hasReachedSplitLimit
     ? gt`Split Terminal Horizontally (max ${{ max: MAX_TERMINALS_PER_GROUP }} per group)`
     : splitShortcutLabel
@@ -1974,7 +2021,7 @@ export default function ThreadTerminalDrawer({
           : gt`Hide Terminal`
       }
     >
-      <X className="size-3.25" />
+      <ChevronDown className="size-3.25" />
     </TerminalActionButton>
   );
   const onSplitTerminalAction = () => {
@@ -2104,7 +2151,7 @@ export default function ThreadTerminalDrawer({
   );
 
   const drawerClassName = cn(
-    "relative flex min-w-0 flex-col overflow-hidden bg-background",
+    "@container/terminal relative flex min-w-0 flex-col overflow-hidden bg-background",
     isPanel ? "h-full flex-1" : "z-45 shrink-0 border-t border-foreground/17",
   );
 
@@ -2152,6 +2199,9 @@ export default function ThreadTerminalDrawer({
 
       {!hasTerminalSidebar && (
         <FloatingTerminalToolbar>
+          <span className="hidden max-w-44 truncate px-1.5 text-xs text-muted-foreground @min-[28rem]/terminal:block">
+            {activeLabel} · <bdi dir="ltr">{fileDisplayName(directory)}</bdi>
+          </span>
           <TerminalActionButton
             disabled={!canOperateTerminal}
             className={`p-1 text-foreground/90 transition-colors ${
@@ -2187,14 +2237,14 @@ export default function ThreadTerminalDrawer({
             <Plus className="size-3.25" />
           </TerminalActionButton>
           <div className="h-4 w-px bg-border/80" />
-          <TerminalActionButton
-            disabled={!canOperateTerminal}
-            className="p-1 text-foreground/90 transition-colors hover:bg-accent"
-            onClick={() => confirmCloseTerminal(resolvedActiveTerminalId)}
-            label={closeTerminalActionLabel}
-          >
-            <Trash2 className="size-3.25" />
-          </TerminalActionButton>
+          <TerminalSessionMenu
+            label={activeLabel}
+            directory={directory}
+            closeLabel={closeTerminalActionLabel}
+            onClose={
+              canOperateTerminal ? () => confirmCloseTerminal(resolvedActiveTerminalId) : undefined
+            }
+          />
           {hideTerminalButton && <div className="h-4 w-px bg-border/80" />}
           {hideTerminalButton}
         </FloatingTerminalToolbar>
@@ -2262,14 +2312,6 @@ export default function ThreadTerminalDrawer({
                   >
                     <Plus className="size-3.25" />
                   </TerminalActionButton>
-                  <TerminalActionButton
-                    disabled={!canOperateTerminal}
-                    className="inline-flex h-full items-center border-l border-border/70 px-1 text-foreground/90 transition-colors hover:bg-accent/70"
-                    onClick={() => confirmCloseTerminal(resolvedActiveTerminalId)}
-                    label={closeTerminalActionLabel}
-                  >
-                    <Trash2 className="size-3.25" />
-                  </TerminalActionButton>
                   {hideTerminalButton}
                 </div>
               </div>
@@ -2283,6 +2325,7 @@ export default function ThreadTerminalDrawer({
                     showHeader={showGroupHeaders}
                     terminalLabelById={terminalLabelById}
                     closeShortcutLabel={closeShortcutLabel}
+                    resolveLaunchLocation={resolveTerminalLaunchLocation}
                     canOperateTerminal={canOperateTerminal}
                     onActiveTerminalChange={onActiveTerminalChange}
                     onCloseTerminal={confirmCloseTerminal}

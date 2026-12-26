@@ -269,7 +269,7 @@ function AgentRow(props: {
  * A running command's output, live. It alone subscribes, so each chunk re-renders this one text
  * and nothing else in the sheet; unmounting ends the subscription.
  */
-function CommandOutput(props: {
+export function CommandOutput(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly itemId: TurnItemId;

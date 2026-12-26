@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { environmentThreadShells } from "../../state/threads.ts";
 import { leadingBoundary } from "@novnski/client-runtime/composer-editor/inline-context-references";
 import {
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
@@ -11,10 +13,11 @@ import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navi
 import { Text, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
-import { randomUUID } from "../../platform/native.ts";
+import { copyText, randomUUID } from "../../platform/native.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { addComposerDraftRecord, readComposerDraft } from "../../state/composerDrafts.ts";
 import { Button } from "../../ui/Button.tsx";
+import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useFloatingBottom } from "../../ui/bottomInsets.ts";
@@ -23,6 +26,52 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
 import { queueComposerDraft } from "../thread/Composer.tsx";
+
+export function ToolOutputScreen() {
+  const theme = useTheme();
+  const { monoFont } = useAppearanceTypography();
+  const m = useMessages();
+  const { text } = useRoute().params as DetailRoutes["ThreadToolOutput"];
+  const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
+  const [copied, setCopied] = useState(false);
+  const bottom = useFloatingBottom(0, 16);
+  return (
+    <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
+      <NavigationBar title={{ text: m(msg("Tool output")) }} />
+      <ScrollPage paddingHorizontal={16} paddingTop={12} paddingBottom={16}>
+        <Text
+          fontSize={13}
+          lineHeight={19}
+          color={theme.foreground}
+          numberOfLines={0}
+          {...(monoFont ? { font: monoFont } : {})}
+        >
+          {text}
+        </Text>
+      </ScrollPage>
+      <View
+        layout={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          minHeight: 44,
+          paddingHorizontal: 16,
+          paddingBottom: bottom,
+        }}
+      >
+        <Button
+          tone="text"
+          label={copied ? m(msg("Copied")) : m(msg("Copy output"))}
+          onPress={() => {
+            copyText(text);
+            setCopied(true);
+          }}
+        />
+        <Button tone="text" label={m(msg("Done"))} onPress={() => navigation.goBack()} />
+      </View>
+    </View>
+  );
+}
 
 /**
  * apps/mobile's TerminalContextSheet: the terminal's captured visible output, one row per line.
@@ -36,6 +85,12 @@ export function TerminalOutputScreen() {
   const footerBottom = useFloatingBottom(0, 16);
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const params = useRoute().params as DetailRoutes["ThreadTerminalOutput"];
+  const thread = useAtomValue(
+    environmentThreadShells.quietThreadShellAtom({
+      environmentId: params.environmentId,
+      threadId: params.threadId,
+    }),
+  );
   const [lines] = useState(() => params.text.replace(/\n+$/, "").split("\n"));
   const [range, setRange] = useState({ start: 0, end: lines.length - 1 });
   const [anchor, setAnchor] = useState<number | null>(null);
@@ -134,18 +189,24 @@ export function TerminalOutputScreen() {
           paddingBottom: footerBottom,
         }}
       >
+        <Text fontSize={14} color={theme.secondary} numberOfLines={2}>
+          {m(
+            msg`Lines ${{ start: range.start + 1 }}–${{ end: range.end + 1 }} · Draft in ${{ title: thread?.title ?? m(msg("this thread")) }}`,
+          )}
+        </Text>
         {tooLarge ? (
           <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
             {m(msg("Select fewer lines to fit the context limit."))}
           </Text>
         ) : null}
         <Button
-          label={m(msg("Attach selected output"))}
+          label={m(msg("Add to draft"))}
           tone="primary"
           fullWidth
           disabled={!selectedText.trim() || tooLarge}
           onPress={attach}
         />
+        <Button label={m(msg("Cancel"))} tone="text" onPress={() => navigation.goBack()} />
       </View>
     </View>
   );

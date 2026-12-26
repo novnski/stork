@@ -683,6 +683,18 @@ function useSidebarThreads(input: {
     ...visibleSnoozedThreads,
     ...renderedSettledThreads,
   ];
+  const firstByTitle = new Map<string, EnvironmentThreadShell>();
+  const duplicateTitles = new Set<EnvironmentThreadShell>();
+  for (const thread of orderedThreads) {
+    const key = JSON.stringify([thread.environmentId, thread.projectId, thread.title.trim()]);
+    const first = firstByTitle.get(key);
+    if (first) {
+      duplicateTitles.add(first);
+      duplicateTitles.add(thread);
+    } else {
+      firstByTitle.set(key, thread);
+    }
+  }
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
     [pinnedThreads, "pinned"],
@@ -738,6 +750,7 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
     orderedThreadKeys: orderedThreads.map(threadShellKey),
+    duplicateTitles,
     threadByKey: new Map(orderedThreads.map((thread) => [threadShellKey(thread), thread] as const)),
     settledThreadKeys: new Set(settledThreads.map(threadShellKey)),
     snoozedThreadKeys: new Set(snoozedThreads.map(threadShellKey)),
@@ -1489,6 +1502,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     renderedSettledThreads,
     visibleSnoozedThreads,
     visibleWorkingThreads,
+    duplicateTitles,
     orderedThreadKeys: allOrderedThreadKeys,
     threadByKey,
     settledThreadKeys,
@@ -2482,7 +2496,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const canShowEmptyState =
     showThreadList &&
     draftIds.length === 0 &&
-    !hasProjectFolders &&
+    (!hasProjectFolders || excludedEnvironmentIds.size > 0) &&
     pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
       0 &&
     (settledCount === 0 || scopedProjectGroups.length > 0);
@@ -3273,7 +3287,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               )}`,
               gt`This permanently clears conversation history for these threads.`,
             ].join("\n"),
-            { variant: "destructive" },
+            { variant: "destructive", confirmLabel: gt`Delete threads` },
           ),
         );
         if (confirmed._tag === "Failure" || !confirmed.value) return;
@@ -3624,7 +3638,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     gt`Delete thread "${{ title: thread.title }}"?`,
                     gt`This permanently clears conversation history for this thread.`,
                   ].join("\n"),
-                  { variant: "destructive" },
+                  { variant: "destructive", confirmLabel: gt`Delete thread` },
                 ),
               );
               if (confirmed._tag === "Failure" || !confirmed.value) return;
@@ -4083,6 +4097,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           thread={thread}
                           variant={rowVariant}
+                          duplicateTitle={duplicateTitles.has(thread)}
                           lastInGroup={
                             outline?.collapsed === true || outline?.members.at(-1) === thread
                           }

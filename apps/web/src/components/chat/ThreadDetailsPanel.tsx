@@ -263,6 +263,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               <ProjectScriptsControl
                 environmentId={props.environmentId}
                 displayMode="panel"
+                workingDirectory={props.gitCwd}
                 scripts={props.activeProjectScripts}
                 fileScripts={t3File.scripts}
                 onActionsMenuOpen={t3File.refresh}
@@ -361,7 +362,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         return (
           <>
             <div className="group/details-items">
-              <ThreadDetailsBlocks order={order} blocks={blocks} />
+              <ThreadDetailsBlocks
+                order={order}
+                blocks={blocks}
+                showHeadings={density === "full"}
+              />
 
               {/* Shown only when no section above has content, so an emptied card can be refilled.
                   `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon. */}

@@ -99,7 +99,7 @@ export function DeviceControlsRail(props: {
                       size="icon-sm"
                       variant="ghost"
                       aria-label={gt`Rotate device`}
-                      disabled={controls.disabled}
+                      disabled={inputDisabled || controls.disabled}
                     />
                   }
                 >
@@ -107,11 +107,13 @@ export function DeviceControlsRail(props: {
                 </MenuTrigger>
                 <MenuPopup side={popupSide}>
                   <MenuItem
+                    disabled={inputDisabled || controls.disabled}
                     onClick={() => void controls.act({ type: "setOrientation", value: "portrait" })}
                   >
                     <T>Portrait</T>
                   </MenuItem>
                   <MenuItem
+                    disabled={inputDisabled || controls.disabled}
                     onClick={() =>
                       void controls.act({ type: "setOrientation", value: "landscape_left" })
                     }
@@ -142,7 +144,7 @@ export function DeviceControlsRail(props: {
                   ? gt`Switch device to light mode`
                   : gt`Switch device to dark mode`
               }
-              disabled={controls.disabled || !settings?.appearance}
+              disabled={inputDisabled || controls.disabled || !settings?.appearance}
               onClick={() => void controls.act({ type: "setAppearance", value: nextAppearance })}
             >
               {settings?.appearance === "dark" ? <SunIcon /> : <MoonIcon />}
@@ -155,7 +157,7 @@ export function DeviceControlsRail(props: {
                     variant="ghost"
                     aria-label={gt`Device text size`}
                     title={gt`Device text size`}
-                    disabled={controls.disabled || !settings?.textSize}
+                    disabled={inputDisabled || controls.disabled || !settings?.textSize}
                   />
                 }
               >
@@ -165,6 +167,7 @@ export function DeviceControlsRail(props: {
                 <MenuRadioGroup
                   value={settings?.textSize ?? ""}
                   onValueChange={(value) => {
+                    if (inputDisabled || controls.disabled) return;
                     if (
                       value === "small" ||
                       value === "default" ||
@@ -276,7 +279,12 @@ export function DeviceControlsRail(props: {
           </RailButton>
         ) : null}
         {view.phone ? (
-          <RailButton tooltipSide={popupSide} label={gt`Restore 3D view`} onClick={view.resetView}>
+          <RailButton
+            tooltipSide={popupSide}
+            label={gt`Restore 3D view`}
+            disabled={inputDisabled}
+            onClick={view.resetView}
+          >
             <Maximize />
           </RailButton>
         ) : null}

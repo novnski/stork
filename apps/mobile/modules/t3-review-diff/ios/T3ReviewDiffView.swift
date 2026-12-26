@@ -1646,6 +1646,9 @@ private final class ReviewDiffContentView: UIView, UIGestureRecognizerDelegate {
 
     let point = gesture.location(in: self)
     if let stickyHeader = stickyFileHeaderTarget(), stickyHeader.rect.contains(point) {
+      if fileHeaderInteractiveRects(for: stickyHeader.row, cardRect: stickyHeader.rect).checkboxHitTarget.contains(point) {
+        onPressLine?(linePressPayload(for: stickyHeader.row, gesture: "viewedHint"))
+      }
       return
     }
 
@@ -1655,11 +1658,14 @@ private final class ReviewDiffContentView: UIView, UIGestureRecognizerDelegate {
     }
 
     let row = rows[rowIndex]
-    guard row.kind == "line" else {
-      return
+    if row.kind == "file" {
+      let rect = CGRect(x: 0, y: rowOffsets[rowIndex] - verticalOffset, width: max(bounds.width, viewportWidth), height: height(for: row))
+      if fileHeaderInteractiveRects(for: row, cardRect: rect).checkboxHitTarget.contains(point) {
+        onPressLine?(linePressPayload(for: row, gesture: "viewedHint"))
+      }
+    } else if row.kind == "line" {
+      onPressLine?(linePressPayload(for: row, gesture: "longPress"))
     }
-
-    onPressLine?(linePressPayload(for: row, gesture: "longPress"))
   }
 
   private func linePressPayload(for row: ReviewDiffNativeRow, gesture: String) -> [String: Any] {

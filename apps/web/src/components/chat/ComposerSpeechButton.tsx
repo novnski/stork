@@ -4,6 +4,7 @@ import { mSource, msg, useGT, useMessages } from "gt-react";
 import { MicIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, type PointerEvent } from "react";
 
+import { tickLiveDuration } from "~/lib/tickTextContent";
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
 import { VOICE_LEVEL_PILL_METER, VOICE_LEVEL_PILL_SURFACE, VoiceInputPill } from "./VoiceInputPill";
@@ -120,7 +121,9 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
         ? gt`Record audio`
         : gt`Start voice input`
     : recording
-      ? gt`Stop voice input`
+      ? props.rawAudio
+        ? gt`Stop and attach recording`
+        : gt`Stop and transcribe`
       : phase === "transcribing" && props.rawAudio
         ? gt`Saving…`
         : (resolveSpeechPresentation(
@@ -280,7 +283,7 @@ export function ComposerDictationLevel(props: {
       className={cn(
         "text-foreground",
         props.size === "pill"
-          ? cn(VOICE_LEVEL_PILL_METER, "mx-0.5 w-48")
+          ? cn(VOICE_LEVEL_PILL_METER, "mx-0.5 w-32 min-w-6 shrink")
           : props.size === "compact"
             ? "h-5 min-w-6 flex-1"
             : "h-8 w-full",
@@ -290,17 +293,44 @@ export function ComposerDictationLevel(props: {
   );
 }
 
-export function ComposerDictationLevelPill(props: { ownerKey: string; live: boolean }) {
+export function ComposerDictationLevelPill(props: {
+  ownerKey: string;
+  live: boolean;
+  rawAudio: boolean;
+  startedAt: number | null;
+  onCancel: () => void;
+}) {
+  const gt = useGT();
+  const m = useMessages();
   return (
     <div
       className={cn(
         VOICE_LEVEL_PILL_SURFACE,
-        "flex h-8 items-center rounded-full px-0.75",
+        "flex h-8 max-w-full items-center rounded-full px-0.75",
         // Rises into place from the composer below it.
         "origin-bottom transition-[opacity,translate,scale] duration-260 ease-out starting:translate-y-[3px] starting:scale-94 starting:opacity-0 motion-reduce:transition-none",
       )}
     >
+      <span className="min-w-0 truncate px-2 text-xs">
+        {props.rawAudio ? gt`Record audio` : gt`Dictation`}
+      </span>
+      {props.live && props.startedAt !== null ? (
+        <span
+          className="shrink-0 text-xs tabular-nums"
+          ref={tickLiveDuration(props.startedAt, m, undefined)}
+        />
+      ) : null}
       <ComposerDictationLevel size="pill" ownerKey={props.ownerKey} live={props.live} />
+      {props.live ? (
+        <Button
+          type="button"
+          className="pointer-events-auto"
+          variant="ghost"
+          size="xs"
+          onPointerDown={keepFocus}
+          onClick={props.onCancel}
+        >{gt`Discard`}</Button>
+      ) : null}
     </div>
   );
 }

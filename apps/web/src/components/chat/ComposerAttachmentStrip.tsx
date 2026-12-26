@@ -531,14 +531,29 @@ export function ComposerAttachmentFileList({
   const messages = useMessages();
   const locale = useFormattingLocale();
   const uploadsByImageId = useAttachmentUploadStore((state) => state.uploadsByImageId);
+  const nameCounts = new Map<string, number>();
+  const pathCounts = new Map<string, number>();
+  for (const file of files) {
+    const relativePath = file.file?.webkitRelativePath;
+    nameCounts.set(file.name, (nameCounts.get(file.name) ?? 0) + 1);
+    if (relativePath) pathCounts.set(relativePath, (pathCounts.get(relativePath) ?? 0) + 1);
+  }
   return (
     <div className="mb-3 flex flex-col gap-1">
-      {files.map((file) => {
+      {files.map((file, index) => {
         const fileCanUpload =
           supportsAttachmentUploads &&
           fileFitsUploadLimit(file, maxFileAttachmentBytes, environmentId);
         const upload = fileCanUpload ? uploadsByImageId[file.id] : undefined;
         const needsReattach = composerFileNeedsReattach(file);
+        const path = file.file?.webkitRelativePath;
+        const parent = path?.slice(0, -file.name.length).replace(/\/$/, "");
+        const hint =
+          nameCounts.get(file.name) === 1
+            ? null
+            : path && parent && pathCounts.get(path) === 1
+              ? parent
+              : "#" + (index + 1);
         const canReattachFile = fileStagingLimit !== null && file.sizeBytes <= fileStagingLimit;
         return (
           <div
@@ -554,9 +569,17 @@ export function ComposerAttachmentFileList({
               onClick={() => onPreviewFile(file.id)}
             >
               {file.name}
+              {hint ? (
+                <span className="ms-1 text-xs text-secondary-label">
+                  {" "}
+                  · <bdi>{hint}</bdi>
+                </span>
+              ) : null}
             </button>
             <span className="shrink-0 text-xs text-secondary-label">
-              {needsReattach ? (
+              {upload?.status === "failed" && !needsReattach ? (
+                <span className="text-destructive">{gt`Upload failed`}</span>
+              ) : needsReattach ? (
                 canReattachFile ? (
                   gt`Attach again`
                 ) : (
@@ -577,7 +600,7 @@ export function ComposerAttachmentFileList({
                 render={
                   <Button
                     variant="ghost"
-                    size="icon-xs"
+                    size="xs"
                     onClick={() =>
                       retryAttachmentUpload({
                         environmentId,
@@ -592,6 +615,7 @@ export function ComposerAttachmentFileList({
                 label={attachmentUploadFailureText(upload, messages)}
               >
                 <RefreshIcon />
+                {gt`Retry`}
               </SharedTooltipTrigger>
             ) : null}
             <Button

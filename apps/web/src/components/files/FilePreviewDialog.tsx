@@ -27,7 +27,7 @@ import {
 } from "../chat/ChatOverlayHosts";
 import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
-import { FileLinkOpenerContext } from "./fileLinkOpener";
+import { FileLinkOpenerContext, openFileLinkInPanel } from "./fileLinkOpener";
 import {
   isMarkdownPreviewFile,
   RENDER_MARKDOWN_IN_DIALOG_STORAGE_KEY,
@@ -39,6 +39,7 @@ const FilePreviewPanel = lazyPanel(() => import("./FilePreviewPanel"));
 const filePreviewDialogAtom = makeThreadOverlayAtom<{
   readonly relativePath: string;
   readonly line: number | undefined;
+  readonly endLine: number | undefined;
   readonly revealRequestId: number;
 }>("file-preview-dialog");
 let lastRevealRequestId = 0;
@@ -95,6 +96,7 @@ export function openFileLinkFromChat(
   threadRef: ScopedThreadRef,
   relativePath: string,
   line: number | undefined,
+  endLine?: number,
 ): void {
   const panels = useRightPanelStore.getState();
   if (
@@ -102,7 +104,7 @@ export function openFileLinkFromChat(
     relativePath === "." ||
     /[\\/]$/.test(relativePath)
   ) {
-    panels.openFile(threadRef, relativePath, line);
+    openFileLinkInPanel(threadRef, relativePath, line, endLine);
     return;
   }
   // A side chat's links open over the thread whose panel holds it.
@@ -111,7 +113,7 @@ export function openFileLinkFromChat(
   panels.markUserAction(hostRef);
   appAtomRegistry.set(filePreviewDialogAtom, {
     threadKey: scopedThreadKey(hostRef),
-    value: { relativePath, line, revealRequestId: ++lastRevealRequestId },
+    value: { relativePath, line, endLine, revealRequestId: ++lastRevealRequestId },
   });
 }
 
@@ -158,8 +160,8 @@ export function FilePreviewDialogHost(props: {
     if (open) setOpener(readOpener(doc));
   }
   const navigate = useNavigate();
-  const openPanelFile = (relativePath: string, line?: number) => {
-    useRightPanelStore.getState().openFile(threadRef, relativePath, line);
+  const openPanelFile = (relativePath: string, line?: number, endLine?: number) => {
+    openFileLinkInPanel(threadRef, relativePath, line, endLine);
     if (props.panelOnThreadPage) {
       void navigate({
         to: "/$environmentId/$threadId",
@@ -167,7 +169,7 @@ export function FilePreviewDialogHost(props: {
       });
     }
   };
-  const openInPanel = (relativePath: string, line: number | undefined) => {
+  const openInPanel = (relativePath: string, line: number | undefined, endLine?: number) => {
     // The panel remembers its own Markdown view; keep the one being read.
     if (line === undefined && isMarkdownPreviewFile(relativePath)) {
       writeLocalStorageValue(
@@ -177,7 +179,7 @@ export function FilePreviewDialogHost(props: {
         Schema.Boolean,
       );
     }
-    openPanelFile(relativePath, line);
+    openPanelFile(relativePath, line, endLine);
   };
   return (
     <Dialog
@@ -211,7 +213,7 @@ export function FilePreviewDialogHost(props: {
               <Button
                 variant="ghost"
                 size="xs"
-                onClick={() => openInPanel(file.relativePath, file.line)}
+                onClick={() => openInPanel(file.relativePath, file.line, file.endLine)}
               >
                 <PanelRightIcon />
                 <T>Open in panel</T>
@@ -232,6 +234,7 @@ export function FilePreviewDialogHost(props: {
                   openInShortcutEnabled
                   relativePath={file.relativePath}
                   revealLine={file.line ?? null}
+                  revealEndLine={file.endLine}
                   revealRequestId={file.revealRequestId}
                   onOpenFile={(path) => openFileLinkFromChat(threadRef, path, undefined)}
                   onNavigateFolder={(path) => openPanelFile(path || ".")}

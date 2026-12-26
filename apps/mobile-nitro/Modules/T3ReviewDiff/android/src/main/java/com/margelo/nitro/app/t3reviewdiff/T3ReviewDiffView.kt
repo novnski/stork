@@ -296,6 +296,9 @@ class T3ReviewDiffView(context: Context) : FrameLayout(context) {
   private fun handleRowTap(row: DiffRow, gesture: String, target: RowTapTarget) {
     when (row.kind) {
       "file" -> {
+        if (gesture == "longPress" && target == RowTapTarget.VIEWED_CHECKBOX) {
+          onPressLine?.invoke(row.id, row.resolvedFileId, "viewedHint")
+        }
         if (gesture != "tap") return
         if (target == RowTapTarget.VIEWED_CHECKBOX) {
           onToggleViewedFile?.invoke(row.resolvedFileId)
@@ -782,6 +785,15 @@ private class DiffCanvasView(context: Context) : View(context) {
       override fun onDown(event: MotionEvent): Boolean = true
 
       override fun onSingleTapUp(event: MotionEvent): Boolean {
+        dispatchRowGesture(event, "tap")
+        return true
+      }
+
+      override fun onLongPress(event: MotionEvent) {
+        dispatchRowGesture(event, "longPress")
+      }
+
+      private fun dispatchRowGesture(event: MotionEvent, gesture: String) {
         rowHitAt(event.y)?.let { hit ->
           val target = if (
             hit.row.kind == "file" &&
@@ -796,15 +808,10 @@ private class DiffCanvasView(context: Context) : View(context) {
           } else {
             RowTapTarget.ROW
           }
-          onRowTap?.invoke(hit.row, "tap", target)
+          if (gesture == "tap" || target == RowTapTarget.VIEWED_CHECKBOX || hit.row.kind == "line") {
+            onRowTap?.invoke(hit.row, gesture, target)
+          }
         }
-        return true
-      }
-
-      override fun onLongPress(event: MotionEvent) {
-        rowHitAt(event.y)?.row
-          ?.takeIf { it.kind == "line" }
-          ?.let { onRowTap?.invoke(it, "longPress", RowTapTarget.ROW) }
       }
     },
   )

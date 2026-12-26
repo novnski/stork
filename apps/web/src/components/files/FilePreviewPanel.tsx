@@ -209,6 +209,7 @@ interface FilePreviewPanelProps {
   availableEditors: ReadonlyArray<EditorId>;
   openInShortcutEnabled: boolean;
   revealLine: number | null;
+  revealEndLine?: number | undefined;
   revealRequestId: number;
   onOpenFile: (relativePath: string, tabMode?: FileTabMode) => void;
   onNavigateFolder: (relativePath: string, folderTrail: string, keepSource: boolean) => void;
@@ -1578,6 +1579,7 @@ function FilePreviewPanelContent({
   availableEditors,
   openInShortcutEnabled,
   revealLine,
+  revealEndLine,
   revealRequestId,
   onOpenFile,
   onNavigateFolder,
@@ -1992,12 +1994,20 @@ function FilePreviewPanelContent({
             ref={breadcrumbRef}
             hideScrollbars
             scrollFade
-            className="min-w-0 flex-1"
+            className="@container/crumbs min-w-0 flex-1"
             data-file-breadcrumbs
           >
             <div className="flex h-full w-max min-w-full items-center text-xs">
               <FileBreadcrumbs
                 cwd={cwd}
+                copyPath={
+                  absolutePath
+                    ? () => void copyToClipboard(absolutePath, `path:${absolutePath}`)
+                    : undefined
+                }
+                pathCopied={hasCopied && copiedPath === `path:${absolutePath}`}
+                revealLine={isFolder ? null : revealLine}
+                revealEndLine={revealEndLine}
                 environmentId={environmentId}
                 onNavigateFolder={navigateToFolder}
                 onOpenFile={onOpenFile}

@@ -434,7 +434,7 @@ describe("sidebar render isolation", () => {
     expect(resorts[0]?.value[0]).toBe(resettled);
   });
 
-  it("virtualizes a large projects menu, isolates thread rows, and defers offscreen and flyby favicons", async () => {
+  it("virtualizes a large projects menu and draws folder icons without loading site favicons", async () => {
     using stack = new DisposableStack();
     const style = document.createElement("style");
     style.textContent = appCss;
@@ -443,7 +443,11 @@ describe("sidebar render isolation", () => {
 
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarProjectSortOrder: "manual" });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      cardFeedSidebarEnabled: true,
+      sidebarProjectSortOrder: "manual",
+    });
 
     const previousScopeKeys = useUiStateStore.getState().sidebarProjectScopeKeys;
     useUiStateStore.getState().setSidebarProjectScopeKeys([]);
@@ -511,7 +515,8 @@ describe("sidebar render isolation", () => {
       const items = document.querySelectorAll('[data-slot="combobox-item"]');
       expect(items.length).toBeGreaterThan(0);
       expect(items.length).toBeLessThan(35);
-      expect(requestedMenuProjectCwds().size).toBeGreaterThan(0);
+      expect(Array.from(items).some((item) => item.querySelector("svg"))).toBe(true);
+      expect(requestedMenuProjectCwds().size).toBe(0);
     });
     expect(rowRenders() - beforeOpen, "opening Projects menu re-rendered thread rows").toBe(0);
 
@@ -545,9 +550,11 @@ describe("sidebar render isolation", () => {
     });
 
     await vi.waitFor(() => {
-      const hasDeepLoaded = Array.from(requestedMenuProjectCwds()).some((cwd) => {
-        const match = /^\/projects\/project-(\d+)$/.exec(cwd);
-        return match !== null && Number(match[1]) >= 65;
+      const hasDeepLoaded = Array.from(
+        document.querySelectorAll('[data-slot="combobox-item"]'),
+      ).some((item) => {
+        const match = /project-(\d+)/.exec(item.textContent ?? "");
+        return match !== null && Number(match[1]) >= 65 && item.querySelector("svg") !== null;
       });
       expect(hasDeepLoaded).toBe(true);
     });
@@ -578,7 +585,7 @@ describe("sidebar render isolation", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Projects: project-095" }));
     const reopenedSearch = page.getByPlaceholder("Search projects...");
     await expect.element(page.getByText("project-095")).toBeVisible();
-    await vi.waitFor(() => expect(requestedMenuProjectCwds().size).toBeGreaterThan(0));
+    expect(requestedMenuProjectCwds().size).toBe(0);
     expect(requestedMenuProjectCwds().has("/projects/project-002")).toBe(false);
 
     await userEvent.type(reopenedSearch, "project-001");
@@ -1299,7 +1306,11 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarRowLayout: layout });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      cardFeedSidebarEnabled: true,
+      sidebarRowLayout: layout,
+    });
     const shortProject = project("web");
     const longName = "a-project-name-long-enough-to-crowd-any-line-it-is-placed-on";
     const remoteId = EnvironmentId.make("remote");
@@ -1489,7 +1500,7 @@ describe("sidebar thread card layout", () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, cardFeedSidebarEnabled: true });
     const proj = project("stork");
     const workingWithSubagents = makeThreadFixture({
       environmentId: proj.environmentId,
@@ -1589,6 +1600,9 @@ describe("sidebar thread group collapse", () => {
   // regression: #51884 toggling a group in Snoozed collapsed the same group in Active above it
   it("expands a group in Snoozed without collapsing it in Active", async () => {
     using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, cardFeedSidebarEnabled: true });
     for (const key of ["stork:sidebar:collapsed-groups", "stork:sidebar:snoozed-expanded"]) {
       const previous = window.localStorage.getItem(key);
       stack.defer(() =>
@@ -1658,6 +1672,7 @@ describe("sidebar thread group rows", () => {
     const previousSettings = getClientSettings();
     __setClientSettingsForTests({
       ...DEFAULT_CLIENT_SETTINGS,
+      cardFeedSidebarEnabled: true,
       sidebarRowLayout: { hidden: ["projectIcon"] },
     });
     await using _restore = {

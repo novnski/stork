@@ -244,7 +244,7 @@ export function WorkspaceNativeTabs(props: {
                 // Stable slot controllers keep UIKit's stacks attached when a section moves into Settings.
                 key={slot}
                 screenKey={slot}
-                title=""
+                title={settings ? gt`Settings` : m(WORKSPACE_TAB_LABELS[tab])}
                 tabBarItemAccessibilityLabel={
                   settings ? gt`Settings` : m(WORKSPACE_TAB_LABELS[tab])
                 }

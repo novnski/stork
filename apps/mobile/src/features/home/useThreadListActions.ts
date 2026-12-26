@@ -64,7 +64,7 @@ const ACTION_FAILURES: Record<ThreadListAction, string> = {
   unarchive: msg("The thread could not be unarchived."),
   delete: msg("The thread could not be deleted."),
   settle: msg("The thread could not be settled."),
-  unsettle: msg("The thread could not be un-settled."),
+  unsettle: msg("The thread could not be restored."),
 };
 
 function actionFailureMessage(action: ThreadListAction, cause: Cause.Cause<unknown>, m: M): string {
@@ -83,7 +83,7 @@ function actionFailureTitle(m: M, action: ThreadListAction): string {
   if (action === "archive") return m(msg("Could not archive thread"));
   if (action === "unarchive") return m(msg("Could not unarchive thread"));
   if (action === "settle") return m(msg("Could not settle thread"));
-  if (action === "unsettle") return m(msg("Could not un-settle thread"));
+  if (action === "unsettle") return m(msg("Could not restore thread"));
   return m(msg("Could not delete thread"));
 }
 
@@ -1104,8 +1104,8 @@ export function useThreadListActions(): {
               msg`${plural(
                 { count },
                 {
-                  one: part`Could not un-settle ${{ count }} thread`,
-                  other: part`Could not un-settle ${{ count }} threads`,
+                  one: part`Could not restore ${{ count }} thread`,
+                  other: part`Could not restore ${{ count }} threads`,
                 },
               )}`,
             ),

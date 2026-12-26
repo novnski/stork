@@ -74,7 +74,21 @@ export function ThreadHeader(props: {
   const menu = thread && threadTitleActions(thread, now);
   const snoozeKey = thread && menu?.snooze ? `${environmentId}:${thread.id}` : null;
   if (customFor !== null && customFor !== snoozeKey) setCustomFor(null);
-  const titleMenu: AppBarMenuItem[] = [];
+  const details = gt`Thread details`;
+  const machine = serverConfig?.environment.label ?? props.subtitle;
+  const titleMenu: AppBarMenuItem[] = [
+    {
+      id: "thread-info",
+      title: details,
+      subtitle: machine,
+      icon: "info.circle",
+      onPress: () =>
+        Dialog.alert(
+          details,
+          [props.thread?.title || props.title, machine].filter(Boolean).join("\n\n"),
+        ),
+    },
+  ];
   if (thread && menu && serverConfig) {
     const pin = menu.pin;
     titleMenu.push({
@@ -118,7 +132,7 @@ export function ThreadHeader(props: {
         ? { title: gt`Wake thread`, icon: "clock" }
         : id === "unsettleThread"
           ? {
-              title: gt({ context: "verb, thread action" })`Un-settle`,
+              title: gt({ context: "verb, thread action" })`Restore`,
               icon: "arrow.uturn.backward",
             }
           : { title: gt({ context: "verb, thread action" })`Settle`, icon: "checkmark" };

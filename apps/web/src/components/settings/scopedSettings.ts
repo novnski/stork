@@ -160,6 +160,7 @@ export interface ScopedSettingsTarget {
   readonly projectId: ProjectId | null;
   readonly settings: ServerSettings;
   readonly sources: Readonly<Record<ProjectScopedServerSettingKey, ProjectSettingSource>>;
+  readonly inheritedSources?: ScopedSettingsTarget["sources"];
 }
 
 export function resolveScopedSettingsTargets(
@@ -187,6 +188,16 @@ export function resolveScopedSettingsTargets(
           projectId: member.id,
           settings: resolved.settings,
           sources: resolved.sources,
+          ...(projectFile === undefined
+            ? {}
+            : {
+                inheritedSources: resolveProjectSettings(
+                  environment.serverConfig.settings,
+                  null,
+                  null,
+                  projectFile,
+                ).sources,
+              }),
         },
       ];
     });

@@ -206,6 +206,7 @@ export type ToolGroupAction =
   | "device"
   | "file-search"
   | "code-search"
+  | "unspecified-search"
   | "search"
   | "other"
   | "update";
@@ -500,6 +501,7 @@ export function workEntryIndicatesToolFailure(entry: WorkLogPresentationEntry): 
 }
 
 export function workEntryDisplayIndicatesToolFailure(entry: WorkLogPresentationEntry): boolean {
+  if (entry.toolLifecycleStatus === "stopped") return false;
   return (checksFor(entry).displayFailure ??= workEntryIndicatesToolFailureFromOutput(
     entry,
     false,
@@ -577,6 +579,99 @@ export function toolGroupAction(entry: WorkLogPresentationEntry): ToolGroupActio
   return (checksFor(entry).action ??= computeToolGroupAction(entry));
 }
 
+export type CallKind = "command" | "web" | "code" | "read" | "edit" | "search" | "other";
+
+export function callKind(entry: WorkLogPresentationEntry): CallKind | undefined {
+  if (entry.itemType !== undefined && !HIDEABLE_TOOL_CALL_ITEM_TYPES.has(entry.itemType)) return;
+  if (entry.itemType === undefined && entry.tone !== "tool" && !entry.command) return;
+  switch (toolGroupAction(entry)) {
+    case "command":
+      return "command";
+    case "read":
+      return "read";
+    case "edit":
+      return "edit";
+    case "search":
+      return "web";
+    case "unspecified-search":
+      return "search";
+    case "file-search":
+    case "code-search":
+      return "code";
+    default:
+      return "other";
+  }
+}
+
+export function callCountLabel(kind: CallKind | "all" | "failed", count: number, resolve: M) {
+  switch (kind) {
+    case "all":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} tool call`, other: part`${{ count }} tool calls` })}`,
+      );
+    case "command":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} command`, other: part`${{ count }} commands` })}`,
+      );
+    case "read":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} file read`, other: part`${{ count }} file reads` })}`,
+      );
+    case "edit":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} edit`, other: part`${{ count }} edits` })}`,
+      );
+    case "web":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} web search`, other: part`${{ count }} web searches` })}`,
+      );
+    case "search":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} search`, other: part`${{ count }} searches` })}`,
+      );
+    case "code":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} local search`, other: part`${{ count }} local searches` })}`,
+      );
+    case "failed":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} failed call`, other: part`${{ count }} failed calls` })}`,
+      );
+    case "other":
+      return resolve(
+        msg`${plural({ count }, { one: part`${{ count }} other tool`, other: part`${{ count }} other tools` })}`,
+      );
+  }
+}
+
+export function toolCallCounts(entries: ReadonlyArray<WorkLogPresentationEntry>) {
+  const kinds = new Map<CallKind, number>();
+  let total = 0;
+  let failed = 0;
+  for (const entry of entries) {
+    const kind = callKind(entry);
+    if (!kind) continue;
+    kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    total++;
+    if (workEntryDisplayIndicatesToolFailure(entry)) failed++;
+  }
+  return { total, failed, kinds };
+}
+
+export function toolCallSummary(entries: ReadonlyArray<WorkLogPresentationEntry>, resolve: M) {
+  const { total, failed, kinds } = toolCallCounts(entries);
+  if (!total) return;
+  const labels: string[] = [];
+  if (kinds.size > 1 && kinds.size <= 3) {
+    for (const [kind, count] of kinds) labels.push(callCountLabel(kind, count, resolve));
+  }
+  return {
+    total: callCountLabel("all", total, resolve),
+    failed: failed ? callCountLabel("failed", failed, resolve) : undefined,
+    details: labels.join(" · "),
+  };
+}
+
 /**
  * The entry a live row names: the latest running one. A provider can mark a whole batch of calls
  * running at once, and a file read or search ends almost as soon as it starts, so one that still
@@ -614,11 +709,15 @@ function computeToolGroupAction(entry: WorkLogPresentationEntry): ToolGroupActio
     return workLogEntryIsToolLike(entry) ? "other" : "update";
   }
   const item = entry.structuredPayload;
-  if (item?.type === "file_search" && item.title && item.pattern) {
+  if (item?.type === "file_search") {
     // File globs and content searches historically share the same wire item type.
-    const globLabel = formatSearchToolLabel({ globPattern: item.pattern });
-    if (globLabel && (item.title === globLabel || item.title.startsWith(`${globLabel} in `))) {
+    const globLabel = item.pattern && formatSearchToolLabel({ globPattern: item.pattern });
+    if (globLabel && (item.title === globLabel || item.title?.startsWith(`${globLabel} in `))) {
       return "file-search";
+    }
+    // Older Antigravity search events contain just a query, with no local/web discriminator.
+    if (item.nativeItemRef?.driver === "antigravity" && item.results === undefined) {
+      return "unspecified-search";
     }
   }
   const data = asRecord(entry.toolData) ?? {};
@@ -643,6 +742,9 @@ function computeToolGroupAction(entry: WorkLogPresentationEntry): ToolGroupActio
       ...(toolName ? { toolName } : {}),
     },
   });
+  if (typeof toolName === "string" && /^(?:search_web|web_search|websearch)$/i.test(toolName)) {
+    return "search";
+  }
   if (classified === "read") return "read";
   if (classified === "file_change" || entry.itemType === "file_change") return "edit";
   if (classified === "command" || entry.itemType === "command_execution" || entry.command) {
@@ -900,6 +1002,10 @@ function toolGroupActionLabel(action: ToolGroupAction, count: number, resolve: M
       );
     case "file-search":
       return resolve(msg("Searched files"));
+    case "unspecified-search":
+      return resolve(
+        msg`${plural({ count }, { one: part`Searched ${{ count }} time`, other: part`Searched ${{ count }} times` })}`,
+      );
     case "code-search":
       return resolve(
         msg`${plural(
@@ -1074,7 +1180,7 @@ export function summarizeToolGroup(
   }));
   const selected = [...summaries]
     .sort((a, b) => a.priority - b.priority || a.index - b.index)
-    .slice(0, 2)
+    .slice(0, summaries.length === 3 ? 3 : 2)
     .sort((a, b) => a.index - b.index);
   const labels = selected.map(({ label }) => label);
   if (sources.size > 0) {

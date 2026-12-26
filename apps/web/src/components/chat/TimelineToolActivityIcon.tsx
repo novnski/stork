@@ -11,6 +11,8 @@ import {
   CheckIcon,
   CircleAlertIcon,
   EyeIcon,
+  FileTextIcon,
+  FileSearchIcon,
   GlobeIcon,
   ListTodoIcon,
   MessageCircleIcon,
@@ -28,7 +30,7 @@ import { useAssetUrlState } from "../../assets/assetUrls";
 import { cn } from "~/lib/utils";
 import { TimelineRowCtx } from "./timelineRowContext";
 
-export const failedToolIconClassName = "text-tool-error-icon/40";
+export const failedToolIconClassName = "text-tool-error-icon";
 
 export function toolIconAcceptsTint(toolIcon: ToolActivityIcon | undefined): boolean {
   return toolIcon === undefined;
@@ -231,6 +233,10 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
       return <ListTodoIcon className={className} aria-hidden />;
     case "circle-alert":
       return <CircleAlertIcon className={className} aria-hidden />;
+    case "file-text":
+      return <FileTextIcon className={className} aria-hidden />;
+    case "file-search":
+      return <FileSearchIcon className={className} aria-hidden />;
     case "eye":
       return <EyeIcon className={className} aria-hidden />;
     case "globe":

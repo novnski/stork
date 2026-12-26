@@ -156,7 +156,12 @@ export function WelcomePage({
   const label =
     environments.find((environment) => environment.environmentId === environmentId)?.label ??
     gt`this computer`;
-  const { readyCount } = useWelcomeAgents(environmentId);
+  const { readyCount, firstClass, found, serverConfig } = useWelcomeAgents(environmentId);
+  const readyAgent = [...firstClass, ...found].find(
+    (provider) =>
+      (setupInstanceId ? provider.instanceId === setupInstanceId : readyCount === 1) &&
+      welcomeAgentState(provider, serverConfig?.settings) === "ready",
+  );
   const agentReady = readyCount > 0;
   // Projects and the phone wait for an agent, unless Settings opened the page to import projects.
   const projectsOpen = agentReady || reviewProjects;
@@ -384,7 +389,9 @@ export function WelcomePage({
                         )}`
                       : selected.length > 0
                         ? gt`Import threads and start`
-                        : gt({ context: "verb, finishes setup" })`Start`}
+                        : readyAgent
+                          ? gt`Continue with ${{ agent: agentName(readyAgent) }}`
+                          : gt({ context: "verb, finishes setup" })`Start`}
                 </Button>
               </div>
             </div>

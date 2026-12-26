@@ -85,7 +85,7 @@ function useServerNowSecond(environmentId: EnvironmentId | null): number {
   return environmentId === null ? nowMs : toServerClock(environmentId, nowMs);
 }
 
-function AccessScopeSummary({
+export function AccessScopeSummary({
   scopes,
   label,
 }: {
@@ -393,7 +393,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
             disabled={!canRevoke || revokingPairingLinkId === pairingLink.id}
             onClick={() => void onRevoke(pairingLink.id)}
           >
-            {revokingPairingLinkId === pairingLink.id ? gt`Revoking…` : gt`Revoke`}
+            {revokingPairingLinkId === pairingLink.id ? gt`Revoking…` : gt`Revoke link`}
           </Button>
         </div>
       </div>
@@ -576,9 +576,10 @@ const ConnectedClientListRow = memo(function ConnectedClientListRow({
               size="xs"
               variant="destructive-outline"
               disabled={!canRevoke}
+              aria-label={gt`Disconnect ${{ name: primaryLabel }}`}
               onClick={() => void onRevokeSession(clientSession)}
             >
-              {gt`Revoke`}
+              {gt`Disconnect client`}
             </Button>
           ) : null}
         </div>
@@ -877,6 +878,11 @@ export const PairingClientsList = memo(function PairingClientsList({
   const canRevokeRow = canRevoke && !broadcasting;
   return (
     <>
+      {pairingLinks.length > 0 ? (
+        <h3 className="px-3 pt-3 text-xs font-medium text-muted-foreground">
+          <T>Pending pairing links</T>
+        </h3>
+      ) : null}
       {pairingLinks.map((pairingLink) => (
         <PairingLinkListRow
           environmentId={environmentId}
@@ -894,6 +900,11 @@ export const PairingClientsList = memo(function PairingClientsList({
         />
       ))}
 
+      {clientSessions.length > 0 ? (
+        <h3 className="px-3 pt-3 text-xs font-medium text-muted-foreground">
+          <T>Authorized clients</T>
+        </h3>
+      ) : null}
       {clientSessions.map((clientSession) => (
         <ConnectedClientListRow
           environmentId={environmentId}

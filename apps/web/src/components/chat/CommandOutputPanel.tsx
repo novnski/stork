@@ -7,6 +7,8 @@ import { T, Var, useGT, useMessages } from "gt-react";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { CheckIcon, CircleAlertIcon } from "lucide-react";
+import { MessageCopyButton } from "./MessageCopyButton";
 import { InlineButton } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
@@ -37,6 +39,47 @@ export function useCommandOutputStreaming(environmentId: EnvironmentId): boolean
   return useAtomValue(commandOutputStreamingAtomFamily(environmentId));
 }
 
+export function CommandResult({
+  text,
+  exitCode,
+  stopped,
+  children,
+}: {
+  text: string;
+  exitCode?: number | null | undefined;
+  stopped?: boolean | undefined;
+  children: React.ReactNode;
+}) {
+  const gt = useGT();
+  const hasExit = exitCode != null;
+  const Status = exitCode === 0 ? CheckIcon : CircleAlertIcon;
+  return (
+    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1">
+      <div className="min-w-0 flex-[1_1_12rem] self-center">{children}</div>
+      {hasExit || text ? (
+        <div className="ms-auto flex shrink-0 items-center gap-2 font-sans text-xs text-muted-foreground select-none">
+          {hasExit ? (
+            <span
+              className={cn(
+                "flex items-center gap-1 tabular-nums",
+                !stopped && exitCode !== 0 && "text-destructive",
+              )}
+            >
+              {!stopped ? (
+                <Status className={cn("size-3.5", exitCode === 0 && "text-success")} aria-hidden />
+              ) : null}
+              {gt`Exit ${{ exitCode }}`}
+            </span>
+          ) : null}
+          {text ? (
+            <MessageCopyButton size="icon-xs" variant="ghost" text={text} label={gt`Copy output`} />
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Output of one expanded command row: streams while the command runs, then
  * shows its final output. Mount it only when `useCommandOutputStreaming` holds
@@ -48,10 +91,12 @@ export function CommandOutputPanel(props: {
   readonly threadId: ThreadId;
   readonly itemId: TurnItemId;
   readonly resizable?: "compact" | "full";
+  readonly exitCode?: number | null | undefined;
+  readonly stopped?: boolean | undefined;
   readonly source?: TurnItemSource["commandOutput"] | undefined;
 }) {
   const input = { threadId: props.threadId, itemId: props.itemId };
-  const { data, error } = useEnvironmentQuery<CommandOutputView, unknown>(
+  const { data, error, refresh } = useEnvironmentQuery<CommandOutputView, unknown>(
     props.source
       ? props.source(input)
       : orchestrationEnvironment.v2.commandOutput({ environmentId: props.environmentId, input }),
@@ -60,6 +105,7 @@ export function CommandOutputPanel(props: {
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const text = data?.output.text ?? "";
+  const gt = useGT();
   const { resolvedTheme } = useTheme();
 
   // oxlint-disable-next-line stork/no-unreasoned-state-sync -- pins the output scroller's scrollTop to the bottom after each commit while the user follows
@@ -68,68 +114,68 @@ export function CommandOutputPanel(props: {
     if (element && followRef.current) element.scrollTop = element.scrollHeight;
   });
 
-  if (text.length === 0 && data?.savedOutputPath === undefined) {
-    if (error) {
-      return (
-        <div className="text-destructive">
-          <T>
-            Couldn&apos;t load output: <Var>{error}</Var>
-          </T>
-        </div>
-      );
-    }
-    if (data === null) {
-      return (
-        <div className="text-muted-foreground italic">
-          <T>Loading output…</T>
-        </div>
-      );
-    }
-    return data.running ? null : (
-      <div className="text-muted-foreground italic">
-        <T>No output.</T>
-      </div>
-    );
-  }
   // Parse after all hooks to preserve the text/theme compiler cache.
   const spans = terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]);
   return (
     <>
-      <div
-        ref={scrollRef}
-        onScroll={(event) => {
-          const element = event.currentTarget;
-          followRef.current =
-            element.scrollHeight - element.scrollTop - element.clientHeight <= FOLLOW_SLACK_PX;
-        }}
-        className={cn(
-          "overflow-auto text-muted-foreground",
-          props.resizable === "compact" ? "max-h-16 whitespace-pre" : "max-h-80",
-          height !== undefined && "max-h-[60dvh]",
-        )}
-        style={{ height }}
-      >
-        {data?.output.truncated ? (
-          <div className="italic">
+      <CommandResult text={text} exitCode={props.exitCode} stopped={props.stopped}>
+        {error ? (
+          <div className="text-destructive">
+            <T>
+              Couldn&apos;t load output: <Var>{error}</Var>
+            </T>{" "}
+            <InlineButton onClick={refresh}>{gt`Retry fetch`}</InlineButton>
+          </div>
+        ) : null}
+        {!error && !text && data?.savedOutputPath === undefined && !data?.output.truncated ? (
+          <div className="text-muted-foreground italic">
+            {data === null ? (
+              <T>Loading output…</T>
+            ) : data.running ? (
+              gt`Waiting for output…`
+            ) : (
+              gt`No output.`
+            )}
+          </div>
+        ) : null}
+        {data?.output.truncated && data.savedOutputPath === undefined ? (
+          <div className="text-muted-foreground italic">
             <T>Earlier output not shown</T>
           </div>
         ) : null}
-        {spans.map((span, index) =>
-          span.style === null ? (
-            span.text
-          ) : (
-            // Spans never reorder and are rebuilt on each update.
-            // oxlint-disable-next-line react/no-array-index-key
-            <span key={index} style={span.style}>
-              {span.text}
-            </span>
-          ),
-        )}
-      </div>
+        <div
+          ref={scrollRef}
+          onScroll={(event) => {
+            const element = event.currentTarget;
+            followRef.current =
+              element.scrollHeight - element.scrollTop - element.clientHeight <= FOLLOW_SLACK_PX;
+          }}
+          className={cn(
+            "overflow-auto text-foreground",
+            props.resizable === "compact" ? "max-h-16 whitespace-pre" : "max-h-80",
+            height !== undefined && "max-h-[60dvh]",
+          )}
+          style={{ height }}
+        >
+          {spans.map((span, index) =>
+            span.style === null ? (
+              span.text
+            ) : (
+              // Spans never reorder and are rebuilt on each update.
+              // oxlint-disable-next-line react/no-array-index-key
+              <span key={index} style={span.style}>
+                {span.text}
+              </span>
+            ),
+          )}
+        </div>
+      </CommandResult>
       {data?.savedOutputPath !== undefined ? (
         <CommandOutputNotice path={data.savedOutputPath} />
       ) : null}
-      {props.resizable ? <OutputResizeHandle output={scrollRef} onResize={setHeight} /> : null}
+      {props.resizable && (text.length > 120 || /[\r\n]/.test(text.trimEnd())) ? (
+        <OutputResizeHandle output={scrollRef} onResize={setHeight} />
+      ) : null}
     </>
   );
 }

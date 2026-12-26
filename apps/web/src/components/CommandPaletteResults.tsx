@@ -271,7 +271,15 @@ function CommandPaletteResultContent({
     item.matchHint ? (
       <SearchMatchHintLine hint={item.matchHint} />
     ) : (
-      <span className="min-w-0 text-muted-foreground/70 text-xs">{item.description}</span>
+      <span
+        className={cn(
+          "min-w-0 text-muted-foreground text-xs",
+          item.disabled ? "wrap-anywhere" : "block truncate",
+        )}
+        dir={typeof item.description === "string" ? textDirection(item.description) : undefined}
+      >
+        {item.description}
+      </span>
     )
   ) : null;
 

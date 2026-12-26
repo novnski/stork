@@ -72,6 +72,7 @@ export type RightPanelSurface =
       kind: "file";
       relativePath: string;
       revealLine: number | null;
+      revealEndLine?: number;
       revealRequestId: number;
       tabMode?: "preview";
       attachment?: ChatFileAttachment;
@@ -235,6 +236,7 @@ interface RightPanelStoreState {
     relativePath: string,
     line?: number,
     tabMode?: FileTabMode,
+    endLine?: number,
   ) => void;
   keepFile: (ref: ScopedThreadRef, relativePath: string) => void;
   /** Drops the file's line reveal once the user dismisses it, only while it is still `revealRequestId`. */
@@ -394,11 +396,13 @@ const fileSurface = (
   revealLine: number | null,
   revealRequestId: number,
   tabMode?: FileTabMode,
+  revealEndLine?: number,
 ): FileSurface => ({
   id: `file:${relativePath}`,
   kind: "file",
   relativePath,
   revealLine,
+  ...fileRangeEnd(revealLine, revealEndLine),
   revealRequestId,
   ...(tabMode === "preview" ? { tabMode: "preview" } : {}),
 });
@@ -769,6 +773,12 @@ function normalizeRevealLine(line: number | undefined): number | null {
   return Math.max(1, Math.trunc(line));
 }
 
+function fileRangeEnd(start: number | null, end: number | undefined) {
+  return start !== null && end !== undefined && Number.isSafeInteger(end) && end > start
+    ? { revealEndLine: end }
+    : {};
+}
+
 export function migratePersistedRightPanelState(persistedState: unknown): {
   byThreadKey: Record<string, ThreadRightPanelState>;
   threadPanelVisibilityByThreadKey: Record<string, ThreadPanelVisibility>;
@@ -822,11 +832,12 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                         surface.revealRequestId >= 0
                           ? surface.revealRequestId
                           : 0;
-                      const { tabMode, ...rest } = surface;
+                      const { tabMode, revealEndLine, ...rest } = surface;
                       return [
                         {
                           ...rest,
                           revealLine,
+                          ...fileRangeEnd(revealLine, revealEndLine),
                           revealRequestId,
                           ...(tabMode === "preview" &&
                           rest.attachment === undefined &&
@@ -1316,7 +1327,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           }));
         }),
-      openFile: (ref, requestedPath, line, tabMode = "kept") =>
+      openFile: (ref, requestedPath, line, tabMode = "kept", endLine) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             if (requestedPath === ".") {
@@ -1337,6 +1348,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               normalizeRevealLine(line),
               ++lastFileRevealRequestId,
               preview ? "preview" : "kept",
+              endLine,
             );
             const previewIndex = preview
               ? withoutStandaloneExplorer.findIndex(isPreviewFileSurface)
@@ -1389,10 +1401,11 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           ) {
             return state;
           }
+          const { revealEndLine: _end, ...settled } = existing;
           return automaticUpdate(state, threadKey, (current) => ({
             ...current,
             surfaces: current.surfaces.map((surface) =>
-              surface.id === existing.id ? { ...existing, revealLine: null } : surface,
+              surface.id === existing.id ? { ...settled, revealLine: null } : surface,
             ),
           }));
         }),

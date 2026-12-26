@@ -22,10 +22,20 @@ function storesRawClaudeBashResult(item: CommandExecutionItem): boolean {
   );
 }
 
-/** The output a command row shows: the stored bytes, except early Claude rows' raw Bash envelopes. */
+/** Strip only a complete provider envelope with a matching structured exit status. */
+function commandOutputText(
+  item: Pick<CommandExecutionItem, "nativeItemRef" | "exitCode">,
+  output: string,
+): string {
+  if (item.nativeItemRef?.driver !== "antigravity" || item.exitCode == null) return output;
+  const header = /^Command exited with code (-?\d+)\.\r?\n\r?\nCommand output:\r?\n/.exec(output);
+  return header && Number(header[1]) === item.exitCode ? output.slice(header[0].length) : output;
+}
+
 export function commandItemOutput(item: CommandExecutionItem): string | undefined {
   const output = item.output;
-  if (output === undefined || !storesRawClaudeBashResult(item)) return output;
+  if (output === undefined) return output;
+  if (!storesRawClaudeBashResult(item)) return commandOutputText(item, output);
   if (!output.trimStart().startsWith('{"stdout"')) return output;
   const parsed = decodeClaudeBashResult(output);
   if (Option.isNone(parsed)) return output;

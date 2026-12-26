@@ -215,7 +215,7 @@ function AssistantForkButton({
       render={
         <Button
           type="button"
-          size="xs"
+          size="icon-sm"
           variant="ghost"
           disabled={busy}
           onClick={() => {
@@ -233,7 +233,7 @@ function AssistantForkButton({
         </>
       }
     >
-      <GitForkIcon className={cn("size-3", busy && "motion-safe:animate-pulse")} />
+      <GitForkIcon className="size-3.5" />
     </SharedTooltipTrigger>
   );
 }
@@ -351,7 +351,7 @@ function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemI
       render={
         <Button
           type="button"
-          size="xs"
+          size="icon-sm"
           variant="ghost-muted"
           onClick={(event) => reply(event.currentTarget.ownerDocument)}
           aria-label={gt`Reply to this response`}
@@ -363,7 +363,7 @@ function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemI
         </>
       }
     >
-      <ReplyIcon className="size-3" />
+      <ReplyIcon className="size-3.5" />
     </SharedTooltipTrigger>
   );
 }
@@ -395,7 +395,7 @@ function AssistantCopyButton({
     return null;
   }
 
-  return <MessageCopyButton text={assistantCopyState.text ?? ""} variant="ghost" />;
+  return <MessageCopyButton text={assistantCopyState.text ?? ""} size="icon-sm" variant="ghost" />;
 }
 
 export function ProposedPlanTimelineRow({

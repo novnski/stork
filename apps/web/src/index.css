@@ -926,7 +926,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
     transparent 100%
   );
   mask-repeat: no-repeat;
-  animation: live-activity-focus 2.2s steps(30) infinite;
+  animation: live-activity-focus 2.2s steps(30) 1;
   animation-play-state: var(--visible-animation-state, paused);
   will-change: var(--visible-animation-will-change, auto);
 
@@ -939,7 +939,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(stork-mo
 
 @utility live-activity-focus-counter {
   width: 100%;
-  animation: live-activity-focus-counter 2.2s steps(30) infinite;
+  animation: live-activity-focus-counter 2.2s steps(30) 1;
   animation-play-state: var(--visible-animation-state, paused);
   will-change: var(--visible-animation-will-change, auto);
 
@@ -2692,7 +2692,7 @@ code {
   border-radius: 0.25rem;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  background: color-mix(in srgb, var(--contrast-foreground) 10%, transparent);
+  background: color-mix(in srgb, var(--contrast-foreground) 5%, transparent);
   padding: 0.1em 0.35em;
   color: var(--contrast-foreground);
   font-size: 0.85em;
@@ -2737,6 +2737,12 @@ code {
   background: var(--app-scrollbar-thumb-hover);
 }
 
+.chat-markdown .chat-markdown-codeblock-header {
+  position: sticky;
+  top: var(--workspace-titlebar-scroll-fade-height, 0px);
+  z-index: 1;
+  background-color: inherit;
+}
 :is(.chat-markdown, .composer-tiptap) .chat-markdown-codeblock-header {
   color: color-mix(in srgb, var(--contrast-foreground) 72%, transparent);
 }

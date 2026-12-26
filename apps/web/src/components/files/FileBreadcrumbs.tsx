@@ -1,8 +1,9 @@
+import { Button } from "~/components/ui/button";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { Spinner } from "~/components/ui/spinner";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { projectEntryPath, projectPanelPath } from "@novnski/client-runtime/project-entry-path";
-import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ArrowLeftIcon, ChevronRightIcon, EllipsisIcon, CopyIcon, CheckIcon } from "lucide-react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 
@@ -30,11 +31,16 @@ import {
   isListableHostFolder,
 } from "./filePath";
 import { useProjectEntriesQuery } from "./projectFilesQueryState";
+import { formatFileCommentRange } from "./fileCommentAnnotations";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { TooltipPath } from "~/components/ui/tooltip";
 
 interface FileBreadcrumbsProps {
   readonly cwd: string;
+  readonly copyPath?: (() => void) | undefined;
+  readonly pathCopied?: boolean;
+  readonly revealLine?: number | null;
+  readonly revealEndLine?: number | undefined;
   readonly environmentId: EnvironmentId;
   /** Navigates to a folder; an empty path is the workspace root. */
   readonly onNavigateFolder: (relativePath: string) => void;
@@ -295,7 +301,7 @@ function FolderBreadcrumb(props: {
           type="button"
           onClick={() => props.onNavigate(props.crumb.path)}
           className={cn(
-            "relative block max-w-40 cursor-pointer rounded-sm px-0.5 text-left outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            "relative block max-w-40 cursor-pointer rounded-sm px-0.5 text-left outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @max-[18rem]/crumbs:max-w-14",
             props.descendant ? "text-muted-foreground/70" : "text-muted-foreground",
           )}
         />
@@ -315,28 +321,80 @@ export function FileBreadcrumbs(props: FileBreadcrumbsProps) {
   const breadcrumbs = fileBreadcrumbs(props.projectName, props.trail);
   const currentPath = breadcrumbPathOf(props.relativePath);
   const currentIndex = breadcrumbs.findIndex((crumb) => crumb.path === currentPath);
+  const earlier = breadcrumbs.slice(0, Math.max(0, currentIndex - 1));
   const gt = useGT();
+  const messages = useMessages();
 
   return (
     <nav aria-label={gt`File path`} className="flex h-full">
       <ol className="flex items-center">
-        {breadcrumbs.map((crumb, index) => {
+        {earlier.length || props.copyPath ? (
+          <li className="sticky left-0 z-10 flex shrink-0 items-center bg-background">
+            <Menu>
+              <MenuTrigger
+                aria-label={gt`Path options`}
+                render={<Button variant="ghost-muted" size="icon-xs" />}
+              >
+                {props.pathCopied ? (
+                  <CheckIcon className="size-4 text-success" />
+                ) : (
+                  <EllipsisIcon className="size-4" />
+                )}
+              </MenuTrigger>
+              <MenuPopup align="start">
+                {props.copyPath ? (
+                  <MenuItem onClick={props.copyPath}>
+                    <CopyIcon />
+                    {gt`Copy path`}
+                  </MenuItem>
+                ) : null}
+                {props.copyPath && earlier.length ? <MenuSeparator /> : null}
+                {earlier.map((crumb) => (
+                  <MenuItem
+                    key={crumb.path}
+                    disabled={hostPath && !isListableHostFolder(crumb.path)}
+                    onClick={() => props.onNavigateFolder(crumb.path)}
+                  >
+                    <bdi dir="ltr" className="truncate">
+                      {crumb.label}
+                    </bdi>
+                  </MenuItem>
+                ))}
+              </MenuPopup>
+            </Menu>
+            {earlier.length ? (
+              <ChevronRightIcon className="mx-1 size-3.5 text-muted-foreground @max-[18rem]/crumbs:hidden" />
+            ) : null}
+          </li>
+        ) : null}
+        {breadcrumbs.slice(earlier.length).map((crumb, offset) => {
+          const index = offset + earlier.length;
           const current = index === currentIndex;
           return (
             <li
-              key={crumb.path || "project"}
-              className="flex min-w-0 shrink-0 items-center"
+              key={crumb.path}
+              className="flex min-w-0 shrink-0 scroll-ml-11 items-center"
               data-file-crumb
               data-current-file-crumb={current}
             >
               {current ? (
-                <span aria-current="page">
+                <span
+                  aria-current="page"
+                  className="flex items-center gap-1.5 @max-[18rem]/crumbs:flex-col @max-[18rem]/crumbs:items-start @max-[18rem]/crumbs:gap-0"
+                >
                   <BreadcrumbLabel
                     current
                     dir={crumb.path ? "ltr" : "auto"}
                     label={crumb.label}
                     pathLabel={crumb.path || props.projectName}
                   />
+                  {props.revealLine ? (
+                    <span className="whitespace-nowrap text-muted-foreground tabular-nums @max-[18rem]/crumbs:px-0.5 @max-[18rem]/crumbs:text-2xs @max-[18rem]/crumbs:leading-3">
+                      {props.revealEndLine && props.revealEndLine > props.revealLine
+                        ? formatFileCommentRange(props.revealLine, props.revealEndLine, messages)
+                        : gt`Line ${{ line: props.revealLine }}`}
+                    </span>
+                  ) : null}
                 </span>
               ) : hostPath && !isListableHostFolder(crumb.path) ? (
                 <BreadcrumbLabel dir="ltr" label={crumb.label} pathLabel={crumb.path} />

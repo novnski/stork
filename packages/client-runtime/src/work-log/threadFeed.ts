@@ -21,9 +21,12 @@ import {
 import { extractToolActivityPresentation } from "./toolPresentation.ts";
 import { getQuestionAnswerHistory, getQuestionTextPreview } from "./userInput.ts";
 import {
+  fileReadExcerpt,
+  toolOutputPreview,
   turnItemDetailRevision,
   turnItemHasDetail,
   turnItemNeedsDetailFetch,
+  turnItemOutputText,
 } from "./itemDetail.ts";
 import { commandDisplayText, commandProgramName } from "./commandLabel.ts";
 import {
@@ -42,6 +45,7 @@ import {
   workEntryFileLabel,
   resolveWorkEntryToolPresentation,
   summarizeToolGroup,
+  toolCallSummary,
   toolGroupSummaryKind,
   latestRunningWork,
   workEntriesViewedImages,
@@ -109,8 +113,21 @@ import { mSource, msg, plural, part, type M, type Msg } from "gt-i18n";
 import { runStopReasonLabel } from "../contractLabels.ts";
 import { IDLE_COMPACTION_TITLES, IDLE_COMPACTING_LABELS } from "../userMessage.ts";
 
+export const TOOL_CALL_VISIBILITY_HELP = {
+  showAll: msg("Show every tool call and thought preview."),
+  hideSuccessful: msg("Keep failed calls and thought previews."),
+  hideAll: msg("Hide every tool call. Keep thought previews."),
+  zen: msg("Hide tool calls and thought previews."),
+} satisfies Record<ToolCallVisibility, string | Msg>;
+
 export type PendingApproval = ThreadPendingApproval;
 export type PendingUserInput = ThreadPendingUserInput;
+
+export function threadToolResult(item: OrchestrationV2TurnItem, isRead: boolean) {
+  const excerpt = isRead ? fileReadExcerpt(item) : null;
+  const text = excerpt ? excerpt.lines.join("\n") : turnItemOutputText(item);
+  return text ? { text, preview: toolOutputPreview(text, isRead), path: excerpt?.path } : null;
+}
 
 export interface ThreadFeedActivity {
   readonly id: string;
@@ -133,6 +150,7 @@ export interface ThreadFeedActivity {
     | "command"
     | "edit"
     | "eye"
+    | "file-text"
     | "globe"
     | "search"
     | "stop"
@@ -310,6 +328,8 @@ type ThreadFeedEntryContent =
     }
   | {
       readonly type: "run-fold";
+      readonly callSummary?: string;
+      readonly hasToolFailure?: true;
       readonly deferredWorkItemIds?: ReadonlyArray<string>;
       /** Only live turns with agents can toggle their work. */
       readonly workingSince?: string;
@@ -391,7 +411,11 @@ export function workEntryRowLabel(
   if (fileLabel) return compactWorkEntryText(fileLabel);
   const action = toolGroupAction(entry);
   const isToolRead = action === "read" && entry.itemType === "dynamic_tool";
-  const isSearch = action === "file-search" || action === "code-search" || action === "search";
+  const isSearch =
+    action === "unspecified-search" ||
+    action === "file-search" ||
+    action === "code-search" ||
+    action === "search";
   if (isSearch) {
     const toolData =
       entry.toolData !== null &&
@@ -641,7 +665,10 @@ function itemWorkLogTone(item: OrchestrationV2TurnItem): WorkLogPresentationEntr
   }
 }
 
-function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
+function itemIcon(
+  item: OrchestrationV2TurnItem,
+  entry: WorkLogPresentationEntry,
+): ThreadFeedActivity["icon"] {
   if (item.type === "notification") {
     const source = item.source;
     switch (source.kind) {
@@ -660,15 +687,12 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
         return "zap";
     }
   }
-  if (item.type === "dynamic_tool") {
-    const classified = classifyToolActivity({
-      itemType: "dynamic_tool_call",
-      data: { toolName: item.toolName ?? undefined, input: item.input },
-    });
-    if (classified === "read") {
-      return "eye";
-    }
-    if (classified === "search") return "search";
+  if (item.type === "dynamic_tool" || item.type === "web_search") {
+    const action = toolGroupAction(entry);
+    if (action === "read") return "file-text";
+    if (action === "search") return "globe";
+    if (action === "code-search" || action === "file-search" || action === "unspecified-search")
+      return "search";
   }
   switch (item.type) {
     case "reasoning":
@@ -1216,7 +1240,7 @@ function toFeedActivity(
     fetchesDetail: turnItemNeedsDetailFetch(item),
     getFullDetail,
     getCopyText,
-    icon: workEntry.toolSurface ?? itemIcon(item),
+    icon: workEntry.toolSurface ?? itemIcon(item, workEntry),
     logo: toolPresentation?.logo ?? null,
     toolLike: itemIsToolLike(item),
     prominent: itemIsProminent(item) || (item.type === "error" && item.status === "failed"),
@@ -1425,6 +1449,8 @@ function threadFeedActivityIsVisible(
 }
 
 interface ThreadFeedRunFold {
+  readonly callSummary?: string;
+  readonly hasToolFailure?: true;
   readonly deferredWorkItemIds?: ReadonlyArray<string>;
   readonly runId: RunId;
   readonly createdAt: string;
@@ -1772,6 +1798,7 @@ function deriveThreadFeedRunFolds(
   resolve: M,
   retainedAnswerIds: ReadonlySet<string>,
   foldAgents: boolean,
+  expandedRunIds: ReadonlySet<RunId>,
 ): ReadonlyMap<string, ThreadFeedRunFold> {
   const { groupsByRunId, runlessKey, wakeEntryIds } = groupFeedEntriesByRun(
     feed,
@@ -1920,7 +1947,24 @@ function deriveThreadFeedRunFolds(
             )
           : [],
       );
+      const expanded = expandedRunIds.has(segment.runId);
+      const callSummary =
+        expanded && !deferredWorkItemIds.length
+          ? expandedCallSummary(segment.entries, resolve)
+          : undefined;
+      const hasToolFailure =
+        !interrupted &&
+        !expanded &&
+        segment.entries.some(
+          (entry) =>
+            entry.type === "activity-group" &&
+            entry.activities.some((activity) =>
+              workEntryDisplayIndicatesToolFailure(activity.workEntry),
+            ),
+        );
       foldsByAnchorId.set(firstHiddenEntry.id, {
+        ...(callSummary && { callSummary }),
+        ...(hasToolFailure && { hasToolFailure: true }),
         ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
         runId: segment.runId,
         createdAt: firstHiddenEntry.createdAt,
@@ -2576,6 +2620,7 @@ export function deriveThreadFeedPresentation(
         resolve,
         new Set([...finalAnswerIds(sourceFeed), ...foldRetainedAssistantIds]),
         display.hasSubagents === true,
+        expandedRunIds,
       );
   const collapsedEntryIds = new Set<string>();
   for (const fold of foldsByAnchorId.values()) {
@@ -2686,6 +2731,8 @@ export function deriveThreadFeedPresentation(
         row.createdAt !== fold.createdAt ||
         row.historyEndOrdinal !== historyEndOrdinal ||
         row.label !== fold.label ||
+        row.callSummary !== fold.callSummary ||
+        row.hasToolFailure !== fold.hasToolFailure ||
         row.agents?.active !== agents?.counts.active ||
         row.agents?.total !== agents?.counts.total ||
         row.expanded !== expanded ||
@@ -2699,6 +2746,8 @@ export function deriveThreadFeedPresentation(
           historyEndOrdinal,
           runId: fold.runId,
           label: fold.label,
+          ...(fold.callSummary && { callSummary: fold.callSummary }),
+          ...(fold.hasToolFailure && { hasToolFailure: true }),
           ...(agents && { agents: agents.counts }),
           expanded,
         };
@@ -2955,6 +3004,14 @@ function runningSubagentsAtRunTail(feed: ReadonlyArray<ThreadFeedEntry>, runId: 
 }
 
 let cachedLiveRunFoldRow: Extract<ThreadFeedEntry, { readonly type: "run-fold" }> | null = null;
+
+function expandedCallSummary(entries: readonly ThreadFeedEntry[], resolve: M) {
+  const calls = entries.flatMap((entry) =>
+    entry.type === "activity-group" ? entry.activities.map((activity) => activity.workEntry) : [],
+  );
+  const summary = toolCallSummary(calls, resolve);
+  return summary && [summary.total, summary.details, summary.failed].filter(Boolean).join(" · ");
+}
 
 function liveRunFoldRow(runId: RunId, startedAt: string, resolve: M) {
   const label = resolve(msg("Working"));

@@ -9,7 +9,7 @@ import { resolveEnvironmentMachineKind } from "@novnski/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@novnski/client-runtime/environment";
 import { isScratchProject } from "@novnski/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
+import { ChevronDownIcon, FolderPlusIcon, ListTreeIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
@@ -217,7 +217,7 @@ export function DraftHeroHeadline({
         <TooltipTrigger
           render={
             <InlineButton
-              tone="muted"
+              tone="alternative"
               className="pointer-events-auto"
               onClick={() =>
                 void startScratch().then((started) => {
@@ -432,6 +432,10 @@ function DraftHeroProjectPicker({
           }
         >
           <DraftProjectName value={triggerLabel} singleLine />
+          <ChevronDownIcon
+            className="size-4 shrink-0 self-center text-muted-foreground"
+            aria-hidden
+          />
         </TooltipTrigger>
         {resolvedProjectTitle && !isScratchDraft ? (
           <TooltipPopup side="top" dir={textDirection(resolvedProjectTitle)}>

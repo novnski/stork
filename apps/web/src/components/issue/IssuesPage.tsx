@@ -424,6 +424,19 @@ export function IssuesPage() {
   };
   // Typing must not add a history entry per character.
   const updateQuery = (q: string) => updateSearch({ q: q || undefined }, { replace: true });
+  const hasFilters =
+    search.status !== "all" ||
+    search.who !== "all" ||
+    !!(search.assignee || search.label?.length || search.host || search.hideProjects?.length);
+  const clearFilters = () =>
+    updateSearch({
+      status: "all",
+      who: "all",
+      label: undefined,
+      assignee: undefined,
+      hideProjects: undefined,
+      host: undefined,
+    });
   const clearedSelection = {
     selectedEnvironmentId: undefined,
     selectedProjectId: undefined,
@@ -647,6 +660,19 @@ export function IssuesPage() {
         </Button>
       </EmptyContent>
     </Empty>
+  ) : groups.length === 0 && search.host ? (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>
+          <T>No issues under these filters.</T>
+        </EmptyTitle>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" onClick={clearFilters}>
+          <T>Clear filters</T>
+        </Button>
+      </EmptyContent>
+    </Empty>
   ) : groups.length === 0 ? (
     <Empty>
       <EmptyMedia variant="icon">
@@ -842,6 +868,15 @@ export function IssuesPage() {
                     updateSearch({ order: order === "created" ? "created" : undefined })
                   }
                 />
+                {hasFilters &&
+                groups.every((group) => group.rows.length === 0) &&
+                !list.isPending &&
+                !list.error &&
+                groups.some((group) => group.tracker.configured && !group.errors.length) ? (
+                  <Button variant="ghost-muted" size="sm" onClick={clearFilters}>
+                    <T>Clear filters</T>
+                  </Button>
+                ) : null}
                 <IssueFiltersMenu
                   state={search.status}
                   stateOptions={resolveFilterOptions(STATE_TABS, resolve)}

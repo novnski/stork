@@ -942,7 +942,7 @@ function ThreadDetailBody(
     const actionLabel = lifecycleSnoozed
       ? gt`Wake now`
       : settled
-        ? gt({ context: "verb, thread action" })`Un-settle`
+        ? gt({ context: "verb, thread action" })`Restore`
         : gt`Dismiss`;
     const wake =
       lifecycleSnoozed &&

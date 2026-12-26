@@ -29,6 +29,7 @@ const SENTENCE_QUESTION_MARK = /？|\?(?=\s|$)/;
 export function resolveConfirmDialogCopy(
   message: string,
   resolve: MessageResolver,
+  fallbackTitle?: string,
 ): ConfirmationCopy {
   const normalizedMessage = message.trim();
   const lines = normalizedMessage.split("\n");
@@ -52,7 +53,7 @@ export function resolveConfirmDialogCopy(
   }
 
   return {
-    title: resolve(msg("Confirm action")),
+    title: fallbackTitle ?? resolve(msg("Confirm action")),
     description: normalizedMessage || resolve(msg("This action requires your confirmation.")),
   };
 }
@@ -62,8 +63,13 @@ export function ConfirmDialogHost() {
   const queue = confirmDialogsFor(useOwnerWindow());
   const state = useSyncExternalStore(queue.subscribe, queue.read, queue.read);
 
-  const copy = resolveConfirmDialogCopy(state.status === "idle" ? "" : state.message, m);
   const confirmVariant = state.status === "idle" ? "default" : state.variant;
+  const confirmLabel = state.status === "idle" ? undefined : state.confirmLabel;
+  const copy = resolveConfirmDialogCopy(
+    state.status === "idle" ? "" : state.message,
+    m,
+    confirmLabel,
+  );
   const focusConfirm = state.status !== "idle" && state.initialFocus === "confirm";
   const onCancel = () => queue.respond(state, false);
   const onConfirm = () => queue.respond(state, true);
@@ -93,11 +99,11 @@ export function ConfirmDialogHost() {
           </AlertDialogClose>
           {focusConfirm && confirmVariant === "default" ? (
             <AlertDialogAction onClick={onConfirm}>
-              <T>Confirm</T>
+              {confirmLabel ?? <T>Confirm</T>}
             </AlertDialogAction>
           ) : (
             <Button variant={confirmVariant} onClick={onConfirm}>
-              <T>Confirm</T>
+              {confirmLabel ?? <T>Confirm</T>}
             </Button>
           )}
         </AlertDialogFooter>

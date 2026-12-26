@@ -32,8 +32,13 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
 }: {
   approval: PendingApproval;
 }) {
-  const { respondingRequestIds, canOperateThread, onRespondToApproval, activeThreadEnvironmentId } =
-    use(TimelineRowCtx);
+  const {
+    respondingRequestIds,
+    canOperateThread,
+    onRespondToApproval,
+    activeThreadEnvironmentId,
+    markdownCwd,
+  } = use(TimelineRowCtx);
   const m = useMessages();
   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
   // Acvila's own question reads as the app asking: a plain sentence, then what it names.
@@ -95,6 +100,13 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
           />
         )}
       </div>
+      {markdownCwd &&
+      !pushHooks &&
+      (approval.requestKind === "command" || approval.requestKind.startsWith("file-")) ? (
+        <p className="select-text text-muted-foreground wrap-anywhere">
+          <T>Checkout</T> · <bdi className="font-mono">{markdownCwd}</bdi>
+        </p>
+      ) : null}
       {approval.reason ? (
         <p className="text-muted-foreground select-text wrap-anywhere">{approval.reason}</p>
       ) : null}

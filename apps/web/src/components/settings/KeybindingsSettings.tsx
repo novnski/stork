@@ -89,7 +89,7 @@ import {
   commandMatchesQuery,
   DEFAULT_WHEN_VARIABLE,
   isKnownWhenVariable,
-  keybindingConflictLabels,
+  keybindingConflicts,
   keybindingFromKeyboardEvent,
   parseWhenExpressionDraft,
   groupKeybindingRows,
@@ -276,20 +276,46 @@ function UnknownWhenVariableWarning({
   );
 }
 
-function KeybindingConflictWarning({ labels }: { labels: ReadonlyArray<string> }) {
+function KeybindingConflictWarning({
+  conflicts,
+  when,
+}: {
+  conflicts: ReadonlyArray<KeybindingRow>;
+  when: string;
+}) {
   const gt = useGT();
-  if (labels.length === 0) return null;
-  const description =
-    labels.length === 1
-      ? gt`Conflicts with ${{ command: labels[0] }}.`
-      : labels.length > 3
-        ? gt`Conflicts with ${{ commands: labels.slice(0, 3).join(", ") }}, and more.`
-        : gt`Conflicts with ${{ commands: labels.slice(0, 3).join(", ") }}.`;
-
+  const m = useMessages();
+  if (!conflicts.length) return null;
   return (
-    <WarningTooltipIcon label={description}>
-      {description} <T>The most recent matching binding wins when both conditions can apply.</T>
-    </WarningTooltipIcon>
+    <div
+      role="status"
+      className="flex w-full max-w-80 basis-full items-start justify-end gap-1 text-xs text-warning-foreground"
+    >
+      <TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+      <div className="min-w-0 wrap-anywhere">
+        {conflicts.map((row) => {
+          const clauses = [
+            ...new Set([row.when, when].filter((value) => value && value !== "true")),
+          ];
+          return (
+            <details key={row.id}>
+              <summary className="cursor-pointer">
+                {gt`Conflicts with ${{ command: commandLabel(row.command, m) }}.`}{" "}
+                <code>
+                  {clauses.length > 1
+                    ? clauses.map((value) => "(" + value + ")").join(" && ")
+                    : (clauses[0] ?? gt`Always`)}
+                </code>
+              </summary>
+              <code className="block text-muted-foreground" dir="ltr">
+                {row.command} · {row.key} · {row.when || gt`Always`}
+              </code>
+            </details>
+          );
+        })}
+        <T>The most recent matching binding wins when both conditions can apply.</T>
+      </div>
+    </div>
   );
 }
 
@@ -770,22 +796,16 @@ function useKeybindingRowEditor({
   allRows: ReadonlyArray<KeybindingRow>;
   onSave: (input: ServerUpsertKeybindingInput) => void;
 }) {
-  const m = useMessages();
   const [draft, setDraft] = useReducer(keybindingRowDraftReducer, row, createKeybindingRowDraft);
   const pillRef = useRef<HTMLButtonElement>(null);
   const { keyDraft, whenDraft, isRecording, isWhenDraftValid } = draft;
   const whenDraftExpression = whenAstToExpression(whenDraft);
   const isDirty = keyDraft !== row.key || whenDraftExpression !== row.when;
-  const conflictLabels = keybindingConflictLabels(
-    allRows,
-    {
-      rowId: row.id,
-      key: keyDraft,
-      when: whenDraftExpression,
-    },
-    navigator.platform,
-    m,
-  );
+  const conflicts = keybindingConflicts(allRows, {
+    rowId: row.id,
+    key: keyDraft,
+    when: whenDraftExpression,
+  });
 
   // Giving an unassigned row a shortcut brings back its default condition.
   const setKeyDraft = (next: string, patch: Partial<KeybindingRowDraftState> = {}) =>
@@ -841,7 +861,7 @@ function useKeybindingRowEditor({
     isWhenDraftValid,
     whenDraftExpression,
     isDirty,
-    conflictLabels,
+    conflicts,
     setDraft,
     setKeyDraft,
     save,
@@ -1136,7 +1156,6 @@ const KeybindingSettingsRow = memo(function KeybindingSettingsRow(props: Keybind
       }
       control={
         <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <KeybindingConflictWarning labels={editor.conflictLabels} />
           <KeybindingHoverRowMenu
             row={row}
             isSaving={isSaving}
@@ -1149,6 +1168,10 @@ const KeybindingSettingsRow = memo(function KeybindingSettingsRow(props: Keybind
             editor={editor}
             isSaving={isSaving}
             pillClassName="-mr-1.5"
+          />
+          <KeybindingConflictWarning
+            conflicts={editor.conflicts}
+            when={editor.whenDraftExpression}
           />
         </div>
       }
@@ -1173,16 +1196,11 @@ function useNewKeybindingDraft({
   });
   const { keyDraft, whenDraft, isRecording, isWhenDraftValid } = draft;
   const whenDraftExpression = whenAstToExpression(whenDraft);
-  const conflictLabels = keybindingConflictLabels(
-    allRows,
-    {
-      rowId: "new",
-      key: keyDraft,
-      when: whenDraftExpression,
-    },
-    navigator.platform,
-    m,
-  );
+  const conflicts = keybindingConflicts(allRows, {
+    rowId: "new",
+    key: keyDraft,
+    when: whenDraftExpression,
+  });
   const commandLabelText = commandDraft ? commandLabel(commandDraft, m) : null;
   const canSave = Boolean(commandDraft) && keyDraft.trim().length > 0 && isWhenDraftValid;
 
@@ -1219,7 +1237,7 @@ function useNewKeybindingDraft({
     whenDraft,
     whenDraftExpression,
     isRecording,
-    conflictLabels,
+    conflicts,
     commandLabelText,
     canSave,
     setDraft,
@@ -1425,12 +1443,12 @@ function NewKeybindingSettingsRow(props: NewKeybindingProps) {
             allRows={allRows}
             className="w-56"
           />
-          <KeybindingConflictWarning labels={draft.conflictLabels} />
           <NewKeybindingKeyInput draft={draft} className="w-44" />
           <Button size="sm" disabled={isSaving || !draft.canSave} onClick={draft.save}>
             {isSaving ? gt`Saving` : gt({ context: "verb" })`Save`}
           </Button>
           <NewKeybindingCancelIcon isSaving={isSaving} onCancel={onCancel} />
+          <KeybindingConflictWarning conflicts={draft.conflicts} when={draft.whenDraftExpression} />
         </div>
       }
     />

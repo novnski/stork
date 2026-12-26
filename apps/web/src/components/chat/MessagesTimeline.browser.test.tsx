@@ -800,6 +800,76 @@ describe("MessagesTimeline work rows", () => {
     await expect.element(work).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("keeps call identity when filtering a mixed history and excludes the agent note", async () => {
+    setup();
+    const runId = RunId.make("mixed-run");
+    const entries = [
+      message("Inspect the workspace", { runId }),
+      work("note", {
+        runId,
+        itemType: "reasoning",
+        tone: "thinking",
+        label: "Thinking",
+        detail: "Checking the repository.",
+      }),
+      ...Array.from({ length: 20 }, (_, index) => {
+        const fields = [2, 7, 12, 17].includes(index)
+          ? { itemType: "web_search", label: `Searched topic ${index}` }
+          : [10, 15].includes(index)
+            ? {
+                itemType: "dynamic_tool",
+                label: `Read file-${index}.ts`,
+                requestKind: "file-read",
+                changedFiles: [`file-${index}.ts`],
+              }
+            : {
+                itemType: "command_execution",
+                label: `Ran echo ${index}`,
+                command: `echo ${index}`,
+              };
+        return work(`action-${index}`, {
+          runId,
+          ...fields,
+          tone: "tool",
+          toolLifecycleStatus: "completed",
+        });
+      }),
+      message("Finished inspecting.", { role: "assistant", runId }, "result"),
+    ];
+    const props = baseProps();
+    await using screen = await renderTimeline(entries.slice(0, -1), {
+      ...props,
+      isWorking: true,
+      runningRunId: runId,
+      activeTurnStartedAt: CREATED_AT,
+    });
+    const counts = /20 tool calls|14 commands|4 web searches|2 file reads|\d+ failed calls?/;
+    await vi.waitFor(() => expect(screen.text()).toContain("Working for"));
+    expect(screen.text()).not.toMatch(counts);
+    await click(screen.button(/^Working for/));
+    await vi.waitFor(() => expect(screen.text()).toContain("20 tool calls"));
+    expect(screen.button(/^Working for/).textContent).not.toMatch(counts);
+    await click(screen.button(/^Working for/));
+    await vi.waitFor(() => expect(screen.text()).not.toMatch(counts));
+    await screen.rerender(<MessagesTimeline {...props} timelineEntries={entries} />);
+    await vi.waitFor(() => expect(screen.text()).toContain("Worked for"));
+    expect(screen.text()).not.toMatch(counts);
+    await click(screen.button(/^Worked for/));
+    await vi.waitFor(() => expect(screen.text()).toContain("4 web searches"));
+    expect(screen.button(/^Worked for/).textContent).not.toMatch(counts);
+    await click(screen.button("4 web searches"));
+    await vi.waitFor(() => expect(screen.text()).toContain("topic 2"));
+    expect(screen.text()).not.toContain("echo 19");
+    await click(screen.button("2 file reads"));
+    await vi.waitFor(() => expect(screen.text()).toContain("file-15.ts"));
+    expect(screen.text()).not.toContain("topic 2");
+    await click(screen.button("20 tool calls"));
+    await vi.waitFor(() => expect(screen.text()).toContain("echo 19"));
+    expect(screen.text()).toContain("Finished inspecting.");
+    await click(screen.button(/^Worked for/));
+    await vi.waitFor(() => expect(screen.text()).not.toMatch(counts));
+  });
+
   it("wraps fetched file reads and highlights more lines as they scroll into view", async () => {
     setup();
     const path = "/repo/src/a/long/path/to/worker.ts";
@@ -847,6 +917,8 @@ describe("MessagesTimeline work rows", () => {
       expect(region).not.toBeNull();
       return region!;
     });
+    expect(output.querySelectorAll("code")).toHaveLength(4);
+    await click(screen.button(/Show all 40/));
     const codeLines = Array.from(output.querySelectorAll("code"));
     const [first, second] = codeLines;
     const last = codeLines.at(-1)!;
@@ -998,7 +1070,7 @@ describe("MessagesTimeline work rows", () => {
         optimisticMessages: [],
       }),
     );
-    const toggle = screen.getByRole("button", { name: /Feedback for the Stork team/ });
+    const toggle = screen.getByRole("button", { name: /Feedback for the Acvila team/ });
     toggle.element().focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
@@ -2720,17 +2792,17 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
     await expect
       .element(screen.getByRole("group", { name: "Command approval" }))
       .not.toBeInTheDocument();
-    await vi.waitFor(() => expect(screen.buttons("Approve")).toHaveLength(0));
+    await vi.waitFor(() => expect(screen.buttons("Approve once")).toHaveLength(0));
     await expect
       .element(screen.getByRole("button", { name: "Allow once", exact: true }))
       .toBeVisible();
     await screen.rerender(ui({ timelineEntries }));
     await expect.element(screen.getByRole("group", { name: "Command approval" })).toBeVisible();
-    await vi.waitFor(() => expect(screen.buttons("Approve")).toHaveLength(1));
+    await vi.waitFor(() => expect(screen.buttons("Approve once")).toHaveLength(1));
   }
   await screen.rerender(ui({ timelineEntries: [], isWorking: false }));
   await expect.element(screen.getByRole("group", { name: "Command approval" })).toBeVisible();
-  await click(screen.button("Approve"));
+  await click(screen.button("Approve once"));
   expect(onRespondToApproval).toHaveBeenLastCalledWith(commandRequest, "accept");
   await click(screen.button("Deny"));
   expect(onRespondToApproval).toHaveBeenLastCalledWith(appRequest, "decline");
@@ -2745,14 +2817,18 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
     .element(screen.getByLabelText("Command", { exact: true }))
     .toHaveTextContent("Command approval");
   await screen.rerender(ui({ canOperateThread: false }));
-  await expect.element(screen.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
+  await expect
+    .element(screen.getByRole("button", { name: "Approve once", exact: true }))
+    .toBeDisabled();
   await vi.waitFor(() =>
     expect(
       screen.buttons("More approval options").every((button) => button.hasAttribute("disabled")),
     ).toBe(true),
   );
   await screen.rerender(ui({ respondingRequestIds: [commandRequest] }));
-  await expect.element(screen.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
+  await expect
+    .element(screen.getByRole("button", { name: "Approve once", exact: true }))
+    .toBeDisabled();
   await expect
     .element(screen.getByRole("button", { name: "Allow once", exact: true }))
     .toBeEnabled();
@@ -2762,7 +2838,7 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
   await expect
     .element(screen.getByText("Provider process is gone. Interrupt or restart the run to respond."))
     .toBeVisible();
-  await vi.waitFor(() => expect(screen.buttons("Approve")).toHaveLength(0));
+  await vi.waitFor(() => expect(screen.buttons("Approve once")).toHaveLength(0));
   await screen.rerender(
     ui({ pendingApprovals: [], timelineEntries: entries(true), isWorking: false }),
   );

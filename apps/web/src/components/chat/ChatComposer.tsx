@@ -2559,6 +2559,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       )}
     >
       <ComposerDictationLevelPill
+        rawAudio={speechInput.rawAudio}
+        startedAt={speechInput.recordingStartedAt}
+        onCancel={speechInput.cancel}
         ownerKey={questionAttachmentTarget ?? composerDraftTargetKey}
         live={speechInput.state.phase === "recording"}
       />

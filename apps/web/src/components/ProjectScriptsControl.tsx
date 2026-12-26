@@ -60,6 +60,7 @@ const NO_FILE_SCRIPTS: ReadonlyArray<T3ProjectFileScript> = [];
 
 interface ProjectScriptsControlProps {
   displayMode?: "toolbar" | "panel";
+  workingDirectory?: string | null;
   environmentId: EnvironmentId;
   scripts: ReadonlyArray<ProjectScript>;
   fileScripts?: ReadonlyArray<T3ProjectFileScript>;
@@ -80,6 +81,7 @@ interface ProjectScriptsControlProps {
 
 export default function ProjectScriptsControl({
   displayMode = "toolbar",
+  workingDirectory,
   environmentId,
   scripts,
   fileScripts = NO_FILE_SCRIPTS,
@@ -180,7 +182,7 @@ export default function ProjectScriptsControl({
       <MenuGroup>
         <MenuGroupLabel>
           <T>
-            From <Var>stork.json</Var>
+            Import from <Var>stork.json</Var>
           </T>
         </MenuGroupLabel>
         {importableScripts.map((fileScript) => (
@@ -204,8 +206,13 @@ export default function ProjectScriptsControl({
 
   const scriptItems = (
     <>
+      {workingDirectory && scripts.length > 0 ? (
+        <p className="px-2 py-1 text-xs text-muted-foreground wrap-anywhere" dir="ltr">
+          {workingDirectory}
+        </p>
+      ) : null}
       {scripts.map((script) => {
-        const label = projectScriptMenuLabel(script, messages);
+        const label = gt`Run ${{ name: projectScriptMenuLabel(script, messages) }}`;
         const nameStart = label.indexOf(script.name);
         const shortcutLabel = shortcutLabelForCommand(
           keybindings,
@@ -295,7 +302,9 @@ export default function ProjectScriptsControl({
             }
             label={
               onRunScript
-                ? gt`Run ${{ name: primaryScript.name }}`
+                ? workingDirectory
+                  ? gt`Run ${{ name: primaryScript.name }} in ${{ folder: workingDirectory }}`
+                  : gt`Run ${{ name: primaryScript.name }}`
                 : gt`Pair this client again with permission to run terminal commands.`
             }
           >
@@ -311,7 +320,16 @@ export default function ProjectScriptsControl({
                   cn("not-sr-only ml-0 min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
               )}
             >
-              {primaryScriptLabel}
+              {isPanel ? (
+                <>
+                  {gt`Run ${{ name: primaryScript.name }}`}
+                  {workingDirectory ? (
+                    <bdi className="ms-1 text-xs text-muted-foreground"> · {workingDirectory}</bdi>
+                  ) : null}
+                </>
+              ) : (
+                primaryScriptLabel
+              )}
             </span>
           </SharedTooltipTrigger>
           {isPanel ? (

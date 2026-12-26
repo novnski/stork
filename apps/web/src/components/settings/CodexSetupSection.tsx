@@ -30,7 +30,7 @@ import {
 } from "@novnski/client-runtime/chatgpt-accounts";
 import { codexAuthHandoffUrl } from "@novnski/shared/codexAuthHandoff";
 import { providerAuthReturnUrl } from "@novnski/shared/providerAuthReturnUrl";
-import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
+import { ChevronRightIcon, ExternalLinkIcon, LockKeyholeIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { T, useGT, useMessages } from "gt-react";
 
@@ -852,6 +852,12 @@ export function CodexManagedRuntimeFields({
       />
       <SettingsRow
         title={gt`CODEX_HOME path`}
+        status={
+          <span className="inline-flex items-center gap-1">
+            <LockKeyholeIcon aria-hidden className="size-3" />
+            {gt`Read only`}
+          </span>
+        }
         description={gt`Shared Codex config, sessions, and state.`}
         control={
           <div className="w-full sm:w-80">
@@ -861,17 +867,25 @@ export function CodexManagedRuntimeFields({
               value={provider?.runtimePaths?.homePath ?? ""}
               title={provider?.runtimePaths?.homePath}
               placeholder={gt({ context: "path cannot be read" })`Unavailable`}
-              disabled
+              readOnly
             />
           </div>
         }
       />
       <SettingsRow
         title={gt`Shadow home path`}
+        status={
+          <span className="inline-flex items-center gap-1">
+            <LockKeyholeIcon aria-hidden className="size-3" />
+            {gt`Read only`}
+          </span>
+        }
         description={
-          provider?.runtimePaths?.shadowHomePath
-            ? gt`Account-specific home sharing the Codex state above.`
-            : gt`This instance uses the shared Codex home directly.`
+          !provider?.runtimePaths
+            ? gt`Could not read runtime path`
+            : provider.runtimePaths.shadowHomePath
+              ? gt`Account-specific home sharing the Codex state above.`
+              : gt`This instance uses the shared Codex home directly.`
         }
         control={
           <div className="w-full sm:w-80">
@@ -885,7 +899,7 @@ export function CodexManagedRuntimeFields({
                   ? gt`Not used`
                   : gt({ context: "path cannot be read" })`Unavailable`
               }
-              disabled
+              readOnly
             />
           </div>
         }

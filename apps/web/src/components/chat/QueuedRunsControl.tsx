@@ -422,7 +422,13 @@ export function QueuedRunsControl({
                         }}
                       >
                         <ArrowUpIcon />
-                        <T>Send now</T>
+                        {workflow?.canSendNow
+                          ? gt`Start new turn`
+                          : workflow?.promoteSkipsCompaction
+                            ? gt`Skip compaction and send`
+                            : movesCommandFirst
+                              ? gt`Move to front`
+                              : gt`Send into this turn`}
                         {item.serverIndex === 0 && steerShortcutKeyParts ? (
                           <span aria-hidden className="inline-flex pointer-coarse:hidden">
                             <KbdGroup>
@@ -449,7 +455,7 @@ export function QueuedRunsControl({
                 {isEditing ? (
                   <>
                     <span className="px-1 text-foreground">
-                      <T>Editing in the composer</T>
+                      {gt`Editing queued message ${{ position: position + 1 }}`}
                     </span>
                     <Button
                       size="xs"

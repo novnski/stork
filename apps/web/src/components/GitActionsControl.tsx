@@ -187,6 +187,7 @@ interface ThreadGitActionsControlProps extends GitActionsViewProps {
 }
 
 interface PendingDefaultBranchAction {
+  targetKey: string;
   action: DefaultBranchConfirmableAction;
   branchName: string;
   includesCommit: boolean;
@@ -1046,7 +1047,14 @@ function CheckoutGitActionsControl({
   );
   const threadToastData = activeThreadRef ? { threadRef: activeThreadRef } : undefined;
   const canCreateFeatureBranch = canWriteSourceControl && (branchFollower?.canFollow() ?? true);
-  const [isCommitDialogOpen, setIsCommitDialogOpen] = useState(false);
+  const targetKey = JSON.stringify([
+    activeEnvironmentId,
+    gitCwd,
+    owner?.threadId,
+    owner?.projectId,
+  ]);
+  const [commitTarget, setCommitTarget] = useState<string | null>(null);
+  const isCommitDialogOpen = commitTarget !== null;
   const [dialogCommitMessage, setDialogCommitMessage] = useState("");
   const [excludedFiles, setExcludedFiles] = useState<ReadonlySet<string>>(new Set());
   const [featureCommitSelection, setFeatureCommitSelection] = useState<{
@@ -1214,6 +1222,13 @@ function CheckoutGitActionsControl({
     quickAction.disabled &&
     !changesTotals.insertions &&
     !changesTotals.deletions;
+  const pendingTargetChanged =
+    pendingDefaultBranchAction !== null &&
+    (pendingDefaultBranchAction.targetKey !== targetKey ||
+      pendingDefaultBranchAction.branchName !== gitStatusForActions?.refName);
+  const currentCommitTarget = JSON.stringify([targetKey, gitStatusForActions?.refName]);
+  const commitTargetChanged = commitTarget !== null && currentCommitTarget !== commitTarget;
+  const changedTargetNotice = gt`The checkout or branch changed. Cancel and review the new target before continuing.`;
   const pendingDefaultBranchActionCopy = pendingDefaultBranchAction
     ? resolveDefaultBranchActionDialogCopy(
         {
@@ -1283,6 +1298,7 @@ function CheckoutGitActionsControl({
         return false;
       }
       setPendingDefaultBranchAction({
+        targetKey,
         action,
         branchName: actionBranch,
         includesCommit,
@@ -1385,7 +1401,7 @@ function CheckoutGitActionsControl({
   }
 
   const continuePendingDefaultBranchAction = (featureBranch: boolean) => {
-    if (!pendingDefaultBranchAction || !canWriteSourceControl) return;
+    if (!pendingDefaultBranchAction || !canWriteSourceControl || pendingTargetChanged) return;
     if (featureBranch && (!canCreateFeatureBranch || featureBranchUnavailableReason !== null))
       return;
     const { action, branchName, commitMessage, onConfirmed, filePaths } =
@@ -1403,10 +1419,11 @@ function CheckoutGitActionsControl({
   };
 
   const runDialogAction = async (featureBranch: boolean) => {
-    if (!isCommitDialogOpen || !hasCurrentCommitFiles || noneSelected) return;
+    if (!isCommitDialogOpen || commitTargetChanged || !hasCurrentCommitFiles || noneSelected)
+      return;
     const commitMessage = dialogCommitMessage.trim();
 
-    setIsCommitDialogOpen(false);
+    setCommitTarget(null);
     setDialogCommitMessage("");
     setIsEditingFiles(false);
 
@@ -1493,7 +1510,7 @@ function CheckoutGitActionsControl({
       return;
     }
     setIsEditingFiles(false);
-    setIsCommitDialogOpen(true);
+    setCommitTarget(currentCommitTarget);
   };
 
   const openChangedFileInEditor = (filePath: string) => {
@@ -1898,7 +1915,7 @@ function CheckoutGitActionsControl({
         open={isCommitDialogOpen}
         onOpenChange={(open) => {
           if (!open) {
-            setIsCommitDialogOpen(false);
+            setCommitTarget(null);
             setDialogCommitMessage("");
             setExcludedFiles(new Set());
             setIsEditingFiles(false);
@@ -1909,6 +1926,11 @@ function CheckoutGitActionsControl({
           <DialogHeader>
             <DialogTitle>{messages(COMMIT_DIALOG_TITLE)}</DialogTitle>
             <DialogDescription>{messages(COMMIT_DIALOG_DESCRIPTION)}</DialogDescription>
+            {commitTargetChanged ? (
+              <p role="alert" className="text-xs text-warning-foreground">
+                {changedTargetNotice}
+              </p>
+            ) : null}
           </DialogHeader>
           <DialogPanel>
             <div className="space-y-3 rounded-xl bg-zinc-25 p-3 text-sm ring-1 ring-black/5 dark:bg-white/[0.035] dark:ring-white/5">
@@ -1916,8 +1938,13 @@ function CheckoutGitActionsControl({
                 <span className="text-muted-foreground">
                   <T context="the folder Git actions run in">Folder</T>
                 </span>
-                <span dir="ltr" className="min-w-0 truncate font-medium">
+                <span dir="ltr" className="min-w-0 font-medium wrap-anywhere">
                   {target?.name}
+                  {target?.name !== gitCwd ? (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {gitCwd}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="text-muted-foreground">
                   <T context="git branch">Branch</T>
@@ -2115,7 +2142,7 @@ function CheckoutGitActionsControl({
               variant="outline"
               size="sm"
               onClick={() => {
-                setIsCommitDialogOpen(false);
+                setCommitTarget(null);
                 setDialogCommitMessage("");
                 setExcludedFiles(new Set());
                 setIsEditingFiles(false);
@@ -2126,14 +2153,14 @@ function CheckoutGitActionsControl({
             <Button
               variant="outline"
               size="sm"
-              disabled={!canCreateFeatureBranch || noneSelected}
+              disabled={!canCreateFeatureBranch || noneSelected || commitTargetChanged}
               onClick={() => void runDialogAction(true)}
             >
               <T>Commit on new branch</T>
             </Button>
             <Button
               size="sm"
-              disabled={!canWriteSourceControl || noneSelected}
+              disabled={!canWriteSourceControl || noneSelected || commitTargetChanged}
               onClick={() => void runDialogAction(false)}
             >
               <T context="verb">Commit</T>
@@ -2166,6 +2193,16 @@ function CheckoutGitActionsControl({
               {pendingDefaultBranchActionCopy?.title ?? gt`Run action on default branch?`}
             </DialogTitle>
             <DialogDescription>{pendingDefaultBranchActionCopy?.description}</DialogDescription>
+            {pendingTargetChanged ? (
+              <p role="alert" className="text-xs text-warning-foreground">
+                {changedTargetNotice}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground wrap-anywhere">
+                <bdi>{target?.name}</bdi> · <bdi dir="ltr">{gitCwd}</bdi> ·{" "}
+                <bdi>{pendingDefaultBranchAction?.branchName}</bdi>
+              </p>
+            )}
             {featureBranchUnavailableReason && (
               <p className="text-xs text-muted-foreground">{featureBranchUnavailableReason}</p>
             )}
@@ -2177,14 +2214,14 @@ function CheckoutGitActionsControl({
               size="sm"
               onClick={() => setPendingDefaultBranchAction(null)}
             >
-              <T>Abort</T>
+              <T>Cancel</T>
             </Button>
             <Button
               className="w-full max-w-full sm:w-auto"
               variant="outline"
               size="sm-multiline"
               onClick={() => continuePendingDefaultBranchAction(false)}
-              disabled={!canWriteSourceControl}
+              disabled={!canWriteSourceControl || pendingTargetChanged}
             >
               {pendingDefaultBranchActionCopy?.continueLabel ?? gt`Continue`}
             </Button>
@@ -2192,9 +2229,21 @@ function CheckoutGitActionsControl({
               className="w-full max-w-full sm:w-auto"
               size="sm-multiline"
               onClick={() => continuePendingDefaultBranchAction(true)}
-              disabled={!canCreateFeatureBranch || featureBranchUnavailableReason !== null}
+              disabled={
+                !canCreateFeatureBranch ||
+                featureBranchUnavailableReason !== null ||
+                pendingTargetChanged
+              }
             >
-              <T>Check out feature branch & continue</T>
+              {gt`New branch`}
+              {featureBranchUnavailableReason === null && pendingDefaultBranchActionCopy ? (
+                <>
+                  {" · "}
+                  {pendingDefaultBranchAction?.action === "commit_push"
+                    ? messages(msg("Commit & push"))
+                    : pendingDefaultBranchActionCopy.continueLabel}
+                </>
+              ) : null}
             </Button>
           </DialogFooter>
         </DialogPopup>

@@ -22,6 +22,7 @@ export function TerminalContextSheet(props: {
   threadId: ThreadId;
   terminalId: string;
   terminalLabel: string;
+  threadTitle: string;
   onClose: () => void;
   onAttach: () => void;
 }) {
@@ -63,13 +64,16 @@ export function TerminalContextSheet(props: {
     props.onAttach();
   };
   return (
-    <Sheet title={gt`Terminal output`} onClose={props.onClose}>
+    <Sheet fullHeight title={gt`Terminal output`} onClose={props.onClose}>
       <ScrollView
         nestedScrollEnabled
         className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20 }}
       >
+        <Text numberOfLines={1} className="pb-1 text-sm font-medium text-foreground">
+          {props.terminalLabel}
+        </Text>
         <Text className="pb-4 text-sm text-foreground-muted">
           <T>Tap the first and last line to select a range.</T>
         </Text>
@@ -109,18 +113,22 @@ export function TerminalContextSheet(props: {
         className="gap-3 border-t border-border px-5 pt-4"
         style={{ paddingBottom: Math.max(16, insets.bottom) }}
       >
+        <Text numberOfLines={2} className="text-sm text-foreground-muted">
+          {gt`Lines ${{ start: range.start + 1 }}–${{ end: range.end + 1 }} · Draft in ${{ title: props.threadTitle }}`}
+        </Text>
         {tooLarge ? (
           <Text className="text-sm text-foreground-muted">
             <T>Select fewer lines to fit the context limit.</T>
           </Text>
         ) : null}
         <Button
-          label={gt`Attach selected output`}
+          label={gt`Add to draft`}
           tone="primary"
           fullWidth
           disabled={!selectedText.trim() || tooLarge}
           onPress={attach}
         />
+        <Button label={gt`Cancel`} tone="text" onPress={props.onClose} />
       </View>
     </Sheet>
   );

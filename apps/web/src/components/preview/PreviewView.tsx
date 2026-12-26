@@ -1090,7 +1090,9 @@ export function PreviewView({
             : undefined
         }
         leadingActions={
-          activeProfileId !== browserDefaults.profileId || hasTabInOtherBrowser ? (
+          (snapshot && browserDefaults.profiles.length > 1) ||
+          activeProfileId !== browserDefaults.profileId ||
+          hasTabInOtherBrowser ? (
             <SharedTooltipTrigger
               render={<Badge variant="outline" className="max-w-28 shrink-0" />}
               label={profileLabel}

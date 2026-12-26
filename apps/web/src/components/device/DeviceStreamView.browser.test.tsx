@@ -20,7 +20,15 @@ const access = { httpBase: "http://test", wsBase: "ws://test", query: {}, creden
 function setup() {
   const registry = AtomRegistry.make();
   const touches: unknown[] = [];
-  const image = vi.spyOn(HTMLImageElement.prototype, "src", "set").mockImplementation(() => {});
+  let mounted!: (image: HTMLImageElement) => void;
+  const video = new Promise<HTMLImageElement>((resolve) => {
+    mounted = resolve;
+  });
+  const image = vi.spyOn(HTMLImageElement.prototype, "src", "set").mockImplementation(function (
+    this: HTMLImageElement,
+  ) {
+    mounted(this);
+  });
   // Select MJPEG without starting a WebCodecs decoder. Input uses the real stream client.
   const decoder = stubGlobal("VideoDecoder", undefined);
   Reflect.deleteProperty(globalThis, "VideoDecoder");
@@ -64,6 +72,7 @@ function setup() {
       decoder[Symbol.dispose]();
     },
     touches,
+    video,
     async configure(inputUnavailable = false) {
       const json = new TextEncoder().encode(
         JSON.stringify({ width: 400, height: 800, orientation: "portrait", inputUnavailable }),
@@ -127,8 +136,17 @@ it.each(["pointerup"])(
     const { configure, touches } = input;
     await using screen = await render(input.view(), options);
     await act(async () => configure());
-    await expect.element(screen.getByText("Input connected", { exact: true })).toBeVisible();
     const { send } = flatPointer(screen.container);
+    await expect.element(screen.getByText("Input disconnected", { exact: true })).toBeVisible();
+    send("pointerdown", 5);
+    send("pointerup", 5);
+    expect(touches).toEqual([]);
+    const frame = await input.video;
+    Object.defineProperties(frame, { naturalWidth: { value: 400 }, naturalHeight: { value: 800 } });
+    await act(async () => {
+      frame.dispatchEvent(new Event("load"));
+    });
+    await expect.element(screen.getByText("Input connected", { exact: true })).toBeVisible();
     send("pointerdown", 7);
     send("pointermove", 7, 0.5, 0.5);
     send("lostpointercapture", 8, 0, 0);

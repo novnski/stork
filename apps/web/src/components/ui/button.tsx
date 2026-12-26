@@ -124,8 +124,9 @@ const inlineButtonVariants = cva(
         default: "text-foreground",
         muted: "text-muted-foreground hover:text-foreground",
         destructive: "text-destructive/80 hover:text-destructive",
-        picker:
-          "gap-1 text-foreground decoration-from-font underline-offset-4 data-popup-open:underline",
+        picker: "gap-1 text-foreground underline decoration-muted-foreground/60 underline-offset-4",
+        alternative:
+          "text-muted-foreground hover:text-foreground underline decoration-muted-foreground/50 underline-offset-4",
       },
     },
   },

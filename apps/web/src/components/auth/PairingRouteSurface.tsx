@@ -8,6 +8,7 @@ import React, { startTransition, useEffect, useEffectEvent, useRef, useState } f
 import { connectPairing } from "../../connection/onboarding";
 import {
   peekPairingTokenFromUrl,
+  resolvePrimaryEnvironmentHttpUrl,
   stripPairingTokenFromUrl,
   submitServerAuthCredential,
 } from "../../environments/primary";
@@ -43,6 +44,13 @@ export function PairingRouteSurface({
   const gt = useGT();
   const messages = useMessages();
   const [autoPairToken] = useState(peekPairingTokenFromUrl);
+  const [origin] = useState(() => {
+    try {
+      return new URL(resolvePrimaryEnvironmentHttpUrl("/")).origin;
+    } catch {
+      return null;
+    }
+  });
   const [credential, setCredential] = useState(autoPairToken ?? "");
   const [errorMessage, setErrorMessage] = useState(initialErrorMessage ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -97,12 +105,23 @@ export function PairingRouteSurface({
       />
 
       <form className="mt-6 space-y-4" onSubmit={(event) => void handleSubmit(event)}>
+        {origin ? (
+          <p className="text-sm text-muted-foreground">
+            <T>
+              Pair this client with{" "}
+              <bdi className="font-mono text-foreground wrap-anywhere">
+                <Var>{origin}</Var>
+              </bdi>
+            </T>
+          </p>
+        ) : null}
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor="pairing-token">
             <T>Pairing token</T>
           </label>
           <Input
             id="pairing-token"
+            type="password"
             autoCapitalize="none"
             autoComplete="off"
             autoCorrect="off"
@@ -123,8 +142,8 @@ export function PairingRouteSurface({
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button disabled={isSubmitting} size="sm" type="submit">
-            {isSubmitting ? gt`Pairing...` : gt`Continue`}
+          <Button disabled={isSubmitting || !credential.trim()} size="sm" type="submit">
+            {isSubmitting ? gt`Pairing...` : gt`Pair with environment`}
           </Button>
           <Button
             disabled={isSubmitting}
@@ -237,12 +256,12 @@ export function HostedPairingRouteSurface() {
         description={message}
       />
 
-      {request ? (
+      {origin ? (
         <div className="mt-5 rounded-lg border border-border/70 bg-background/55 px-3 py-3 text-xs leading-relaxed text-muted-foreground">
           <T>
             Host:{" "}
             <span className="font-mono text-foreground/80">
-              <Var>{origin ?? request.host}</Var>
+              <Var>{origin}</Var>
             </span>
           </T>
         </div>
