@@ -50,6 +50,7 @@ import {
   readVoiceRecording,
   saveVoiceRecording,
 } from "~/lib/voiceRecordingStore";
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { useRightPanelStore } from "~/rightPanelStore";
 import {
   addPreparingComposerImages,
@@ -1197,6 +1198,33 @@ it("recovers a saved voice recording from IndexedDB when reloaded mid-upload", a
     expect(recovered?.uploadedAttachmentId).toBe("upload-1");
   });
   await expect.element(page.getByText("Attach again")).not.toBeInTheDocument();
+});
+
+it("fits docked details to the chat canvas at fractional desktop zoom", async () => {
+  using _layout = installComposerLayout();
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await using _restore = {
+    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+  };
+  await page.viewport(1670, 1084);
+  const thread = threadWithHistory("docked-details", 1);
+  using _environment = installFakeEnvironment([thread]);
+  await using app = await openApp("/" + ENVIRONMENT_ID + "/" + thread.id, () => {
+    __setClientSettingsForTests({ ...getClientSettings(), rightPanelStyle: "docked" });
+    useRightPanelStore
+      .getState()
+      .setThreadPanelOpen(scopeThreadRef(ENVIRONMENT_ID, thread.id), "inline", true);
+  });
+  await expect.element(page.getByText("Answer 0 for docked-details.")).toBeVisible();
+  const column = app.container.querySelector<HTMLElement>("[data-chat-column]")!;
+  const canvas = column.querySelector<HTMLElement>("[data-chat-canvas]")!;
+  // One Electron zoom step. Rounding clientHeight up used to push the dock below its parent.
+  column.style.zoom = String(Math.sqrt(1.2));
+  await vi.waitFor(() => {
+    const dock = canvas.querySelector<HTMLElement>('[data-thread-details-panel="inline"]')!;
+    expect(dock.getBoundingClientRect().bottom).toBe(canvas.getBoundingClientRect().bottom);
+    expect(column.scrollHeight).toBe(column.clientHeight);
+  });
 });
 
 // regression: #57058 clicking the open thread's sidebar row again left focus on the row

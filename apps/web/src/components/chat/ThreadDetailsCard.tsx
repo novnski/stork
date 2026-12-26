@@ -167,7 +167,6 @@ export function ThreadDetailsCard({
             ? "grid h-full grid-rows-[minmax(0,1fr)] bg-background"
             : "dropdown-glass grid max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))] grid-rows-[minmax(0,1fr)] rounded-2xl",
       )}
-      style={isDocked && !isFloatingCard && placement ? { height } : undefined}
       onContextMenu={onContextMenu}
       data-thread-details-card
     >
@@ -233,7 +232,9 @@ export function ThreadDetailsCard({
             right: placement.right,
             top: placement.y,
             width: placement.width,
-            height,
+            // Top and bottom track fractional pixels at desktop zoom. Only a preview shortens the dock.
+            maxHeight:
+              canvas && height < canvas.container.height - placement.y ? height : undefined,
           }}
           data-density={density}
           data-thread-details-panel="inline"
