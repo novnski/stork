@@ -16,6 +16,8 @@ import {
   type ReactNode,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
 } from "react";
 
 import {
@@ -28,6 +30,7 @@ import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { attachSettingsScrollMemory } from "./settingsModalState";
 import { useOptionalSettingsScope } from "./SettingsScopeContext";
 import { SettingsScopeSentence } from "./SettingsScopeSentence";
 import {
@@ -804,11 +807,25 @@ export function SettingsPageContainer({
   searchTargetFallbacks?: Readonly<Record<string, string | undefined>>;
 }) {
   const navigate = useNavigate();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const hash = useLocation({ select: (location) => location.hash });
   const highlightTarget = useLocation({
     select: (location) => location.state.settingsTargetHighlight !== false,
   });
   const targetId = hash.replace(/^#/, "") || null;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const restoredKeyRef = useRef<string | null>(null);
+  const scrollKey = pathname.replace(/\/+$/, "");
+
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- tracks and restores the settings page scroll offset across modal toggles
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+    if (!node || !scrollKey.startsWith("/settings/")) return;
+    const shouldRestore = restoredKeyRef.current !== scrollKey && targetId === null;
+    restoredKeyRef.current = scrollKey;
+    return attachSettingsScrollMemory(node, scrollKey, { restore: shouldRestore });
+  }, [scrollKey, targetId]);
+
   const clearTargetHash = () => {
     void navigate({
       hash: "",
@@ -826,6 +843,7 @@ export function SettingsPageContainer({
       onTargetHandled={clearTargetHash}
     >
       <div
+        ref={scrollRef}
         className="topbar-scroll-fade scrollbar-gutter-both flex-1 overflow-y-auto"
         data-settings-page-scroll
       >

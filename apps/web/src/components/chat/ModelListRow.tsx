@@ -43,10 +43,13 @@ export const ModelListRow = memo(function ModelListRow(props: {
     subProvider: props.subProvider,
   };
 
+  const hasSubProvider = Boolean(props.subProvider);
+  const starAlwaysVisible = props.isFavorite && !props.favoriteStarOnHover;
+
   const row = (
     <ComboboxItem
       hideIndicator
-      selectedFill={false}
+      selectedFill={props.isSelected}
       index={props.index}
       value={modelPickerModelKey(props.instanceId, props.slug)}
       disabled={Boolean(props.disabledReason)}
@@ -56,6 +59,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
           "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
       )}
     >
+      {props.isSelected ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-1.5 start-0 w-0.5 rounded-e-full bg-primary"
+        />
+      ) : null}
       {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
       <ProviderInstanceIcon
         driverKind={props.driverKind}
@@ -70,69 +79,90 @@ export const ModelListRow = memo(function ModelListRow(props: {
         iconClassName="size-4"
         indicatorBackground="var(--popover)"
       />
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-left">
-        <div
-          className="min-w-0 truncate text-sm font-normal leading-snug"
-          // Names the row in full on hover only when it is cut off.
-          onPointerEnter={(event) => {
-            const name = event.currentTarget;
-            name.title = name.scrollWidth > name.clientWidth ? getDisplayModelName(model) : "";
-          }}
-        >
-          {getDisplayModelName(model)}
-          {/* The logo is decorative, so name the provider for screen readers. */}
-          <span className="sr-only">, {props.providerDisplayName}</span>
+      <div
+        className={cn("flex min-w-0 flex-1 flex-col gap-0.5 text-left", hasSubProvider && "py-0.5")}
+      >
+        <div className="flex min-w-0 items-center gap-1.5">
+          <div
+            className={cn(
+              "min-w-0 truncate text-sm leading-snug",
+              props.isSelected ? "font-medium" : "font-normal",
+            )}
+            // Names the row in full on hover only when it is cut off.
+            onPointerEnter={(event) => {
+              const name = event.currentTarget;
+              name.title = name.scrollWidth > name.clientWidth ? getDisplayModelName(model) : "";
+            }}
+          >
+            {getDisplayModelName(model)}
+            {/* The logo is decorative, so name the provider for screen readers. */}
+            <span className="sr-only">, {props.providerDisplayName}</span>
+          </div>
+          {props.showNewBadge ? (
+            <span
+              className="shrink-0 rounded border border-update/35 bg-update/15 px-0.5 py-px text-3xs font-bold uppercase leading-none tracking-wide text-update-foreground"
+              aria-label={gt`New model`}
+            >
+              {gt({ context: "badge on a newly added model" })`New`}
+            </span>
+          ) : null}
+          {props.unavailable ? (
+            <Badge variant="outline" size="sm">
+              <T context="badge on a model that cannot be selected">Unavailable</T>
+            </Badge>
+          ) : null}
         </div>
-        {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
         {props.subProvider ? (
-          <span className="min-w-0 shrink truncate text-xs text-muted-foreground/70">
+          <span
+            className="min-w-0 truncate text-xs leading-tight text-muted-foreground/80"
+            onPointerEnter={(event) => {
+              const label = event.currentTarget;
+              label.title = label.scrollWidth > label.clientWidth ? (props.subProvider ?? "") : "";
+            }}
+          >
             {props.subProvider}
           </span>
-        ) : null}
-        {props.showNewBadge ? (
-          <span
-            className="shrink-0 rounded border border-update/35 bg-update/15 px-0.5 py-px text-3xs font-bold uppercase leading-none tracking-wide text-update-foreground"
-            aria-label={gt`New model`}
-          >
-            {gt({ context: "badge on a newly added model" })`New`}
-          </span>
-        ) : null}
-        {props.unavailable ? (
-          <Badge variant="outline" size="sm">
-            <T context="badge on a model that cannot be selected">Unavailable</T>
-          </Badge>
         ) : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
-        <SharedTooltipTrigger
-          render={
-            <Button
-              size="icon-xs"
-              variant="ghost-muted"
-              onClick={(event) => {
-                event.stopPropagation();
-                props.onToggleFavorite(props.instanceId, props.slug);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Escape") event.stopPropagation();
-              }}
-              disabled={Boolean(props.disabledReason)}
-              aria-label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
-            >
-              <StarIcon
-                className={cn(
-                  "size-3.5 sm:size-3",
-                  props.isFavorite && "fill-current text-warning",
-                  (!props.isFavorite || props.favoriteStarOnHover) &&
-                    "opacity-0 group-hover:opacity-100 group-data-highlighted:opacity-100 in-focus-visible:opacity-100 pointer-coarse:opacity-100",
-                )}
-              />
-            </Button>
-          }
-          label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
-          align="center"
-        />
+        <span
+          className={cn(
+            "flex shrink-0 items-center justify-center",
+            !starAlwaysVisible &&
+              "w-0 overflow-hidden opacity-0 group-hover:w-6 group-hover:opacity-100 group-data-highlighted:w-6 group-data-highlighted:opacity-100 in-focus-visible:w-6 in-focus-visible:opacity-100 pointer-coarse:w-6 pointer-coarse:opacity-100",
+          )}
+        >
+          <SharedTooltipTrigger
+            render={
+              <Button
+                size="icon-xs"
+                variant="ghost-muted"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  props.onToggleFavorite(props.instanceId, props.slug);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape") event.stopPropagation();
+                }}
+                disabled={Boolean(props.disabledReason)}
+                aria-label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
+              >
+                <StarIcon
+                  className={cn(
+                    "size-3.5 sm:size-3",
+                    props.isFavorite && "fill-current text-warning",
+                  )}
+                />
+              </Button>
+            }
+            label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
+            align="center"
+          />
+        </span>
+        {props.isSelected ? (
+          <CheckIcon className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
+        ) : null}
         {props.jumpLabel ? <Kbd>{props.jumpLabel}</Kbd> : null}
       </div>
     </ComboboxItem>

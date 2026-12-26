@@ -1,6 +1,7 @@
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { Outlet, createFileRoute, useLocation, useRouter } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { RotateCcwIcon } from "@novnski/icons";
 import { Button } from "../components/ui/button";
@@ -20,6 +21,10 @@ import {
   SettingsLoadingNotice,
   SettingsPageContainer,
 } from "../components/settings/settingsLayout";
+import {
+  recordSettingsLocation,
+  registerActiveSettingsModalCloser,
+} from "../components/settings/settingsModalState";
 import { useRenderedSettingsPathname } from "../components/settings/useRenderedSettingsPathname";
 import {
   redirectSettingsEntry,
@@ -156,8 +161,10 @@ function SettingsContentLayout() {
   const gt = useGT();
   const contentArea = workspaceAreaProps("settings", 1, gt`Settings content`);
   const navPathname = useLocation({ select: (location) => location.pathname });
+  const locationSearch = useLocation({ select: (location) => location.search });
   const pathname = useRenderedSettingsPathname();
   const { search, environment } = useSettingsScope();
+  const modalActionsRef = useRef<DialogPrimitive.Root.Actions | null>(null);
   const contentScopeKey =
     pathname === "/settings/diagnostics" ||
     pathname === "/settings/providers" ||
@@ -166,8 +173,18 @@ function SettingsContentLayout() {
       : JSON.stringify(search);
   const [restoreSignal, setRestoreSignal] = useState(0);
 
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- exposes the modal close handle to the Cmd+, toggle command
+  useEffect(() => registerActiveSettingsModalCloser(() => modalActionsRef.current?.close()), []);
+
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- remembers the committed settings page in memory so reopening returns to it
+  useEffect(() => {
+    if (navPathname === pathname) {
+      recordSettingsLocation(pathname, locationSearch as Record<string, unknown>);
+    }
+  }, [navPathname, pathname, locationSearch]);
+
   return (
-    <AppRouteModal label={gt`Settings`} size="compact">
+    <AppRouteModal label={gt`Settings`} size="compact" actionsRef={modalActionsRef}>
       <div className="relative flex min-h-0 flex-1">
         <SettingsSidebarNav pathname={navPathname} />
         <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col">

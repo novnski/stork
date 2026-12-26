@@ -333,17 +333,29 @@ function ModelRowView(props: MainRowMap["model"]) {
               size={20}
             />
           ) : null}
-          <Text
-            fontSize={16}
-            fontWeight={props.selected ? "semibold" : "medium"}
-            color={theme.foreground}
-            numberOfLines={2}
-            iosRenderer="label"
-            ellipsizeMode="tail"
-            layout={{ flexShrink: 1 }}
-          >
-            {props.option.label}
-          </Text>
+          <View layout={{ flexShrink: 1, gap: 2, paddingTop: 6, paddingBottom: 6 }}>
+            <Text
+              fontSize={16}
+              fontWeight={props.selected ? "semibold" : "medium"}
+              color={theme.foreground}
+              numberOfLines={2}
+              iosRenderer="label"
+              ellipsizeMode="tail"
+            >
+              {props.option.label}
+            </Text>
+            {props.option.subProvider ? (
+              <Text
+                fontSize={12}
+                color={theme.secondary}
+                numberOfLines={1}
+                iosRenderer="label"
+                ellipsizeMode="tail"
+              >
+                {props.option.subProvider}
+              </Text>
+            ) : null}
+          </View>
           {props.option.isDefault ? (
             <View
               layout={{ paddingLeft: 6, paddingRight: 6, paddingTop: 2, paddingBottom: 2 }}
@@ -716,6 +728,7 @@ function ModelPickerContent() {
         name: option.label,
         slug: option.selection.model,
         shortName: option.shortName,
+        ...(option.subProvider ? { subProvider: option.subProvider } : {}),
         isFavorite: favoriteKeys.has(option.key),
       }))
     : filtered;

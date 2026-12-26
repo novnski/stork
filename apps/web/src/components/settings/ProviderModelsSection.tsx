@@ -184,7 +184,9 @@ export function ProviderModelsSection({
     ? displayModels.filter(
         (model) =>
           foldSearchText(model.name).includes(normalizedFilter) ||
-          foldSearchText(model.slug).includes(normalizedFilter),
+          foldSearchText(model.slug).includes(normalizedFilter) ||
+          (model.subProvider !== undefined &&
+            foldSearchText(model.subProvider).includes(normalizedFilter)),
       )
     : displayModels;
 
@@ -559,18 +561,23 @@ const ProviderModelRow = memo(function ProviderModelRow({
   const gt = useGT();
   const m = useMessages();
   const capLabels = describeModelCapabilities(model, flagMissingReasoning, m);
-  const nameClassName = cn("text-xs", isHidden ? "text-muted-foreground" : "text-foreground/90");
+  const nameClassName = cn(
+    "text-xs leading-snug",
+    isHidden ? "font-normal text-muted-foreground" : "font-medium text-foreground/95",
+  );
   const pickerTooltip = model.isCustom
     ? gt`Custom models are always shown in the picker`
     : isHidden
       ? gt`Hidden from picker`
       : gt`Shown in picker`;
+  const hasSecondaryLine =
+    Boolean(model.subProvider) || model.name !== model.slug || capLabels.length > 0;
 
   return (
     <div
       data-model-slug={model.slug}
       className={cn(
-        "grid h-7 grid-cols-[1.5rem_minmax(0,1fr)_auto_minmax(5.5rem,auto)_auto] items-center gap-2 rounded-md px-2 transition-colors hover:bg-muted/30",
+        "group grid grid-cols-[1.5rem_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/30",
         isHidden && "opacity-50",
       )}
     >
@@ -592,14 +599,20 @@ const ProviderModelRow = memo(function ProviderModelRow({
       >
         <StarIcon className={cn("size-3", isFavorite && "fill-current text-warning")} />
       </SharedTooltipTrigger>
-      <span className="flex min-w-0 items-baseline gap-2">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <SharedTooltipTrigger
           render={
-            <span tabIndex={0} className="flex min-w-0 items-baseline gap-2 overflow-hidden" />
+            <div
+              tabIndex={0}
+              className="flex min-w-0 flex-col gap-0.5 overflow-hidden outline-none"
+            />
           }
           label={
             <>
               <div dir="auto">{model.name}</div>
+              {model.subProvider ? (
+                <div className="text-2xs text-muted-foreground">{model.subProvider}</div>
+              ) : null}
               {model.name !== model.slug ? (
                 <code className="font-mono text-2xs text-muted-foreground">{model.slug}</code>
               ) : null}
@@ -607,26 +620,38 @@ const ProviderModelRow = memo(function ProviderModelRow({
           }
           align="start"
         >
-          <span dir="auto" className={cn(nameClassName, "max-w-full shrink-0 truncate")}>
-            {model.name}
-          </span>
-          {model.name !== model.slug ? (
-            <code className="truncate font-mono text-2xs text-muted-foreground/70">
-              {model.slug}
-            </code>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span dir="auto" className={cn(nameClassName, "min-w-0 truncate")}>
+              {model.name}
+            </span>
+            {model.isCustom ? (
+              <span className="shrink-0 text-2xs text-muted-foreground/70">
+                {gt({ context: "badge, user-added model" })`custom`}
+              </span>
+            ) : null}
+          </div>
+          {hasSecondaryLine ? (
+            <div className="flex min-w-0 items-center gap-1.5 text-2xs leading-tight text-muted-foreground/80">
+              {model.subProvider ? (
+                <span className="shrink-0 rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-foreground/80">
+                  {model.subProvider}
+                </span>
+              ) : null}
+              {model.name !== model.slug ? (
+                <code className="min-w-0 truncate font-mono text-2xs text-muted-foreground/75">
+                  {model.slug}
+                </code>
+              ) : null}
+              {capLabels.length > 0 ? (
+                <span className="hidden shrink-0 text-2xs text-muted-foreground/70 sm:inline">
+                  {model.subProvider || model.name !== model.slug ? "· " : ""}
+                  {capLabels.join(" · ")}
+                </span>
+              ) : null}
+            </div>
           ) : null}
         </SharedTooltipTrigger>
-        {model.isCustom ? (
-          <span className="shrink-0 text-2xs text-muted-foreground/70">
-            {gt({ context: "badge, user-added model" })`custom`}
-          </span>
-        ) : null}
-      </span>
-      <span className="text-2xs text-muted-foreground/70">
-        {capLabels.length > 0 ? (
-          <span className="hidden sm:inline">{capLabels.join(" · ")}</span>
-        ) : null}
-      </span>
+      </div>
       <span className="flex shrink-0 items-center justify-end gap-0.5">
         {!isHidden && !isFiltering ? (
           <>

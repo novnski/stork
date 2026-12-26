@@ -45,6 +45,7 @@ import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
+import { closeActiveSettingsModal } from "./settings/settingsModalState";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 import { useSidebarStageBackdropVariant } from "./SidebarStageBackdrop";
 import {
@@ -296,6 +297,17 @@ function registerThreadUndoCommands(
   };
 }
 
+function toggleSettingsModal(router: AnyRouter) {
+  if (/^\/settings(\/|$)/.test(router.state.location.pathname)) {
+    if (document.querySelector('[role="alertdialog"]')) return;
+    if (!closeActiveSettingsModal()) {
+      router.history.back();
+    }
+    return;
+  }
+  void router.navigate({ to: "/settings" });
+}
+
 /** Keyboard and menu commands that live as long as the app shell. */
 function registerAppShellCommands(router: AnyRouter, shellElement: Element): () => void {
   // The provider mirrors the visibility it renders onto its wrapper, so the
@@ -308,9 +320,27 @@ function registerAppShellCommands(router: AnyRouter, shellElement: Element): () 
     registerNavigationHistoryCommands(router),
     registerWorkspaceFocusCommands(router),
     registerPullRequestsEscapeCommand(router),
+    registerCommands(
+      {},
+      {
+        capture: true,
+        when: () => !isElectron,
+        onKeyDown: (event) => {
+          if (event.repeat || event.isComposing || event.keyCode === 229) return false;
+          const primaryModifier = isMacPlatform(navigator.platform)
+            ? event.metaKey && !event.ctrlKey
+            : event.ctrlKey && !event.metaKey;
+          if (!primaryModifier || event.altKey || event.shiftKey) return false;
+          if (event.key !== "," && event.code !== "Comma") return false;
+          event.preventDefault();
+          event.stopPropagation();
+          toggleSettingsModal(router);
+          return true;
+        },
+      },
+    ),
     registerMenuAction("open-settings", () => {
-      if (!/^\/settings(\/|$)/.test(router.state.location.pathname))
-        void router.navigate({ to: "/settings" });
+      toggleSettingsModal(router);
     }),
   ];
   return () => {

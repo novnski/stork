@@ -563,27 +563,70 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
     props.traits && visibility
       ? columnControls(visibility.selectDescriptors, visibility.booleanDescriptors)
       : null;
+  const selectedModelName = picker.modelFullLabel || picker.modelLabel;
+  const showSelectedModelSummary = !visibility?.modelIsUnavailable && selectedModelName.length > 0;
   return (
     <>
       {/* Matches the search row's box, so one rule runs across the top of the popup. */}
       <div className="shrink-0 px-3 pt-2.5">
         <div className="flex h-8.25 -translate-y-px items-center gap-2 border-b border-border/70 pb-1.5 text-sm">
-          <span dir="auto" className="max-w-2/3 shrink-0 truncate text-muted-foreground">
+          <span dir="auto" className="min-w-0 truncate text-muted-foreground">
             {controls?.effort?.descriptor.label ??
               (controls?.others.length
                 ? gt({ context: "heading for model options" })`Options`
                 : gt({ context: "heading for reasoning effort levels" })`Effort`)}
           </span>
-          {visibility?.modelIsUnavailable ? null : (
-            <span className="ms-auto min-w-0 truncate text-muted-foreground">
-              {picker.modelLabel}
-            </span>
-          )}
         </div>
       </div>
-      {/* pt-2.5 puts the first level on the same line as the first model. */}
+      {showSelectedModelSummary ? (
+        <SharedTooltipTrigger
+          render={
+            <div
+              data-model-picker-selected-summary
+              className="mx-2 mt-2 mb-0.5 shrink-0 rounded-md border border-border/60 bg-foreground/[0.04] px-2 py-1.5"
+            />
+          }
+          label={
+            picker.subProvider ? `${selectedModelName} · ${picker.subProvider}` : selectedModelName
+          }
+          side="right"
+        >
+          {picker.subProvider ? (
+            <>
+              <div
+                dir="auto"
+                className="line-clamp-3 text-xs font-medium leading-snug text-foreground [overflow-wrap:anywhere]"
+              >
+                {selectedModelName}
+              </div>
+              <div className="mt-1 flex min-w-0 items-center gap-1.5 text-2xs leading-tight text-muted-foreground">
+                {picker.providerIcon}
+                <span dir="auto" className="min-w-0 truncate">
+                  {picker.subProvider}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="flex min-w-0 items-start gap-1.5">
+              {picker.providerIcon ? (
+                <span className="mt-0.5 shrink-0">{picker.providerIcon}</span>
+              ) : null}
+              <div
+                dir="auto"
+                className="line-clamp-3 min-w-0 flex-1 text-xs font-medium leading-snug text-foreground [overflow-wrap:anywhere]"
+              >
+                {selectedModelName}
+              </div>
+            </div>
+          )}
+        </SharedTooltipTrigger>
+      ) : null}
+      {/* pt-2.5 puts the first level on the same line as the first model when no summary shows. */}
       <div
-        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pt-2.5 pb-1.5"
+        className={cn(
+          "flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pb-1.5",
+          showSelectedModelSummary ? "pt-1.5" : "pt-2.5",
+        )}
         // Capture, so Up and Down on an option row move rows instead of opening its menu.
         onKeyDownCapture={moveBetweenRows}
       >

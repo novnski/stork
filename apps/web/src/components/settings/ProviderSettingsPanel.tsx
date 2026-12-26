@@ -127,6 +127,11 @@ import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetup
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { providerClients } from "./providerDriverMeta";
+import {
+  attachSettingsScrollMemory,
+  readSettingsProviderInstance,
+  saveSettingsProviderInstance,
+} from "./settingsModalState";
 import { useSearchableSetting } from "./settingsSearch";
 import {
   backgroundActivityOverrideSettings,
@@ -591,8 +596,12 @@ export function EnvironmentProviderSettings({
   const [isRefreshingProviders, setIsRefreshingProviders] = useState(false);
   const [isAddInstanceDialogOpen, setIsAddInstanceDialogOpen] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState<ProviderInstanceId | null>(
-    targetInstanceId ?? null,
+    () => targetInstanceId ?? readSettingsProviderInstance(environmentId),
   );
+  const selectProviderInstance = useStableCallback((instanceId: ProviderInstanceId) => {
+    saveSettingsProviderInstance(environmentId, instanceId);
+    setSelectedInstanceId(instanceId);
+  });
   const [updatingProviderInstanceIds, setUpdatingProviderInstanceIds] = useState<
     ReadonlySet<ProviderInstanceId>
   >(() => new Set());
@@ -816,7 +825,7 @@ export function EnvironmentProviderSettings({
     writeProjectOverride,
     updateModelPreferences: stableUpdateModelPreferences,
     toggleModelFavorite: stableToggleModelFavorite,
-    selectInstance: setSelectedInstanceId,
+    selectInstance: selectProviderInstance,
   };
   // resolveModelPreferences falls back to a fresh `[]`; keep it stable for the rows.
   const favorites = settings.favorites.length > 0 ? settings.favorites : NO_FAVORITES;
@@ -967,7 +976,22 @@ export function EnvironmentProviderSettings({
 
           <div data-provider-detail className="min-w-0 @min-[42rem]/providers:min-h-0">
             {selectedRow ? (
-              <ScrollArea scrollFade chainVerticalScroll className="@min-[42rem]/providers:h-full">
+              <ScrollArea
+                key={selectedRow.instanceId}
+                scrollFade
+                chainVerticalScroll
+                className="@min-[42rem]/providers:h-full"
+                ref={(root) => {
+                  const viewport = root?.querySelector<HTMLElement>(
+                    '[data-slot="scroll-area-viewport"]',
+                  );
+                  if (!viewport) return;
+                  return attachSettingsScrollMemory(
+                    viewport,
+                    `provider-detail:${environmentId}:${selectedRow.instanceId}`,
+                  );
+                }}
+              >
                 {/* Flat sections run dividers edge to edge and inset text like the list beside them. */}
                 <div className="space-y-6 py-4">
                   {renderProviderInstance(selectedRow, "editor")}
@@ -1125,7 +1149,7 @@ export function EnvironmentProviderSettings({
           environmentId={environmentId}
           environmentLabel={environmentLabel}
           onOpenChange={setIsAddInstanceDialogOpen}
-          onCreated={setSelectedInstanceId}
+          onCreated={selectProviderInstance}
         />
       ) : null}
     </>
