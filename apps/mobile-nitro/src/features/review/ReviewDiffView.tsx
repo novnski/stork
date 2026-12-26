@@ -1,3 +1,6 @@
+import { msg } from "gt-i18n";
+import { m } from "../../i18n/messages.ts";
+import { alert } from "../../ui/uikit.ts";
 import { T3ReviewDiffView } from "app-t3reviewdiff";
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { registerView, type SharedViewProps, viewPropsSetters } from "nitro-ui-renderer";
@@ -200,9 +203,17 @@ export function ReviewDiffView(
     );
     native.setOnToggleFile((fileId) => events.current.onToggleFile?.(fileId));
     native.setOnToggleViewedFile((fileId) => events.current.onToggleViewedFile?.(fileId));
-    native.setOnPressLine((rowId, _fileId, gesture) =>
-      events.current.onPressLine?.(rowId, gesture === "longPress" ? "longPress" : "tap"),
-    );
+    native.setOnPressLine((rowId, _fileId, gesture) => {
+      if (gesture === "viewedHint") {
+        if (events.current.onToggleViewedFile)
+          alert(
+            m(msg("Mark as viewed")),
+            m(msg("Tap the square to mark this file as viewed. Tap again to undo.")),
+          );
+        return;
+      }
+      events.current.onPressLine?.(rowId, gesture === "longPress" ? "longPress" : "tap");
+    });
     native.setOnPressNotice((_rowId, fileId) => events.current.onPressNotice?.(fileId));
     native.setOnToggleComment((commentId) => events.current.onToggleComment?.(commentId));
     native.setOnVisibleRowRange((firstRowIndex, lastRowIndex) =>

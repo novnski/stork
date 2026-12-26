@@ -1441,7 +1441,7 @@ final class ComposeTab: UIView, UITabBarDelegate {
       }
     }
     tabItems = children.enumerated().map { index, child in
-      let item = UITabBarItem(title: nil, image: Self.tabIcon(child.tabBarItem.image), tag: index)
+      let item = UITabBarItem(title: child.tabBarItem.title, image: Self.tabIcon(child.tabBarItem.image), tag: index)
       item.accessibilityLabel = child.tabBarItem.title
       item.accessibilityIdentifier = "workspace-tab-\(index)"
       if let selectedImage = child.tabBarItem.selectedImage {

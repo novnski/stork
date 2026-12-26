@@ -438,7 +438,7 @@ describe("ClientSettings sidebar status customization", () => {
   it("uses sensible defaults and round-trips status display, animation, and done style", () => {
     expect(decodeClientSettings({})).toMatchObject({
       sidebarStatusDisplay: "icon-and-text",
-      sidebarWorkingAnimation: "spin",
+      sidebarWorkingAnimation: "none",
       sidebarDoneStyle: "badge",
     });
     const encoded = encodeClientSettings(

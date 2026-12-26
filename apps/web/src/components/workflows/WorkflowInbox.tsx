@@ -1516,6 +1516,7 @@ function InboxRowItem({
   readonly failed: boolean;
   readonly onPick: () => void;
 }) {
+  const gt = useGT();
   const title = row.run?.title ?? row.ask?.view.title ?? row.runId;
   return (
     <div
@@ -1526,6 +1527,7 @@ function InboxRowItem({
       aria-posinset={index + 1}
       aria-setsize={count}
       data-inbox-row={row.key}
+      aria-description={asks ? gt`Review question` : gt`View run details`}
       className={cn(
         "group flex h-8 cursor-pointer items-center gap-2 border-l-2 pr-3 pl-2.5 text-sm",
         current
@@ -1547,6 +1549,9 @@ function InboxRowItem({
         className={cn("min-w-0 flex-1 truncate", answered !== null && "line-through")}
       >
         {title}
+      </span>
+      <span className="hidden text-xs text-muted-foreground xl:block">
+        {asks ? gt`Review question` : gt`View run`}
       </span>
       {node === null ? null : <WorkflowRunTrack node={node} className="hidden sm:flex" />}
       {answered !== null || pending !== null || asks || node === null ? (

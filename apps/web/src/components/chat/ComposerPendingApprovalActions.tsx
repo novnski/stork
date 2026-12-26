@@ -40,7 +40,7 @@ const DEFAULT_APPROVAL_OPTIONS = [
   { decision: "acceptForSession", label: msg("Always allow this session") },
   {
     decision: "accept",
-    label: msg({ context: "verb, response to an approval request" })`Approve`,
+    label: msg("Approve once"),
   },
 ] satisfies ReadonlyArray<Unresolved<ProviderApprovalOption>>;
 

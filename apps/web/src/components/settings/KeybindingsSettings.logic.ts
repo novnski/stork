@@ -6,6 +6,7 @@ import {
   type ResolvedKeybindingRule,
   type ResolvedKeybindingsConfig,
 } from "@novnski/contracts/keybindings";
+import { canWhenClauseMatch } from "@novnski/client-runtime/keybinding-when";
 import type { ClientSettings } from "@novnski/contracts/settings";
 import {
   DEFAULT_RESOLVED_KEYBINDINGS,
@@ -229,36 +230,79 @@ function keybindingRowId(command: KeybindingCommand, key: string, when: string):
   return `${command}\u0000${key}\u0000${when}`;
 }
 
-function conflictsWithWhen(leftWhen: string, rightWhen: string): boolean {
-  if (leftWhen === "false" || rightWhen === "false") return false;
-  // An empty condition and "true" are both always active.
-  const always = (when: string) => when.length === 0 || when === "true";
-  return always(leftWhen) || always(rightWhen) || leftWhen === rightWhen;
+function overlappingWhen(
+  left: KeybindingWhenNode | undefined,
+  right: KeybindingWhenNode | undefined,
+  platform: string,
+) {
+  const identifiers = new Set<string>();
+  collectWhenIdentifiersFromNode(left, identifiers);
+  collectWhenIdentifiersFromNode(right, identifiers);
+  const context: Record<string, boolean> = {
+    isMac: isMacPlatform(platform),
+    isWeb: true,
+    isDesktop: false,
+    true: true,
+    false: false,
+  };
+  const variables: string[] = [];
+  for (const name of identifiers) {
+    if (Object.hasOwn(context, name)) continue;
+    if (isKnownWhenVariable(name)) variables.push(name);
+    else context[name] = false;
+  }
+  // Only branch on the known focus and app flags used by this pair. Unknown names are false at dispatch.
+  const match = (index: number): boolean => {
+    if (!canWhenClauseMatch(left, context) || !canWhenClauseMatch(right, context)) return false;
+    if (context.terminalFocus && (context.previewFocus || context.composerFocus)) return false;
+    if (context.previewFocus && context.composerFocus) return false;
+    const name = variables[index];
+    if (name === undefined) return true;
+    for (const value of [false, true]) {
+      context[name] = value;
+      if (match(index + 1)) return true;
+    }
+    Reflect.deleteProperty(context, name);
+    return false;
+  };
+  if (match(0)) return true;
+  context.isWeb = false;
+  context.isDesktop = true;
+  return match(0);
+}
+
+type ShortcutDraft = { readonly rowId: string; readonly key: string; readonly when: string };
+
+export function keybindingConflicts(
+  rows: ReadonlyArray<KeybindingRow>,
+  input: ShortcutDraft,
+  platform = navigator.platform,
+): ReadonlyArray<KeybindingRow> {
+  if (input.key.trim().length === 0) return [];
+  const shortcut = parseKeybindingShortcut(input.key);
+  if (!shortcut) return [];
+  const conflictKey = shortcutConflictKey(shortcut, platform);
+  const when = input.when ? parseKeybindingWhenExpression(input.when) : undefined;
+  if (when === null) return [];
+  return rows.filter(
+    (candidate) =>
+      candidate.id !== input.rowId &&
+      candidate.binding &&
+      shortcutConflictKey(candidate.binding.shortcut, platform) === conflictKey &&
+      overlappingWhen(candidate.binding.whenAst, when, platform),
+  );
 }
 
 export function keybindingConflictLabels(
   rows: ReadonlyArray<KeybindingRow>,
-  input: { readonly rowId: string; readonly key: string; readonly when: string },
+  input: ShortcutDraft,
   platform = navigator.platform,
   resolve: MessageResolver = mSource,
 ): ReadonlyArray<string> {
-  if (input.key.trim().length === 0) return [];
-  const shortcut = parseKeybindingShortcut(input.key);
-  if (!shortcut) return [];
-  // Compare resolved chords so mod+k and ctrl+k collide where mod is Ctrl.
-  const conflictKey = shortcutConflictKey(shortcut, platform);
-  const conflicts: Array<string> = [];
-  for (const candidate of rows) {
-    if (
-      candidate.id !== input.rowId &&
-      candidate.binding &&
-      shortcutConflictKey(candidate.binding.shortcut, platform) === conflictKey &&
-      conflictsWithWhen(candidate.when, input.when)
-    ) {
-      conflicts.push(commandLabel(candidate.command, resolve));
-    }
-  }
-  return [...new Set(conflicts)].toSorted();
+  const labels = keybindingConflicts(rows, input, platform).map((candidate) =>
+    commandLabel(candidate.command, resolve),
+  );
+  return [...new Set(labels)].toSorted();
 }
 
 export interface KeybindingGroup {
@@ -402,9 +446,7 @@ export function buildKeybindingRows(
       platform,
       resolve,
     );
-    return conflicts.length > 0
-      ? Object.assign({}, row, { conflicts: [...new Set(conflicts)].toSorted() })
-      : row;
+    return conflicts.length > 0 ? { ...row, conflicts } : row;
   });
 
   rowsWithConflicts.sort((left, right) => {

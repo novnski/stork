@@ -38,6 +38,7 @@ import {
   normalizeCompactToolLabel,
   resolveWorkEntryToolPresentation,
   summarizeToolGroup,
+  callKind,
   toolGroupAction,
   workEntryFileAction,
   workEntryFileLabel,
@@ -192,7 +193,11 @@ export function workEntryDisplayLabel(
   );
   if (commandless) return commandless;
   const action = toolGroupAction(entry);
-  const isSearch = action === "file-search" || action === "code-search" || action === "search";
+  const isSearch =
+    action === "unspecified-search" ||
+    action === "file-search" ||
+    action === "code-search" ||
+    action === "search";
   if (isSearch) {
     const searchLabel =
       entry.itemType === "file_search"
@@ -617,6 +622,7 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "work-live";
+      disclosureOnTimer?: boolean;
       id: string;
       createdAt: string;
       entry: WorkLogEntry;
@@ -628,6 +634,8 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "working";
+      hasFailedCall?: boolean;
+      activity?: { groupId: string; expanded: boolean } | undefined;
       agents?: TurnAgents & { groupId: string; expanded: boolean };
       id: string;
       createdAt: string | null;
@@ -668,6 +676,7 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "turn-fold";
+      hasFailedCall?: boolean;
       agents?: TurnAgents | undefined;
       deferredWorkItemIds?: ReadonlyArray<string>;
       id: string;
@@ -2235,9 +2244,13 @@ export function deriveMessagesTimelineRows(
   const latestVisibleToolEntry = visibleActiveToolEntries.findLast(
     (entry) => entry.entry.itemType !== "notification",
   );
-  const latestRunningToolEntry = latestRunningWork(visibleActiveToolEntries, ({ entry }) =>
-    workEntryIsActiveTurnActivity(entry) ? entry : null,
-  );
+  const latestRunningToolEntry =
+    latestRunningWork(visibleActiveToolEntries, ({ entry }) =>
+      entry.itemType !== "reasoning" && workEntryIsActiveTurnActivity(entry) ? entry : null,
+    ) ??
+    visibleActiveToolEntries.findLast(
+      ({ entry }) => entry.itemType === "reasoning" && workEntryIsActiveTurnActivity(entry),
+    );
   const latestToolKeepsActivityLive =
     latestRunningToolEntry !== undefined ||
     (latestVisibleToolEntry !== undefined &&
@@ -2253,6 +2266,7 @@ export function deriveMessagesTimelineRows(
     (entry) => entry.entry.itemType === "reasoning" && (entry.entry.detail?.trim() ?? "") !== "",
   );
   const activeWorkPlacementEntryId = latestVisibleToolEntry?.id;
+  const activeGroupEntries = visibleActiveToolEntries.map(({ entry }) => entry);
   const activeWorkRow =
     activeWorkAnchor && latestVisibleToolEntry && !latestToolFailed
       ? (() => {
@@ -2264,7 +2278,7 @@ export function deriveMessagesTimelineRows(
               : `work-live:${activeWorkAnchor.id}`,
             createdAt: activeWorkAnchor.createdAt,
             entry: (latestRunningToolEntry ?? latestVisibleToolEntry).entry,
-            groupedEntries: visibleActiveToolEntries.map((entry) => entry.entry),
+            groupedEntries: activeGroupEntries,
             groupId,
             expanded: input.expandedWorkGroupIds?.has(groupId) ?? false,
             active: latestToolKeepsActivityLive,
@@ -2363,11 +2377,30 @@ export function deriveMessagesTimelineRows(
     compactionOnlyRunFinished ||
     zenAnswerLanded ||
     (runningCompactionRunId !== null && activeCompactionRunId === null);
+  const activeGroupId =
+    activeWorkRow?.groupId ??
+    (latestToolFailed && activeWorkAnchor ? workGroupId(activeWorkAnchor.id) : undefined);
+  const showActivityDisclosure =
+    activeGroupId !== undefined &&
+    !workingAgents &&
+    !activeCompactionRunId &&
+    activeGroupEntries.some(callKind);
   const appendWorkingRow = () => {
     if (workingRowSuppressed) return;
     nextRows.push({
       kind: "working",
       id: "working-indicator-row",
+      ...(showActivityDisclosure
+        ? {
+            hasFailedCall: activeGroupEntries.some(
+              (entry) => callKind(entry) && workEntryDisplayIndicatesToolFailure(entry),
+            ),
+            activity: {
+              groupId: activeGroupId,
+              expanded: input.expandedWorkGroupIds?.has(activeGroupId) ?? false,
+            },
+          }
+        : {}),
       ...(workingAgents ? { agents: workingAgents } : {}),
       createdAt:
         (compactsOnReturn ? undefined : resumeCompactionEntry?.entry.createdAt) ??
@@ -2382,7 +2415,11 @@ export function deriveMessagesTimelineRows(
     activeCompactionEntry !== undefined || (activeRunIsCompaction && !compactionRunFinished);
   const appendActiveWorkRows = () => {
     if (activeWorkRow === null) return;
-    nextRows.push(activeWorkRow);
+    nextRows.push(
+      activeWorkRow.expanded && showActivityDisclosure && !workingRowSuppressed
+        ? { ...activeWorkRow, disclosureOnTimer: true }
+        : activeWorkRow,
+    );
     hasActivityRow ||= activeWorkRow.active;
     if (activeWorkRow.expanded) {
       nextRows.push(
@@ -2419,8 +2456,17 @@ export function deriveMessagesTimelineRows(
     const turnFold = foldsByAnchorEntryId.get(timelineEntry.id);
     if (turnFold) {
       const expanded = input.expandedRunIds?.has(turnFold.runId) ?? false;
+      let hasFailedCall = false;
       const deferredWorkItemIds = [...turnFold.entryIds].flatMap((entryId) => {
         const entry = timelineEntryById.get(entryId);
+        if (
+          !hasFailedCall &&
+          entry?.kind === "work" &&
+          !isHiddenDeferredTurnAnchor(entry.entry) &&
+          callKind(entry.entry) &&
+          workEntryDisplayIndicatesToolFailure(entry.entry)
+        )
+          hasFailedCall = true;
         return entry?.kind === "work" &&
           entry.entry.projectedItem?.item.deferredWork &&
           !supersededWorkItemIds.has(String(entry.entry.projectedItem.sourceItemId))
@@ -2439,6 +2485,7 @@ export function deriveMessagesTimelineRows(
             ),
         runId: turnFold.runId,
         label: turnFold.label,
+        hasFailedCall,
         agents: agentsByRun.get(turnFold.runId),
         expanded,
       });
@@ -2683,31 +2730,40 @@ export function deriveMessagesTimelineRows(
           const groupToolIcon =
             primarySourceIcon ??
             visibleGroupedEntries.findLast((entry) => entry.toolIcon !== undefined)?.toolIcon;
-          const latestToolEntry = visibleGroupedEntries.findLast(workLogEntryIsToolLike);
           const singleEntry =
             visibleGroupedEntries.length === 1 ? (visibleGroupedEntries[0] ?? null) : null;
-          nextRows.push({
-            kind: "work-toggle",
-            id: `work-toggle:${timelineEntry.id}`,
-            historyEndOrdinal: visibleGroupedEntries.at(-1)?.projectedItem?.item.ordinal,
-            createdAt: timelineEntry.createdAt,
-            runId: timelineEntry.entry.runId ?? null,
-            groupId,
-            hiddenCount: visibleGroupedEntries.length,
-            expanded,
-            summary:
-              singleEntry !== null && !workLogEntryIsToolLike(singleEntry)
-                ? singleEntry.label
-                : summarizeToolGroup(visibleGroupedEntries, resolve, input.locale).summary,
-            summaryKind,
-            ...(groupToolSurface ? { toolSurface: groupToolSurface } : {}),
-            ...(groupToolIcon ? { toolIcon: groupToolIcon } : {}),
-            ...(primarySourceKey ? { toolSourceKey: primarySourceKey } : {}),
-            hasFailure:
-              latestToolEntry !== undefined &&
-              workEntryDisplayIndicatesToolFailure(latestToolEntry),
-          });
-          if (expanded) {
+          const hasFailure = visibleGroupedEntries.some(workEntryDisplayIndicatesToolFailure);
+          const revealedByTurn =
+            timelineEntry.entry.runId != null &&
+            input.expandedRunIds?.has(timelineEntry.entry.runId) &&
+            (visibleGroupedEntries.length > 10 ||
+              (hasFailure &&
+                visibleGroupedEntries.some(
+                  (entry) =>
+                    entry.itemType === "command_execution" &&
+                    workEntryDisplayIndicatesToolFailure(entry),
+                )));
+          if (!revealedByTurn)
+            nextRows.push({
+              kind: "work-toggle",
+              id: `work-toggle:${timelineEntry.id}`,
+              historyEndOrdinal: visibleGroupedEntries.at(-1)?.projectedItem?.item.ordinal,
+              createdAt: timelineEntry.createdAt,
+              runId: timelineEntry.entry.runId ?? null,
+              groupId,
+              hiddenCount: visibleGroupedEntries.length,
+              expanded,
+              summary:
+                singleEntry !== null && !workLogEntryIsToolLike(singleEntry)
+                  ? singleEntry.label
+                  : summarizeToolGroup(visibleGroupedEntries, resolve, input.locale).summary,
+              summaryKind,
+              ...(groupToolSurface ? { toolSurface: groupToolSurface } : {}),
+              ...(groupToolIcon ? { toolIcon: groupToolIcon } : {}),
+              ...(primarySourceKey ? { toolSourceKey: primarySourceKey } : {}),
+              hasFailure,
+            });
+          if (expanded || revealedByTurn) {
             nextRows.push(
               expandedWorkGroupRow(groupId, timelineEntry.createdAt, visibleGroupedEntries),
             );
@@ -2962,7 +3018,7 @@ export function deriveMessagesTimelineRows(
     if (failedGroupAnchor) {
       const groupId = workGroupId(failedGroupAnchor.id);
       const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
-      const groupedEntries = visibleActiveToolEntries.map((entry) => entry.entry);
+      const groupedEntries = activeGroupEntries;
       nextRows.push({
         kind: "thinking",
         id: LIVE_ACTIVITY_ROW_ID,
@@ -3365,6 +3421,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
   switch (a.kind) {
     case "working":
       return (
+        a.hasFailedCall === (b as typeof a).hasFailedCall &&
+        shallow(a.activity, (b as typeof a).activity) &&
         a.createdAt === (b as typeof a).createdAt &&
         a.compacting === (b as typeof a).compacting &&
         shallow(a.agents, (b as typeof a).agents)
@@ -3403,7 +3461,10 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.createdAt === bf.createdAt &&
         a.label === bf.label &&
         a.expanded === bf.expanded &&
-        (a.kind !== "turn-fold" || (bf.kind === "turn-fold" && shallow(a.agents, bf.agents))) &&
+        (a.kind !== "turn-fold" ||
+          (bf.kind === "turn-fold" &&
+            a.hasFailedCall === bf.hasFailedCall &&
+            shallow(a.agents, bf.agents))) &&
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
       );
@@ -3488,6 +3549,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.groupId === bw.groupId &&
         a.expanded === bw.expanded &&
         a.active === bw.active &&
+        a.disclosureOnTimer === bw.disclosureOnTimer &&
         Equal.equals(a.entry, bw.entry) &&
         sameWorkEntries(a.groupedEntries, bw.groupedEntries)
       );

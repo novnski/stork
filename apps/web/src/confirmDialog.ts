@@ -4,6 +4,7 @@ import { useThreadPopoutStore } from "./threadPopoutStore";
 
 type Confirmation = {
   readonly message: string;
+  readonly confirmLabel: string | undefined;
   readonly variant: ConfirmDialogVariant;
   readonly initialFocus: ConfirmDialogOptions["initialFocus"];
 };
@@ -27,8 +28,8 @@ function createConfirmDialogQueue() {
   function showNext() {
     const next = pending[0];
     if (!next) return publish(idleState);
-    const { message, variant, initialFocus } = next;
-    publish({ status: "confirming", message, variant, initialFocus });
+    const { message, variant, initialFocus, confirmLabel } = next;
+    publish({ status: "confirming", message, variant, initialFocus, confirmLabel });
   }
 
   function reset() {
@@ -51,6 +52,7 @@ function createConfirmDialogQueue() {
         pending.push({
           message,
           variant: options?.variant ?? "default",
+          confirmLabel: options?.confirmLabel,
           initialFocus: options?.initialFocus,
           resolve,
         });

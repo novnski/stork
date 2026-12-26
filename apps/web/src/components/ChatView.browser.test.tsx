@@ -34,6 +34,7 @@ import { cdp, page, userEvent } from "vite-plus/test/browser";
 // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
 // takes 6-11s; importing it here keeps that out of the test's timeout.
 import "~/components/ChatView";
+import appCss from "~/index.css?inline";
 import { deriveTimelineWorking } from "~/components/ChatView.logic";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails } from "~/state/threads";
@@ -107,6 +108,14 @@ function acceptAttachmentUploads(): Disposable {
 
 // One input event, where typing a key at a time takes seconds on a loaded CI runner.
 const insertText = (text: string) => cdp().send("Input.insertText", { text });
+
+// The attachment overlay needs the app's bounded canvas. In block flow its measured inset grows the page.
+function installComposerLayout() {
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  return { [Symbol.dispose]: () => style.remove() };
+}
 
 /** Holds every call to `method` until `release`, then ends it with `end`, until disposed. */
 class LaunchRefused extends Schema.TaggedError<LaunchRefused>()("LaunchRefused", {}) {}
@@ -218,6 +227,7 @@ it("a first New worktree send reaches launch while Git status is pending", async
 it.each(["image only", "text with an image"] as const)(
   "a failed first send (%s) keeps the new draft and lets the user copy any failed message text",
   async (kind) => {
+    using _layout = installComposerLayout();
     using _environment = installFakeEnvironment([]);
     const slug = kind.replaceAll(" ", "-");
     const draftId = DraftId.make(`draft-${slug}-refused`);
@@ -658,6 +668,7 @@ it("/side sends the draft's attachments and context, and keeps them when it does
 });
 
 it("/fork from the command menu leaves a draft with an image alone, as sending /fork does", async () => {
+  using _layout = installComposerLayout();
   await page.viewport(1400, 900);
   const thread = threadWithHistory("fork-attachments", 1);
   using _environment = installFakeEnvironment([thread], { acceptCommands: true });

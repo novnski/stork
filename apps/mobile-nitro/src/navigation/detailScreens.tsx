@@ -35,7 +35,10 @@ import { PullRequestReviewScreen } from "../features/pull-requests/PullRequestRe
 import { PullRequestScreen } from "../features/pull-requests/PullRequestScreen.tsx";
 import { ReviewCommentScreen } from "../features/review/ReviewCommentScreen.tsx";
 import { ThreadReviewScreen } from "../features/review/ThreadReviewScreen.tsx";
-import { TerminalOutputScreen } from "../features/terminal/TerminalOutputScreen.tsx";
+import {
+  ToolOutputScreen,
+  TerminalOutputScreen,
+} from "../features/terminal/TerminalOutputScreen.tsx";
 import { ThreadTerminalScreen } from "../features/terminal/ThreadTerminalScreen.tsx";
 import { GitBranchesScreen } from "../features/thread/git/GitBranchesScreen.tsx";
 import { GitCommitScreen } from "../features/thread/git/GitCommitScreen.tsx";
@@ -177,6 +180,11 @@ export function detailScreens(m: MessageResolver) {
         name="ThreadTerminal"
         component={ThreadTerminalScreen}
         options={{ title: m(msg("Terminal")) }}
+      />
+      <DetailStack.Screen
+        name="ThreadToolOutput"
+        component={ToolOutputScreen}
+        options={{ title: m(msg("Tool output")) }}
       />
       <DetailStack.Screen
         name="ThreadTerminalOutput"

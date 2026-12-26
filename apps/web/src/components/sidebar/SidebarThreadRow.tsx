@@ -700,7 +700,7 @@ const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
   unsettle: (
     <>
       <Undo2Icon aria-hidden className="size-3" />
-      <T>Un-settle</T>
+      <T>Restore</T>
     </>
   ),
   wake: (
@@ -1161,6 +1161,7 @@ export function ThreadTopStatusLabel(props: {
 
 type SidebarThreadRowProps = {
   thread: SidebarThreadSummary;
+  duplicateTitle?: boolean;
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
@@ -1741,6 +1742,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       dir={textDirection(thread.title)}
     >
       {thread.title}
+      {props.duplicateTitle && !isRegeneratingTitle && variant !== "outline" ? (
+        <span className="ms-1.5 hidden text-xs font-normal text-secondary-label @min-[15rem]/thread-row:inline">
+          {thread.branch && props.layout.hidden.some((token) => token.id === "branch") ? (
+            <bdi>{thread.branch}</bdi>
+          ) : (
+            gt`${plural(
+              { count: thread.visibleItemCount },
+              {
+                one: part`${{ count: thread.visibleItemCount }} item`,
+                other: part`${{ count: thread.visibleItemCount }} items`,
+              },
+            )}`
+          )}
+        </span>
+      ) : null}
       {isRegeneratingTitle ? (
         <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
       ) : null}
@@ -2234,7 +2250,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...sortableRootProps}
         {...(fileDropHandlers ?? {})}
         className={cn(
-          "list-none",
+          "list-none @container/thread-row",
           !outline && skipOffscreenClassName,
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
@@ -2396,11 +2412,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 <span
                   className={cn(
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
-                    hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
+                    hoverControlRenders &&
+                      variantAction !== "unsettle" &&
+                      "group-any-hover/sidebar-row:opacity-0",
                     // Snooze and Settle are wider than the time, so they take its place instead of
                     // covering the title. Hidden, it must not take their clicks.
                     hoverControlRenders &&
-                      ((variantAction === "settle" && showSnoozeButton) || outline) &&
+                      ((variantAction === "settle" && showSnoozeButton) ||
+                        (outline && variantAction !== "unsettle")) &&
                       "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
                     // The open menu takes the row's hover, so it holds the label where hover put it.
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
@@ -2473,22 +2492,25 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     render={
                       <button
                         type="button"
-                        aria-label={gt`Un-settle thread`}
+                        aria-label={gt`Restore thread`}
                         onClick={handleUnsettleClick}
                         onPointerDown={handleActionPointerDown}
                         className={cn(
                           "pointer-events-none absolute inset-y-0 right-0 -mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                          controlsTakeRoom,
+                          "order-first focus-visible:static group-any-hover/sidebar-row:static group-has-[:focus-visible]/sidebar-row:static group-has-[:focus-visible]/sidebar-row:opacity-100 me-1",
                         )}
                       />
                     }
                     label={
                       <>
-                        <T>Un-settle thread</T>
+                        <T>Restore thread</T>
                       </>
                     }
                   >
                     <Undo2Icon className="mb-px size-3.5" />
+                    <span className="hidden @min-[15rem]/thread-row:inline">
+                      <T>Restore</T>
+                    </span>
                   </SharedTooltipTrigger>
                 ) : (
                   <span

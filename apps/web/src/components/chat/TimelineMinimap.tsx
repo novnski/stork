@@ -107,6 +107,10 @@ export function TimelineMinimap({
   const activeItem = resolveTimelineMinimapPreview(
     resolvedActiveIndex === null ? null : (items[resolvedActiveIndex] ?? null),
   );
+  const positionLabel =
+    resolvedActiveIndex === null
+      ? undefined
+      : gt`Turn ${{ position: resolvedActiveIndex + 1 }} of ${{ total: items.length }}`;
   const navigationInteractive =
     resolveTimelineMinimapNavigationInteractive(hitStripWidth) && !passThrough;
   const activeTopPercent =
@@ -222,6 +226,7 @@ export function TimelineMinimap({
           />
           <button
             aria-label={gt`Jump to message: ${{ text: activeItem?.userText ?? gt`User message` }}`}
+            aria-description={positionLabel}
             className="absolute inset-y-0 left-0 w-full cursor-pointer bg-transparent before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] focus-visible:outline-none"
             onBlur={() => {
               railControl.onBlur();
@@ -373,6 +378,11 @@ export function TimelineMinimap({
               style={{ top: `${activeTopPercent}%` }}
             >
               <span className="dropdown-glass block rounded-xl p-3 text-left text-popover-foreground shadow-xl shadow-black/25">
+                {positionLabel ? (
+                  <span className="mb-1 block text-xs text-muted-foreground tabular-nums">
+                    {positionLabel}
+                  </span>
+                ) : null}
                 <span
                   dir="auto"
                   className="block max-w-full truncate text-sm font-medium leading-5"

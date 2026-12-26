@@ -589,8 +589,14 @@ export function SetupAgentRow({
         gt`Checking…`
       ) : waiting ? (
         installedLine
+      ) : state === "signIn" ? (
+        gt`Sign in required`
+      ) : state === "install" ? (
+        gt`Not installed`
+      ) : state === "checking" ? (
+        gt`Checking…`
       ) : (
-        gt`Not set up`
+        (provider.unavailableReason ?? provider.message ?? gt`Needs attention`)
       );
     const trailing =
       state === "ready" ? (
@@ -609,7 +615,7 @@ export function SetupAgentRow({
           disabled={!canSetUp}
           onClick={() => setup.start([instanceId])}
         >
-          <T>Set up</T>
+          {state === "signIn" ? gt`Sign in` : state === "install" ? gt`Install` : gt`Set up`}
         </Button>
       );
     return <AgentRowLayout provider={provider} detail={detail} trailing={trailing} />;

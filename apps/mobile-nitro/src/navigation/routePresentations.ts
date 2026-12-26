@@ -26,6 +26,7 @@ const presentations: Partial<Record<keyof TabStackRoutes | keyof SettingsRoutes,
   ThreadReviewComment: sheet(0.55),
   // apps/mobile draws this as a sheet over its terminal.
   ThreadTerminalOutput: sheet(0.75),
+  ThreadToolOutput: sheet(0.9),
   ThreadAgents: sheet(0.5),
   WorkflowStep: sheet(0.6),
   ThreadBackgroundWork: sheet(0.82),

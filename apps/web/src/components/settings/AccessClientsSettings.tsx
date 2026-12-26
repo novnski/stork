@@ -62,6 +62,7 @@ import {
   sessionRevokeRun,
 } from "./AccessRevokeDialog";
 import { formatAccessTimestamp } from "./ConnectionsSettings.logic";
+import { AccessScopeSummary } from "./AuthorizedClientsSettings";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { settingsScopeEnvironmentLabel } from "./settingsScopeAxis";
@@ -424,7 +425,7 @@ function ClientDetails(props: {
     setStep({
       step: {
         ...sessionRevocationCopy(place, row.places.length - 1, deviceKey, formatDate, m),
-        confirm: gt`Revoke`,
+        confirm: gt`Disconnect client`,
         failed: false,
         run: sessionRevokeRun(place, m),
       },
@@ -457,7 +458,7 @@ function ClientDetails(props: {
             return (
               <PlaceRow
                 key={sessions[0]?.sessionId ?? environment.environmentId}
-                environment={environment}
+                place={place}
                 details={accessPlaceDetails(place, row.kind, formatDate, m)}
                 state={accessPlaceLabel(place, nowMs, m)}
                 onRevoke={revoke}
@@ -490,13 +491,13 @@ function ClientDetails(props: {
 }
 
 function PlaceRow(props: {
-  readonly environment: AccessEnvironment;
+  readonly place: AccessPlace;
   readonly details: string;
   readonly state: string;
   readonly onRevoke: (() => void) | undefined;
 }) {
   const gt = useGT();
-  const { environment } = props;
+  const { environment, sessions } = props.place;
   return (
     <div className="flex items-center gap-3 px-3 py-3 sm:px-4">
       <EnvironmentMachineIcon
@@ -514,6 +515,14 @@ function PlaceRow(props: {
         >
           {props.details}
         </p>
+        {environment.read === "ready" && sessions.length > 0 ? (
+          <div className="text-xs text-muted-foreground">
+            <AccessScopeSummary
+              scopes={[...new Set(sessions.flatMap((session) => session.scopes))]}
+              label={gt`Client scopes`}
+            />
+          </div>
+        ) : null}
       </div>
       <span className="shrink-0 text-xs text-muted-foreground">{props.state}</span>
       {props.onRevoke === undefined ? null : (
@@ -523,7 +532,9 @@ function PlaceRow(props: {
           aria-label={gt`Revoke on ${{ environment: environment.label }}`}
           onClick={props.onRevoke}
         >
-          {gt`Revoke`}
+          {sessions.length > 0
+            ? gt`Disconnect client`
+            : gt`Revoke on ${{ environment: environment.label }}`}
         </Button>
       )}
     </div>

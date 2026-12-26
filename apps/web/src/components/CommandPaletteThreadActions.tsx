@@ -74,6 +74,7 @@ const SEARCH_TERMS: Partial<Record<ThreadActionMenuId, ReadonlyArray<string>>> =
 export function useCommandPaletteThreadActions(input: {
   readonly threadRef: ScopedThreadRef | null;
   readonly projectCwd: string | null;
+  readonly threadTitle: string | undefined;
 }): Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> {
   const { readMenu } = useThreadActionMenu({ ...input, canShareWithGuest: false });
   const menu = readMenu();
@@ -89,7 +90,8 @@ export function useCommandPaletteThreadActions(input: {
       searchTerms: [...(SEARCH_TERMS[item.id] ?? [])],
       title: item.label,
       icon: Icon ? <Icon className={ITEM_ICON_CLASS} /> : null,
-      ...(item.detail ? { description: item.detail } : {}),
+      descriptionBelow: true,
+      description: [input.threadTitle, item.detail].filter(Boolean).join(" · "),
       ...(item.disabled ? { disabled: true } : {}),
     };
     if (item.children) {

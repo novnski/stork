@@ -883,6 +883,7 @@ function ThreadTerminal(props: {
       {capturedOutput !== null ? (
         <TerminalContextSheet
           text={capturedOutput}
+          threadTitle={selectedThread.title}
           environmentId={selectedThread.environmentId}
           threadId={selectedThread.id}
           terminalId={terminalId}
@@ -1057,7 +1058,7 @@ function ThreadTerminal(props: {
                   }}
                 >
                   <Text style={{ color: terminalTheme.foreground }}>
-                    <T>Attach visible output</T>
+                    <T>Preview visible output</T>
                   </Text>
                 </Pressable>
               ) : null}

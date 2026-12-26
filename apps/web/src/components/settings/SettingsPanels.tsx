@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@novnski/client-runtime/errors";
+import { TOOL_CALL_VISIBILITY_HELP } from "@novnski/client-runtime/work-log/thread-feed";
 
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
@@ -1582,7 +1583,8 @@ function ToolCallVisibilityRow() {
   return (
     <SettingsRow
       {...setting("tool-call-visibility")}
-      description={gt`Control how agent commands, file edits, and searches appear in chat. Approvals, questions, and errors always show.`}
+      description={gt`Approvals, questions, and conversation errors always show.`}
+      status={gt`This device`}
       resetAction={
         settings.toolCallVisibility !== DEFAULT_UNIFIED_SETTINGS.toolCallVisibility ? (
           <SettingResetButton
@@ -1608,7 +1610,10 @@ function ToolCallVisibilityRow() {
           <SelectPopup align="end" alignItemWithTrigger={false}>
             {ToolCallVisibility.literals.map((value) => (
               <SelectItem key={value} value={value}>
-                {messages(TOOL_CALL_VISIBILITY_LABELS[value])}
+                <span className="block">{messages(TOOL_CALL_VISIBILITY_LABELS[value])}</span>
+                <span className="block max-w-64 text-xs text-muted-foreground whitespace-normal">
+                  {messages(TOOL_CALL_VISIBILITY_HELP[value])}
+                </span>
               </SelectItem>
             ))}
           </SelectPopup>

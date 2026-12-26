@@ -153,7 +153,14 @@ export function ProjectActionsSettings() {
               <T>Import from stork.json</T>
             </MenuGroupLabel>
             <p className="px-2 pb-2 text-pretty text-sm text-muted-foreground">
-              <T>Add actions declared by this checkout without editing them first.</T>
+              {representativeMember ? (
+                <bdi className="block wrap-anywhere">
+                  {representativeMember.workspaceRoot}/stork.json
+                </bdi>
+              ) : null}
+              {targets.length === 1 && representativeMember
+                ? gt`Add to ${{ name: representativeMember.title }} without running.`
+                : gt`Add to the selected checkouts without running.`}
             </p>
           </MenuGroup>
           <MenuSeparator />

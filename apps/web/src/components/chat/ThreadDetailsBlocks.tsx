@@ -42,6 +42,7 @@ function sameIdsAsBefore(ids: string[]) {
 
 /** Renders the card's blocks in the saved order; each one drags by the grip in its left gutter. */
 export function ThreadDetailsBlocks(props: {
+  showHeadings?: boolean;
   readonly order: ReadonlyArray<ThreadDetailsBlockId>;
   readonly blocks: Readonly<Record<ThreadDetailsBlockId, ReactNode>>;
 }) {
@@ -183,7 +184,7 @@ export function ThreadDetailsBlocks(props: {
                   <ThreadDetailsSection
                     headingId={`thread-details-${run[0]!.id}-group-heading`}
                     title={groupTitles[group]}
-                    showHeading={false}
+                    showHeading={props.showHeadings === true}
                     separated={false}
                   >
                     <div className="flex flex-col">{rows}</div>

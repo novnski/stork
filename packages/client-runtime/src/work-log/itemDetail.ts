@@ -409,7 +409,16 @@ export interface FileReadExcerpt {
   readonly path: string;
   readonly startLine: number | null;
   readonly lines: ReadonlyArray<string>;
+  readonly totalLines?: number;
   readonly note?: string;
+}
+
+export const FILE_READ_PREVIEW_LINES = 4;
+
+export function toolOutputPreview(text: string, read = false) {
+  const lineLimit = read ? FILE_READ_PREVIEW_LINES : 8;
+  const preview = text.slice(0, 720).split("\n", lineLimit).join("\n");
+  return preview.length < text.trimEnd().length ? preview + "\n…" : text;
 }
 
 function positiveReadLine(value: unknown): number | undefined {
@@ -526,6 +535,19 @@ export function fileReadExcerpt(item: OrchestrationV2TurnItem): FileReadExcerpt 
       : null;
   }
   if (raw === null) return null;
+
+  if (path && item.nativeItemRef?.driver === "antigravity") {
+    const range = /^Showing lines (\d+)-(\d+) of (\d+)\r?\n/.exec(raw);
+    if (range) {
+      const first = positiveReadLine(Number(range[1]));
+      const last = positiveReadLine(Number(range[2]));
+      const total = positiveReadLine(Number(range[3]));
+      if (first && last && total && first <= last && last <= total) {
+        const lines = splitFileReadLines(raw.slice(range[0].length), last - first + 1);
+        if (lines) return { path, startLine: first, lines, totalLines: total };
+      }
+    }
+  }
 
   const header = /^Read file (.+), lines (\d+)-(\d+)\r?\n/.exec(raw);
   if (header?.[1] !== undefined) {

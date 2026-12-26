@@ -1,3 +1,4 @@
+import { observeResize } from "../lib/observeResize";
 import { T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
@@ -299,7 +300,14 @@ export default function DiffPanel({
     timestampFormat: settings.timestampFormat,
     wordWrap: settings.wordWrap,
   }));
-  const diffLayout = settings.diffLayout;
+  const [narrowCode, setNarrowCode] = useState(false);
+  const measureCode = (node: HTMLDivElement | null) => {
+    if (!node) return;
+    return observeResize(node, ([entry]) => {
+      if (entry && entry.contentRect.width > 0) setNarrowCode(entry.contentRect.width < 640);
+    });
+  };
+  const diffLayout = narrowCode ? "stacked" : settings.diffLayout;
   const [wordWrapOverride, setWordWrapOverride] = useState<boolean | null>(null);
   const wordWrap = wordWrapOverride ?? settings.wordWrap;
   const diffIgnoreWhitespace =
@@ -1862,7 +1870,12 @@ export default function DiffPanel({
             <Toggle aria-label={gt`Stacked diff view`} value="stacked">
               <Rows3Icon className="size-3.5" />
             </Toggle>
-            <Toggle aria-label={gt`Split diff view`} value="split">
+            <Toggle
+              aria-label={gt`Split diff view`}
+              disabled={narrowCode}
+              title={narrowCode ? gt`Widen the diff to compare side by side` : undefined}
+              value="split"
+            >
               <Columns2Icon className="size-3.5" />
             </Toggle>
           </ToggleGroup>
@@ -2048,6 +2061,7 @@ export default function DiffPanel({
               <div className="flex min-h-0 flex-1 overflow-hidden">
                 <div
                   className="min-h-0 min-w-0 flex-1"
+                  ref={measureCode}
                   aria-keyshortcuts="Space Shift+Space"
                   onWheelCapture={codeViewReveal.cancel}
                   onTouchStartCapture={codeViewReveal.cancel}
@@ -2151,6 +2165,7 @@ export default function DiffPanel({
                     }}
                     options={{
                       diffStyle: diffLayout === "split" ? "split" : "unified",
+                      diffIndicators: "classic",
                       lineDiffType: "none",
                       overflow: wordWrap ? "wrap" : "scroll",
                       theme: diffThemeName,

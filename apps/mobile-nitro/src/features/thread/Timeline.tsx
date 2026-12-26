@@ -24,10 +24,10 @@ import {
   threadReadTarget,
   toolCallLines,
   turnItemDetailRevision,
-  turnItemOutputText,
 } from "@novnski/client-runtime/work-log/item-detail";
 import {
   formatItemFullDetail,
+  threadToolResult,
   formatLiveThoughtPreview,
   isContextCompactionActivityGroup,
   isContextHandoffActivityGroup,
@@ -79,10 +79,12 @@ import type { DetailRoutes } from "../../routes.ts";
 import type { DraftAttachment } from "../../state/composerAttachments.ts";
 import { orchestrationEnvironment } from "../../state/orchestration.ts";
 import { projectEnvironment } from "../../state/projects.ts";
+import { environmentServerConfigsAtom, useDeadlinePassed } from "../../state/threadList.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useScheduledTaskTitle } from "../../state/server.ts";
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads.ts";
 import { Button } from "../../ui/Button.tsx";
+import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { Shimmer } from "../../ui/Shimmer.tsx";
@@ -97,6 +99,7 @@ import {
   openQuoteAssistantMessageSheet,
 } from "./AssistantCitationSheet.tsx";
 import { ForkButton } from "./ForkButton.tsx";
+import { CommandOutput } from "./ThreadBackgroundWorkScreen.tsx";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle.tsx";
 import { MessageMarkdown, useThreadLinkPress } from "./MessageMarkdown.tsx";
 import { useLinkedThreadReach } from "./ThreadAgentsScreen.tsx";
@@ -214,6 +217,7 @@ const ACTIVITY_SYMBOL: Record<ThreadFeedActivity["icon"], string> = {
   code: "chevron.left.forwardslash.chevron.right",
   edit: "square.and.pencil",
   eye: "eye",
+  "file-text": "doc.text",
   globe: "globe",
   search: "magnifyingglass",
   stop: "stop.fill",
@@ -243,7 +247,7 @@ function summarySymbol(kind: ToolGroupSummaryKind): string {
     case "unwatch-pr":
       return "arrow.triangle.pull";
     case "read":
-      return "eye";
+      return "doc.text";
     case "edit":
       return "square.and.pencil";
     case "thread-create":
@@ -256,6 +260,7 @@ function summarySymbol(kind: ToolGroupSummaryKind): string {
     case "search":
       return "globe";
     case "file-search":
+    case "unspecified-search":
     case "code-search":
       return "magnifyingglass";
     case "other":
@@ -1050,7 +1055,13 @@ const RunFold = memo(function RunFold(props: {
             onPress={() => {
               if (!working || entry.agents) toggleFold(entry.runId, entry.deferredWorkItemIds);
             }}
-            layout={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}
+            layout={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              flexShrink: 1,
+              minHeight: 44,
+            }}
           >
             <Text
               fontSize={14}
@@ -1062,6 +1073,9 @@ const RunFold = memo(function RunFold(props: {
             >
               {label}
             </Text>
+            {entry.hasToolFailure ? (
+              <Icon name="exclamationmark.circle" size={14} color={theme.danger} />
+            ) : null}
             {working && !entry.agents ? null : (
               <Chevron expanded={entry.expanded} collapsed="right" size={13} />
             )}
@@ -1101,6 +1115,17 @@ const RunFold = memo(function RunFold(props: {
           </>
         ) : null}
       </View>
+      {entry.callSummary ? (
+        <Text
+          fontSize={12}
+          lineHeight={17}
+          color={theme.muted}
+          numberOfLines={0}
+          layout={{ paddingBottom: 8 }}
+        >
+          {entry.callSummary}
+        </Text>
+      ) : null}
       {loading ? (
         <View layout={RUN_FOLD_SKELETON_OUTER}>
           {RUN_FOLD_SKELETON_BARS.map((barLayout) => (
@@ -1276,6 +1301,7 @@ function DetailText(props: {
   readonly tone?: "muted" | "foreground" | "danger";
 }) {
   const theme = useTheme();
+  const { monoFont } = useAppearanceTypography();
   const color =
     props.tone === "danger"
       ? theme.danger
@@ -1283,8 +1309,14 @@ function DetailText(props: {
         ? theme.foreground
         : theme.muted;
   return (
-    <Text fontSize={12} lineHeight={17} color={color}>
-      {tail(props.text)}
+    <Text
+      fontSize={12}
+      lineHeight={17}
+      color={color}
+      numberOfLines={0}
+      {...(monoFont && props.tone === "foreground" ? { font: monoFont } : {})}
+    >
+      {props.tone === "foreground" ? props.text : tail(props.text)}
     </Text>
   );
 }
@@ -1298,15 +1330,43 @@ function FetchedWorkRowDetail(props: { readonly row: ThreadFeedActivity }) {
   return <WorkRowDetail row={props.row} fetched={fetched} />;
 }
 
+function RunningCommandDetail({ row }: { readonly row: ThreadFeedActivity }) {
+  const { threadRef } = useActions();
+  const streams = useAtomValue(
+    environmentServerConfigsAtom,
+    (configs) =>
+      configs.get(threadRef.environmentId)?.environment.capabilities.commandOutputStreaming ===
+      true,
+  );
+  if (!streams)
+    return row.fetchesDetail ? (
+      <FetchedWorkRowDetail row={row} />
+    ) : (
+      <WorkRowDetail row={row} fetched={null} />
+    );
+  return (
+    <>
+      <WorkRowDetail row={row} fetched={null} streaming />
+      <CommandOutput
+        environmentId={threadRef.environmentId}
+        threadId={row.projectedItem.sourceThreadId}
+        itemId={row.projectedItem.sourceItemId}
+      />
+    </>
+  );
+}
+
 /** A work row's expanded body: the call, then its full detail or fetched output (apps/mobile's). */
 function WorkRowDetail(props: {
   readonly row: ThreadFeedActivity;
   readonly fetched: DetailResult | null;
+  readonly streaming?: boolean;
   readonly liveReasoningText?: string | null;
 }) {
   const { row } = props;
   const m = useMessages();
   const { threadRef, workspaceRoot } = useActions();
+  const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const theme = useTheme();
   const answer = row.workEntry.questionAnswer;
   if (answer) {
@@ -1386,25 +1446,31 @@ function WorkRowDetail(props: {
         ? formatItemFullDetail(row.projectedItem, fetchedItem)
         : row.getFullDetail()
       : null;
+  const result = props.streaming ? null : threadToolResult(shown, isRead);
+  const rawOutput = result?.text;
   const output =
-    shown.type === "file_search" || shown.type === "web_search"
-      ? turnItemOutputText(shown)
+    result?.preview ??
+    (props.streaming || shown.type === "file_search" || shown.type === "web_search"
+      ? null
       : fetchedItem
-        ? (turnItemOutputText(fetchedItem) ??
-          (fetchedItem.type === "notification"
-            ? fetchedItem.summary
-            : fullDetail
-              ? null
-              : m(msg("No output."))))
+        ? fetchedItem.type === "notification"
+          ? fetchedItem.summary
+          : fullDetail
+            ? null
+            : m(msg("No output."))
         : AsyncResult.isFailure(fetched)
           ? m(msg("Couldn't load output."))
           : row.fetchesDetail
             ? AsyncResult.isSuccess(fetched)
               ? m(msg("Output is no longer available."))
               : m(msg("Loading output…"))
-            : null;
+            : shown.type === "command_execution" &&
+                shown.status === "completed" &&
+                shown.savedOutputPath === undefined
+              ? m(msg("No output."))
+              : null);
   const exitCode =
-    call && shown.type === "command_execution" && shown.exitCode ? shown.exitCode : null;
+    call && shown.type === "command_execution" && shown.exitCode != null ? shown.exitCode : null;
   const lines = call
     ? [
         call.command,
@@ -1419,13 +1485,71 @@ function WorkRowDetail(props: {
       {lines.map((line) => (
         <DetailText key={line} text={line} tone="foreground" />
       ))}
-      {fullDetail ? <DetailText text={fullDetail} /> : null}
-      {output ? <DetailText text={output} /> : null}
+      {fullDetail && fullDetail !== rawOutput && !(isRead && result) ? (
+        <DetailText text={fullDetail} />
+      ) : null}
+      {output ? <DetailText text={output} tone={rawOutput ? "foreground" : "muted"} /> : null}
+      {AsyncResult.isFailure(fetched) ? (
+        <Button
+          tone="text"
+          label={m(msg("Retry loading output"))}
+          onPress={() =>
+            appAtomRegistry.refresh(detailTarget(threadRef.environmentId, row.projectedItem))
+          }
+        />
+      ) : null}
+      {call?.command || rawOutput ? (
+        <View
+          layout={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 8,
+            minHeight: 44,
+            alignItems: "center",
+          }}
+        >
+          {call?.command ? (
+            <ToolCopyAction
+              label={m(msg("Copy command"))}
+              text={shown.type === "command_execution" ? shown.input : call.command}
+            />
+          ) : null}
+          {rawOutput ? <ToolCopyAction label={m(msg("Copy output"))} text={rawOutput} /> : null}
+          {rawOutput && rawOutput !== output ? (
+            <Button
+              tone="text"
+              label={m(msg("View full output"))}
+              onPress={() => navigation.push("ThreadToolOutput", { text: rawOutput })}
+            />
+          ) : null}
+        </View>
+      ) : null}
       {shown.type === "command_execution" && shown.savedOutputPath !== undefined ? (
         <CommandOutputNotice path={shown.savedOutputPath} />
       ) : null}
-      {exitCode === null ? null : <DetailText text={`exit ${exitCode}`} tone="danger" />}
+      {exitCode === null ? null : (
+        <DetailText
+          text={m(msg`Exit ${{ code: exitCode }}`)}
+          tone={exitCode === 0 ? "muted" : "danger"}
+        />
+      )}
     </View>
+  );
+}
+
+function ToolCopyAction(props: { text: string; label: string }) {
+  const m = useMessages();
+  const [copied, setCopied] = useState<{ text: string; until: number } | null>(null);
+  const expired = useDeadlinePassed(copied?.until ?? null);
+  return (
+    <Button
+      tone="text"
+      label={copied?.text === props.text && !expired ? m(msg("Copied")) : props.label}
+      onPress={() => {
+        copyText(props.text);
+        setCopied({ text: props.text, until: Date.now() + 1500 });
+      }}
+    />
   );
 }
 
@@ -1752,7 +1876,10 @@ const WorkRow = memo(function WorkRow(props: {
       ) : (
         header
       )}
-      {!expanded ? null : row.fetchesDetail ? (
+      {!expanded ? null : row.projectedItem.item.type === "command_execution" &&
+        row.lifecycleStatus === "inProgress" ? (
+        <RunningCommandDetail row={row} />
+      ) : row.fetchesDetail ? (
         <FetchedWorkRowDetail row={row} />
       ) : (
         <WorkRowDetail row={row} fetched={null} liveReasoningText={liveReasoningText} />

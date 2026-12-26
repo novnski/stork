@@ -468,7 +468,6 @@ const WIDE_MARKDOWN_BLOCK_OPTIONS = {
   includeOrderedLists: Platform.OS === "android",
 } as const;
 
-const TURN_FOLD_HEIGHT = 42;
 // Rows re-measure within a few frames of a width change.
 const REFLOW_ANCHOR_TTL_MS = 1_000;
 const FEED_PADDING_TOP = 12;
@@ -2139,12 +2138,9 @@ function RunFoldButton({
         accessibilityState={{ expanded: entry.expanded, busy: loading }}
         onPress={toggle}
         hitSlop={4}
-        className="min-w-0 flex-1 flex-row items-center gap-2"
+        className="min-w-0 flex-row items-center gap-2"
         style={{
-          minHeight: Math.max(
-            entry.agents ? 44 : TURN_FOLD_HEIGHT - 3.5,
-            rowSizing.estimatedRowHeight,
-          ),
+          minHeight: Math.max(44, rowSizing.estimatedRowHeight),
         }}
       >
         {entry.workingSince ? (
@@ -2163,6 +2159,13 @@ function RunFoldButton({
             {error ? ` · ${error}` : ""}
           </Text>
         )}
+        {entry.hasToolFailure ? (
+          <SymbolView
+            name="exclamationmark.circle"
+            size={14}
+            tintColorClassName="accent-danger-foreground"
+          />
+        ) : null}
         <ThreadDisclosureChevron
           expanded={entry.expanded}
           collapsedDirection="right"
@@ -2170,6 +2173,11 @@ function RunFoldButton({
           tintColor={iconColor}
         />
       </Pressable>
+      {entry.callSummary ? (
+        <Text className="pb-2 text-xs leading-normal text-foreground-muted">
+          {entry.callSummary}
+        </Text>
+      ) : null}
       {loading ? (
         <View
           accessible={false}
@@ -2418,7 +2426,7 @@ function renderFeedEntry(
         <View
           className="min-h-11 min-w-0 flex-1 flex-row items-center"
           style={{
-            minHeight: Math.max(TURN_FOLD_HEIGHT - 3.5, props.workRowSizing.estimatedRowHeight),
+            minHeight: Math.max(44, props.workRowSizing.estimatedRowHeight),
           }}
         >
           <Text
@@ -5303,7 +5311,13 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     }
     switch (entry.type) {
       case "run-fold":
-        if (entry.agents || entry.agentsOnly || entry.deferredWorkItemIds?.length) return undefined;
+        if (
+          entry.callSummary ||
+          entry.agents ||
+          entry.agentsOnly ||
+          entry.deferredWorkItemIds?.length
+        )
+          return undefined;
         return resolveThreadFeedFixedItemSize(entry.type);
       case "work-toggle":
         return entry.thought || entry.streamingThoughtItemId ? undefined : WORK_GROUP_TOGGLE_HEIGHT;

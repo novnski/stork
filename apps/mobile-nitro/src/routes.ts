@@ -143,6 +143,7 @@ export type DetailRoutes = AddProjectRoutes & {
     readonly terminalId?: string;
   };
   /** apps/mobile's TerminalContextSheet: picks lines of captured output to attach to the draft. */
+  ThreadToolOutput: { readonly text: string };
   ThreadTerminalOutput: {
     readonly environmentId: EnvironmentId;
     readonly threadId: ThreadId;

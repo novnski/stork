@@ -1,10 +1,15 @@
-import type { FileReadExcerpt } from "@novnski/client-runtime/work-log/item-detail";
+import {
+  FILE_READ_PREVIEW_LINES,
+  type FileReadExcerpt,
+} from "@novnski/client-runtime/work-log/item-detail";
 import { useGT } from "gt-react";
-import { memo } from "react";
+import { memo, useId, useState } from "react";
 
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import { cn } from "../../lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { InlineButton } from "../ui/button";
+import { MessageCopyButton } from "./MessageCopyButton";
 import {
   FileToolResultPath,
   fileToolResultFrameClassName,
@@ -69,17 +74,25 @@ export function FileReadResult({
   readonly workspaceRoot: string | undefined;
 }) {
   const gt = useGT();
-  const { attachViewport, highlighted } = useFileReadHighlighting(excerpt);
+  const [expanded, setExpanded] = useState(false);
+  const bodyId = useId();
+  const count = excerpt.lines.length;
+  const more = count > FILE_READ_PREVIEW_LINES;
+  const shown =
+    !expanded && more
+      ? { ...excerpt, lines: excerpt.lines.slice(0, FILE_READ_PREVIEW_LINES) }
+      : excerpt;
+  const { attachViewport, highlighted } = useFileReadHighlighting(shown);
   const lineStart = excerpt.startLine;
-  const lineEnd = lineStart === null ? null : lineStart + excerpt.lines.length - 1;
+  const lineEnd = lineStart === null ? null : lineStart + shown.lines.length - 1;
   const isSingleLine = lineStart === lineEnd;
   const chunkSize = FILE_READ_HIGHLIGHT_CHUNK_SIZE;
-  const chunkCount = Math.ceil(excerpt.lines.length / chunkSize);
+  const chunkCount = Math.ceil(shown.lines.length / chunkSize);
   return (
     <section className={cn(fileToolResultFrameClassName, fileToolResultTextClassName)}>
-      <div className="flex min-w-0 items-baseline justify-between gap-2 border-b border-border/60 px-2.5 py-1.5">
+      <div className="flex min-w-0 items-center gap-2 border-b border-border/60 px-2.5 py-1">
         <SharedTooltipTrigger
-          render={<span className="min-w-0" />}
+          render={<span className="min-w-0 flex-1" />}
           label={excerpt.path}
           variant="path"
         >
@@ -88,7 +101,11 @@ export function FileReadResult({
             keepFileName
           />
         </SharedTooltipTrigger>
-        {lineStart !== null && lineEnd !== null ? (
+        {lineStart !== null && lineEnd !== null && excerpt.totalLines !== undefined ? (
+          <span className="shrink-0 font-sans text-xs text-muted-foreground tabular-nums">
+            {gt`Lines ${{ lineStart }}–${{ lineEnd }} of ${{ total: excerpt.totalLines }}`}
+          </span>
+        ) : lineStart !== null && lineEnd !== null ? (
           <span className="shrink-0 text-muted-foreground tabular-nums">
             <span aria-hidden>{isSingleLine ? `L${lineStart}` : `L${lineStart}-${lineEnd}`}</span>
             <span className="sr-only">
@@ -96,20 +113,30 @@ export function FileReadResult({
             </span>
           </span>
         ) : null}
+        <MessageCopyButton
+          text={excerpt.lines.join("\n")}
+          label={gt`Copy excerpt`}
+          size="icon-xs"
+          variant="ghost"
+        />
       </div>
       <div
+        id={bodyId}
         ref={attachViewport}
         role="region"
         aria-label={gt`File contents`}
         tabIndex={0}
         dir="ltr"
-        className="max-h-64 cursor-text overflow-auto overscroll-contain rounded-b-md px-2.5 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className={cn(
+          "cursor-text rounded-b-md px-2.5 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          shown.lines.length > 32 && "max-h-64 overflow-auto overscroll-contain",
+        )}
       >
         <div className={lineStart === null ? "grid grid-cols-1" : fileToolResultGridClassName}>
           {Array.from({ length: chunkCount }, (_, index) => (
             <FileReadCodeChunk
               key={index}
-              source={excerpt.lines}
+              source={shown.lines}
               start={index * chunkSize}
               lineStart={lineStart}
               highlighted={highlighted?.[index]}
@@ -117,6 +144,18 @@ export function FileReadResult({
           ))}
         </div>
       </div>
+      {more ? (
+        <div className="border-t border-border/60 px-2.5 py-1.5 font-sans text-xs">
+          <InlineButton
+            tone="muted"
+            aria-expanded={expanded}
+            aria-controls={bodyId}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? gt`Show fewer lines` : gt`Show all ${{ count }} returned lines`}
+          </InlineButton>
+        </div>
+      ) : null}
       {excerpt.note ? (
         <p className="wrap-anywhere whitespace-pre-wrap border-t border-border/60 px-2.5 py-1.5 text-muted-foreground">
           {excerpt.note}

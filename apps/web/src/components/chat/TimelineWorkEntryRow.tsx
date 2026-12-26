@@ -1,5 +1,6 @@
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { workEntryIconName } from "@novnski/client-runtime/work-log/entry-icon";
+import { withVisibleControlCharacters } from "@novnski/client-runtime/work-log/command-label";
 import { WorkLogDetails, WorkLogRow } from "./WorkLog";
 import {
   getQuestionAnswerHistory,
@@ -32,6 +33,7 @@ import {
   turnItemNeedsDetailFetch,
 } from "@novnski/client-runtime/work-log/item-detail";
 import { claudeSkillInvocation, commandNotificationLabel } from "@novnski/shared/toolActivity";
+import { MessageCopyButton } from "./MessageCopyButton";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
 import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -452,15 +454,17 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
     : "";
-  const previewText =
-    isReasoning && expanded
+  const item = workEntry.projectedItem?.item;
+  const expandedCommand = expanded && item?.type === "command_execution" && item.input?.trim();
+  const previewText = expandedCommand
+    ? withVisibleControlCharacters(expandedCommand)
+    : isReasoning && expanded
       ? workEntry.toolLifecycleStatus === "inProgress"
         ? gt`Thinking`
         : gt`Thought`
       : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
   const thoughtPreview =
     isReasoning && !expanded ? sliceThoughtPreviewSource(workEntry.detail ?? previewText) : null;
-  const item = workEntry.projectedItem?.item;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
   const opensFileName = expanded && item?.type === "file_change";
@@ -473,7 +477,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     measure();
     return observeResize(label, measure);
   }, [labelOnly, expanded, opensFileName, labelCutOff, previewText]);
-  const labelUncut = expanded && (labelOnly || (opensFileName && labelCutOff));
+  const labelUncut =
+    expanded && (labelOnly || item?.type === "command_execution" || (opensFileName && labelCutOff));
   // Only a notice's summary names its threads; a question can repeat a thread's title by chance.
   const threadNames =
     item?.type === "notification"
@@ -705,7 +710,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     : showDestructiveRowStyle
       ? "font-medium text-destructive-foreground"
       : workLogEntryIsToolLike(workEntry)
-        ? "text-secondary-label"
+        ? expanded
+          ? "text-foreground"
+          : "text-muted-foreground"
         : "text-foreground/80";
   const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
   const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
@@ -792,7 +799,13 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 selectableLabel && "select-text!",
                 headingClass,
               )}
-              dir={thoughtPreview === null ? undefined : thoughtPreviewDirection(thoughtPreview)}
+              dir={
+                expandedCommand
+                  ? "ltr"
+                  : thoughtPreview === null
+                    ? undefined
+                    : thoughtPreviewDirection(thoughtPreview)
+              }
             >
               {thoughtPreview !== null ? (
                 <ChatMarkdown
@@ -837,30 +850,38 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         </div>
       }
       beside={
-        threadNames.unnamed.length === 0
-          ? undefined
-          : threadNames.unnamed.map((reference) => (
-              <span
-                key={`${reference.environmentId ?? ""}:${reference.threadId}`}
-                className="flex max-w-full min-w-0"
-              >
-                {item?.type === "user_input_request" ? (
-                  <span className="flex min-w-0 gap-1 text-muted-foreground">
-                    <T context="the thread's name follows">
-                      <span className="shrink-0">answered by</span>{" "}
-                      <Var>{threadLink(reference)}</Var>
-                    </T>
-                  </span>
-                ) : (
-                  threadLink(reference)
-                )}
-              </span>
-            ))
+        expanded && item?.type === "command_execution" && item.input ? (
+          <div onClick={stopRowToggle} onKeyDown={stopRowToggle}>
+            <MessageCopyButton
+              size="icon-xs"
+              variant="ghost"
+              text={item.input}
+              label={gt`Copy command`}
+            />
+          </div>
+        ) : threadNames.unnamed.length === 0 ? undefined : (
+          threadNames.unnamed.map((reference) => (
+            <span
+              key={`${reference.environmentId ?? ""}:${reference.threadId}`}
+              className="flex max-w-full min-w-0"
+            >
+              {item?.type === "user_input_request" ? (
+                <span className="flex min-w-0 gap-1 text-muted-foreground">
+                  <T context="the thread's name follows">
+                    <span className="shrink-0">answered by</span> <Var>{threadLink(reference)}</Var>
+                  </T>
+                </span>
+              ) : (
+                threadLink(reference)
+              )}
+            </span>
+          ))
+        )
       }
       trailing={
         <>
           {/* Notices skip the timestamp so hovering never moves Sign in. */}
-          {item?.type !== "system_notice" ? (
+          {item?.type !== "system_notice" && !expandedCommand ? (
             <TimelineRowTimestamp
               createdAt={workEntry.createdAt}
               timestampFormat={timestampFormat}
@@ -903,13 +924,13 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 "flex size-4 shrink-0 items-center justify-center",
                 wrapLabel && "mt-1",
                 !expanded &&
-                  "opacity-0 transition-opacity group-hover/timeline-row:opacity-100 group-focus-within/timeline-row:opacity-100 pointer-coarse:opacity-100",
+                  "opacity-70 transition-opacity group-hover/timeline-row:opacity-100 group-focus-within/timeline-row:opacity-100 pointer-coarse:opacity-100",
               )}
               aria-hidden
             >
               <ChevronRightIcon
                 className={cn(
-                  "size-3 shrink-0 text-icon-muted opacity-70 transition-transform duration-200",
+                  "size-3 shrink-0 text-icon-muted motion-safe:transition-transform motion-safe:duration-150",
                   expanded && "rotate-90",
                 )}
               />

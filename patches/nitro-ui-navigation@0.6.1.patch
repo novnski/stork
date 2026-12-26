@@ -1216,10 +1216,10 @@ index 0000000000000000000000000000000000000000..fb2f48b4b0fbce4379b35fe084d11269
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/DockedTabBar.kt b/android/src/main/java/com/margelo/nitro/navigation/DockedTabBar.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..7eb6e7ae25a4be5f79b4c3bf49944afea0dd2ccd
+index 0000000000000000000000000000000000000000..ee569ca7a641907db4e6cf73d1919dbdff4315a2
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitro/navigation/DockedTabBar.kt
-@@ -0,0 +1,626 @@
+@@ -0,0 +1,641 @@
 +package com.margelo.nitro.navigation
 +
 +import android.animation.ValueAnimator
@@ -1248,7 +1248,7 @@ index 0000000000000000000000000000000000000000..7eb6e7ae25a4be5f79b4c3bf49944afe
 +import kotlin.math.roundToInt
 +
 +/**
-+ * Short navigation bar: icon-only tabs under a pill. A tap grows the pill in on the tab while the old
++ * Short navigation bar: labeled tabs under a pill. A tap grows the pill in on the tab while the old
 + * one fades out in place; press-and-drag scrubs tabs with a pill and label that follow the finger,
 + * reporting the hovered tab so the host can preview it. Wherever a pill covers an icon, that part
 + * of the icon draws filled in the selected color.
@@ -1367,7 +1367,8 @@ index 0000000000000000000000000000000000000000..7eb6e7ae25a4be5f79b4c3bf49944afe
 +    val previous = items
 +    items = next
 +    next.forEachIndexed { index, item ->
-+      val slot = row.getChildAt(index)
++      val slot = slots[index]
++      slot.label.text = item.title
 +      slot.contentDescription = item.title
 +      val before = previous.getOrNull(index)
 +      if (before?.icon !== item.icon || before?.selectedIcon !== item.selectedIcon) {
@@ -1398,7 +1399,7 @@ index 0000000000000000000000000000000000000000..7eb6e7ae25a4be5f79b4c3bf49944afe
 +      setColor(BADGE_COLOR)
 +    }
 +    view.translationX = dp(if (dot) 10f else 12f)
-+    view.translationY = -dp(if (dot) 10f else 8f)
++    view.translationY = -dp(if (dot) 16f else 14f)
 +  }
 +
 +  fun setSelected(index: Int, animate: Boolean) {
@@ -1592,6 +1593,7 @@ index 0000000000000000000000000000000000000000..7eb6e7ae25a4be5f79b4c3bf49944afe
 +    slots.forEachIndexed { index, slot ->
 +      slot.setTints(c.unselected, c.selected)
 +      slot.isSelected = index == selected
++      slot.label.setTextColor(if (slot.isSelected) c.selected else c.unselected)
 +    }
 +  }
 +
@@ -1600,9 +1602,22 @@ index 0000000000000000000000000000000000000000..7eb6e7ae25a4be5f79b4c3bf49944afe
 +    private var outline: Drawable? = null
 +    private var filled: Drawable? = null
 +    private val localPath = Path()
++    val label = TextView(context).apply {
++      gravity = Gravity.CENTER
++      includeFontPadding = false
++      maxLines = 1
++      ellipsize = android.text.TextUtils.TruncateAt.END
++      setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f)
++      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++        setAutoSizeTextTypeUniformWithConfiguration(9, 11, 1, TypedValue.COMPLEX_UNIT_DIP)
++      }
++      translationY = dp(10f)
++      importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
++    }
 +
 +    init {
 +      setWillNotDraw(false)
++      addView(label, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(15f).roundToInt(), Gravity.CENTER))
 +    }
 +
 +    fun setIcons(nextOutline: Drawable?, nextFilled: Drawable?) {
@@ -1621,7 +1636,7 @@ index 0000000000000000000000000000000000000000..7eb6e7ae25a4be5f79b4c3bf49944afe
 +    private fun layoutIcons() {
 +      val size = dp(ICON_DP).roundToInt()
 +      val left = (width - size) / 2
-+      val top = (height - size) / 2
++      val top = (height - size) / 2 - dp(7f).roundToInt()
 +      outline?.setBounds(left, top, left + size, top + size)
 +      filled?.setBounds(left, top, left + size, top + size)
 +    }
@@ -1841,7 +1856,7 @@ index 0000000000000000000000000000000000000000..7eb6e7ae25a4be5f79b4c3bf49944afe
 +    private const val PILL_HEIGHT_DP = 40f
 +    private const val COMPACT_BAR_HEIGHT_DP = 52f
 +    private const val COMPACT_PILL_WIDTH_DP = 56f
-+    private const val COMPACT_PILL_HEIGHT_DP = 32f
++    private const val COMPACT_PILL_HEIGHT_DP = 40f
 +    private const val PILL_MS = 220L
 +    private const val BADGE_COLOR = 0xFFE5484D.toInt()
 +  }

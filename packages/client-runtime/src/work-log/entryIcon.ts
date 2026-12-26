@@ -19,6 +19,8 @@ export type WorkEntryIconName =
   | "code"
   | "device"
   | "eye"
+  | "file-text"
+  | "file-search"
   | "globe"
   | "hammer"
   | "message-circle"
@@ -42,7 +44,7 @@ export function toolGroupSummaryIconName(kind: ToolGroupSummaryKind): WorkEntryI
     case "unwatch-pr":
       return "pull-request";
     case "read":
-      return "eye";
+      return "file-text";
     case "edit":
       return "square-pen";
     case "command":
@@ -57,6 +59,8 @@ export function toolGroupSummaryIconName(kind: ToolGroupSummaryKind): WorkEntryI
       return "globe";
     case "file-search":
     case "code-search":
+      return "file-search";
+    case "unspecified-search":
       return "search";
     case "other":
       return "wrench";

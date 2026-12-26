@@ -6,7 +6,7 @@ import {
 } from "@novnski/shared/usageLimits";
 import { getMessages, msg, T, useGT } from "gt-react";
 import { memo } from "react";
-import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
+import { useCopyToClipboard, writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import { Alert, AlertAction, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
@@ -96,6 +96,9 @@ export const ThreadErrorBanner = memo(function ThreadErrorBanner({
   onDismiss?: () => void;
 }) {
   const gt = useGT();
+  const { copyToClipboard, isCopied } = useCopyToClipboard({
+    onError: () => toastManager.add({ type: "error", title: gt`Could not copy error details` }),
+  });
   if (!error) return null;
   const workspaceLimit = errorCode === CHATGPT_WORKSPACE_USAGE_LIMIT_CODE;
   const chatGptLimit = workspaceLimit || errorCode === CHATGPT_USAGE_LIMIT_CODE;
@@ -124,27 +127,29 @@ export const ThreadErrorBanner = memo(function ThreadErrorBanner({
             <ExpandableText text={error} collapsedText={getThreadErrorBannerMessage(error)} />
           )}
         </AlertDescription>
-        {(chatGptLimit || onDismiss) && (
-          <AlertAction>
-            {workspaceLimit ? (
-              <Button variant="default" size="sm" onClick={copyAdminRequest}>
-                <T>Copy request for admin</T>
-              </Button>
-            ) : chatGptLimit ? (
-              <ChatGptUsageButton variant="default" size="sm" />
-            ) : null}
-            {onDismiss ? (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={gt`Dismiss error`}
-                onClick={onDismiss}
-              >
-                <XIcon />
-              </Button>
-            ) : null}
-          </AlertAction>
-        )}
+        <AlertAction>
+          {workspaceLimit ? (
+            <Button variant="default" size="sm" onClick={copyAdminRequest}>
+              <T>Copy request for admin</T>
+            </Button>
+          ) : chatGptLimit ? (
+            <ChatGptUsageButton variant="default" size="sm" />
+          ) : (
+            <Button size="xs" variant="ghost" onClick={() => copyToClipboard(error)}>
+              {isCopied ? gt`Copied` : gt`Copy details`}
+            </Button>
+          )}
+          {onDismiss ? (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={gt`Dismiss error`}
+              onClick={onDismiss}
+            >
+              <XIcon />
+            </Button>
+          ) : null}
+        </AlertAction>
       </Alert>
     </div>
   );

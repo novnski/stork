@@ -4530,6 +4530,12 @@ export default function ChatView(props: ChatViewProps) {
                                 }
                               />
                             ) : null}
+                            {composerMounted &&
+                            embedded &&
+                            sideThreadKind === "side-chat" &&
+                            serverThread ? (
+                              <p className="mb-1 truncate px-2 text-xs text-muted-foreground">{gt`Message side chat · ${{ title: serverThread.title }}`}</p>
+                            ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer
                                 canOperateThread={canOperateThread}

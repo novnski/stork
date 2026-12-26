@@ -44,7 +44,7 @@ export declare class T3ReviewDiffView extends View {
   setOnVisibleFileChange(listener?: (fileId: string) => void): void;
   setOnToggleFile(listener?: (fileId: string) => void): void;
   setOnToggleViewedFile(listener?: (fileId: string) => void): void;
-  /** `gesture` is "tap" or "longPress". */
+  /** `gesture` is "tap" or "longPress" on a line, or "viewedHint" on a file checkbox. */
   setOnPressLine(listener?: (rowId: string, fileId: string, gesture: string) => void): void;
   setOnToggleComment(listener?: (commentId: string) => void): void;
   setOnPressNotice(listener?: (rowId: string, fileId: string) => void): void;

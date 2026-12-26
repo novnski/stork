@@ -424,7 +424,7 @@ export const SidebarWorkingAnimation = Schema.Literals([
   "none",
 ]);
 export type SidebarWorkingAnimation = typeof SidebarWorkingAnimation.Type;
-export const DEFAULT_SIDEBAR_WORKING_ANIMATION: SidebarWorkingAnimation = "spin";
+export const DEFAULT_SIDEBAR_WORKING_ANIMATION: SidebarWorkingAnimation = "none";
 
 export const SidebarDoneStyle = Schema.Literals(["badge", "dot", "hidden"]);
 export type SidebarDoneStyle = typeof SidebarDoneStyle.Type;

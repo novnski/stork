@@ -6,6 +6,7 @@ import { isServerConfigPending } from "@novnski/client-runtime/state/shared-sett
 import { scheduledTaskDestinationRows } from "@novnski/client-runtime/scheduled-task-destination";
 import type { EnvironmentThreadShell } from "@novnski/client-runtime/state/shell";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Equal from "effect/Equal";
 import {
   AlarmClockIcon,
   ArrowRightIcon,
@@ -95,6 +96,7 @@ import {
 } from "gt-react";
 
 import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
+import { resolveHour12 } from "../../timestampFormat";
 import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { requestConfirmDialog } from "../../confirmDialog";
@@ -1001,8 +1003,10 @@ function ScheduledTaskRow({
     if (action === "delete") {
       const message = `${gt`Delete "${{ title: task.title }}"?`}\n${gt`This cannot be undone.`}`;
       const confirmed =
-        (await requestConfirmDialog(message, { variant: "destructive" })) ??
-        window.confirm(message);
+        (await requestConfirmDialog(message, {
+          variant: "destructive",
+          confirmLabel: gt`Delete task`,
+        })) ?? window.confirm(message);
       if (!confirmed) return;
     }
     setBusy(true);
@@ -1413,6 +1417,7 @@ function WebhookEndpointField({
         `${gt`Rotate this webhook URL?`}\n${gt`The current URL stops working.`}`,
         {
           variant: "destructive",
+          confirmLabel: gt`Rotate webhook URL`,
         },
       )) ?? window.confirm(gt`Rotate this webhook URL? The current URL stops working.`);
     if (!confirmed) return;
@@ -1751,6 +1756,23 @@ function ScheduledTaskEditorForm({
   const liveTask = tasksQuery.data
     ? (tasksQuery.data.tasks.find((entry) => entry.id === draft.editingId) ?? null)
     : task;
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  // The once field uses datetime-local. Recurring wall-clock schedules use the server's zone.
+  const displayZone =
+    draft.scheduleMode === "once"
+      ? new Intl.DateTimeFormat().resolvedOptions().timeZone
+      : runAtZone === undefined
+        ? undefined
+        : tasksQuery.data?.timeZone;
+  const nextAt =
+    draft.enabled &&
+    draft.scheduleMode !== "webhook" &&
+    liveTask?.enabled &&
+    liveTask.nextRunAt &&
+    liveTask.schedule.type !== "webhook" &&
+    Equal.equals(scheduleFromDraft(draft, messages), liveTask.schedule)
+      ? liveTask.nextRunAt
+      : null;
   const selectedProjectId = draft.projectId || projects[0]?.id || "";
   const selectedProject = projects.find((project) => project.id === selectedProjectId);
   const automaticBaseRef =
@@ -2638,6 +2660,25 @@ function ScheduledTaskEditorForm({
             />
           </div>
         </fieldset>
+        <p className="mt-3 text-xs text-muted-foreground wrap-anywhere" role="status">
+          <bdi>{environment?.label}</bdi> ·{" "}
+          <bdi>{selectedProject?.title ?? gt`Select project`}</bdi> ·{" "}
+          {draft.enabled ? gt`Enabled` : gt`Disabled`}
+          {draft.enabled ? (
+            draft.scheduleMode === "webhook" ? (
+              <> · {gt`Runs on webhook delivery`}</>
+            ) : nextAt && displayZone ? (
+              <>
+                {" "}
+                ·{" "}
+                {gt`Next run ${{ time: new Date(nextAt).toLocaleString(locale, { timeZone: displayZone, hour12: resolveHour12(timestampFormat), dateStyle: "medium", timeStyle: "short" }) }}`}
+              </>
+            ) : (
+              <> · {gt`Next run is calculated by the server after saving.`}</>
+            )
+          ) : null}
+          {displayZone && draft.scheduleMode !== "webhook" ? <> · {displayZone}</> : null}
+        </p>
       </DialogPanel>
 
       <DialogFooter>

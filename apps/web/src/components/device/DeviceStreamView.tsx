@@ -134,19 +134,21 @@ export function DeviceStreamView(props: {
         })
       : NO_SESSION_ATOM,
   );
-  const client = session?.stream ?? null;
+  const stream = session?.stream ?? null;
   const canvas = session?.canvas ?? null;
   const { status, detail, hasFrame, screen, mjpegUrl, mjpegGeneration, duoControl } =
     session?.state ?? IDLE_DEVICE_STREAM_STATE;
   const inputState = session?.state.input ?? IDLE_DEVICE_STREAM_STATE.input;
+  const inputReady = props.visible && status === "streaming" && inputState.connected;
+  const client = inputReady ? stream : null;
   const phoneUnavailable = session?.state.phoneUnavailable ?? false;
   const foldAngle = useAtomValue(
     androidFoldViewAtom(deviceScreenKey(props.environmentId, props.hostId, props.deviceId)),
   ).angle;
   const attachMjpegImage = (image: HTMLImageElement | null) => {
-    if (!client || !image) return;
-    client.setMjpegImage(image);
-    return () => client.setMjpegImage(null);
+    if (!stream || !image) return;
+    stream.setMjpegImage(image);
+    return () => stream.setMjpegImage(null);
   };
   const mountCanvas = (node: HTMLDivElement | null) => {
     if (!node || !canvas) return;
@@ -220,11 +222,14 @@ export function DeviceStreamView(props: {
   } | null>(null);
   // oxlint-disable-next-line stork/no-unreasoned-state-sync -- clears pointer ownership when its device input connection disconnects or is replaced
   useEffect(() => {
-    if (!client || !inputState.connected) return;
+    if (!client) return;
     return () => {
+      const pointer = activePointer.current;
+      if (pointer) client.sendTouch("end", pointer.x, pointer.y);
       activePointer.current = null;
+      cancelPhoneInputRef.current?.();
     };
-  }, [client, inputState.connected]);
+  }, [client]);
   const normalizedPoint = (event: React.PointerEvent<HTMLElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
@@ -272,6 +277,14 @@ export function DeviceStreamView(props: {
         props.allowPhoneView ? "bg-background" : "bg-black/90",
       )}
     >
+      {props.renderControls && props.deviceName ? (
+        <div className="pointer-events-none absolute start-2 top-2 z-10 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-xs">
+          <bdi className="truncate">{props.deviceName}</bdi>
+          <span className="shrink-0 text-muted-foreground" role="status">
+            {inputReady ? gt`Live` : gt`Input paused`}
+          </span>
+        </div>
+      ) : null}
       {props.renderControls ? (
         <DeviceControlsSlot
           renderControls={props.renderControls}
@@ -286,7 +299,7 @@ export function DeviceStreamView(props: {
                   access={access}
                   deviceId={props.deviceId}
                   visible={props.visible}
-                  enabled={status === "streaming"}
+                  enabled={inputReady}
                   screenWidth={screen?.width}
                   screenHeight={screen?.height}
                   deviceKey={deviceScreenKey(props.environmentId, props.hostId, props.deviceId)}
@@ -296,7 +309,7 @@ export function DeviceStreamView(props: {
                 <DeviceDuoControls
                   screen={screen}
                   state={duoControl}
-                  enabled={inputState.connected}
+                  enabled={inputReady}
                   onCommand={(command) => {
                     cancelPhoneInput();
                     client?.controlDuo(command);
@@ -304,7 +317,7 @@ export function DeviceStreamView(props: {
                 />
               ) : null,
             keyboard:
-              showPhone && keyboardSource
+              inputReady && showPhone && keyboardSource
                 ? {
                     attached: keyboardAttached,
                     toggle: () => {
@@ -321,7 +334,7 @@ export function DeviceStreamView(props: {
               ? {
                   pressButton: client.pressButton,
                   rotate: client.rotate,
-                  inputConnected: inputState.connected,
+                  inputConnected: inputReady,
                 }
               : null,
           }}
@@ -342,7 +355,7 @@ export function DeviceStreamView(props: {
           props.platform === "ios" ? gt`iOS Simulator screen` : gt`Android Emulator screen`
         }
         onKeyDown={(event) => {
-          if (event.target !== event.currentTarget || !client || !inputState.connected) return;
+          if (event.target !== event.currentTarget || !client) return;
           if (event.metaKey && !["r", "R"].includes(event.key)) return;
           // Let browser paste chords fire the paste event.
           if (
@@ -355,21 +368,20 @@ export function DeviceStreamView(props: {
           client.sendKey(event.nativeEvent, "down");
         }}
         onPaste={(event) => {
-          if (event.target !== event.currentTarget) return;
+          if (event.target !== event.currentTarget || !client) return;
           event.preventDefault();
-          client?.sendText(event.clipboardData.getData("text/plain"));
+          client.sendText(event.clipboardData.getData("text/plain"));
         }}
         onKeyUp={(event) => {
-          if (event.target !== event.currentTarget) return;
-          client?.sendKey(event.nativeEvent, "up");
+          if (event.target !== event.currentTarget || !client) return;
+          client.sendKey(event.nativeEvent, "up");
         }}
       >
         <div
           className={cn("relative select-none", showPhone && "invisible pointer-events-none")}
           style={{ width: frame.width, height: frame.height }}
           onPointerDown={(event) => {
-            if (event.button !== 0 || !inputState.connected || activePointer.current !== null)
-              return;
+            if (event.button !== 0 || !client || activePointer.current !== null) return;
             event.currentTarget.setPointerCapture(event.pointerId);
             (event.currentTarget.parentElement as HTMLElement | null)?.focus();
             const { x, y } = normalizedPoint(event);
@@ -379,7 +391,7 @@ export function DeviceStreamView(props: {
               x,
               y,
             };
-            client?.sendTouch("begin", x, y);
+            client.sendTouch("begin", x, y);
           }}
           onPointerMove={(event) => {
             const pointer = activePointer.current;
@@ -430,36 +442,38 @@ export function DeviceStreamView(props: {
             </div>
           ) : null}
         </div>
-        {session && showPhone && isDuo && model ? (
-          <DeviceDuoViewport
-            onFrameListener={session.setFrameListener}
-            onControlRejectedListener={session.setControlRejectedListener}
-            model={model}
-            hingePreview={
-              duoControl.requested?.control === "angle" ? duoControl.requested.value : null
-            }
-            source={session.canvas}
-            client={session.stream}
-            onInputCancel={onInputCancel}
-            onResetReady={onResetReady}
-            screen={screen}
-            onUnavailable={session.markPhoneUnavailable}
-          />
-        ) : session && showPhone ? (
-          <DevicePhoneViewport
-            profile={profile}
-            model={deviceModel(props.platform, props.deviceName ?? "")}
-            accessory={keyboardAttached ? keyboardSource : null}
-            source={session.canvas}
-            onFrameListener={session.setFrameListener}
-            client={session.stream}
-            onInputCancel={onInputCancel}
-            onResetReady={onResetReady}
-            screen={screen}
-            foldAngle={foldAngle}
-            onUnavailable={session.markPhoneUnavailable}
-          />
-        ) : null}
+        <div className="contents" inert={!inputReady}>
+          {session && showPhone && isDuo && model ? (
+            <DeviceDuoViewport
+              onFrameListener={session.setFrameListener}
+              onControlRejectedListener={session.setControlRejectedListener}
+              model={model}
+              hingePreview={
+                duoControl.requested?.control === "angle" ? duoControl.requested.value : null
+              }
+              source={session.canvas}
+              client={session.stream}
+              onInputCancel={onInputCancel}
+              onResetReady={onResetReady}
+              screen={screen}
+              onUnavailable={session.markPhoneUnavailable}
+            />
+          ) : session && showPhone ? (
+            <DevicePhoneViewport
+              profile={profile}
+              model={deviceModel(props.platform, props.deviceName ?? "")}
+              accessory={keyboardAttached ? keyboardSource : null}
+              source={session.canvas}
+              onFrameListener={session.setFrameListener}
+              client={session.stream}
+              onInputCancel={onInputCancel}
+              onResetReady={onResetReady}
+              screen={screen}
+              foldAngle={foldAngle}
+              onUnavailable={session.markPhoneUnavailable}
+            />
+          ) : null}
+        </div>
         {props.allowPhoneView && !props.renderControls && status === "streaming" ? (
           <div className="absolute top-3 left-3 flex gap-1 rounded-lg border border-border/50 bg-background/90 p-1 shadow-sm">
             <Button
@@ -483,20 +497,25 @@ export function DeviceStreamView(props: {
           </div>
         ) : null}
         {status === "streaming" && !inputState.connected ? (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2">
+          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 p-2">
             <span className="rounded-md bg-background/85 px-2 py-1 text-xs text-muted-foreground">
               {inputState.detail
                 ? gt`Input disconnected (${{ detail: inputState.detail }}), reconnecting…`
                 : gt`Input disconnected, reconnecting…`}
             </span>
+            <Button size="xs" variant="outline" onClick={() => session?.reconnect()}>
+              <T>Reconnect</T>
+            </Button>
           </div>
         ) : null}
         {retainingCanvasFrame ? (
-          // Shown only once the device has been silent for two seconds.
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2 transition-opacity delay-2000 duration-0 starting:opacity-0">
+          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 p-2">
             <span className="rounded-md bg-background/85 px-2 py-1 text-xs text-muted-foreground">
-              <T>Waiting for device video…</T>
+              <T>Last frame · Reconnecting…</T>
             </span>
+            <Button size="xs" variant="outline" onClick={() => session?.reconnect()}>
+              <T>Reconnect</T>
+            </Button>
           </div>
         ) : null}
         {status !== "streaming" && !retainingCanvasFrame ? (

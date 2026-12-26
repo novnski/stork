@@ -2000,9 +2000,9 @@ const SWIPE_BUTTONS = {
     accessibilityLabel: (title: string) => msg`Wake ${{ title }} now`,
   },
   unsettle: {
-    label: msg({ context: "verb, thread action" })`Un-settle`,
+    label: msg({ context: "verb, thread action" })`Restore`,
     icon: "arrow.uturn.backward",
-    accessibilityLabel: (title: string) => msg`Un-settle ${{ title }}`,
+    accessibilityLabel: (title: string) => msg`Restore ${{ title }}`,
   },
   settle: {
     label: msg({ context: "verb, thread action" })`Settle`,
@@ -2245,7 +2245,7 @@ function threadRowMenu(input: {
       direct: [
         {
           id: "unsettle",
-          title: m(msg({ context: "verb, thread action" })`Un-settle`),
+          title: m(msg({ context: "verb, thread action" })`Restore`),
           image: "arrow.uturn.backward",
         },
         ...pin,

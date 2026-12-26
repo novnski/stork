@@ -996,6 +996,7 @@ function OpenCommandPaletteDialog(props: {
   const currentThreadActionItems = useCommandPaletteThreadActions({
     threadRef: activeThread ? scopeThreadRef(activeThread.environmentId, activeThread.id) : null,
     projectCwd: currentProjectCwd,
+    threadTitle: activeThread?.title,
   });
   const currentProjectCwdForBrowse =
     workspaceFolder === null &&
@@ -1611,6 +1612,9 @@ function OpenCommandPaletteDialog(props: {
   };
 
   const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];
+  const threadTarget = activeThread
+    ? { description: activeThread.title, descriptionBelow: true }
+    : {};
 
   if (projects.length > 0) {
     const activeProjectTitle =
@@ -1722,6 +1726,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "find-current-thread",
+      ...threadTarget,
       title: gt`Find in current thread`,
       searchTerms: ["find", "search", "messages", "plans"],
       icon: <TextSearchIcon className={ITEM_ICON_CLASS} />,
@@ -1807,6 +1812,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:copy-thread-reference",
+      descriptionBelow: true,
       searchTerms: [...activeThreadReferenceCopyTarget.paletteSearchTerms],
       title: activeThreadReferenceCopyTarget.paletteTitle,
       description: activeThreadReferenceCopyTarget.description,
@@ -1824,6 +1830,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:copy-thread-link",
+      descriptionBelow: true,
       searchTerms: [...target.paletteSearchTerms],
       title: target.paletteTitle,
       description: target.description,
@@ -1840,6 +1847,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:link-pull-request",
+      ...threadTarget,
       searchTerms: ["link", "pull request", "pr", "merge request", "mr", "attach", "stack"],
       title: gt`Link pull request to thread`,
       icon: <PullRequestGlyph.link className={ITEM_ICON_CLASS} />,
@@ -1850,6 +1858,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:open-thread-pull-requests",
+      ...threadTarget,
       searchTerms: ["pull requests", "merge requests", "issues", "linked", "stack", "prs", "mrs"],
       title: gt`Show linked items`,
       disabled:
@@ -1871,6 +1880,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:open-thread-subagents",
+      ...threadTarget,
       searchTerms: ["subagents", "agents", "lineage", "delegated", "children", "panel"],
       title: gt`Show subagents`,
       disabled: !hasSubagents,
@@ -1886,6 +1896,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:share-thread-with-guest",
+      ...threadTarget,
       searchTerms: ["share", "guest", "invite", "link", "teammate"],
       title: gt`Share with guest`,
       icon: <UserPlusIcon className={ITEM_ICON_CLASS} />,
@@ -1900,6 +1911,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:restart-agent-session",
+      ...threadTarget,
       searchTerms: ["restart", "reset", "reload", "agent", "session", "skills", "plugins", "mcp"],
       title: gt`Restart agent session`,
       icon: <RotateCcwIcon className={ITEM_ICON_CLASS} />,
@@ -2189,6 +2201,7 @@ function OpenCommandPaletteDialog(props: {
       searchTerms: ["pin", "unpin", "project", "favorite"],
       title: currentProjectGroup.pinned ? gt`Unpin project` : gt`Pin project`,
       description: currentProjectGroup.displayName,
+      descriptionBelow: true,
       icon: currentProjectGroup.pinned ? (
         <PinOffIcon className={ITEM_ICON_CLASS} />
       ) : (
@@ -2217,6 +2230,7 @@ function OpenCommandPaletteDialog(props: {
       ],
       title: gt`Project settings`,
       description: contextualProjectGroup.displayName,
+      descriptionBelow: true,
       icon: <FolderIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({

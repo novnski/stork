@@ -51,8 +51,8 @@ it("shows a failed decision and clears the error when the user retries", async (
   await using screen = await render(
     <ChildThreadApprovals threadRef={thread} onOpenThread={() => {}} />,
   );
-  await screen.getByRole("button", { name: "Approve", exact: true }).click();
+  await screen.getByRole("button", { name: "Approve once", exact: true }).click();
   await expect.element(screen.getByRole("alert")).toHaveTextContent("Child environment offline");
-  await screen.getByRole("button", { name: "Approve", exact: true }).click();
+  await screen.getByRole("button", { name: "Approve once", exact: true }).click();
   await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
 });

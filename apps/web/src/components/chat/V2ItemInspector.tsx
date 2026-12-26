@@ -1,8 +1,10 @@
 import { T, Var, useGT, useMessages } from "gt-react";
 import { providerErrorPresentation } from "@novnski/client-runtime/work-log/presentation";
+import { withVisibleControlCharacters } from "@novnski/client-runtime/work-log/command-label";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
+import { isOrchestrationV2WorkActive } from "@novnski/contracts/orchestrationV2";
 import type {
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2TurnItem,
@@ -31,7 +33,7 @@ import { cn } from "../../lib/utils";
 import { useDiffThemeName } from "../../lib/diffRendering";
 import { getSyntaxHighlighterPromise } from "../../lib/syntaxHighlighting";
 import { useTurnItemDetail } from "../../state/queries";
-import { Button } from "../ui/button";
+import { Button, InlineButton } from "../ui/button";
 import ChatMarkdown from "../ChatMarkdown";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import { RenderErrorBoundary } from "../RenderErrorBoundary";
@@ -39,6 +41,7 @@ import { FileReadResult } from "./FileReadResult";
 import { FileSearchResults } from "./FileSearchResults";
 import {
   CommandOutputNotice,
+  CommandResult,
   CommandOutputPanel,
   useCommandOutputStreaming,
 } from "./CommandOutputPanel";
@@ -161,6 +164,7 @@ function useFetchedTurnItem(
   const item = fetchedItem?.type === wireItem.type ? fetchedItem : wireItem;
   return {
     item,
+    retry: fetches ? detail.refresh : undefined,
     output: {
       output: turnItemOutputText(item),
       images: turnItemOutputImages(item),
@@ -393,6 +397,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
     filePaths?.filePath != null && labelNamesFile(props.rowLabel ?? "", filePaths.filePath);
   const fileSearchFailure = item.type === "file_search" ? fileSearchFailureText(item) : null;
   const outputState = fetched.output;
+  const stopped = item.status === "interrupted" || item.status === "cancelled";
   const showsOutputStatus =
     outputState.pending || outputState.unavailable || outputState.error !== null;
   return (
@@ -421,15 +426,10 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
 
       {item.type === "command_execution" ? (
         <ShellCommandBlock
-          command={item.input}
-          status={
-            item.exitCode !== undefined && item.exitCode !== 0 ? (
-              <span className="shrink-0 font-mono text-destructive">
-                <T>
-                  exit <Var>{item.exitCode}</Var>
-                </T>
-              </span>
-            ) : null
+          command={
+            props.rowLabel?.trim() === withVisibleControlCharacters(item.input?.trim() ?? "")
+              ? undefined
+              : item.input
           }
         >
           {streamsOutput ? (
@@ -439,10 +439,27 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
               itemId={props.projectedItem.sourceItemId}
               source={props.source?.commandOutput}
               resizable="full"
+              exitCode={item.exitCode}
+              stopped={stopped}
             />
           ) : (
             <>
-              <ToolOutput {...outputState} />
+              <CommandResult
+                text={outputState.output ?? ""}
+                exitCode={item.exitCode}
+                stopped={stopped}
+              >
+                {!showsOutputStatus &&
+                !outputState.output &&
+                isOrchestrationV2WorkActive(item.status) ? (
+                  <div className="text-muted-foreground italic">{gt`Waiting for output…`}</div>
+                ) : (
+                  <ToolOutput {...outputState} empty={item.savedOutputPath === undefined} />
+                )}
+                {outputState.error && fetched.retry ? (
+                  <InlineButton onClick={fetched.retry}>{gt`Retry fetch`}</InlineButton>
+                ) : null}
+              </CommandResult>
               {item.savedOutputPath !== undefined ? (
                 <CommandOutputNotice path={item.savedOutputPath} />
               ) : null}

@@ -45,7 +45,12 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
   }
   var selectedTab = "threads" { didSet { updateSelection() } }
   var tabLabels: [String: String] = [:] {
-    didSet { itemsByTab.forEach { tab, item in item.accessibilityLabel = tabLabels[tab] } }
+    didSet {
+      itemsByTab.forEach { tab, item in
+        item.title = tabLabels[tab]
+        item.accessibilityLabel = tabLabels[tab]
+      }
+    }
   }
   var selectedColor: UIColor = .systemBlue { didSet { tabBar.tintColor = selectedColor } }
   var compact = false {
@@ -121,7 +126,7 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     ]
     for tab in ["threads", "pullRequests", "issues", "workflows", "usage", "settings"] {
       let icon = tab == "pullRequests" ? pullRequestIcon : tab == "issues" ? issueIcon : UIImage(systemName: symbols[tab] ?? "circle")
-      let item = UITabBarItem(title: nil, image: tabIcon(icon), tag: 0)
+      let item = UITabBarItem(title: tabLabels[tab], image: tabIcon(icon), tag: 0)
       item.accessibilityIdentifier = "workspace-tab-\(tab)"
       if tab == "threads" { item.selectedImage = tabIcon(UIImage(systemName: "text.bubble.fill")) }
       itemsByTab[tab] = item

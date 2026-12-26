@@ -74,6 +74,7 @@ export function DatabaseStorageNotice({
           <SettingsRow
             key={environmentId}
             title={gt`${{ amount: formatGiB(status.reclaimableBytes) }} on ${{ environment: label }}`}
+            status={gt`Copy only. Running the command on this machine restarts Acvila.`}
             description={<code className="select-text break-all">{status.compactCommand}</code>}
             control={
               <Button
@@ -136,12 +137,15 @@ function ReclaimRow({
   return (
     <SettingsRow
       title={gt`${{ amount }} on ${{ environment: label }}`}
-      description={
+      status={
         status.reclaimFailure !== undefined
           ? gt`The last attempt failed: ${{ reason: status.reclaimFailure }}`
-          : status.incrementalVacuumEnabled
-            ? gt`Shrinks on its own over time. Reclaiming it now restarts Acvila there. It will be offline for about ${{ minutes }} min.`
-            : gt`Restarts Acvila there. It will be offline for about ${{ minutes }} min.`
+          : null
+      }
+      description={
+        status.incrementalVacuumEnabled
+          ? gt`Shrinks on its own over time. Reclaiming it now restarts Acvila there. It will be offline for about ${{ minutes }} min.`
+          : gt`Restarts Acvila there. It will be offline for about ${{ minutes }} min.`
       }
       control={
         <>
@@ -151,7 +155,7 @@ function ReclaimRow({
             disabled={restarting}
             onClick={() => setConfirming(true)}
           >
-            {restarting ? gt`Restarting…` : gt`Reclaim`}
+            {restarting ? gt`Restarting…` : gt`Review restart`}
           </Button>
           <AlertDialog open={confirming} onOpenChange={setConfirming}>
             <AlertDialogPopup>

@@ -579,6 +579,7 @@ export function UsagePage() {
               </div>
             ) : (
               <UsageOverview
+                windowLabel={windowLabel}
                 merged={merged}
                 shownWindow={shownWindow}
                 hour12={hour12}
@@ -586,7 +587,7 @@ export function UsagePage() {
                 hours={hours}
                 showingKept={showingKept}
                 metric={metric === "tokens" ? "tokens" : "cost"}
-                selectedEnvironments={selectedEnvironments}
+                selectedEnvironments={shown.environments}
                 hiddenProviders={hiddenProviders}
                 refreshingUsage={refreshingUsage}
                 showChatGptSharing={showChatGptSharing}
@@ -627,6 +628,7 @@ export function UsagePage() {
 }
 
 function UsageOverview({
+  windowLabel,
   merged,
   shownWindow,
   hour12,
@@ -641,6 +643,7 @@ function UsageOverview({
   onSelectModel,
 }: {
   readonly merged: MergedUsage;
+  readonly windowLabel: string;
   readonly shownWindow: UsageSummaryInput;
   readonly hour12: boolean;
   readonly days: readonly string[];
@@ -662,6 +665,20 @@ function UsageOverview({
   // Copy the primitive; JSX reads of loading.partial would merge all derivations into one compiler cache
   // scope.
   const loadingPartial = loading.partial === true;
+  const unpricedRecords = merged.models.reduce((sum, model) => sum + model.unpricedRecords, 0);
+  const priced = merged.records - unpricedRecords;
+  const pricedProviders = new Set(
+    merged.models
+      .filter((model) => model.records > 0 && !isModelCostUnknown(model))
+      .map((model) => model.provider),
+  );
+  const reporting = selectedEnvironments.filter(
+    (env) =>
+      env.isConnected &&
+      env.summary !== null &&
+      env.error === null &&
+      !merged.contractMismatches.some((mismatch) => mismatch.environmentId === env.environmentId),
+  ).length;
   const unpricedShare = formatPercent(merged.costQuality.unpricedShare, undefined, locale);
   const loadingProviders = new Set(
     PROVIDER_ORDER.filter((provider) => loading.everyProvider || loading.providers.has(provider)),
@@ -713,10 +730,29 @@ function UsageOverview({
                 figureClass(loadingPartial),
               )}
             >
-              {metric === "cost"
-                ? formatUsd(merged.costUsd, locale)
-                : formatTokens(merged.totalTokens, locale)}
+              {reporting === 0 && merged.records === 0
+                ? "-"
+                : metric === "cost"
+                  ? priced === 0 && unpricedRecords > 0
+                    ? gt`Unpriced`
+                    : formatUsd(merged.costUsd, locale)
+                  : formatTokens(merged.totalTokens, locale)}
             </p>
+            <p className="text-xs text-muted-foreground">
+              {windowLabel} ·{" "}
+              {gt`${{ count: reporting }} of ${{ total: selectedEnvironments.length }} environments reporting`}
+              {loadingPartial || reporting < selectedEnvironments.length ? (
+                <> · {gt`Partial`}</>
+              ) : null}
+            </p>
+            {metric === "cost" && merged.records > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {gt`API estimate · ${{ priced: formatCount(priced, locale) }} of ${{ records: formatCount(merged.records, locale) }} records priced`}
+                {unpricedRecords ? (
+                  <> · {gt`${{ count: formatCount(unpricedRecords, locale) }} unpriced`}</>
+                ) : null}
+              </p>
+            ) : null}
             <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <span>
                 <span className={figureClass(loadingPartial)}>
@@ -728,7 +764,7 @@ function UsageOverview({
                     },
                   )}`}
                 </span>
-                {metric === "cost" && ` · ${gt`API estimate`}`}
+                {metric === "cost" && !merged.records && ` · ${gt`API estimate`}`}
               </span>
               {metric === "cost" && merged.costQuality.unpricedShare > 0 && (
                 <Popover>
@@ -760,7 +796,8 @@ function UsageOverview({
 
           {rankedProviders.map((provider) => {
             const totals = merged.providers.find((entry) => entry.provider === provider);
-            const share = metric === "cost" ? (totals?.costShare ?? 0) : (totals?.tokenShare ?? 0);
+            const unpriced = !!totals?.records && !pricedProviders.has(provider);
+            const costLabel = unpriced ? gt`Unpriced` : formatUsd(totals?.costUsd ?? 0, locale);
             const providerSessions = totals?.sessions ?? 0;
             const formatted = formatCount(providerSessions, locale);
             const sessionLabel = gt`${plural(
@@ -803,7 +840,7 @@ function UsageOverview({
                     {awaitingData
                       ? "-"
                       : metric === "cost"
-                        ? formatUsd(totals?.costUsd ?? 0, locale)
+                        ? costLabel
                         : formatTokens(totals?.totalTokens ?? 0, locale)}
                   </dd>
                 </dl>
@@ -814,15 +851,15 @@ function UsageOverview({
                     awaitingData && "invisible",
                   )}
                 >
-                  {metric === "cost"
-                    ? gt`${{ share: formatPercent(share, undefined, locale) }} of cost · ${{ tokens: formatTokens(totals?.totalTokens ?? 0, locale) }} ${plural(
+                  {metric === "cost" && !unpriced
+                    ? gt`${{ share: formatPercent(totals?.costShare ?? 0, undefined, locale) }} of cost · ${{ tokens: formatTokens(totals?.totalTokens ?? 0, locale) }} ${plural(
                         { n: Math.round(totals?.totalTokens ?? 0) },
                         {
                           one: "token",
                           other: "tokens",
                         },
                       )}`
-                    : gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(totals?.costUsd ?? 0, locale) }}`}
+                    : gt`${{ share: formatPercent(totals?.tokenShare ?? 0, undefined, locale) }} of tokens · ${{ cost: costLabel }}`}
                 </p>
               </div>
             );
@@ -1091,7 +1128,9 @@ function UsageOverview({
                             figureClass(loadingProviders.has(provider)),
                           )}
                         >
-                          {formatUsd(period.byProvider.get(provider)?.costUsd ?? 0, locale)}
+                          {period.byProvider.has(provider) && !pricedProviders.has(provider)
+                            ? gt`Unpriced`
+                            : formatUsd(period.byProvider.get(provider)?.costUsd ?? 0, locale)}
                         </td>
                       ))}
                       <td
@@ -1100,7 +1139,11 @@ function UsageOverview({
                           figureClass(loadingPartial),
                         )}
                       >
-                        {formatUsd(period.costUsd, locale)}
+                        {[...period.byProvider.keys()].some((provider) =>
+                          pricedProviders.has(provider),
+                        )
+                          ? formatUsd(period.costUsd, locale)
+                          : gt`Unpriced`}
                       </td>
                       <td
                         className={cn(

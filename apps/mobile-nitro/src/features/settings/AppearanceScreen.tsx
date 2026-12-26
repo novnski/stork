@@ -1,3 +1,4 @@
+import { TOOL_CALL_VISIBILITY_HELP } from "@novnski/client-runtime/work-log/thread-feed";
 import { useAtomValue } from "@effect/atom-react";
 import type { DarkSurfaceStyle, ToolCallVisibility } from "@novnski/contracts/settings";
 import { ACCENT_COLOR_PRESETS } from "@novnski/shared/accentColor";
@@ -735,18 +736,13 @@ export function AppearanceScreen() {
                 <ChoiceRow
                   key={option.value}
                   title={m(option.label)}
+                  description={m(TOOL_CALL_VISIBILITY_HELP[option.value])}
                   selected={preferences.toolCallVisibility === option.value}
                   onPress={() => void savePreferences({ toolCallVisibility: option.value })}
                 />
               ))}
             </GroupedSection>
-            <Note>
-              {m(
-                msg(
-                  "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
-                ),
-              )}
-            </Note>
+            <Note>{m(msg("Approvals, questions, and conversation errors always show."))}</Note>
           </View>
 
           <GroupedSection

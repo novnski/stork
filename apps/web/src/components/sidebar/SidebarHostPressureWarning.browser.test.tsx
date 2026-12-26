@@ -112,7 +112,7 @@ describe("SidebarHostPressureWarning", () => {
     await expect
       .element(page.getByRole("heading", { name: "cups is low on memory" }))
       .toBeVisible();
-    await expect.element(page.getByRole("group", { name: "Dismiss notice" })).toBeVisible();
+    await expect.element(page.getByRole("group", { name: "Mute resource warning" })).toBeVisible();
   });
 
   it("stays hidden until the problem clears, then shows its return", async () => {
@@ -121,7 +121,7 @@ describe("SidebarHostPressureWarning", () => {
     await using screen = await render(<SidebarProvider>{warning}</SidebarProvider>);
     const trigger = screen.getByRole("button", { name: "cups is overloaded" });
     await trigger.click();
-    await page.getByRole("button", { name: "Until it clears" }).click();
+    await page.getByRole("button", { name: "Until resource pressure clears" }).click();
     await expect.element(trigger).not.toBeInTheDocument();
 
     setup({ cups: { cpu: "severe", severeSince: { cpu: 90_000 } } });

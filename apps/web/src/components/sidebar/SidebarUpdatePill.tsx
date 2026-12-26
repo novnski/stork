@@ -351,8 +351,14 @@ function SidebarUpdateControl() {
     !showUpdateDetails && !showCheckIcon
       ? getDesktopUpdateIdleTooltip(state, updatesDenial, messages)
       : null;
+  const providerName =
+    runsEverything && everything.providerCount === 1
+      ? everything.rows.find((row) => row.providers.length)?.providers[0]
+      : undefined;
   const tooltip = runsEverything
-    ? everything.summary
+    ? providerName
+      ? `${everything.summary} · ${providerName}`
+      : everything.summary
     : showUpdateDetails
       ? state
         ? getDesktopUpdateButtonTooltip(state, messages)

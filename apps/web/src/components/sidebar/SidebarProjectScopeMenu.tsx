@@ -273,6 +273,7 @@ export function SidebarProjectScopeMenu({
         ref={triggerRef}
         render={
           <SidebarHeaderIconButton
+            tooltip={scopedProjectGroups.length > 0 || filtered ? undefined : gt`Filter by project`}
             label={
               filtered
                 ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`

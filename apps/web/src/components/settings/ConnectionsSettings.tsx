@@ -836,7 +836,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     setRevokeStep({
       ...sessionRevocationCopy(place, 0, deviceKey, formatDate, m),
       ...offerApproval(isConnectClientSession(session)),
-      confirm: gt`Revoke`,
+      confirm: gt`Disconnect client`,
       failed: false,
       run: sessionRevokeRun(place, m),
     });

@@ -92,7 +92,7 @@ function PullRequestRowStatusWord({
 
 /**
  * What an open pull request waits on, in words: failing checks first, then conflicts, requested
- * changes, a draft, your review, running checks, a missing review, and last ready or passing.
+ * changes, a draft, your review, running checks, a missing review, and last approved or passing.
  * Null when there is nothing to say, so the row keeps its time-only layout.
  */
 function pullRequestRowStatus(entry: EnvironmentPullRequestEntry, resolve: MessageResolver) {
@@ -157,7 +157,7 @@ function pullRequestRowStatus(entry: EnvironmentPullRequestEntry, resolve: Messa
   }
   if (review && entry.reviewDecision === "approved") {
     return (
-      checks(<T>Ready to merge</T>) ?? (
+      checks(<T>Review approved</T>) ?? (
         <PullRequestRowStatusWord Icon={review.Icon} toneClassName={review.toneClassName}>
           {resolve(review.label)}
         </PullRequestRowStatusWord>
@@ -334,7 +334,11 @@ function PullRequestRowImpl({
                 className="min-w-3.5 max-w-40"
                 labelClassName="sr-only @xs/pr-row-meta:not-sr-only @xs/pr-row-meta:truncate"
               />
-              {showProjectTitle ? <span className="truncate">{entry.repository}</span> : null}
+              <span
+                className={showProjectTitle ? "truncate" : "hidden truncate @xs/pr-row-meta:inline"}
+              >
+                {entry.repository}
+              </span>
               {environmentLabel ? (
                 <span dir="auto" className="min-w-0 max-w-32 truncate">
                   {environmentLabel}

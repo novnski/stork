@@ -47,7 +47,7 @@ function IconChoices({
           {DockIcon.literals.map((icon) => (
             <label
               key={icon}
-              className="relative flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg py-1 text-2xs tracking-tight text-muted-foreground @min-[22rem]/settings-row:px-0.5 @min-[22rem]/settings-row:text-xs hover:bg-foreground/5 has-checked:font-medium has-checked:text-foreground"
+              className="relative flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg py-1 text-2xs tracking-tight text-muted-foreground @min-[22rem]/settings-row:px-0.5 @min-[22rem]/settings-row:text-xs hover:bg-foreground/5 has-checked:font-semibold has-checked:text-foreground"
             >
               <input
                 type="radio"

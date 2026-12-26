@@ -13,6 +13,7 @@ import { StyleSheet, View, type NativeSyntheticEvent, type ViewProps } from "rea
 import { requireNativeView } from "expo";
 import { msg, useMessages } from "gt-react-native";
 
+import * as Dialog from "../../components/ui/Dialog";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { NativeViewResolutionError } from "../../native/nativeViewResolutionError";
@@ -189,10 +190,18 @@ interface NativeReviewDiffViewRef {
   readonly scrollToTop: (animated: boolean) => Promise<void>;
 }
 
+type LinePressEvent = Parameters<NonNullable<NativeReviewDiffViewProps["onPressLine"]>>[0];
+type ViewedHintEvent = NativeSyntheticEvent<{ readonly gesture: "viewedHint" }>;
+
+function isViewedHint(event: LinePressEvent | ViewedHintEvent): event is ViewedHintEvent {
+  return event.nativeEvent.gesture === "viewedHint";
+}
+
 type NativeReviewDiffRawViewProps = Omit<
   NativeReviewDiffViewProps,
-  "nativeViewRef" | "rowsJson" | "tokensJson" | "tokensPatchJson"
+  "nativeViewRef" | "rowsJson" | "tokensJson" | "tokensPatchJson" | "onPressLine"
 > & {
+  readonly onPressLine: (event: LinePressEvent | ViewedHintEvent) => void;
   readonly refreshEnabled: boolean;
   readonly ref?: Ref<NativeReviewDiffViewRef>;
 };
@@ -340,10 +349,12 @@ function NativeReviewDiffContent(
     tokensJson,
     tokensPatchJson,
     onRowsFailure,
+    onPressLine,
     onDebug,
     loadingFallback,
     ...nativeProps
   } = props;
+  const messages = useMessages();
   const nativeRef = useRef<NativeReviewDiffViewRef>(null);
   const contentResetKey = props.contentResetKey ?? "";
   // Native clears its rows on every key change, so each change waits for its own rows-decoded.
@@ -423,6 +434,17 @@ function NativeReviewDiffContent(
     ...nativeProps,
     style: StyleSheet.absoluteFill,
     refreshEnabled: props.onPullToRefresh !== undefined,
+    onPressLine: (event) => {
+      if (isViewedHint(event)) {
+        if (props.onToggleViewedFile)
+          Dialog.alert(
+            messages(msg("Mark as viewed")),
+            messages(msg("Tap the square to mark this file as viewed. Tap again to undo.")),
+          );
+        return;
+      }
+      onPressLine?.(event);
+    },
     onDebug: (event) => {
       const { message } = event.nativeEvent;
       if (message === "rows-decode-failed") {

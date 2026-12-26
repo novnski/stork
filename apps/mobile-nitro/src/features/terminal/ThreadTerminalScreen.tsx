@@ -563,7 +563,7 @@ function ThreadTerminal(props: {
           ? [
               {
                 id: "terminal-attach-output",
-                title: m(msg("Attach visible output")),
+                title: m(msg("Preview visible output")),
                 icon: "text.badge.plus",
                 onPress: () => setCaptureRequest((current) => current + 1),
               },

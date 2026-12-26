@@ -3,6 +3,7 @@ import { textDirection } from "../../textDirection";
 import { AuthSettingsWriteScope } from "@novnski/contracts/auth";
 import { isManagedSettingPath } from "@novnski/contracts/managedPolicy";
 import type { ServerSettings } from "@novnski/contracts/settings";
+import { T3_PROJECT_FILE_NAME } from "@novnski/contracts/t3ProjectFile";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { useServerConfigs } from "../../state/entities";
@@ -88,6 +89,11 @@ let pendingTargetScroll: AbortController | undefined;
 
 function scrollAndFocusSettingsTarget(target: HTMLElement, highlight = true): void {
   pendingTargetScroll?.abort();
+  // Show context only after a search jump. Expanding on pointer focus moves switches between press and release.
+  target.ownerDocument
+    ?.querySelector("[data-settings-search-match]")
+    ?.removeAttribute("data-settings-search-match");
+  if (highlight) target.setAttribute("data-settings-search-match", "");
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const markedScrollTarget =
     typeof target.querySelector === "function"
@@ -465,23 +471,24 @@ export function SettingsRow({
         );
       }),
     );
-  const inheritance: { state: SettingInheritanceState; summary: string } = mixed
-    ? { state: "mixed", summary: gt`Mixed across selected environments` }
-    : source === "project"
-      ? { state: "overridden", summary: gt`Overridden for this project` }
-      : source === "stork.json"
-        ? { state: "inherited", summary: gt`Inherited from the repository's stork.json` }
-        : source === "environment" && scopedKeys.length > 0
-          ? {
-              state: "inherited",
-              summary:
-                inheritedFrom === null
-                  ? gt`Inherited from environment`
-                  : gt`Inherited from ${{ environment: inheritedFrom }}`,
-            }
-          : customized
-            ? { state: "environment", summary: gt`Set on the environment` }
-            : { state: "default", summary: gt`Built-in default` };
+  const inheritance: { state: SettingInheritanceState; summary: string } =
+    mixed || source === "mixed"
+      ? { state: "mixed", summary: gt`Mixed across selected environments` }
+      : source === "project"
+        ? { state: "overridden", summary: gt`Overridden for this project` }
+        : source === "stork.json"
+          ? { state: "inherited", summary: gt`Inherited from the repository's stork.json` }
+          : source === "environment" && scopedKeys.length > 0
+            ? {
+                state: "inherited",
+                summary:
+                  inheritedFrom === null
+                    ? gt`Inherited from environment`
+                    : gt`Inherited from ${{ environment: inheritedFrom }}`,
+              }
+            : customized
+              ? { state: "environment", summary: gt`Set on the environment` }
+              : { state: "default", summary: gt`Built-in default` };
   const renderedInheritance =
     context && serverScoped && settingKeys.length > 0 ? (
       <SettingInheritance
@@ -500,6 +507,27 @@ export function SettingsRow({
           : {})}
       />
     ) : null;
+  const fallback =
+    renderedReset && isProjectScope && context?.targets.length === 1 && scopedKeys.length === 1
+      ? context.targets[0]
+      : undefined;
+  const fallbackKey = scopedKeys[0];
+  const resetSummary =
+    !isProjectScope || !scopedKeys.length ? (
+      gt`Reset to default`
+    ) : !fallback || !fallbackKey || !fallback.inheritedSources ? (
+      gt`Reset to inherited value`
+    ) : fallback.inheritedSources[fallbackKey] === "stork.json" ? (
+      <>
+        {gt`Reset to inherited value`} · {T3_PROJECT_FILE_NAME}
+      </>
+    ) : customized ? (
+      <>
+        {gt`Reset to inherited value`} · <bdi>{fallback.label}</bdi>
+      </>
+    ) : (
+      gt`Reset to default`
+    );
   const renderedStatus = status;
 
   return (
@@ -542,6 +570,17 @@ export function SettingsRow({
           {description ? (
             <p className="max-w-2xl text-pretty text-xs leading-normal text-muted-foreground">
               {description}
+            </p>
+          ) : null}
+          {renderedInheritance || devicePreference ? (
+            <p className="hidden text-xs text-muted-foreground wrap-anywhere group-data-settings-search-match/settings-row:block">
+              {!devicePreference && context ? (
+                <>
+                  <bdi>{context.scope.label}</bdi> ·{" "}
+                </>
+              ) : null}
+              {devicePreference ? gt`This device` : inheritance.summary}
+              {renderedReset && !mixed ? <> · {resetSummary}</> : null}
             </p>
           ) : null}
           {renderedStatus ? (

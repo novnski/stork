@@ -52,7 +52,7 @@ export function DraftHeroProjectHeading({
         >
           <span>{buildIn}</span>
           <span>
-            <span className="font-medium">{projectName}</span>
+            <span className="pe-5 font-medium">{projectName}</span>
             {buildInSuffix}
           </span>
         </span>

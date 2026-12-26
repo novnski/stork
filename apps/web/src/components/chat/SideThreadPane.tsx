@@ -26,8 +26,10 @@ import { useClosedViewStore } from "../../closedViewStore";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { ComposerHandleContext } from "../../composerHandleContext";
 import { useClientSettings } from "../../hooks/useSettings";
+import { closeRightPanel } from "../../lib/closeRightPanel";
 import { releaseComposerDraftUploads } from "../../lib/composerDraftUploads";
 import type { SideChatParentPanel } from "../../lib/sideChatPane";
+import { requestWorkspaceContentFocus } from "../../lib/workspaceFocus";
 import { readLocalApi } from "../../localApi";
 import {
   hostRightPanel,
@@ -159,6 +161,7 @@ export default function SideThreadPane(props: {
     };
   }, [parentRef, poppedOut, threadId]);
   const shell = useQuietThreadShell(threadRef);
+  const parentTitle = useQuietThreadShell(parentRef)?.title;
   const bootstrapComplete = isThreadRouteSnapshotAuthoritative(
     useEnvironmentShellStatus(parentRef.environmentId),
   );
@@ -228,7 +231,7 @@ export default function SideThreadPane(props: {
             gt`Delete side chat "${{ title: shell.title }}"?`,
             gt`This permanently clears its conversation history.`,
           ].join("\n"),
-          { variant: "destructive" },
+          { variant: "destructive", confirmLabel: gt`Delete side chat` },
         ),
       );
       if (confirmed._tag === "Failure" || !confirmed.value) return;
@@ -345,6 +348,25 @@ export default function SideThreadPane(props: {
       data-testid="side-thread-pane"
       className="flex h-full min-h-0 flex-col"
     >
+      {parentTitle ? (
+        <div className="flex min-w-0 items-center gap-1.5 px-3 pt-1.5 text-xs text-muted-foreground">
+          <span className="shrink-0">{isSideChat ? gt`Side chat` : gt`Subagent`}</span>
+          <span aria-hidden>·</span>
+          <button
+            type="button"
+            onClick={(event) => {
+              const doc = event.currentTarget.ownerDocument;
+              closeRightPanel(parentRef, surface);
+              requestWorkspaceContentFocus(doc);
+            }}
+            dir={textDirection(parentTitle)}
+            aria-label={gt`Return to ${{ title: parentTitle }}`}
+            className="truncate rounded-sm hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <bdi>{parentTitle}</bdi>
+          </button>
+        </div>
+      ) : null}
       {isSideChat ? (
         <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pr-1 pl-3">
           <h2 className="min-w-0 flex-1 truncate text-xs font-medium" dir={textDirection(title)}>

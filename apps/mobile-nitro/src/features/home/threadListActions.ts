@@ -55,14 +55,14 @@ const ACTION_FAILURE_TITLES: Record<ListAction, string> = {
   archive: msg("Could not archive thread"),
   delete: msg("Could not delete thread"),
   settle: msg("Could not settle thread"),
-  unsettle: msg("Could not un-settle thread"),
+  unsettle: msg("Could not restore thread"),
 };
 
 const ACTION_FAILURES: Record<ListAction, string> = {
   archive: msg("The thread could not be archived."),
   delete: msg("The thread could not be deleted."),
   settle: msg("The thread could not be settled."),
-  unsettle: msg("The thread could not be un-settled."),
+  unsettle: msg("The thread could not be restored."),
 };
 
 function failureText(cause: Cause.Cause<unknown>, fallback: string): string {
@@ -1034,8 +1034,8 @@ export async function unsettleThreads(inputThreads: ReadonlyArray<Thread>): Prom
             msg`${plural(
               { count },
               {
-                one: part`Could not un-settle ${{ count }} thread`,
-                other: part`Could not un-settle ${{ count }} threads`,
+                one: part`Could not restore ${{ count }} thread`,
+                other: part`Could not restore ${{ count }} threads`,
               },
             )}`,
           ),

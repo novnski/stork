@@ -26,9 +26,15 @@ export function useThreadTitleMenu(
   const listNow = useThreadListNow(thread ? [thread] : []);
   const gateNow = useNowAfter(threadTitleDeadline(thread));
   const now = new Date(Math.max(Date.parse(listNow), gateNow)).toISOString();
-  if (!thread || denied || !config) return undefined;
+  if (!thread) return undefined;
+  const info = { id: "thread-info", title: m(msg("Thread details")), group: "info", on: false };
+  const showInfo = () =>
+    alert(
+      info.title,
+      [thread.title, config?.environment.label ?? String(environmentId)].join("\n\n"),
+    );
   const menu = threadTitleActions(thread, now);
-  if (!menu) return undefined;
+  if (!menu || denied || !config) return { items: [info], onSelect: showInfo };
   const pin = {
     id: menu.pin,
     title:
@@ -42,14 +48,15 @@ export function useThreadTitleMenu(
       menu.primary === "unsnoozeThread"
         ? m(msg("Wake thread"))
         : menu.primary === "unsettleThread"
-          ? m(msg({ context: "verb, thread action" })`Un-settle`)
+          ? m(msg({ context: "verb, thread action" })`Restore`)
           : m(msg({ context: "verb, thread action" })`Settle`),
   };
   const snooze = { id: "snooze", title: m(msg("Snooze until")) };
   const items = menu.snooze ? [pin, snooze, primary] : [pin, primary];
   return {
-    items: items.map(({ id, title }) => ({ id, title, group: "thread", on: false })),
+    items: [info, ...items.map(({ id, title }) => ({ id, title, group: "thread", on: false }))],
     onSelect: async (id: string) => {
+      if (id === info.id) return showInfo();
       if (id === pin.id) return void Actions[pin.id](thread);
       if (id === primary.id) return void Actions[primary.id](thread);
       if (id !== snooze.id || !menu.snooze) return;
