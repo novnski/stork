@@ -1,6 +1,6 @@
 import { CommandId, ProjectId, type ThreadId } from "@novnski/contracts/baseSchemas";
 import { GitCommandError, type GitManagerServiceError } from "@novnski/contracts/git";
-import type { ProjectScript } from "@novnski/contracts/project";
+import type { ProjectScript, ProjectTrackedFolder } from "@novnski/contracts/project";
 import { VcsProcessSpawnError } from "@novnski/contracts/vcs";
 import { foldLatinDiacritics, newProjectFolderName } from "@novnski/shared/path";
 import * as Cause from "effect/Cause";
@@ -123,6 +123,7 @@ export class ManagedProjectFolders extends Context.Service<
     readonly createNamedProject: (input: {
       readonly name: string;
       readonly scripts?: readonly ProjectScript[];
+      readonly trackedFolders?: ReadonlyArray<ProjectTrackedFolder>;
     }) => Effect.Effect<
       {
         readonly projectId: ProjectId;
@@ -506,6 +507,7 @@ const make = Effect.gen(function* () {
         title: input.name,
         workspaceRoot,
         ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
+        ...(input.trackedFolders === undefined ? {} : { trackedFolders: input.trackedFolders }),
       })
       .pipe(
         // Re-check ownership (deleted projects included) before removing the folder; interruption after commit can leave an owner.

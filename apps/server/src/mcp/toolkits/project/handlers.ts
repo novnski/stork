@@ -71,6 +71,7 @@ import { ThreadToolkit } from "../thread/tools.ts";
 import { ProjectToolkit } from "./tools.ts";
 
 const isAboveCeilingError = Schema.is(OrchestratorRuntimeModeAboveCeilingError);
+const isProjectInvalidError = Schema.is(Project.ProjectInvalidError);
 
 function projectFailure(error: Project.ProjectServiceError) {
   if (error._tag === "ProjectOperationError") return unavailable();
@@ -921,28 +922,31 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           // Only updates record model defaults; reject defaults that creation would silently drop.
           if (
             (input.scripts?.length ?? 0) > 0 ||
-            (input.trackedFolders?.length ?? 0) > 0 ||
             input.createWorkspaceRootIfMissing !== undefined ||
             (input.defaultModelSelection !== undefined && input.defaultModelSelection !== null)
           )
             return yield* new OrchestratorMcpFailure({
               code: "invalid_request",
               message:
-                "A project started from its title takes only a title; set scripts or defaultModelSelection afterwards with acvila_project_update.",
+                "A project started from its title takes only a title and optional trackedFolders; set scripts or defaultModelSelection afterwards with acvila_project_update.",
             });
           const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
           const created = yield* folders
             .createNamedProject({
               name: input.title,
               ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
+              ...(input.trackedFolders === undefined
+                ? {}
+                : { trackedFolders: input.trackedFolders }),
             })
             .pipe(
-              Effect.mapError(
-                (error) =>
-                  new OrchestratorMcpFailure({
-                    code: "orchestration_error",
-                    message: error.message,
-                  }),
+              Effect.mapError((error) =>
+                error._tag === "NamedProjectCreateError" && isProjectInvalidError(error.cause)
+                  ? projectFailure(error.cause)
+                  : new OrchestratorMcpFailure({
+                      code: "orchestration_error",
+                      message: error.message,
+                    }),
               ),
             );
           const project = yield* projects

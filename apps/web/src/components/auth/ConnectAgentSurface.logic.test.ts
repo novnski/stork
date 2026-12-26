@@ -10,6 +10,8 @@ import {
 
 it.each(RuntimeMode.literals)("keeps MCP access within the %s policy ceiling", (maxRuntimeMode) => {
   const ceiling = { organization: "Example", maxRuntimeMode };
+  expect(resolveMcpAccess(null, ceiling, false)).toBe(maxRuntimeMode);
+  expect(resolveMcpAccess(null, ceiling, true)).toBe(maxRuntimeMode);
   expect(resolveMcpAccess("auto", ceiling, false)).toBe(
     maxRuntimeMode === "full-access" ? "auto" : maxRuntimeMode,
   );
@@ -17,23 +19,26 @@ it.each(RuntimeMode.literals)("keeps MCP access within the %s policy ceiling", (
   expect(resolveMcpAccess("approval-required", ceiling, false)).toBe("approval-required");
 });
 
-it("checks a typed code even in a signed-in browser, and approves without one at Read only", () => {
+it("defaults MCP approval to full access, respects level-bound codes, and falls back for read-only sessions", () => {
   const signedOut = {
     clientName: "Poke",
     redirectHost: "poke.com",
     environmentHost: "prod-a1.relay.example",
   };
   const details = { ...signedOut, csrfToken: "csrf", oneClickAccess: AuthMcpClientAccess.literals };
-  const access = resolveMcpAccess(null, undefined, false);
+  const access = resolveMcpAccess(null, undefined, false, details.oneClickAccess);
 
-  // A typed code starts at Auto, and an expired one must fail rather than fall back to this session.
+  expect(access).toBe("full-access");
+  // A read-only browser session cannot grant full access without a code.
+  expect(resolveMcpAccess(null, undefined, false, ["read-only"])).toBe("read-only");
+  // A typed code starts at Full access, and an expired one must fail rather than fall back to this session.
   expect(
     resolveApprovalDecision({
       code: " 7K2P9QXR4MZT ",
-      access: resolveMcpAccess(null, undefined, true),
+      access: resolveMcpAccess(null, undefined, true, details.oneClickAccess),
       details,
     }),
-  ).toEqual({ _tag: "pairing-code", access: "auto", code: "7K2P9QXR4MZT" });
+  ).toEqual({ _tag: "pairing-code", access: "full-access", code: "7K2P9QXR4MZT" });
   expect(resolveApprovalDecision({ code: "auto-q8rz3nwd5ktc", access, details })).toEqual({
     _tag: "pairing-code",
     access: "auto",
@@ -41,7 +46,7 @@ it("checks a typed code even in a signed-in browser, and approves without one at
   });
   expect(resolveApprovalDecision({ code: "", access, details })).toEqual({
     _tag: "browser-session",
-    access: "read-only",
+    access: "full-access",
     csrfToken: "csrf",
   });
   expect(resolveApprovalDecision({ code: "", access, details: signedOut })).toBeNull();

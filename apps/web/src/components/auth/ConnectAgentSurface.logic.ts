@@ -8,20 +8,37 @@ import { isRuntimeModeAbove } from "@novnski/contracts/providerPolicy";
 import { isLoopbackHost } from "@novnski/shared/preview";
 
 /**
- * The picker's access, lowered to a managed ceiling: the user's choice, else Auto for a typed
- * code, else Read only, since approving without a code says nothing about what the user wants.
+ * The picker's access, lowered to a managed ceiling: the user's choice, else Full access (or the
+ * broadest level the browser session can grant when approving without a code).
  */
 export function resolveMcpAccess(
   requested: AuthMcpClientAccess | null,
   ceiling: AuthMcpApprovalDetails["runtimeModeCeiling"],
   hasCode: boolean,
+  oneClickAccess?: AuthMcpApprovalDetails["oneClickAccess"],
 ): AuthMcpClientAccess {
-  const access = requested ?? (hasCode ? "auto" : "read-only");
-  return access !== "read-only" &&
+  const clamp = (access: AuthMcpClientAccess): AuthMcpClientAccess =>
+    access !== "read-only" &&
     ceiling !== undefined &&
     isRuntimeModeAbove(access, ceiling.maxRuntimeMode)
-    ? ceiling.maxRuntimeMode
-    : access;
+      ? ceiling.maxRuntimeMode
+      : access;
+  if (requested !== null) return clamp(requested);
+  const target = clamp("full-access");
+  if (hasCode || oneClickAccess === undefined || oneClickAccess.includes(target)) {
+    return target;
+  }
+  for (let index = oneClickAccess.length - 1; index >= 0; index -= 1) {
+    const candidate = oneClickAccess[index]!;
+    if (
+      candidate === "read-only" ||
+      ceiling === undefined ||
+      !isRuntimeModeAbove(candidate, ceiling.maxRuntimeMode)
+    ) {
+      return candidate;
+    }
+  }
+  return target;
 }
 
 /**

@@ -1077,3 +1077,79 @@ it.effect("a project read reports the automatic pull that Settings applies", () 
     }),
   ),
 );
+
+it.effect(
+  "creates a project with a main folder and tracked folders, then attaches and detaches folders",
+  () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fileSystem.realPath(
+        yield* fileSystem.makeTempDirectoryScoped({ prefix: "acvila-project-tracked-" }),
+      );
+      const mainDir = path.join(root, "api");
+      const webDir = path.join(root, "web");
+      const sharedDir = path.join(root, "shared");
+      for (const dir of [mainDir, webDir, sharedDir]) {
+        yield* fileSystem.makeDirectory(dir);
+      }
+
+      const { call } = yield* clientLaunchHarness({
+        runtimeModeCeiling: "full-access",
+        launched: [],
+      });
+
+      const created = (yield* call("acvila_project_create", {
+        title: "Platform",
+        workspaceRoot: mainDir,
+        trackedFolders: [{ path: webDir, name: "web" }],
+      })).at(-1)?.result as {
+        readonly id: ProjectId;
+        readonly trackedFolders?: ReadonlyArray<unknown>;
+      };
+      expect(created).toMatchObject({
+        title: "Platform",
+        workspaceRoot: mainDir,
+        trackedFolders: [{ path: webDir, name: "web" }],
+      });
+
+      const attached = (yield* call("acvila_project_update", {
+        projectId: created.id,
+        trackFolders: [{ path: sharedDir, name: "shared" }],
+      })).at(-1)?.result;
+      expect(attached).toMatchObject({
+        id: created.id,
+        trackedFolders: [
+          { path: webDir, name: "web" },
+          { path: sharedDir, name: "shared" },
+        ],
+      });
+
+      const detached = (yield* call("acvila_project_update", {
+        projectId: created.id,
+        untrackFolders: [webDir],
+      })).at(-1)?.result;
+      expect(detached).toMatchObject({
+        id: created.id,
+        trackedFolders: [{ path: sharedDir, name: "shared" }],
+      });
+
+      const scaffolded = (yield* call("acvila_project_create", {
+        title: "Workspace Hub",
+        trackedFolders: [{ path: webDir, name: "web" }],
+      })).at(-1)?.result;
+      expect(scaffolded).toMatchObject({
+        title: "Workspace Hub",
+        trackedFolders: [{ path: webDir, name: "web" }],
+      });
+
+      const missingFolder = (yield* call("acvila_project_create", {
+        title: "Broken Hub",
+        trackedFolders: [{ path: path.join(root, "does-not-exist"), name: "missing" }],
+      })).at(-1)?.result;
+      expect(missingFolder).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringContaining("is not a folder on this machine"),
+      });
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);

@@ -1,6 +1,7 @@
 import { McpAttachmentInput } from "../attachment/input.ts";
 import {
   GitRefName,
+  NonBlankString,
   NonNegativeInt,
   TrimmedNonEmptyString,
   ThreadId,
@@ -25,6 +26,7 @@ import {
 import {
   PROJECT_TRACKED_FOLDERS_MAX,
   Project,
+  ProjectAddedFolders,
   ProjectCreatePayload,
   ProjectUpdatePayload,
 } from "@novnski/contracts/project";
@@ -95,11 +97,20 @@ const ProjectReadTool = Tool.make("acvila_project_read", {
 const ProjectCreateTool = Tool.make("acvila_project_create", {
   ...shared,
   description:
-    "Register a project folder. `createWorkspaceRootIfMissing` creates it; a registered folder is rejected. No `workspaceRoot`: makes a git repo from `title` with README, icon, first commit (`commitError` on failure; project still exists). Clone first with `acvila_project_clone` if needed.",
+    "Register a project with `workspaceRoot` as its main folder (`createWorkspaceRootIfMissing` creates it; registered folders are rejected) and optional extra `trackedFolders`. No `workspaceRoot`: scaffolds a git repo from `title` (`commitError` on failure; project still exists). Clone first with `acvila_project_clone` if needed.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     ...ProjectCreatePayload.fields,
-    workspaceRoot: Schema.optional(ProjectCreatePayload.fields.workspaceRoot),
+    workspaceRoot: Schema.optional(
+      ProjectCreatePayload.fields.workspaceRoot.annotate({
+        description: "Main project folder (absolute path). Omit to scaffold one from `title`.",
+      }),
+    ),
+    trackedFolders: Schema.optional(
+      ProjectAddedFolders.annotate({
+        description: "Extra folders to attach besides `workspaceRoot` (absolute paths).",
+      }),
+    ),
     defaultModelSelection: Schema.optional(Schema.NullOr(OrchestratorMcpModelSelection)),
   }),
   success: Schema.Struct({ ...Project.fields, commitError: Schema.optional(Schema.String) }),
@@ -107,11 +118,22 @@ const ProjectCreateTool = Tool.make("acvila_project_create", {
 }).annotate(Tool.Destructive, true);
 const ProjectUpdateTool = Tool.make("acvila_project_update", {
   ...shared,
-  description: "Update one project's settings. Omitted fields are unchanged.",
+  description:
+    "Update one project's settings. Omitted fields are unchanged. Use `trackFolders`/`untrackFolders` to attach or detach folders without replacing the list.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     projectId: ProjectId,
     ...ProjectUpdatePayload.fields,
+    trackFolders: Schema.optional(
+      ProjectAddedFolders.annotate({
+        description: "Attach extra folders by absolute path, keeping existing ones.",
+      }),
+    ),
+    untrackFolders: Schema.optional(
+      Schema.Array(NonBlankString).check(Schema.isMaxLength(PROJECT_TRACKED_FOLDERS_MAX)).annotate({
+        description: "Detach extra folders by absolute path.",
+      }),
+    ),
     defaultModelSelection: Schema.optional(Schema.NullOr(OrchestratorMcpModelSelection)),
   }),
 }).annotate(Tool.Destructive, true);
