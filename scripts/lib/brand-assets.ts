@@ -6,6 +6,7 @@ export const BRAND_ASSET_PATHS = {
   productionIconComposerProject: "assets/prod/app-icon.icon",
   productionIosIconPng: "assets/prod/black-ios-1024.png",
   productionMacIconPng: "assets/prod/black-macos-1024.png",
+  productionDockIconPng: "apps/desktop/resources/dock/light.png",
   productionLinuxIconPng: "assets/prod/black-universal-1024.png",
   productionWindowsIconIco: "assets/prod/stork-black-windows.ico",
   productionWebFaviconIco: "assets/prod/stork-black-web-favicon.ico",

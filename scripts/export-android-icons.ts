@@ -4,6 +4,7 @@
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { ACVILA_MARK_PATH } from "@novnski/shared/acvilaMark";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -14,8 +15,6 @@ import sharp from "sharp";
 type IconVariant = "dev" | "nightly" | "prod";
 
 const ADAPTIVE_CANVAS = 432;
-const TEXT = { x: 15.53, y: 37, width: 94.5, height: 57 };
-const WORDMARK_FRACTION = 0.48;
 const COMPOSER_CANVAS_PT = 1024;
 const SVG_DENSITY = 300;
 const OUTPUT_DIRECTORY = "apps/mobile/assets";
@@ -24,13 +23,6 @@ export class AndroidIconRenderError extends Schema.TaggedError<AndroidIconRender
   "AndroidIconRenderError",
   { layer: Schema.String, cause: Schema.Defect() },
 ) {}
-
-const wordmarkTransform = (size: number) => {
-  const scale = (size * WORDMARK_FRACTION) / TEXT.width;
-  const tx = (size - TEXT.width * scale) / 2 - TEXT.x * scale;
-  const ty = (size - TEXT.height * scale) / 2 - TEXT.y * scale;
-  return `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(4)})`;
-};
 
 const canvasSvg = (size: number, inner: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none">${inner}</svg>`;
@@ -74,30 +66,26 @@ const readLayerSource = Effect.fn("androidIcons.readLayerSource")(function* (
 
 const renderForeground = Effect.fn("androidIcons.renderForeground")(function* (
   repositoryRoot: string,
-  size: number,
+  file: string,
 ) {
-  const text = yield* readLayerSource(repositoryRoot, "prod", "text.svg");
-  const paths = text.match(/<path[^>]*\/>/g) ?? [];
-  return yield* rasterize(
-    "foreground",
-    canvasSvg(size, `<g transform="${wordmarkTransform(size)}">${paths.join("")}</g>`),
-    size,
-  );
+  const svg = yield* readLayerSource(repositoryRoot, "prod", file);
+  // Place the entire unmasked Composer canvas in Android's central 72 of 108 dp.
+  const inset = ADAPTIVE_CANVAS / 6;
+  const mark = yield* rasterize(file, svg, ADAPTIVE_CANVAS - 2 * inset);
+  const base = yield* rasterize("adaptive-canvas", canvasSvg(ADAPTIVE_CANVAS, ""), ADAPTIVE_CANVAS);
+  return yield* composite(file, base, [{ input: mark, left: inset, top: inset }]);
 });
 
 const renderDevelopmentBackground = Effect.fn("androidIcons.renderDevelopmentBackground")(
   function* (repositoryRoot: string, size: number) {
     const annotations = yield* readLayerSource(repositoryRoot, "dev", "annotations.svg");
-    const defs = annotations.match(/<defs>[\s\S]*?<\/defs>/)?.[0] ?? "";
-    const body = annotations.replace(/^[\s\S]*?<\/defs>/, "").replace(/<\/svg>\s*$/, "");
     const paper = yield* readLayerSource(repositoryRoot, "dev", "background.svg");
     const background = yield* rasterize("dev-background", fullBleed(paper), size);
-    const overlay = yield* rasterize(
-      "dev-annotations",
-      canvasSvg(size, `${defs}<g transform="${wordmarkTransform(size)}">${body}</g>`),
-      size,
-    );
-    return yield* composite("dev-background", background, [{ input: overlay }]);
+    const inset = size / 6;
+    const overlay = yield* rasterize("dev-annotations", annotations, size - 2 * inset);
+    return yield* composite("dev-background", background, [
+      { input: overlay, left: inset, top: inset },
+    ]);
   },
 );
 
@@ -152,10 +140,19 @@ const exportAndroidIcons = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const repositoryRoot = path.resolve(import.meta.dirname, "..");
-  const wordmark = yield* renderForeground(repositoryRoot, ADAPTIVE_CANVAS);
+  const foreground = yield* renderForeground(repositoryRoot, "text.svg");
+  const mono = yield* renderForeground(repositoryRoot, "text-mono.svg");
   const outputs = [
-    ["android-icon-foreground.png", wordmark],
-    ["android-icon-mark.png", wordmark],
+    ["android-icon-foreground.png", foreground],
+    ["android-icon-mark.png", mono],
+    [
+      "android-notification-icon.png",
+      yield* rasterize(
+        "notification",
+        canvasSvg(24, `<path d="${ACVILA_MARK_PATH}" fill="white" fill-rule="evenodd"/>`),
+        96,
+      ),
+    ],
     [
       "android-icon-background-dev.png",
       yield* renderDevelopmentBackground(repositoryRoot, ADAPTIVE_CANVAS),
@@ -165,6 +162,13 @@ const exportAndroidIcons = Effect.gen(function* () {
       yield* renderNightlyBackground(repositoryRoot, ADAPTIVE_CANVAS),
     ],
   ] as const;
+  yield* fs.writeFile(
+    path.join(
+      repositoryRoot,
+      "apps/mobile-nitro/android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png",
+    ),
+    foreground,
+  );
   for (const [name, contents] of outputs) {
     yield* fs.writeFile(path.join(repositoryRoot, OUTPUT_DIRECTORY, name), contents);
     yield* Console.log(`wrote ${OUTPUT_DIRECTORY}/${name}`);

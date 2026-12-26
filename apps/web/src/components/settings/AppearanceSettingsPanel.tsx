@@ -45,6 +45,9 @@ import {
 import { useCustomThemes } from "../../hooks/useCustomThemes";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useTheme } from "../../hooks/useTheme";
+import { isElectron } from "../../env";
+import { isMacPlatform } from "../../lib/utils";
+import { DockIconSettings } from "./DockIconSettings";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
@@ -254,6 +257,10 @@ export function AppearanceSettingsPanel() {
           />
         </div>
       </SettingsSection>
+
+      {isElectron && isMacPlatform(navigator.platform) ? (
+        <DockIconSettings appearance={resolvedTheme} />
+      ) : null}
 
       <SettingsSection id="appearance-interface" title={gt`Surface & contrast`}>
         <SettingsRow

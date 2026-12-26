@@ -2,15 +2,15 @@ import type { Messages } from "./en";
 
 export const fr: Messages = {
   layout: {
-    defaultTitle: "Stork",
-    defaultDescription: "Stork. La meilleure façon de gérer vos agents.",
+    defaultTitle: "Acvila",
+    defaultDescription: "Acvila. La meilleure façon de gérer vos agents.",
     socialImageAlt:
-      "Stork : la meilleure façon de gérer vos agents. Claude Code, Codex, OpenCode, Grok Build, Muse Code, Antigravity",
-    homeLabel: "Accueil Stork",
+      "Acvila : la meilleure façon de gérer vos agents. Claude Code, Codex, OpenCode, Grok Build, Muse Code, Antigravity",
+    homeLabel: "Accueil Acvila",
     docs: "Docs",
     webApp: "Appli web",
     download: "Télécharger",
-    starsLabel: "Mettre une étoile à Stork sur GitHub, {stars} étoiles",
+    starsLabel: "Mettre une étoile à Acvila sur GitHub, {stars} étoiles",
     githubStars: "{stars} étoiles sur GitHub",
     language: "Langue",
     mitLicensed: "Licence MIT",
@@ -21,10 +21,10 @@ export const fr: Messages = {
     security: "Sécurité",
   },
   home: {
-    title: "Stork | La meilleure façon de gérer vos agents",
-    description: "Stork. La meilleure façon de gérer vos agents.",
+    title: "Acvila | La meilleure façon de gérer vos agents",
+    description: "Acvila. La meilleure façon de gérer vos agents.",
     heroTitle: ["La meilleure façon", "de gérer", "vos agents."],
-    heroSub: "Conçu pour vos ordinateurs, vos agents et {subs}. Stork fonctionne avec tout.",
+    heroSub: "Conçu pour vos ordinateurs, vos agents et {subs}. Acvila fonctionne avec tout.",
     heroSubs: "vos abonnements",
     downloadForMac: "Télécharger pour macOS",
     downloadForWindows: "Télécharger pour Windows",
@@ -35,12 +35,13 @@ export const fr: Messages = {
     heroSource: "Volez notre code",
     appOfTheYear: "App de l'année",
     sourceLink: "Volez notre code (légalement)",
-    screenshotAlt: "Stork exécutant des sous-agents Claude, Codex, Muse et Gemini dans un même fil",
+    screenshotAlt:
+      "Acvila exécutant des sous-agents Claude, Codex, Muse et Gemini dans un même fil",
     endorsementsTitle: "Toléré par plus de {users} devs",
     harnessTitle: ["Apportez votre", "abonnement."],
     googleSignIn: "Connexion Google",
     browserSignIn: "Connexion dans le navigateur",
-    phoneAlt: "Stork sur un téléphone, avec les fils d'agents de trois machines",
+    phoneAlt: "Acvila sur un téléphone, avec les fils d'agents de trois machines",
     phonesTitle: ["Notre app gagne des prix,", "les leurs chargent encore"],
     phoneCaptions: {
       threads: "Tous les agents, toutes les machines, une seule boîte.",
@@ -75,11 +76,11 @@ export const fr: Messages = {
     ctaTitle: ["Vos agents méritent", "mieux qu'un terminal."],
   },
   download: {
-    title: "Télécharger Stork pour macOS, Windows et Linux | Stork",
+    title: "Télécharger Acvila pour macOS, Windows et Linux | Acvila",
     description:
-      "Téléchargez l'app de bureau officielle Stork pour macOS, Windows ou Linux, ou les apps iOS et Android. stork.codes est le seul site de téléchargement officiel.",
+      "Téléchargez l'app de bureau officielle Acvila pour macOS, Windows ou Linux, ou les apps iOS et Android. stork.codes est le seul site de téléchargement officiel.",
     breadcrumb: "Télécharger",
-    heading: "Télécharger Stork",
+    heading: "Télécharger Acvila",
     channelLabel: "Canal de publication",
     stable: "Stable",
     nightly: "Nightly",

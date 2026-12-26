@@ -481,6 +481,11 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(theme !== "system" ? [gt`Theme`] : []),
     ...(!followSystem ? [gt`Follow system`] : []),
     ...(themeHalves !== null ? [gt`Theme mix`] : []),
+    ...(isElectron &&
+    isMacPlatform(navigator.platform) &&
+    !Equal.equals(settings.dockIcons, DEFAULT_UNIFIED_SETTINGS.dockIcons)
+      ? [gt`Dock icon`]
+      : []),
     ...(settings.darkSurfaceStyle !== DEFAULT_UNIFIED_SETTINGS.darkSurfaceStyle
       ? [gt`Dark surface`]
       : []),
@@ -732,6 +737,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       return;
     }
     updateSettings({
+      dockIcons: DEFAULT_UNIFIED_SETTINGS.dockIcons,
       darkSurfaceStyle: DEFAULT_UNIFIED_SETTINGS.darkSurfaceStyle,
       accentColor: DEFAULT_UNIFIED_SETTINGS.accentColor,
       sidebarSeamStyle: DEFAULT_UNIFIED_SETTINGS.sidebarSeamStyle,

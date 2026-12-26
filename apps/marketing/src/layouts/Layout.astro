@@ -1,4 +1,5 @@
 ---
+import { ACVILA_MARK_PATH } from "@novnski/shared/acvilaMark";
 import { getImage, Image } from "astro:assets";
 import appIcon from "../assets/icon.webp";
 import socialCard from "../assets/social-card.webp";
@@ -79,7 +80,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonicalUrl} />}
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Stork" />
+    <meta property="og:site_name" content="Acvila" />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -114,13 +115,13 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
           <a href={homeHref} class="nav-brand" aria-label={t.homeLabel}>
             <svg
               class="nav-brand-mark"
-              viewBox="16 24 96 70"
+              viewBox="0 0 24 24"
               fill="currentColor"
               aria-hidden="true"
             >
-              <path d="M112 42C104 45 99 47 94 47C94 64 81 79 62 84L24 94C36 81 44 71 48 62L16 56C29 48 43 44 56 44L28 24C49 27 67 34 79 44C83 34 90 30 98 31C105 32 109 36 112 42Z" />
+              <path d={ACVILA_MARK_PATH} fill-rule="evenodd" />
             </svg>
-            <span class="nav-brand-name">Code</span>
+            <span class="nav-brand-name">Acvila</span>
           </a>
           <div class="nav-right">
             {localizedPath && (
@@ -444,8 +445,8 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 
   .nav-brand {
     display: inline-flex;
-    align-items: baseline;
-    gap: 4px;
+    align-items: center;
+    gap: 6px;
     color: var(--fg);
     transition: color 0.2s ease;
   }
@@ -455,7 +456,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
   }
 
   .nav-brand-mark {
-    height: 1cap;
+    height: 18px;
     width: auto;
     flex: none;
   }

@@ -11,7 +11,7 @@ import { resolveMobileStageLabel } from "../lib/mobileBranding";
 import { useAndroidControlSizing } from "./ui/useAndroidControlSizing";
 
 const BRAND_MAX_FONT_SCALE = 1.4;
-const WORDMARK_SUFFIX = "Code";
+const WORDMARK_SUFFIX = "Acvila";
 
 export function brandTitleOffset(): number {
   if (Platform.OS !== "ios") return 0;
@@ -53,7 +53,7 @@ export function CompactBrandTitle(
         props.fit && { flexShrink: 0 },
       ]}
     >
-      <StorkWordmark colorClassName="accent-icon" height={Math.round(15 * scale)} />
+      <StorkWordmark colorClassName="accent-icon" height={Math.round(18 * scale)} />
       {/* A logo beside a fixed-size wordmark: it may grow with Dynamic Type, not crowd the bar. */}
       <Text
         allowFontScaling={props.allowFontScaling}

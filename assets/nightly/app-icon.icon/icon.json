@@ -8,9 +8,9 @@
         {
           "glass": true,
           "image-name": "text.svg",
-          "name": "Text",
+          "name": "Relay",
           "position": {
-            "scale": 8.5,
+            "scale": 0.96,
             "translation-in-points": [0, 0]
           }
         },

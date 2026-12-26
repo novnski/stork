@@ -371,6 +371,16 @@ export const AccentColor = Schema.String.check(Schema.isPattern(/^#[\da-fA-F]{6}
 export type AccentColor = typeof AccentColor.Type;
 export const DEFAULT_ACCENT_COLOR: AccentColor | null = null;
 
+export const DockIcon = Schema.Literals(["light", "dark", "signature", "citron", "alloy"]);
+export type DockIcon = typeof DockIcon.Type;
+
+const DockIcons = Schema.Struct({
+  light: DockIcon,
+  dark: DockIcon,
+  both: Schema.NullOr(DockIcon),
+});
+const DEFAULT_DOCK_ICONS: typeof DockIcons.Type = { light: "light", dark: "dark", both: null };
+
 export const DarkSurfaceStyle = Schema.Literals(["charcoal", "black"]);
 export type DarkSurfaceStyle = typeof DarkSurfaceStyle.Type;
 export const DEFAULT_DARK_SURFACE_STYLE: DarkSurfaceStyle = "charcoal";
@@ -573,6 +583,10 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   accentColor: Schema.NullOr(AccentColor).pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_ACCENT_COLOR)),
+  ),
+  dockIcons: DockIcons.pipe(
+    Schema.catchDecoding(() => Effect.succeedSome(DEFAULT_DOCK_ICONS)),
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DOCK_ICONS)),
   ),
   darkSurfaceStyle: DarkSurfaceStyle.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_DARK_SURFACE_STYLE)),

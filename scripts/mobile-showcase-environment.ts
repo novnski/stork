@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-date -- This host-side fixture creates an isolated local T3 environment.
+import { ACVILA_MARK_PATH } from "@novnski/shared/acvilaMark";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
@@ -86,8 +87,8 @@ export function RemoteHandoffCard(props: { machine: string; latencyMs: number })
 
 const PROJECT_FAVICONS = {
   stork: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="10" fill="#000"/>
-  <path d="M112 42C104 45 99 47 94 47C94 64 81 79 62 84L24 94C36 81 44 71 48 62L16 56C29 48 43 44 56 44L28 24C49 27 67 34 79 44C83 34 90 30 98 31C105 32 109 36 112 42Z" fill="#fff"/>
+  <rect width="128" height="128" rx="26" fill="#2855FD"/>
+  <path d="${ACVILA_MARK_PATH}" fill-rule="evenodd" transform="translate(16 16) scale(4)" fill="#fff"/>
 </svg>`,
   react: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="15" fill="#20232a"/>

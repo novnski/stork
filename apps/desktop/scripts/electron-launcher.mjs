@@ -13,19 +13,19 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "Stork (Dev)" : "Stork (Beta)";
+const APP_DISPLAY_NAME = isDevelopment ? "Acvila (Dev)" : "Acvila (Beta)";
 const APP_BUNDLE_ID = isDevelopment
   ? `com.novnski.stork.dev.${devBundleIdSuffix || "local"}`
   : "com.novnski.stork";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["stork-dev"] : ["stork"];
-const LAUNCHER_VERSION = 22;
+const LAUNCHER_VERSION = 23;
 const developmentMacIconPngPath = NodePath.join(
   repoRoot,
   "assets",
   "dev",
   "blueprint-macos-1024.png",
 );
-const productionMacIconPngPath = NodePath.join(repoRoot, "assets", "prod", "black-macos-1024.png");
+const productionMacIconPngPath = NodePath.join(desktopDir, "resources", "dock", "light.png");
 // oxlint-disable-next-line stork/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
 const hostPlatform = NodeOS.platform();
 

@@ -2,6 +2,8 @@
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { DockIcon } from "@novnski/contracts/settings";
+import sharp from "sharp";
 import * as HostProcess from "@novnski/shared/HostProcess";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -191,7 +193,7 @@ export class IconExportEncodingError extends Schema.TaggedError<IconExportEncodi
   },
 ) {
   override get message(): string {
-    return `Failed to encode ICO renditions for the ${this.variant} icon.`;
+    return `Failed to encode renditions for the ${this.variant} icon.`;
   }
 }
 
@@ -739,6 +741,16 @@ export const exportBrandIcons = Effect.fn("exportBrandIcons")(function* (checkOn
     }
   }
 
+  const path = yield* Path.Path;
+  for (const icon of DockIcon.literals) {
+    const source = path.join(repositoryRoot, "assets/dock", icon + ".svg");
+    const png = yield* Effect.tryPromise({
+      try: () => sharp(source).png().toBuffer(),
+      catch: (cause) => new IconExportEncodingError({ variant: icon, cause }),
+    });
+    generated.set(`apps/desktop/resources/dock/${icon}.png`, png);
+  }
+
   for (const override of DEVELOPMENT_PUBLIC_ICON_OVERRIDES) {
     const sourceContents = generated.get(override.sourceRelativePath);
     if (sourceContents === undefined) {
@@ -747,6 +759,24 @@ export const exportBrandIcons = Effect.fn("exportBrandIcons")(function* (checkOn
       );
     }
     generated.set(override.targetRelativePath, sourceContents);
+  }
+
+  for (const [source, target] of [
+    [BRAND_ASSET_PATHS.productionWebFaviconIco, "apps/marketing/public/favicon.ico"],
+    [BRAND_ASSET_PATHS.productionWebFavicon16Png, "apps/marketing/public/favicon-16x16.png"],
+    [BRAND_ASSET_PATHS.productionWebFavicon32Png, "apps/marketing/public/favicon-32x32.png"],
+    [
+      BRAND_ASSET_PATHS.productionWebAppleTouchIconPng,
+      "apps/marketing/public/apple-touch-icon.png",
+    ],
+    [BRAND_ASSET_PATHS.productionWebFaviconIco, "apps/docs/public/favicon.ico"],
+    [BRAND_ASSET_PATHS.productionWebAppleTouchIconPng, "apps/docs/public/apple-touch-icon.png"],
+    [BRAND_ASSET_PATHS.productionWebIcon512Png, "plugins/acvila/assets/icon.png"],
+  ] as const) {
+    const contents = generated.get(source);
+    if (contents === undefined)
+      return yield* new IconExportSourceMissingError({ sourcePath: source });
+    generated.set(target, contents);
   }
 
   if (checkOnly) {

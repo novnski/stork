@@ -23,8 +23,8 @@
   <path d="M-60 306C113 252 223 298 367 272S553 242 707 280" stroke="url(#silk)" stroke-width="86" fill="none" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M-60 266C113 212 223 258 367 232S553 202 707 240" stroke="#C7F2F1" stroke-width="0.8" fill="none" opacity="0.42" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- Official mark from apps/web/src/components/StorkWordmark.tsx. -->
-  <svg x="32" y="23" width="30" height="18" viewBox="16 24 96 70" fill="#edf0ff">
-    <path d="M112 42C104 45 99 47 94 47C94 64 81 79 62 84L24 94C36 81 44 71 48 62L16 56C29 48 43 44 56 44L28 24C49 27 67 34 79 44C83 34 90 30 98 31C105 32 109 36 112 42Z"/>
+  <svg x="36" y="21" width="22" height="22" viewBox="0 0 24 24" fill="#edf0ff">
+    <path fill-rule="evenodd" d="M13.44 1.68C17.184 1.68 18.936 3.744 19.92 7.68L23.04 20.16Q23.34 21.36 22.044 21.36H18.516Q17.544 21.36 17.304 20.388L15.8059 14.3178C12.9853 18.4288 8.7214 22.08 5.424 22.08C2.52 22.08 0.696 20.112 0.696 16.8C0.696 11.328 8.064 1.68 13.44 1.68ZM12.9677 6.4076C10.7262 6.4076 5.4873 13.1111 5.4873 15.7418C5.4873 16.3995 5.8392 16.741 6.4777 16.741C8.6411 16.741 14.1797 10.2653 14.1797 7.4321C14.1797 6.7618 13.7496 6.4076 12.9677 6.4076Z"/>
   </svg>
   <text x="608" y="38" fill="#C3C8E5" font-family="Helvetica" font-size="9" font-weight="400" text-anchor="end">NIGHTLY</text>
   <text x="320" y="104" fill="#edf0ff" font-family="Helvetica" font-size="23" font-weight="700" text-anchor="middle">Drag Acvila into Applications.</text>

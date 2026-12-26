@@ -39,11 +39,8 @@ export function SettingsNotificationsRouteScreen() {
       return;
     }
     setRequesting(true);
-    try {
-      await Effect.runPromise(requestAgentNotificationPermission).catch(() => undefined);
-    } finally {
-      setRequesting(false);
-    }
+    await Effect.runPromise(requestAgentNotificationPermission).catch(() => undefined);
+    setRequesting(false);
   };
 
   return (

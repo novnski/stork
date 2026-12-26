@@ -1,3 +1,18 @@
-<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M112 42C104 45 99 47 94 47C94 64 81 79 62 84L24 94C36 81 44 71 48 62L16 56C29 48 43 44 56 44L28 24C49 27 67 34 79 44C83 34 90 30 98 31C105 32 109 36 112 42Z" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="return" gradientUnits="userSpaceOnUse" x1="688.0942" y1="209.5415" x2="829.2833" y2="821.361">
+      <stop offset="0" stop-color="#130579"/>
+      <stop offset="0.465" stop-color="#2111B1"/>
+      <stop offset="0.745" stop-color="#3934FF"/>
+      <stop offset="1" stop-color="#246DFF"/>
+    </linearGradient>
+    <linearGradient id="loop" gradientUnits="userSpaceOnUse" x1="350.8091" y1="178.1662" x2="546.9051" y2="789.9857">
+      <stop offset="0" stop-color="#1BD7FF"/>
+      <stop offset="0.465" stop-color="#0D96FF"/>
+      <stop offset="0.745" stop-color="#2651FF"/>
+      <stop offset="1" stop-color="#411BE0"/>
+    </linearGradient>
+  </defs>
+  <path id="relay-return" fill="url(#return)" fill-rule="evenodd" d="M562.5928 170.3223C684.9567 170.3223 742.2167 237.7794 774.3764 366.4183L876.3464 774.298Q886.1512 813.5172 843.7944 813.5172H728.49Q696.7224 813.5172 688.8786 781.7497L605.7339 444.8567L578.2804 240.9169L562.5928 170.3223Z"/>
+  <path id="relay-loop" fill="url(#loop)" fill-rule="evenodd" d="M562.5928 170.3223C667.7002 170.3223 738.2948 231.5043 738.2948 335.043C738.2948 517.0201 477.0949 837.0487 300.6085 837.0487C205.698 837.0487 146.0849 772.7292 146.0849 664.4842C146.0849 485.6447 386.8908 170.3223 562.5928 170.3223ZM539.0612 333.4742C471.6042 333.4742 313.943 541.336 313.943 622.9119C313.943 643.3059 324.5322 653.8951 343.7496 653.8951C408.8535 653.8951 575.5351 453.0928 575.5351 365.2418C575.5351 344.4556 562.5928 333.4742 539.0612 333.4742Z"/>
 </svg>

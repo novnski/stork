@@ -373,6 +373,14 @@ const SETTINGS_SEARCH_ITEMS = [
     targetId: "appearance",
   },
   {
+    id: "dock-icon",
+    title: msg("Dock icon"),
+    to: "/settings/appearance",
+    desktopOnly: true,
+    macOnly: true,
+    searchTerms: [msg("app icon light dark mode"), "Relay Signature Citron Alloy"],
+  },
+  {
     id: "interface-style",
     title: msg("Interface style"),
     to: "/settings/appearance",

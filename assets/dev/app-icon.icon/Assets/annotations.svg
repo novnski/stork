@@ -10,22 +10,18 @@
 
   <g stroke="#DDF7FF" stroke-linecap="round" stroke-linejoin="round">
     <g opacity="0.9" stroke-width="0.44">
-      <path d="M15.5309 31V25.6M64.3309 31V25.6M68.1653 31V25.6M107.365 31V25.6"/>
-      <path d="M16.9 27.2H62.96" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
-      <path d="M69.54 27.2H105.99" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
-      <path d="M33.4509 97.3V103M46.4109 97.3V103M65.3653 97.3V103M109.925 97.3V103"/>
-      <path d="M34.82 101.1H45.04" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
-      <path d="M66.74 101.1H108.55" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
-      <path d="M10.2 37H6.1M10.2 47.6H6.1M10.2 93H6.1"/>
-      <path d="M7.9 38.4V46.2" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
-      <path d="M7.9 49V91.6" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
+      <path d="M25 22V16M69 22V16M104 22V16M25 106V112M80 106V112M104 106V112"/>
+      <path d="M26.4 18H67.6M70.4 18H102.6" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
+      <path d="M26.4 110H78.6M81.4 110H102.6" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
+      <path d="M18 28H12M18 75H12M18 98H12"/>
+      <path d="M14 29.4V73.6M14 76.4V96.6" marker-start="url(#arrowStart)" marker-end="url(#arrowEnd)"/>
     </g>
 
     <g opacity="0.58" stroke-width="0.34">
-      <path d="M12.5 35.1H66.8M39.9309 94.8V44.5M64.3309 34.2V49.9M68.1653 34.2V49.9" stroke-dasharray="1.6 1.6"/>
-      <path d="M65.3653 65.2H109.925M87.2 32.7V98.2" stroke-dasharray="1.2 2"/>
-      <circle cx="87.2" cy="65.2" r="20.8"/>
-      <circle cx="87.2" cy="65.2" r="1.1"/>
+      <path d="M21 28H106M21 98H106M25 24V103M104 24V103M69 23V102" stroke-dasharray="1.6 1.6"/>
+      <path d="M18 100L84 22M77 24L101 102" stroke-dasharray="1.2 2"/>
+      <ellipse cx="56" cy="61" rx="43" ry="20" transform="rotate(-51 56 61)"/>
+      <circle cx="56" cy="61" r="1.1"/>
     </g>
 
     <g opacity="0.76" stroke-width="0.4">

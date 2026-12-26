@@ -3,13 +3,13 @@
 slug: index
 ---
 
-# Stork User Guide
+# Acvila User Guide
 
-Welcome to Stork. This guide explains how Stork works, what you need before starting, what to expect, and where to find documentation for every feature.
+Welcome to Acvila. This guide explains how the app works, what you need before starting, what to expect, and where to find documentation for every feature.
 
-## How Stork works
+## How Acvila works
 
-Stork is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop**, **web** (`app.stork.codes` or local), and **mobile** (iOS and Android).
+Acvila is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop**, **web** (`app.stork.codes` or local), and **mobile** (iOS and Android).
 
 ![Desktop, web, and phone clients connect to the Stork server on your host, which drives the coding agents installed there; agents talk directly to your provider](./images/how-it-works.svg)
 

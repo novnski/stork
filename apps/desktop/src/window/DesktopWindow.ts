@@ -20,6 +20,7 @@ import {
   DEFAULT_DARK_SURFACE_STYLE,
   DEFAULT_TITLEBAR_STYLE,
   type DarkSurfaceStyle,
+  type DockIcon,
   type TitlebarStyle,
 } from "@novnski/contracts/settings";
 
@@ -563,16 +564,34 @@ export const make = Effect.gen(function* () {
   let shouldUseDarkColors = false;
   let currentDarkSurfaceStyle: DarkSurfaceStyle = DEFAULT_DARK_SURFACE_STYLE;
   let currentTopbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE);
+  let currentDockIcon: DockIcon | undefined;
+  const appearanceMutex = yield* Semaphore.make(1);
+  const syncDockIcon = Effect.fn("desktop.window.syncDockIcon")(function* (icon: DockIcon) {
+    if (environment.platform !== "darwin" || icon === currentDockIcon) return;
+    const source = yield* assets.resolveResourcePath(`dock/${icon}.png`);
+    if (Option.isNone(source)) {
+      return yield* logWindowWarning("Dock icon is unavailable", { icon });
+    }
+    yield* electronApp.setDockIcon(source.value);
+    currentDockIcon = icon;
+  });
   const refreshAppearanceSettings = Effect.gen(function* () {
     const stored = yield* clientSettings.get.pipe(Effect.orElseSucceed(Option.none));
     const value = Option.getOrElse(stored, () => DEFAULT_CLIENT_SETTINGS);
+    shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
     currentDarkSurfaceStyle = value.darkSurfaceStyle;
     currentTopbarHeight = resolveWorkspaceTopbarHeight(value.titlebarStyle);
+    const { dockIcons } = value;
+    yield* syncDockIcon(
+      dockIcons.both ?? (shouldUseDarkColors ? dockIcons.dark : dockIcons.light),
+    ).pipe(
+      Effect.catchCause((cause) => logWindowWarning("Could not update the Dock icon", { cause })),
+    );
     return {
       darkSurfaceStyle: currentDarkSurfaceStyle,
       topbarHeight: currentTopbarHeight,
     };
-  });
+  }).pipe(appearanceMutex.withPermits(1));
 
   const dismissConnectingSplash = Effect.gen(function* () {
     const splash = yield* Ref.getAndSet(splashWindowRef, Option.none());
@@ -619,7 +638,6 @@ export const make = Effect.gen(function* () {
     const applicationUrl = getDesktopUrl(environment.isDevelopment);
     const iconPaths = yield* assets.iconPaths;
     const iconOption = getIconOption(iconPaths, environment.platform);
-    shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
     const appearanceSettings = yield* refreshAppearanceSettings;
     const persistedSettings = yield* desktopSettings.get;
     const persistedBounds = persistedSettings.mainWindowBounds;
@@ -1429,7 +1447,6 @@ export const make = Effect.gen(function* () {
     const existingWindow = yield* electronWindow.currentMainOrFirst;
     if (Option.isSome(existingWindow)) return;
 
-    const shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
     const appearanceSettings = yield* refreshAppearanceSettings;
     if (yield* Ref.get(desktopState.quitting)) return;
     const splash = yield* electronWindow.create({
@@ -1617,7 +1634,6 @@ export const make = Effect.gen(function* () {
       else webContents.toggleDevTools();
     }),
     syncAppearance: Effect.gen(function* () {
-      shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
       const appearanceSettings = yield* refreshAppearanceSettings;
       yield* electronWindow.syncAllAppearance((window, { titleBarOverlay }) =>
         syncWindowAppearance(

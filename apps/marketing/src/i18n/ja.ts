@@ -2,15 +2,15 @@ import type { Messages } from "./en";
 
 export const ja: Messages = {
   layout: {
-    defaultTitle: "Stork",
-    defaultDescription: "Stork。エージェントの管理なら、これが一番。",
+    defaultTitle: "Acvila",
+    defaultDescription: "Acvila。エージェントの管理なら、これが一番。",
     socialImageAlt:
-      "Stork：エージェントの管理なら、これが一番。Claude Code, Codex, OpenCode, Grok Build, Muse Code, Antigravity",
-    homeLabel: "Stork ホーム",
+      "Acvila：エージェントの管理なら、これが一番。Claude Code, Codex, OpenCode, Grok Build, Muse Code, Antigravity",
+    homeLabel: "Acvila ホーム",
     docs: "ドキュメント",
     webApp: "Webアプリ",
     download: "ダウンロード",
-    starsLabel: "GitHub で Stork にスターを付ける（{stars} スター）",
+    starsLabel: "GitHub で Acvila にスターを付ける（{stars} スター）",
     githubStars: "GitHub スター {stars}",
     language: "言語",
     mitLicensed: "MIT ライセンス",
@@ -21,10 +21,10 @@ export const ja: Messages = {
     security: "セキュリティ",
   },
   home: {
-    title: "Stork | エージェントの管理なら、これが一番",
-    description: "Stork。エージェントの管理なら、これが一番。",
+    title: "Acvila | エージェントの管理なら、これが一番",
+    description: "Acvila。エージェントの管理なら、これが一番。",
     heroTitle: ["エージェントの", "管理なら、", "これが一番。"],
-    heroSub: "あなたのマシン、エージェント、そして{subs}のために。Stork は何とでもつながります。",
+    heroSub: "あなたのマシン、エージェント、そして{subs}のために。Acvila は何とでもつながります。",
     heroSubs: "サブスク",
     downloadForMac: "macOS 版をダウンロード",
     downloadForWindows: "Windows 版をダウンロード",
@@ -36,12 +36,12 @@ export const ja: Messages = {
     appOfTheYear: "今年のベストアプリ",
     sourceLink: "コードを盗もう（合法的に）",
     screenshotAlt:
-      "ひとつのスレッドで Claude、Codex、Muse、Gemini のサブエージェントを動かす Stork",
+      "ひとつのスレッドで Claude、Codex、Muse、Gemini のサブエージェントを動かす Acvila",
     endorsementsTitle: "{users}人以上の開発者たちが「悪くない」と言っています",
     harnessTitle: ["サブスクは", "持ち込みで"],
     googleSignIn: "Google でサインイン",
     browserSignIn: "ブラウザでサインイン",
-    phoneAlt: "3 台のマシンのエージェントスレッドを一覧表示するスマホ版 Stork",
+    phoneAlt: "3 台のマシンのエージェントスレッドを一覧表示するスマホ版 Acvila",
     phonesTitle: ["うちのアプリは賞を獲得。", "よそのはまだ読み込み中"],
     phoneCaptions: {
       threads: "すべてのエージェントとマシンを、ひとつの受信箱に。",
@@ -74,11 +74,11 @@ export const ja: Messages = {
     ctaTitle: ["あなたのエージェントに、", "ターミナルよりふさわしい場所を。"],
   },
   download: {
-    title: "Stork をダウンロード（macOS、Windows、Linux）| Stork",
+    title: "Acvila をダウンロード（macOS、Windows、Linux）| Acvila",
     description:
-      "公式の Stork デスクトップアプリ（macOS、Windows、Linux）や、iOS・Android アプリをダウンロードできます。公式のダウンロードサイトは stork.codes だけです。",
+      "公式の Acvila デスクトップアプリ（macOS、Windows、Linux）や、iOS・Android アプリをダウンロードできます。公式のダウンロードサイトは stork.codes だけです。",
     breadcrumb: "ダウンロード",
-    heading: "Stork をダウンロード",
+    heading: "Acvila をダウンロード",
     channelLabel: "リリースチャンネル",
     stable: "安定版",
     nightly: "Nightly",

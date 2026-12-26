@@ -30,10 +30,10 @@ function sidebarFromReadme() {
 }
 
 export default defineConfig({
-  title: "Stork Docs",
+  title: "Acvila Docs",
   description:
-    "How to install, use, and run Stork, the open-source control plane for coding agents.",
-  logo: { image: "/logo.svg", text: "Code", href: "https://stork.codes" },
+    "How to install, use, and run Acvila, the open-source control plane for coding agents.",
+  logo: { image: "/logo.svg", text: "Acvila", href: "https://stork.codes" },
   github: { owner: "novnski", repo: "stork", dir: "apps/docs" },
   theme: { mode: "dark", toggle: false },
   content: { root: DOCS_ROOT },

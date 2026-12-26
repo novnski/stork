@@ -1,6 +1,6 @@
 # Appearance and themes
 
-Customize Stork's theme, light/dark appearance, math rendering, motion, and custom CSS. Appearance settings are saved per device or browser.
+Customize Acvila's theme, light/dark appearance, math rendering, motion, and custom CSS. Appearance settings are saved per device or browser.
 
 ## Switch themes and appearance
 
@@ -11,6 +11,12 @@ Customize Stork's theme, light/dark appearance, math rendering, motion, and cust
   - On Android 12+, **Material You** pulls colors from your wallpaper (configurable separately for light and dark), and **Material You Layout** controls Material You shapes and spacing independently of the theme.
 
 To replace the desktop interface with your own build or try live edits, see [Custom frontends on desktop](./custom-frontends.md).
+
+## Choose a Mac Dock icon
+
+Open **Settings → Appearance → Dock icon** on your Mac. Acvila uses the light and dark Relay icons by default. If your appearance is set to **System**, the icon follows macOS.
+
+Pick an icon for each mode, or turn on **Use the same icon for both modes** and choose one. Turn it off to bring back your separate choices. Select the reset arrow beside **Dock icon** to restore the defaults.
 
 ## Composer context
 
