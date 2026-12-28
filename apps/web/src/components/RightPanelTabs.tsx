@@ -40,6 +40,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  ActivityIcon,
   Bot,
   CircleDotIcon,
   Smartphone,
@@ -175,6 +176,7 @@ export interface RightPanelTabsProps {
   /** Keep separate from the DOM click handler so a MouseEvent cannot become a profile id. */
   onAddBrowserInProfile: (profileId: string) => void;
   onAddTerminal: () => void;
+  onAddActivity?: (() => void) | undefined;
   onAddDiff: () => void;
   onAddFiles: () => void;
   onAddPullRequest: () => void;
@@ -186,6 +188,7 @@ export interface RightPanelTabsProps {
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
+  activityAvailable?: boolean;
   diffAvailable: boolean;
   filesAvailable: boolean;
   pullRequestAvailable: boolean;
@@ -216,6 +219,7 @@ function shouldOpenDefaultBrowserProfileFromMenuClick(pointerType: string | unde
 
 const SURFACE_DISABLED_REASONS = {
   browser: msg("Browser previews are only available in the Acvila desktop app."),
+  activity: msg("Activity is only available from a thread."),
   terminal: msg("Terminal surfaces are only available from a project thread."),
   files: msg("Files are only available when a project is open."),
   diff: msg("Diff is only available for server threads in Git repositories."),
@@ -244,6 +248,7 @@ const LAUNCHER_SHORTCUT_BLOCKING_LAYERS = [
 
 const SURFACE_UNAVAILABLE_HINTS = {
   browser: msg("Only available in the desktop app."),
+  activity: msg("Available from a thread."),
   terminal: msg("Available when a project is open."),
   files: msg("Available when a project is open."),
   diff: msg("Available for Git repositories."),
@@ -371,6 +376,7 @@ function RightPanelEmptyState(props: {
   browserProfiles: ReadonlyArray<{ readonly id: string; readonly name: string }>;
   defaultProfileName?: string | undefined;
   onAddTerminal: () => void;
+  onAddActivity?: (() => void) | undefined;
   onAddDiff: () => void;
   onAddFiles: () => void;
   onAddPullRequest: () => void;
@@ -382,6 +388,7 @@ function RightPanelEmptyState(props: {
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
+  activityAvailable?: boolean;
   diffAvailable: boolean;
   filesAvailable: boolean;
   pullRequestAvailable: boolean;
@@ -396,6 +403,19 @@ function RightPanelEmptyState(props: {
   const [highlight, setHighlight] = useState(-1);
 
   const actions = [
+    ...(props.onAddActivity
+      ? [
+          {
+            label: msg("Activity"),
+            description: msg("Inspect tool calls, reasoning, and images viewed by the agent."),
+            icon: ActivityIcon,
+            shortcut: "W",
+            available: props.activityAvailable !== false,
+            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.activity),
+            onClick: props.onAddActivity,
+          },
+        ]
+      : []),
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -669,6 +689,8 @@ function surfaceTitle(
   resolve: MessageResolver = mSource,
 ): string {
   switch (surface.kind) {
+    case "activity":
+      return resolve(msg("Activity"));
     case "diff":
       return resolve(msg("Diff"));
     case "files":
@@ -765,6 +787,8 @@ function SurfaceIcon({
   switch (surface.kind) {
     case "preview":
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
+    case "activity":
+      return <ActivityIcon className="size-3 shrink-0" />;
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
     case "files":
@@ -1380,6 +1404,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   };
 
   const addSurfaceActions = [
+    ...(props.onAddActivity
+      ? [
+          {
+            label: msg("Activity"),
+            icon: ActivityIcon,
+            shortcut: "W",
+            available: props.activityAvailable !== false,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.activity),
+            onClick: props.onAddActivity,
+          },
+        ]
+      : []),
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -2009,6 +2045,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             browserProfiles={browserProfiles}
             defaultProfileName={defaultProfileName}
             onAddTerminal={props.onAddTerminal}
+            onAddActivity={props.onAddActivity}
             onAddDiff={props.onAddDiff}
             onAddFiles={props.onAddFiles}
             onAddPullRequest={props.onAddPullRequest}
@@ -2018,6 +2055,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
+            activityAvailable={props.activityAvailable === true}
             diffAvailable={props.diffAvailable}
             filesAvailable={props.filesAvailable}
             pullRequestAvailable={props.pullRequestAvailable}

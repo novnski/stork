@@ -1,7 +1,8 @@
-import { useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon } from "@novnski/icons";
 import { WorkLogBlock } from "./WorkLog";
 import { use } from "react";
+import { cn } from "~/lib/utils";
 import { V2LifecycleRow } from "./V2LifecycleRow";
 import { FeedbackRequestCard } from "./FeedbackRequestCard";
 import { HandoffRequestCard } from "./HandoffRequestCard";
@@ -21,6 +22,48 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
       ? item.runId
       : null;
   if (item.type === "subagent") {
+    const items = row.subagents ?? [row.projectedItem];
+    if (ctx.chatMode) {
+      return (
+        <div className="flex flex-wrap items-center justify-center gap-1.5 py-1 text-xs text-muted-foreground">
+          {items.map(({ item: child }) => {
+            if (child.type !== "subagent") return null;
+            const label = child.title?.trim() || gt`Subagent`;
+            const dotClass =
+              child.status === "failed"
+                ? "bg-destructive"
+                : child.status === "completed"
+                  ? "bg-success"
+                  : "bg-info";
+            return (
+              <button
+                key={child.id}
+                type="button"
+                disabled={!child.childThreadId}
+                onClick={() => {
+                  if (child.childThreadId) {
+                    ctx.onOpenThread(child.childThreadId, ctx.activeThreadEnvironmentId);
+                  }
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs text-foreground transition-colors",
+                  child.childThreadId
+                    ? "cursor-pointer hover:border-ring hover:bg-accent/70"
+                    : "cursor-default",
+                )}
+              >
+                <span className={cn("size-1.5 shrink-0 rounded-full", dotClass)} aria-hidden />
+                <span className="truncate max-w-56">
+                  <T>
+                    Delegated <Var>{label}</Var>
+                  </T>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
     const disclosure = row.agentDisclosure;
     const Chevron = disclosure?.expanded ? ChevronUpIcon : ChevronDownIcon;
     return (

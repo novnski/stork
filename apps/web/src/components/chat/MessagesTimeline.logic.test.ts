@@ -1286,10 +1286,93 @@ describe("deriveMessagesTimelineRows", () => {
     };
     const paths = ["/repo/docs/sidebar.png", "/repo/docs/topbar.png"];
 
-    expect(viewedImages(false)).toEqual([{ after: "work-live", paths }]);
+    expect(viewedImages(false)).toEqual([{ after: "working", paths }]);
     // A settled turn's fold keeps hiding its work, images included, until it is opened.
     expect(viewedImages(true)).toEqual([]);
     expect(viewedImages(true, new Set([runId]))).toEqual([{ after: "work-toggle", paths }]);
+  });
+
+  it("keeps intermediate messages and pins chat-presence at the bottom in chat mode", () => {
+    const runId = RunId.make("chat-mode-run");
+    const ts = (seconds: number) => `2026-03-19T12:00:0${seconds}.000Z`;
+    const entries: TimelineEntry[] = [
+      {
+        id: "u1",
+        kind: "message",
+        createdAt: ts(0),
+        message: {
+          id: MessageId.make("u1"),
+          role: "user",
+          text: "Check the build",
+          createdAt: ts(0),
+          updatedAt: ts(0),
+          streaming: false,
+          runId,
+        },
+      },
+      {
+        id: "tool-1",
+        kind: "work",
+        createdAt: ts(1),
+        entry: {
+          id: "tool-1",
+          createdAt: ts(1),
+          runId,
+          label: "Read shot.png",
+          tone: "tool",
+          itemType: "dynamic_tool",
+          viewedImagePath: "/repo/shot.png",
+          toolLifecycleStatus: "completed",
+        },
+      },
+      {
+        id: "a1",
+        kind: "message",
+        createdAt: ts(2),
+        message: {
+          id: MessageId.make("a1"),
+          role: "assistant",
+          text: "Running 2 quick checks now.",
+          createdAt: ts(2),
+          updatedAt: ts(2),
+          streaming: false,
+          runId,
+        },
+      },
+      {
+        id: "tool-2",
+        kind: "work",
+        createdAt: ts(3),
+        entry: {
+          id: "tool-2",
+          createdAt: ts(3),
+          runId,
+          label: "Running vp test run",
+          tone: "tool",
+          itemType: "command_execution",
+          command: "vp test run",
+          toolLifecycleStatus: "inProgress",
+        },
+      },
+    ];
+
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: entries,
+      latestRun: { runId, status: "running", startedAt: ts(0), completedAt: null },
+      isWorking: true,
+      activeTurnStartedAt: ts(0),
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+      toolCallVisibility: "chat",
+    });
+
+    expect(rows.map((row) => row.kind)).toEqual(["message", "message", "chat-presence"]);
+    const presence = rows.at(-1);
+    expect(presence?.kind).toBe("chat-presence");
+    if (presence?.kind === "chat-presence") {
+      expect(presence.phase).toBe("tool");
+      expect(presence.icon).toBe("command");
+    }
   });
 
   it("reuses one activity row for initial thinking and the latest tool", () => {

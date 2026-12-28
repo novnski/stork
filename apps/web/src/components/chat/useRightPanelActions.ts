@@ -7,6 +7,7 @@ import { formatFilePathForClipboard } from "@novnski/client-runtime/media-action
 import { resolveWorkspaceFilePath } from "@novnski/shared/path";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
+import type { RunId } from "@novnski/contracts/baseSchemas";
 import type { DeviceServiceState } from "@novnski/contracts/device";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { PreviewSessionSnapshot } from "@novnski/contracts/preview";
@@ -20,6 +21,10 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@novnski/client-runtime/state/runtime";
+import {
+  useChatActivityHighlightStore,
+  type ActivityPanelTab,
+} from "../../chatActivityHighlightStore";
 import { useDiffPanelStore } from "../../diffPanelStore";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
@@ -186,6 +191,14 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "subagents");
   };
   const addSubagentsSurfaceStable = useStableCallback(addSubagentsSurface);
+  const addActivitySurface = (runId?: RunId | null, tab?: ActivityPanelTab) => {
+    if (!activeThreadRef) return;
+    if (runId !== undefined || tab !== undefined) {
+      useChatActivityHighlightStore.getState().focusRun(runId ?? null, tab);
+    }
+    useRightPanelStore.getState().open(activeThreadRef, "activity");
+  };
+  const addActivitySurfaceStable = useStableCallback(addActivitySurface);
   const addDeviceSurface = () => {
     if (!activeThreadRef) return;
     if (needsDeviceSetup(readLoadedDeviceState(activeThreadRef.environmentId), serverSettings)) {
@@ -369,6 +382,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   return {
     shortcuts,
     activateRightPanelSurfaceStable,
+    addActivitySurfaceStable,
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,

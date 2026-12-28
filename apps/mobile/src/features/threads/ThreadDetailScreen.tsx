@@ -245,6 +245,7 @@ import {
   type FloatingStatusAction,
   type FloatingWorkingStatus,
 } from "./floating-working-status";
+import { ThreadActivitySheet } from "./ThreadActivitySheet";
 import { ThreadGoalSheet } from "./ThreadGoalSheet";
 import { ThreadStatusLine, type ThreadStatusLineModel } from "./thread-context-divider";
 import {
@@ -672,8 +673,9 @@ function ThreadDetailBody(
   );
   const preferences = useAtomValue(mobilePreferencesAtom);
   const toolCallVisibility = AsyncResult.isSuccess(preferences)
-    ? (preferences.value.toolCallVisibility ?? "showAll")
-    : "showAll";
+    ? (preferences.value.toolCallVisibility ?? "chat")
+    : "chat";
+  const [activitySheetOpen, setActivitySheetOpen] = useState(false);
   const openAtLastUserMessage = AsyncResult.isSuccess(preferences)
     ? preferences.value.openThreadsAtLastUserMessage === true
     : false;
@@ -1823,6 +1825,10 @@ function ThreadDetailBody(
     detailRef: props.selectedThreadDetailRef,
     workspaceRoot: props.threadCwd,
     childThreadInputs,
+    onOpenActivity: () => {
+      Keyboard.dismiss();
+      setActivitySheetOpen(true);
+    },
     onOpenAgents: hasSubagents
       ? () => {
           Keyboard.dismiss();
@@ -2401,6 +2407,15 @@ function ThreadDetailBody(
             </Animated.View>
           </ComposerPopoverHost>
         </KeyboardStickyView>
+      ) : null}
+      {activitySheetOpen ? (
+        <ThreadActivitySheet
+          detailRef={props.selectedThreadDetailRef}
+          activeRunId={props.selectedThread.source.activeRunId ?? null}
+          isWorking={props.activeThreadBusy}
+          workspaceRoot={props.threadCwd}
+          onClose={() => setActivitySheetOpen(false)}
+        />
       ) : null}
       {goalSheetOpen ? (
         <ThreadGoalSheet

@@ -1,0 +1,633 @@
+import type { AssetImageDimensions } from "@novnski/contracts/assets";
+import type { RunId, ThreadId, TurnItemId } from "@novnski/contracts/baseSchemas";
+import type {
+  OrchestrationV2ProjectedTurnItem,
+  OrchestrationV2ThreadShell,
+  OrchestrationV2TurnItem,
+} from "@novnski/contracts/orchestrationV2";
+import { collectToolFilePaths } from "@novnski/shared/toolActivity";
+import { dynamicToolTitle } from "@novnski/shared/toolActivityCopy";
+import { htmlRenderFromToolItem, mcpAppFromToolItem } from "@novnski/shared/toolOutput";
+import * as DateTime from "effect/DateTime";
+import { mSource, msg, type M } from "gt-i18n";
+
+import { commandDisplayText, commandProgramName } from "./commandLabel.ts";
+import {
+  liveThoughtLine,
+  toolGroupAction,
+  workEntryCommandDescription,
+  workEntryDisplayIndicatesToolFailure,
+  workEntryFileLabel,
+  workEntryViewedImageDimensions,
+  type ViewedImage,
+  type WorkLogPresentationEntry,
+  type WorkLogToolLifecycleStatus,
+} from "./presentation.ts";
+import { extractToolActivityPresentation } from "./toolPresentation.ts";
+
+export type ThreadActivityStepKind =
+  | "tool"
+  | "reasoning"
+  | "command"
+  | "edit"
+  | "read"
+  | "search"
+  | "subagent"
+  | "error"
+  | "compaction"
+  | "todo";
+
+export interface ThreadActivityStep {
+  readonly id: string;
+  readonly itemId: TurnItemId;
+  readonly sourceThreadId: ThreadId;
+  readonly runId: RunId | null;
+  readonly createdAt: string;
+  readonly kind: ThreadActivityStepKind;
+  readonly label: string;
+  readonly detail: string | null;
+  readonly status: WorkLogToolLifecycleStatus;
+  readonly failed: boolean;
+  readonly viewedImagePath?: string | undefined;
+  readonly viewedImageDimensions?: AssetImageDimensions | undefined;
+  readonly changedFiles?: ReadonlyArray<string> | undefined;
+  readonly childThreadId?: ThreadId | undefined;
+  readonly projectedItem: OrchestrationV2ProjectedTurnItem;
+}
+
+export interface ThreadActivityViewedImage extends ViewedImage {
+  readonly id: string;
+  readonly runId: RunId | null;
+  readonly turnKey: string;
+  readonly turnNumber: number;
+  readonly createdAt: string;
+  readonly label: string;
+}
+
+export interface ThreadActivitySharedVisual {
+  readonly id: string;
+  readonly kind: "html-render" | "mcp-app";
+  readonly title: string;
+  readonly runId: RunId | null;
+  readonly turnKey: string;
+  readonly turnNumber: number;
+  readonly createdAt: string;
+}
+
+export interface ThreadActivityTurn {
+  readonly key: string;
+  readonly runId: RunId | null;
+  readonly turnNumber: number;
+  readonly promptPreview: string | null;
+  readonly startedAt: string;
+  readonly completedAt: string | null;
+  readonly durationMs: number | null;
+  readonly active: boolean;
+  readonly stepCount: number;
+  readonly failedCount: number;
+  readonly viewedImageCount: number;
+  readonly steps: ReadonlyArray<ThreadActivityStep>;
+  readonly viewedImages: ReadonlyArray<ThreadActivityViewedImage>;
+  readonly sharedVisuals: ReadonlyArray<ThreadActivitySharedVisual>;
+}
+
+export interface ThreadActivitySummary {
+  readonly turns: ReadonlyArray<ThreadActivityTurn>;
+  readonly turnByRunId: ReadonlyMap<RunId, ThreadActivityTurn>;
+  readonly viewedImages: ReadonlyArray<ThreadActivityViewedImage>;
+  readonly sharedVisuals: ReadonlyArray<ThreadActivitySharedVisual>;
+  readonly activeTurn: ThreadActivityTurn | null;
+}
+
+export type ChatPresencePhase =
+  | "starting"
+  | "thinking"
+  | "tool"
+  | "waiting-subagents"
+  | "compacting"
+  | "worktree-setup";
+
+export type ChatPresenceIcon =
+  | "harness"
+  | "dots"
+  | "command"
+  | "edit"
+  | "read"
+  | "search"
+  | "globe"
+  | "agent"
+  | "wrench"
+  | "compact";
+
+function itemLifecycleStatus(item: OrchestrationV2TurnItem): WorkLogToolLifecycleStatus {
+  switch (item.status) {
+    case "pending":
+    case "running":
+    case "waiting":
+      return "inProgress";
+    case "failed":
+      return "failed";
+    case "cancelled":
+    case "interrupted":
+      return "stopped";
+    case "idle":
+    case "completed":
+      return "completed";
+  }
+}
+
+function itemCreatedIso(row: OrchestrationV2ProjectedTurnItem): string {
+  return DateTime.formatIso(row.item.startedAt ?? row.item.updatedAt);
+}
+
+function itemEndIso(item: OrchestrationV2TurnItem): string {
+  return DateTime.formatIso(item.completedAt ?? item.updatedAt);
+}
+
+function shortenPath(filePath: string, workspaceRoot: string | undefined): string {
+  const normalized = filePath.replaceAll("\\", "/");
+  if (workspaceRoot) {
+    const root = workspaceRoot.replaceAll("\\", "/").replace(/\/+$/, "");
+    if (normalized.startsWith(`${root}/`)) {
+      return normalized.slice(root.length + 1);
+    }
+  }
+  const parts = normalized.split("/").filter(Boolean);
+  return parts.length <= 2 ? normalized : parts.slice(-2).join("/");
+}
+
+function stepFromProjectedItem(
+  row: OrchestrationV2ProjectedTurnItem,
+  workspaceRoot: string | undefined,
+  windowsHost: boolean,
+  resolve: M,
+): ThreadActivityStep | null {
+  const { item } = row;
+  const createdAt = itemCreatedIso(row);
+  const status = itemLifecycleStatus(item);
+
+  switch (item.type) {
+    case "reasoning": {
+      const thought = liveThoughtLine(item.text);
+      if (!thought && !item.textOmitted && status !== "inProgress") return null;
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "reasoning",
+        label:
+          thought || (status === "inProgress" ? resolve(msg("Thinking")) : resolve(msg("Thought"))),
+        detail: item.text.trim() || null,
+        status,
+        failed: false,
+        projectedItem: row,
+      };
+    }
+    case "command_execution": {
+      const presentation = extractToolActivityPresentation(item);
+      const entry: WorkLogPresentationEntry = {
+        id: item.id,
+        createdAt,
+        tone: "tool",
+        label: item.title ?? resolve(msg("Command")),
+        itemType: "command_execution",
+        command: item.input,
+        toolLifecycleStatus: status,
+        structuredPayload: item,
+        ...presentation,
+      };
+      const description = workEntryCommandDescription(entry, resolve);
+      const program = item.input ? commandProgramName(item.input, windowsHost) : null;
+      const label =
+        description ??
+        (item.input.trim() ? commandDisplayText(item.input) : null) ??
+        (program
+          ? `${status === "inProgress" ? resolve(msg("Running")) : resolve(msg("Ran"))} ${program}`
+          : null) ??
+        resolve(msg("Command"));
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "command",
+        label,
+        detail: item.input.trim() || null,
+        status,
+        failed: status === "failed",
+        projectedItem: row,
+      };
+    }
+    case "file_change": {
+      const rawFiles =
+        item.changes && item.changes.length > 0
+          ? item.changes.map((change) => change.path)
+          : [item.fileName];
+      const files = rawFiles.map((file) => shortenPath(file, workspaceRoot));
+      const entry: WorkLogPresentationEntry = {
+        id: item.id,
+        createdAt,
+        tone: "tool",
+        label: item.title ?? resolve(msg("Edited file")),
+        itemType: "file_change",
+        changedFiles: rawFiles,
+        toolLifecycleStatus: status,
+        structuredPayload: item,
+      };
+      const first = files[0];
+      const label =
+        (first ? workEntryFileLabel(entry, resolve, first) : undefined) ??
+        (first
+          ? `${first}${files.length > 1 ? ` +${files.length - 1}` : ""}`
+          : resolve(msg("File change")));
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "edit",
+        label,
+        detail: files.length > 0 ? files.join(", ") : null,
+        status,
+        failed: status === "failed",
+        changedFiles: rawFiles,
+        projectedItem: row,
+      };
+    }
+    case "file_search": {
+      const query = item.pattern?.trim() || null;
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "search",
+        label: item.title?.trim() || query || resolve(msg("Search")),
+        detail: query,
+        status,
+        failed: status === "failed",
+        projectedItem: row,
+      };
+    }
+    case "web_search": {
+      const query = item.patterns?.join(", ").trim() || null;
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "search",
+        label: item.title?.trim() || query || resolve(msg("Web search")),
+        detail: query,
+        status,
+        failed: status === "failed",
+        projectedItem: row,
+      };
+    }
+    case "dynamic_tool": {
+      const presentation = extractToolActivityPresentation(item);
+      const fallbackName = item.toolName ?? resolve(msg("Tool"));
+      const entry: WorkLogPresentationEntry = {
+        id: item.id,
+        createdAt,
+        tone: "tool",
+        label: item.title ?? fallbackName,
+        itemType: "dynamic_tool",
+        ...(item.title ? { toolTitle: item.title } : {}),
+        toolLifecycleStatus: status,
+        structuredPayload: item,
+        ...presentation,
+      };
+      const action = toolGroupAction(entry);
+      const paths = collectToolFilePaths({ input: item.input });
+      const firstPath = paths[0] ? shortenPath(paths[0], workspaceRoot) : null;
+      const title =
+        dynamicToolTitle(item.toolName, item.input, item.title, resolve) ??
+        (action === "read" && firstPath
+          ? `${resolve(msg("Read"))} ${firstPath}`
+          : item.title?.trim() || fallbackName);
+      const kind: ThreadActivityStepKind =
+        action === "read"
+          ? "read"
+          : action === "edit"
+            ? "edit"
+            : action === "search" ||
+                action === "file-search" ||
+                action === "code-search" ||
+                action === "unspecified-search"
+              ? "search"
+              : "tool";
+      const viewedImagePath = presentation.viewedImagePath;
+      const viewedImageDimensions = workEntryViewedImageDimensions(entry);
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind,
+        label: title,
+        detail: firstPath,
+        status,
+        failed: workEntryDisplayIndicatesToolFailure(entry),
+        ...(viewedImagePath ? { viewedImagePath } : {}),
+        ...(viewedImageDimensions ? { viewedImageDimensions } : {}),
+        ...(paths.length > 0 ? { changedFiles: paths } : {}),
+        projectedItem: row,
+      };
+    }
+    case "subagent": {
+      const label = item.title?.trim() || resolve(msg("Subagent"));
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "subagent",
+        label,
+        detail: item.prompt.trim().slice(0, 140) || null,
+        status,
+        failed: status === "failed",
+        ...(item.childThreadId ? { childThreadId: item.childThreadId } : {}),
+        projectedItem: row,
+      };
+    }
+    case "todo_list": {
+      const done = item.steps.filter((step) => step.status === "completed").length;
+      const total = item.steps.length;
+      const current = item.steps.find((step) => step.status === "running")?.text;
+      const label = current
+        ? `${resolve(msg("Tasks"))} ${done}/${total} · ${current}`
+        : `${resolve(msg("Tasks"))} ${done}/${total}`;
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "todo",
+        label,
+        detail: null,
+        status,
+        failed: false,
+        projectedItem: row,
+      };
+    }
+    case "compaction": {
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "compaction",
+        label: item.summary?.trim() || resolve(msg("Context compacted")),
+        detail: null,
+        status,
+        failed: status === "failed",
+        projectedItem: row,
+      };
+    }
+    case "error": {
+      return {
+        id: item.id,
+        itemId: row.sourceItemId,
+        sourceThreadId: row.sourceThreadId,
+        runId: item.runId,
+        createdAt,
+        kind: "error",
+        label: item.failure.message.trim() || resolve(msg("Error")),
+        detail: null,
+        status,
+        failed: status === "failed",
+        projectedItem: row,
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+export function deriveThreadActivity(
+  visibleTurnItems: ReadonlyArray<OrchestrationV2ProjectedTurnItem>,
+  options: {
+    readonly activeRunId?: RunId | null | undefined;
+    readonly isWorking?: boolean | undefined;
+    readonly workspaceRoot?: string | undefined;
+    readonly windowsHost?: boolean | undefined;
+    readonly resolve?: M | undefined;
+  } = {},
+): ThreadActivitySummary {
+  const resolve = options.resolve ?? mSource;
+  const windowsHost = options.windowsHost ?? false;
+  const activeRunId = options.activeRunId ?? null;
+  const isWorking = options.isWorking === true;
+
+  interface MutableTurn {
+    key: string;
+    runId: RunId | null;
+    turnNumber: number;
+    promptPreview: string | null;
+    startedAt: string;
+    lastEndedAt: string;
+    steps: ThreadActivityStep[];
+    viewedImagesByPath: Map<string, ThreadActivityViewedImage>;
+    sharedVisuals: ThreadActivitySharedVisual[];
+  }
+
+  const turnsList: MutableTurn[] = [];
+  const turnByKey = new Map<string, MutableTurn>();
+  let pendingPrompt: { text: string; createdAt: string } | null = null;
+  let fallbackIndex = 0;
+  let currentKey: string | null = null;
+
+  const ensureTurn = (runId: RunId | null, createdAt: string): MutableTurn => {
+    const key = runId !== null ? `run:${runId}` : (currentKey ?? `turn:${++fallbackIndex}`);
+    let turn = turnByKey.get(key);
+    if (!turn) {
+      turn = {
+        key,
+        runId,
+        turnNumber: turnsList.length + 1,
+        promptPreview: pendingPrompt?.text ?? null,
+        startedAt: pendingPrompt?.createdAt ?? createdAt,
+        lastEndedAt: createdAt,
+        steps: [],
+        viewedImagesByPath: new Map(),
+        sharedVisuals: [],
+      };
+      pendingPrompt = null;
+      turnsList.push(turn);
+      turnByKey.set(key, turn);
+    }
+    currentKey = key;
+    return turn;
+  };
+
+  for (const row of visibleTurnItems) {
+    const { item } = row;
+    const createdAt = itemCreatedIso(row);
+
+    if (item.type === "user_message" && item.inputIntent !== "steer") {
+      const cleaned = item.text.replace(/\s+/gu, " ").trim();
+      pendingPrompt = {
+        text: cleaned.length > 72 ? `${cleaned.slice(0, 71)}…` : cleaned,
+        createdAt,
+      };
+      currentKey = item.runId !== null ? `run:${item.runId}` : `turn:${++fallbackIndex}`;
+      continue;
+    }
+
+    if (item.type === "dynamic_tool" && item.status === "completed") {
+      const html = htmlRenderFromToolItem(item);
+      if (html !== undefined) {
+        const turn = ensureTurn(item.runId, createdAt);
+        const endIso = itemEndIso(item);
+        if (endIso > turn.lastEndedAt) turn.lastEndedAt = endIso;
+        turn.sharedVisuals.push({
+          id: item.id,
+          kind: "html-render",
+          title: html.title?.trim() || resolve(msg("Visual render")),
+          runId: item.runId,
+          turnKey: turn.key,
+          turnNumber: turn.turnNumber,
+          createdAt,
+        });
+        continue;
+      }
+      const mcpApp = mcpAppFromToolItem(item);
+      if (mcpApp !== undefined) {
+        const turn = ensureTurn(item.runId, createdAt);
+        turn.sharedVisuals.push({
+          id: item.id,
+          kind: "mcp-app",
+          title: item.title?.trim() || item.toolName || resolve(msg("App")),
+          runId: item.runId,
+          turnKey: turn.key,
+          turnNumber: turn.turnNumber,
+          createdAt,
+        });
+      }
+    }
+
+    const step = stepFromProjectedItem(row, options.workspaceRoot, windowsHost, resolve);
+    if (step === null) continue;
+
+    const turn = ensureTurn(item.runId, createdAt);
+    const endIso = itemEndIso(item);
+    if (endIso > turn.lastEndedAt) turn.lastEndedAt = endIso;
+    turn.steps.push(step);
+
+    if (step.viewedImagePath && !step.failed) {
+      const pending = step.status === "inProgress";
+      const earlier = turn.viewedImagesByPath.get(step.viewedImagePath);
+      const dimensions = step.viewedImageDimensions ?? earlier?.dimensions;
+      turn.viewedImagesByPath.set(step.viewedImagePath, {
+        id: `${turn.key}:${step.viewedImagePath}`,
+        path: step.viewedImagePath,
+        pending: (earlier?.pending ?? true) && pending,
+        ...(dimensions ? { dimensions } : {}),
+        runId: step.runId,
+        turnKey: turn.key,
+        turnNumber: turn.turnNumber,
+        createdAt: earlier?.createdAt ?? createdAt,
+        label: shortenPath(step.viewedImagePath, options.workspaceRoot),
+      });
+    }
+  }
+
+  const turns: ThreadActivityTurn[] = [];
+  const turnByRunId = new Map<RunId, ThreadActivityTurn>();
+  const allViewedImages: ThreadActivityViewedImage[] = [];
+  const allSharedVisuals: ThreadActivitySharedVisual[] = [];
+  let activeTurn: ThreadActivityTurn | null = null;
+
+  for (const mutable of turnsList) {
+    const viewedImages = [...mutable.viewedImagesByPath.values()];
+    const active = isWorking && activeRunId !== null && mutable.runId === activeRunId;
+    const startMs = Date.parse(mutable.startedAt);
+    const endMs = Date.parse(mutable.lastEndedAt);
+    const durationMs =
+      Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs
+        ? endMs - startMs
+        : null;
+    const failedCount = mutable.steps.filter((step) => step.failed).length;
+    const turn: ThreadActivityTurn = {
+      key: mutable.key,
+      runId: mutable.runId,
+      turnNumber: mutable.turnNumber,
+      promptPreview: mutable.promptPreview,
+      startedAt: mutable.startedAt,
+      completedAt: active ? null : mutable.lastEndedAt,
+      durationMs,
+      active,
+      stepCount: mutable.steps.length,
+      failedCount,
+      viewedImageCount: viewedImages.length,
+      steps: mutable.steps,
+      viewedImages,
+      sharedVisuals: mutable.sharedVisuals,
+    };
+    turns.push(turn);
+    if (turn.runId !== null) turnByRunId.set(turn.runId, turn);
+    if (active) activeTurn = turn;
+    allViewedImages.push(...viewedImages);
+    allSharedVisuals.push(...mutable.sharedVisuals);
+  }
+
+  return {
+    turns,
+    turnByRunId,
+    viewedImages: allViewedImages,
+    sharedVisuals: allSharedVisuals,
+    activeTurn,
+  };
+}
+
+type ThreadPreviewShell = Pick<
+  OrchestrationV2ThreadShell,
+  "latestVisibleMessage" | "status" | "activeRunId" | "pendingRuntimeRequest" | "lastError"
+>;
+
+/**
+ * Clean 1-line subtitle preview for sidebar/home thread rows derived from
+ * `latestVisibleMessage` and active run state—no extra wire payload required.
+ */
+export function resolveThreadPreviewText(
+  input: ThreadPreviewShell | { readonly source: ThreadPreviewShell },
+  resolve: M = mSource,
+): string | null {
+  const shell = "source" in input ? input.source : input;
+  if (shell.pendingRuntimeRequest !== null) {
+    return shell.pendingRuntimeRequest.kind === "user_input"
+      ? resolve(msg("Waiting for your answer"))
+      : resolve(msg("Approval needed"));
+  }
+  const raw = shell.latestVisibleMessage?.text;
+  if (raw) {
+    const cleaned = raw
+      .replace(/```[\s\S]*?```/gu, " ")
+      .replace(/\[([^\]]+)\]\([^)]+\)/gu, "$1")
+      .replace(/[*_`#>~]+/gu, "")
+      .replace(/\s+/gu, " ")
+      .trim();
+    if (cleaned.length > 0) {
+      return cleaned.length > 96 ? `${cleaned.slice(0, 95)}…` : cleaned;
+    }
+  }
+  if (shell.activeRunId !== null || shell.status === "running" || shell.status === "starting") {
+    return resolve(msg("Working…"));
+  }
+  if (shell.lastError?.trim()) {
+    const err = shell.lastError.replace(/\s+/gu, " ").trim();
+    return err.length > 96 ? `${err.slice(0, 95)}…` : err;
+  }
+  return null;
+}

@@ -84,6 +84,10 @@ import {
 import type { WorktreeSetupSnapshot } from "@novnski/contracts/worktreeSetup";
 import type { ThreadRunSummary } from "@novnski/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@novnski/client-runtime/state/threads";
+import type {
+  ChatPresenceIcon,
+  ChatPresencePhase,
+} from "@novnski/client-runtime/work-log/thread-activity";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
 import { resolveAcvilaMcpToolDefinition } from "@novnski/shared/acvilaMcpToolPresentation";
 import { compactDynamicToolOutput } from "@novnski/shared/toolOutput";
@@ -604,6 +608,14 @@ function timelineEntryHistoryOrdinal(entry: TimelineEntry | undefined): number |
   return entry?.historyOrdinal;
 }
 
+export interface ChatTurnActivityBadge {
+  readonly runId: RunId;
+  readonly stepCount: number;
+  readonly viewedImageCount: number;
+  readonly durationLabel: string | null;
+  readonly hasFailure: boolean;
+}
+
 type MessagesTimelineRowContent =
   | {
       kind: "worktree-setup";
@@ -729,6 +741,8 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
+      /** Subtle trace summary shown in conversation-first "chat" mode to jump to Activity. */
+      chatTurnSummary?: ChatTurnActivityBadge | undefined;
     }
   | {
       kind: "assistant-meta";
@@ -738,6 +752,7 @@ type MessagesTimelineRowContent =
       message: ChatMessage;
       showAssistantCopyButton: boolean;
       assistantCopyStreaming: boolean;
+      chatTurnSummary?: ChatTurnActivityBadge | undefined;
     }
   | {
       kind: "event";
@@ -782,6 +797,18 @@ type MessagesTimelineRowContent =
       itemId: TurnItemId;
       revision: string;
       mcpApp: McpAppReference;
+    }
+  | {
+      /** Single live bottom status indicator shown in conversation-first "chat" mode. */
+      kind: "chat-presence";
+      id: string;
+      createdAt: string | null;
+      runId: RunId | null;
+      phase: ChatPresencePhase;
+      label: string;
+      icon: ChatPresenceIcon;
+      activeSubagentCount: number;
+      activeToolEntry?: WorkLogEntry | undefined;
     };
 
 export interface StableMessagesTimelineRowsState {
@@ -1908,6 +1935,13 @@ function timelineRowEntries(
           (answeringRunId === null || message.runId !== answeringRunId))
       );
     });
+  } else if (visibility === "chat") {
+    shown = entries.filter((entry) => {
+      if (entry.kind === "message") return true;
+      if (entry.kind === "event") return true;
+      if (entry.kind !== "work") return true;
+      return workShownAsFinalAnswerOnly(entry, input.pendingApprovalRequestIds);
+    });
   } else if (visibility !== "showAll") {
     shown = entries.filter(
       (entry) =>
@@ -1933,7 +1967,8 @@ function deriveTimelineTurnFolds(
   >,
   m: M,
 ) {
-  if (input.toolCallVisibility === "zen") return new Map<string, TurnFold>();
+  if (input.toolCallVisibility === "zen" || input.toolCallVisibility === "chat")
+    return new Map<string, TurnFold>();
   const timelineEntries = timelineRowEntries(input);
   const unsettledRunId = deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null);
   const activeVisualResponseRunIds = deriveActiveVisualResponseRunIds({
@@ -2051,8 +2086,57 @@ export function deriveMessagesTimelineRows(
     input.latestRun ?? null,
     activeVisualResponseRunIds,
   );
+  const chatMode = input.toolCallVisibility === "chat";
+  const chatTurnSummaryByRunId = new Map<RunId, ChatTurnActivityBadge>();
+  if (chatMode) {
+    const statsByRun = new Map<
+      RunId,
+      {
+        stepCount: number;
+        hasFailure: boolean;
+        firstAt: string;
+        lastAt: string;
+        workEntries: WorkLogEntry[];
+      }
+    >();
+    for (const entry of input.timelineEntries) {
+      if (entry.kind !== "work") continue;
+      const runId = entry.entry.runId ?? null;
+      if (runId === null) continue;
+      if (entry.entry.itemType === "system_notice" || entry.entry.itemType === "notification")
+        continue;
+      const existing = statsByRun.get(runId);
+      const entryEnd = timelineEntryEnd(entry);
+      const failed = workEntryDisplayIndicatesToolFailure(entry.entry);
+      if (existing) {
+        existing.stepCount += 1;
+        existing.hasFailure ||= failed;
+        if (entryEnd > existing.lastAt) existing.lastAt = entryEnd;
+        existing.workEntries.push(entry.entry);
+      } else {
+        statsByRun.set(runId, {
+          stepCount: 1,
+          hasFailure: failed,
+          firstAt: entry.createdAt,
+          lastAt: entryEnd,
+          workEntries: [entry.entry],
+        });
+      }
+    }
+    for (const [runId, stats] of statsByRun) {
+      const elapsedMs = computeElapsedMs(stats.firstAt, stats.lastAt);
+      chatTurnSummaryByRunId.set(runId, {
+        runId,
+        stepCount: stats.stepCount,
+        viewedImageCount: workEntriesViewedImages(stats.workEntries).length,
+        durationLabel:
+          elapsedMs !== null && elapsedMs >= 1000 ? formatDuration(elapsedMs, resolve) : null,
+        hasFailure: stats.hasFailure,
+      });
+    }
+  }
   const turnGroups =
-    input.toolCallVisibility === "zen"
+    input.toolCallVisibility === "zen" || chatMode
       ? null
       : groupTimelineEntriesByTurn(timelineEntries, undefined, separateWakeRunIds);
   const foldsByAnchorEntryId =
@@ -2190,6 +2274,7 @@ export function deriveMessagesTimelineRows(
     input.toolCallVisibility !== undefined &&
     input.toolCallVisibility !== "showAll" &&
     input.toolCallVisibility !== "zen" &&
+    input.toolCallVisibility !== "chat" &&
     workEntryHiddenByToolCallVisibility(entry, input.toolCallVisibility);
 
   const isStandaloneNotification = (entry: WorkLogEntry) =>
@@ -2374,6 +2459,7 @@ export function deriveMessagesTimelineRows(
     timelineEntries.findLastIndex((entry) => timelineEntryRunId(entry) === endedRunId) >=
       activeTurnHeaderIndex;
   const workingRowSuppressed =
+    chatMode ||
     compactionOnlyRunFinished ||
     zenAnswerLanded ||
     (runningCompactionRunId !== null && activeCompactionRunId === null);
@@ -2415,6 +2501,14 @@ export function deriveMessagesTimelineRows(
     activeCompactionEntry !== undefined || (activeRunIsCompaction && !compactionRunFinished);
   const appendActiveWorkRows = () => {
     if (activeWorkRow === null) return;
+    // Place viewed images above the live activity row so ongoing work never stacks above them.
+    nextRows.push(
+      ...viewedImagesRows(
+        activeWorkRow.groupId,
+        activeWorkRow.createdAt,
+        activeWorkRow.groupedEntries,
+      ),
+    );
     nextRows.push(
       activeWorkRow.expanded && showActivityDisclosure && !workingRowSuppressed
         ? { ...activeWorkRow, disclosureOnTimer: true }
@@ -2430,13 +2524,6 @@ export function deriveMessagesTimelineRows(
         ),
       );
     }
-    nextRows.push(
-      ...viewedImagesRows(
-        activeWorkRow.groupId,
-        activeWorkRow.createdAt,
-        activeWorkRow.groupedEntries,
-      ),
-    );
   };
 
   for (let index = 0; index < timelineEntries.length; index += 1) {
@@ -2911,6 +2998,14 @@ export function deriveMessagesTimelineRows(
       terminalAssistantMessageIds.has(timelineEntry.message.id) &&
       !assistantResponseStillInProgress;
 
+    const chatTurnSummary =
+      chatMode &&
+      timelineEntry.message.role === "assistant" &&
+      showAssistantMeta &&
+      timelineEntry.message.runId != null
+        ? chatTurnSummaryByRunId.get(timelineEntry.message.runId)
+        : undefined;
+
     nextRows.push({
       kind: "message",
       id: timelineEntry.id,
@@ -2920,6 +3015,7 @@ export function deriveMessagesTimelineRows(
         ? {}
         : { projectedItem: timelineEntry.projectedItem }),
       showAssistantMeta,
+      ...(chatTurnSummary === undefined ? {} : { chatTurnSummary }),
       suppressEmptyResponse:
         timelineEntry.message.role === "assistant" &&
         timelineEntry.message.runId != null &&
@@ -3014,36 +3110,128 @@ export function deriveMessagesTimelineRows(
     !compactionOnlyRunFinished &&
     (latestToolFailed || (!hasActivityRow && !input.pendingApprovalRequestIds?.size))
   ) {
-    const failedGroupAnchor = latestToolFailed ? activeWorkAnchor : undefined;
-    if (failedGroupAnchor) {
-      const groupId = workGroupId(failedGroupAnchor.id);
-      const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
-      const groupedEntries = activeGroupEntries;
-      nextRows.push({
-        kind: "thinking",
-        id: LIVE_ACTIVITY_ROW_ID,
-        createdAt: input.activeTurnStartedAt ?? null,
-        groupId,
-        expanded,
-      });
-      if (expanded) {
-        nextRows.push(expandedWorkGroupRow(groupId, failedGroupAnchor.createdAt, groupedEntries));
+    if (chatMode) {
+      const rawTailBoundary = lastResponseBoundaryIndex(input.timelineEntries);
+      let runningTool: WorkLogEntry | undefined;
+      let latestCompletedTool: WorkLogEntry | undefined;
+      let latestThought: string | null = null;
+      let activeSubagentCount = 0;
+      for (let i = input.timelineEntries.length - 1; i > rawTailBoundary; i -= 1) {
+        const candidate = input.timelineEntries[i]!;
+        if (
+          candidate.kind === "event" &&
+          candidate.projectedItem.item.type === "subagent" &&
+          isLiveSubagentTurnItem(candidate.projectedItem.item)
+        ) {
+          activeSubagentCount += 1;
+          continue;
+        }
+        if (candidate.kind !== "work") continue;
+        const w = candidate.entry;
+        if (w.itemType === "reasoning") {
+          if (latestThought === null && w.detail?.trim()) {
+            const line = liveThoughtLine(w.detail);
+            if (line) latestThought = line;
+          }
+          continue;
+        }
+        if (w.itemType === "notification" || w.itemType === "system_notice") continue;
+        if (workEntryIsActiveTurnActivity(w) && runningTool === undefined) {
+          runningTool = w;
+        } else if (latestCompletedTool === undefined) {
+          latestCompletedTool = w;
+        }
       }
-      nextRows.push(...viewedImagesRows(groupId, failedGroupAnchor.createdAt, groupedEntries));
+      const presence: Extract<MessagesTimelineRow, { kind: "chat-presence" }> = (() => {
+        if (runningTool !== undefined) {
+          const action = toolGroupAction(runningTool);
+          const icon: ChatPresenceIcon =
+            runningTool.itemType === "command_execution"
+              ? "command"
+              : action === "edit"
+                ? "edit"
+                : action === "read"
+                  ? "read"
+                  : action === "search" ||
+                      action === "file-search" ||
+                      action === "code-search" ||
+                      action === "unspecified-search"
+                    ? "search"
+                    : runningTool.itemType === "web_search"
+                      ? "globe"
+                      : "wrench";
+          return {
+            kind: "chat-presence",
+            id: LIVE_ACTIVITY_ROW_ID,
+            createdAt: input.activeTurnStartedAt ?? null,
+            runId: unsettledRunId,
+            phase: "tool",
+            label: liveWorkEntryLabel(runningTool, undefined, true, resolve),
+            icon,
+            activeSubagentCount,
+            activeToolEntry: runningTool,
+          };
+        }
+        if (activeSubagentCount > 0) {
+          return {
+            kind: "chat-presence",
+            id: LIVE_ACTIVITY_ROW_ID,
+            createdAt: input.activeTurnStartedAt ?? null,
+            runId: unsettledRunId,
+            phase: "waiting-subagents",
+            label: waitingOnSubagentsLabel(activeSubagentCount, resolve),
+            icon: "agent",
+            activeSubagentCount,
+          };
+        }
+        return {
+          kind: "chat-presence",
+          id: LIVE_ACTIVITY_ROW_ID,
+          createdAt: input.activeTurnStartedAt ?? null,
+          runId: unsettledRunId,
+          phase: "thinking",
+          label:
+            latestThought ??
+            (latestCompletedTool !== undefined
+              ? resolve(msg("Putting it together"))
+              : resolve(msg("Mulling it over"))),
+          icon: "dots",
+          activeSubagentCount,
+        };
+      })();
+      nextRows.push(presence);
     } else {
-      const waitingOn =
-        unsettledRunId === null
-          ? 0
-          : runningSubagentsAtRunTail(
-              withoutSubagentDelegationRows(input.timelineEntries),
-              unsettledRunId,
-            );
-      nextRows.push({
-        kind: "thinking",
-        id: LIVE_ACTIVITY_ROW_ID,
-        createdAt: input.activeTurnStartedAt ?? null,
-        ...(waitingOn > 0 ? { label: waitingOnSubagentsLabel(waitingOn, resolve) } : {}),
-      });
+      const failedGroupAnchor = latestToolFailed ? activeWorkAnchor : undefined;
+      if (failedGroupAnchor) {
+        const groupId = workGroupId(failedGroupAnchor.id);
+        const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
+        const groupedEntries = activeGroupEntries;
+        nextRows.push(...viewedImagesRows(groupId, failedGroupAnchor.createdAt, groupedEntries));
+        nextRows.push({
+          kind: "thinking",
+          id: LIVE_ACTIVITY_ROW_ID,
+          createdAt: input.activeTurnStartedAt ?? null,
+          groupId,
+          expanded,
+        });
+        if (expanded) {
+          nextRows.push(expandedWorkGroupRow(groupId, failedGroupAnchor.createdAt, groupedEntries));
+        }
+      } else {
+        const waitingOn =
+          unsettledRunId === null
+            ? 0
+            : runningSubagentsAtRunTail(
+                withoutSubagentDelegationRows(input.timelineEntries),
+                unsettledRunId,
+              );
+        nextRows.push({
+          kind: "thinking",
+          id: LIVE_ACTIVITY_ROW_ID,
+          createdAt: input.activeTurnStartedAt ?? null,
+          ...(waitingOn > 0 ? { label: waitingOnSubagentsLabel(waitingOn, resolve) } : {}),
+        });
+      }
     }
   }
 
@@ -3448,7 +3636,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.projectedItem === bm.projectedItem &&
         a.message === bm.message &&
         a.showAssistantCopyButton === bm.showAssistantCopyButton &&
-        a.assistantCopyStreaming === bm.assistantCopyStreaming
+        a.assistantCopyStreaming === bm.assistantCopyStreaming &&
+        shallow(a.chatTurnSummary, bm.chatTurnSummary)
       );
     }
 
@@ -3524,6 +3713,19 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       );
     }
 
+    case "chat-presence": {
+      const bp = b as typeof a;
+      return (
+        a.createdAt === bp.createdAt &&
+        a.runId === bp.runId &&
+        a.phase === bp.phase &&
+        a.label === bp.label &&
+        a.icon === bp.icon &&
+        a.activeSubagentCount === bp.activeSubagentCount &&
+        a.activeToolEntry === bp.activeToolEntry
+      );
+    }
+
     case "event":
       return (
         a.projectedItem === (b as typeof a).projectedItem &&
@@ -3584,7 +3786,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.revertTurnCount === bm.revertTurnCount &&
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
-        a.continuesSteer === bm.continuesSteer
+        a.continuesSteer === bm.continuesSteer &&
+        shallow(a.chatTurnSummary, bm.chatTurnSummary)
       );
     }
   }

@@ -29,7 +29,18 @@ import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
 import { escapeAsterisksOutsideMath } from "~/markdown/wordsHast";
 import { assetMediaActionsSource } from "./ChatMarkdownMedia";
-import { ChevronRightIcon, Minimize2Icon, XIcon } from "@novnski/icons";
+import {
+  BotIcon,
+  ChevronRightIcon,
+  FilePenLineIcon,
+  FileTextIcon,
+  GlobeIcon,
+  Minimize2Icon,
+  SearchIcon,
+  TerminalIcon,
+  WrenchIcon,
+  XIcon,
+} from "@novnski/icons";
 import { Button, InlineButton } from "../ui/button";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import {
@@ -969,6 +980,118 @@ export function LiveWorkEntryTimelineRow({
         <AgentNote key={row.groupId} entries={[row.thought]} anchorKey={row.id} />
       ) : null}
     </>
+  );
+}
+
+export function ChatPresenceTimelineRow({
+  row,
+}: {
+  row: Extract<TimelineRow, { kind: "chat-presence" }>;
+}) {
+  const ctx = use(TimelineRowCtx);
+  const gt = useGT();
+  const m = useMessages();
+  const { isCompacting, isPreparingWorktree, providerStartingLabel, providerStarting } =
+    use(TimelineRowActivityCtx);
+
+  // Yield while waiting on a pending approval so the indicator doesn't claim active motion.
+  if (ctx.pendingApprovals.size > 0) return null;
+
+  const liveLabel = isPreparingWorktree
+    ? gt`Setting up worktree…`
+    : isCompacting
+      ? gt`Compacting context…`
+      : providerStartingLabel !== null
+        ? m(providerStartingLabel)
+        : row.activeToolEntry
+          ? liveWorkEntryLabel(row.activeToolEntry, ctx.workspaceRoot, true, m, ctx.windowsHost)
+          : row.label;
+
+  const isStarting = providerStartingLabel !== null && providerStarting !== null;
+  const isDots = !isStarting && !isPreparingWorktree && !isCompacting && row.icon === "dots";
+
+  const iconNode =
+    isStarting && providerStarting ? (
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-info/30 bg-info/15 text-info">
+        <ProviderStartingIcon
+          environmentId={ctx.activeThreadEnvironmentId ?? null}
+          instanceId={providerStarting.instanceId}
+          driver={providerStarting.driver}
+        />
+      </span>
+    ) : isDots ? (
+      <span className="inline-flex items-center gap-1 px-0.5" aria-hidden>
+        <span className="size-1.5 rounded-full bg-info motion-safe:animate-pulse" />
+        <span className="size-1.5 rounded-full bg-info/60 motion-safe:animate-pulse" />
+        <span className="size-1.5 rounded-full bg-info/35 motion-safe:animate-pulse" />
+      </span>
+    ) : (
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-info/25 bg-info/12 text-info">
+        {isCompacting ? (
+          <Minimize2Icon aria-hidden className="size-3" />
+        ) : row.icon === "command" ? (
+          <TerminalIcon aria-hidden className="size-3" />
+        ) : row.icon === "edit" ? (
+          <FilePenLineIcon aria-hidden className="size-3" />
+        ) : row.icon === "read" ? (
+          <FileTextIcon aria-hidden className="size-3" />
+        ) : row.icon === "search" ? (
+          <SearchIcon aria-hidden className="size-3" />
+        ) : row.icon === "globe" ? (
+          <GlobeIcon aria-hidden className="size-3" />
+        ) : row.icon === "agent" ? (
+          <BotIcon aria-hidden className="size-3" />
+        ) : (
+          <WrenchIcon aria-hidden className="size-3" />
+        )}
+      </span>
+    );
+
+  return (
+    <div
+      ref={observeVisibleAnimation}
+      className="flex min-w-0 items-center justify-between gap-2 px-1 py-1 select-none"
+      data-chat-presence-row="true"
+    >
+      <button
+        type="button"
+        onClick={() => ctx.onOpenActivity?.(row.runId, "activity")}
+        className="group/presence flex min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full px-1.5 py-1 -ms-1.5 text-left text-sm transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+      >
+        {iconNode}
+        <span
+          className="relative min-w-0 truncate text-muted-foreground group-hover/presence:text-foreground"
+          dir={textDirection(liveLabel)}
+        >
+          {liveLabel}
+          <ActivityShimmerOverlay className="truncate">{liveLabel}</ActivityShimmerOverlay>
+        </span>
+        {row.createdAt ? (
+          <span className="shrink-0 text-xs text-muted-foreground/75 tabular-nums">
+            · <WorkingTimer createdAt={row.createdAt} />
+          </span>
+        ) : null}
+      </button>
+
+      {row.activeSubagentCount > 0 ? (
+        <button
+          type="button"
+          onClick={() => ctx.onOpenActivity?.(row.runId, "activity")}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border/80 bg-muted/70 px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-ring hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        >
+          <span className="size-1.5 rounded-full bg-info" aria-hidden />
+          <span>
+            {gt`${plural(
+              { count: row.activeSubagentCount },
+              {
+                one: part`${{ count: row.activeSubagentCount }} agent working`,
+                other: part`${{ count: row.activeSubagentCount }} agents working`,
+              },
+            )}`}
+          </span>
+        </button>
+      ) : null}
+    </div>
   );
 }
 

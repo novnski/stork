@@ -1566,6 +1566,7 @@ export function ChatSettingsPanel() {
 }
 
 const TOOL_CALL_VISIBILITY_LABELS: Record<ToolCallVisibility, string | Msg> = {
+  chat: msg({ context: "tool call visibility: clean chat with Activity sidebar" })`Chat`,
   showAll: msg("Show all"),
   hideSuccessful: msg("Hide successful"),
   hideAll: msg("Hide all"),

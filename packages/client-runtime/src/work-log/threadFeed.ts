@@ -110,10 +110,12 @@ import {
 } from "@novnski/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, plural, part, type M, type Msg } from "gt-i18n";
+import type { ChatPresenceIcon, ChatPresencePhase } from "./threadActivity.ts";
 import { runStopReasonLabel } from "../contractLabels.ts";
 import { IDLE_COMPACTION_TITLES, IDLE_COMPACTING_LABELS } from "../userMessage.ts";
 
 export const TOOL_CALL_VISIBILITY_HELP = {
+  chat: msg("Clean conversation view with live bottom status; full trace in Activity."),
   showAll: msg("Show every tool call and thought preview."),
   hideSuccessful: msg("Keep failed calls and thought previews."),
   hideAll: msg("Hide every tool call. Keep thought previews."),
@@ -352,6 +354,19 @@ type ThreadFeedEntryContent =
       /** Shown instead of "Thinking" while the provider has not started a turn. */
       readonly providerStartingLabel?: string;
       /** The starting provider's driver, whose logo replaces the thinking icon. */
+      readonly providerStartingDriver?: string;
+      readonly streamingSource?: ThreadFeedStreamingTextSource;
+    }
+  | {
+      /** Single live bottom status indicator shown in conversation-first "chat" mode. */
+      readonly type: "chat-presence";
+      readonly id: string;
+      readonly createdAt: string;
+      readonly runId: RunId | null;
+      readonly phase: ChatPresencePhase;
+      readonly label: string;
+      readonly icon: ChatPresenceIcon;
+      readonly activeSubagentCount: number;
       readonly providerStartingDriver?: string;
       readonly streamingSource?: ThreadFeedStreamingTextSource;
     };
@@ -2012,7 +2027,7 @@ const trailingReasoningGroups = new WeakMap<ThreadFeedActivityGroup, ThreadFeedA
 function settleSupersededReasoning(
   entry: Exclude<
     ThreadFeedEntry,
-    { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" }
+    { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" | "chat-presence" }
   >,
   tail: boolean,
 ) {
@@ -2169,6 +2184,11 @@ function zenKeepsActivity(activity: ThreadFeedActivity): boolean {
   );
 }
 
+function chatKeepsActivity(activity: ThreadFeedActivity): boolean {
+  const item = activity.projectedItem.item;
+  return zenKeepsActivity(activity) || item.type === "subagent";
+}
+
 function activityGroupForVisibility(
   entry: ThreadFeedActivityGroup,
   visibility: ToolCallVisibility,
@@ -2178,9 +2198,11 @@ function activityGroupForVisibility(
   const activities = entry.activities.filter((activity) =>
     visibility === "zen"
       ? zenKeepsActivity(activity)
-      : !workEntryHiddenByToolCallVisibility(activity.workEntry, visibility) ||
-        // Keep deferred-turn anchors so their fold stays reachable even when tool calls are hidden.
-        activity.projectedItem.item.deferredWork?.deferredTurn === true,
+      : visibility === "chat"
+        ? chatKeepsActivity(activity)
+        : !workEntryHiddenByToolCallVisibility(activity.workEntry, visibility) ||
+          // Keep deferred-turn anchors so their fold stays reachable even when tool calls are hidden.
+          activity.projectedItem.item.deferredWork?.deferredTurn === true,
   );
   const group =
     activities.length === 0
@@ -2493,7 +2515,7 @@ export function deriveThreadFeedPresentation(
   const retainedFeed: Array<
     Exclude<
       ThreadFeedEntry,
-      { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" }
+      { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" | "chat-presence" }
     >
   > = [];
   const retainedFeedIndices: number[] = [];
@@ -2503,6 +2525,7 @@ export function deriveThreadFeedPresentation(
   const activeRunId = unsettledRunId(latestRun);
   const failedRunIds = failedFeedRunIds(feed, latestRun);
   const zen = toolCallVisibility === "zen";
+  const chatMode = toolCallVisibility === "chat";
   const answering = isWorking && latestRun?.turnEnded !== true;
   const { groupsByRunId, runlessKey } = groupFeedEntriesByRun(
     start === 0 ? feed : feed.slice(start),
@@ -2544,7 +2567,8 @@ export function deriveThreadFeedPresentation(
       entry.type === "run-fold" ||
       entry.type === "work-toggle" ||
       entry.type === "thinking" ||
-      entry.type === "viewed-images"
+      entry.type === "viewed-images" ||
+      entry.type === "chat-presence"
     )
       continue;
     const runId = feedEntryRunId(entry);
@@ -2611,17 +2635,18 @@ export function deriveThreadFeedPresentation(
       compactionItemRunIds.add(entry.runId);
     }
   }
-  const foldsByAnchorId = zen
-    ? new Map<string, ThreadFeedRunFold>()
-    : deriveThreadFeedRunFolds(
-        sourceFeed,
-        latestRun,
-        isWorking && runlessWorkActive,
-        resolve,
-        new Set([...finalAnswerIds(sourceFeed), ...foldRetainedAssistantIds]),
-        display.hasSubagents === true,
-        expandedRunIds,
-      );
+  const foldsByAnchorId =
+    zen || chatMode
+      ? new Map<string, ThreadFeedRunFold>()
+      : deriveThreadFeedRunFolds(
+          sourceFeed,
+          latestRun,
+          isWorking && runlessWorkActive,
+          resolve,
+          new Set([...finalAnswerIds(sourceFeed), ...foldRetainedAssistantIds]),
+          display.hasSubagents === true,
+          expandedRunIds,
+        );
   const collapsedEntryIds = new Set<string>();
   for (const fold of foldsByAnchorId.values()) {
     if (!expandedRunIds.has(fold.runId)) {
@@ -2629,7 +2654,7 @@ export function deriveThreadFeedPresentation(
     }
   }
   // The working run's fold row shows its live timer where "Worked for" lands once it settles.
-  // Zen never folds, so it keeps only the Thinking row.
+  // Zen and chat mode never fold, keeping live status strictly at the bottom.
   // Runless work folds under its prompt's key once it settles, so the live row takes that key.
   const runlessPrompt =
     activeRunId === null && runlessWorkActive
@@ -2639,6 +2664,7 @@ export function deriveThreadFeedPresentation(
     activeRunId ?? (runlessPrompt ? RunId.make(`runless:${runlessPrompt.id}`) : null);
   let liveFold =
     !zen &&
+    !chatMode &&
     isWorking &&
     activeWorkStartedAt !== null &&
     liveRunId !== null &&
@@ -2803,7 +2829,8 @@ export function deriveThreadFeedPresentation(
       if (
         visibleEntry.type === "activity-group" &&
         toolCallVisibility !== "showAll" &&
-        toolCallVisibility !== "zen"
+        toolCallVisibility !== "zen" &&
+        toolCallVisibility !== "chat"
       ) {
         const activities = visibleEntry.activities.filter(
           (activity) =>
@@ -2880,7 +2907,20 @@ export function deriveThreadFeedPresentation(
       lastContentRow.activities.filter(({ projectedItem }) =>
         isLiveSubagentTurnItem(projectedItem.item),
       ).length === waitingOn;
-    if (!waitAlreadyShown || providerStartingLabel !== undefined) {
+    if (chatMode) {
+      result.push(
+        buildChatPresenceRow({
+          feed,
+          createdAt: activeWorkStartedAt,
+          runId: activeRunId,
+          activeSubagentCount: waitingOn,
+          providerStartingLabel,
+          providerStartingDriver: latestRun?.providerStarting?.driver,
+          windowsHost,
+          resolve,
+        }),
+      );
+    } else if (!waitAlreadyShown || providerStartingLabel !== undefined) {
       const zenPreview = waitingOn > 0 || !zen ? null : liveAnswerPreview(feed);
       result.push(
         thinkingRow(
@@ -2896,7 +2936,11 @@ export function deriveThreadFeedPresentation(
     }
   }
   // Zen and pruned histories can have an agent family without a visible work fold.
-  if (display.hasSubagents && !result.some((row) => row.type === "run-fold" && row.agents)) {
+  if (
+    !chatMode &&
+    display.hasSubagents &&
+    !result.some((row) => row.type === "run-fold" && row.agents)
+  ) {
     const last = result.at(-1);
     const runId = RunId.make("runless:agents");
     result.push({
@@ -3069,11 +3113,142 @@ function thinkingRow(
   return cachedThinkingRow;
 }
 
+function presenceIconForFeedActivity(activity: ThreadFeedActivity): ChatPresenceIcon {
+  switch (activity.icon) {
+    case "command":
+    case "code":
+      return "command";
+    case "edit":
+      return "edit";
+    case "eye":
+    case "file-text":
+      return "read";
+    case "search":
+      return "search";
+    case "globe":
+    case "browser":
+      return "globe";
+    case "agent":
+      return "agent";
+    default:
+      return "wrench";
+  }
+}
+
+function buildChatPresenceRow(input: {
+  readonly feed: ReadonlyArray<ThreadFeedEntry>;
+  readonly createdAt: string;
+  readonly runId: RunId | null;
+  readonly activeSubagentCount: number;
+  readonly providerStartingLabel: string | undefined;
+  readonly providerStartingDriver: string | undefined;
+  readonly windowsHost: boolean;
+  readonly resolve: M;
+}): Extract<ThreadFeedEntry, { readonly type: "chat-presence" }> {
+  const {
+    feed,
+    createdAt,
+    runId,
+    activeSubagentCount,
+    providerStartingLabel,
+    providerStartingDriver,
+    resolve,
+  } = input;
+
+  if (providerStartingLabel !== undefined) {
+    return {
+      type: "chat-presence",
+      id: LIVE_ACTIVITY_ROW_ID,
+      createdAt,
+      runId,
+      phase: "starting",
+      label: providerStartingLabel,
+      icon: "harness",
+      activeSubagentCount,
+      ...(providerStartingDriver ? { providerStartingDriver } : {}),
+    };
+  }
+
+  let runningTool: ThreadFeedActivity | undefined;
+  let latestCompletedTool: ThreadFeedActivity | undefined;
+  for (let index = feed.length - 1; index >= 0; index -= 1) {
+    const entry = feed[index]!;
+    if (entry.type === "message" && entry.message.role === "user") break;
+    if (runId !== null && feedEntryRunId(entry) !== runId) break;
+    if (entry.type !== "activity-group") continue;
+    for (let activityIndex = entry.activities.length - 1; activityIndex >= 0; activityIndex -= 1) {
+      const activity = entry.activities[activityIndex]!;
+      const itemType = activity.workEntry.itemType;
+      if (
+        itemType === "reasoning" ||
+        itemType === "notification" ||
+        itemType === "system_notice" ||
+        activity.projectedItem.item.type === "subagent"
+      ) {
+        continue;
+      }
+      if (activity.lifecycleStatus === "inProgress") {
+        runningTool = activity;
+        break;
+      }
+      latestCompletedTool ??= activity;
+    }
+    if (runningTool !== undefined) break;
+  }
+
+  if (runningTool !== undefined) {
+    const label = compactWorkEntryText(
+      workEntryRowLabel(runningTool.workEntry, false, resolve) || runningTool.summary,
+    );
+    return {
+      type: "chat-presence",
+      id: LIVE_ACTIVITY_ROW_ID,
+      createdAt,
+      runId,
+      phase: "tool",
+      label,
+      icon: presenceIconForFeedActivity(runningTool),
+      activeSubagentCount,
+    };
+  }
+
+  if (activeSubagentCount > 0) {
+    return {
+      type: "chat-presence",
+      id: LIVE_ACTIVITY_ROW_ID,
+      createdAt,
+      runId,
+      phase: "waiting-subagents",
+      label: waitingOnSubagentsLabel(activeSubagentCount, resolve),
+      icon: "agent",
+      activeSubagentCount,
+    };
+  }
+
+  const thought = liveAnswerPreview(feed);
+  const label =
+    thought?.line ??
+    (latestCompletedTool !== undefined
+      ? resolve(msg("Putting it together"))
+      : resolve(msg("Mulling it over")));
+  return {
+    type: "chat-presence",
+    id: LIVE_ACTIVITY_ROW_ID,
+    createdAt,
+    runId,
+    phase: "thinking",
+    label,
+    icon: "dots",
+    activeSubagentCount,
+    ...(thought?.streamingSource ? { streamingSource: thought.streamingSource } : {}),
+  };
+}
+
 function appendPresentedFeedEntry(
   result: ThreadFeedEntry[],
   entry: Exclude<
     ThreadFeedEntry,
-    { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" }
+    { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" | "chat-presence" }
   >,
   expandedWorkGroupIds: ReadonlySet<string>,
   activeRunId: RunId | null,
@@ -3189,6 +3364,18 @@ function appendActivityGroupRows(
   const flushGroupableRun = (isTrailingRun: boolean) => {
     if (groupableRun.length === 0) return;
     const groupId = `work-group:${groupAnchorIdByActivityId.get(groupableRun[0]!.id) ?? groupableRun[0]!.id}`;
+    const images = workEntriesViewedImages(groupableRun.map((activity) => activity.workEntry));
+    const isLiveTail = activeTail && isTrailingRun;
+    // In a live tail, viewed images sit above the live status row so they never stick at the bottom.
+    if (isLiveTail && images.length > 0) {
+      result.push({
+        type: "viewed-images",
+        id: `${groupId}:viewed-images`,
+        createdAt: groupableRun[0]!.createdAt,
+        runId: groupableRun[0]!.runId,
+        images,
+      });
+    }
     appendToolGroupRows(
       result,
       entry,
@@ -3197,13 +3384,12 @@ function appendActivityGroupRows(
       expandedWorkGroupIds,
       activeRunId,
       isWorking,
-      activeTail && isTrailingRun,
+      isLiveTail,
       windowsHost,
       resolve,
       locale,
     );
-    const images = workEntriesViewedImages(groupableRun.map((activity) => activity.workEntry));
-    if (images.length > 0) {
+    if (!isLiveTail && images.length > 0) {
       result.push({
         type: "viewed-images",
         id: `${groupId}:viewed-images`,

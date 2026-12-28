@@ -147,6 +147,7 @@ export interface TimelineActions {
   ) => void;
   readonly toggleRow: (rowId: string, groupId?: string) => void;
   readonly toggleGroup: (groupId: string) => void;
+  readonly openActivity: () => void;
   readonly openAgents: () => void;
   readonly toggleFold: (runId: RunId, deferredWorkItemIds?: ReadonlyArray<string>) => void;
   readonly loadEarlier: () => void;
@@ -1231,6 +1232,72 @@ const ThinkingRow = memo(function ThinkingRow(props: {
   );
 });
 
+const ChatPresenceRow = memo(function ChatPresenceRow(props: {
+  readonly entry: Extract<ThreadFeedEntry, { type: "chat-presence" }>;
+}) {
+  const theme = useTheme();
+  const { threadRef, openActivity } = useActions();
+  const { streamingSource } = props.entry;
+  const liveText = useAtomValue(
+    streamingSource !== undefined
+      ? streamingSource.type === "reasoning"
+        ? environmentThreadDetails.reasoningTextAtom(threadRef, streamingSource.itemId)
+        : environmentThreadDetails.assistantMessageTextAtom(threadRef, streamingSource.itemId)
+      : noStreamingText,
+  );
+  const liveLabel = liveText !== null ? formatLiveThoughtPreview(liveText) || undefined : undefined;
+  const label = liveLabel ?? props.entry.label;
+  const icon =
+    props.entry.icon === "command"
+      ? "terminal"
+      : props.entry.icon === "edit"
+        ? "square.and.pencil"
+        : props.entry.icon === "read"
+          ? "doc.text"
+          : props.entry.icon === "search"
+            ? "magnifyingglass"
+            : props.entry.icon === "globe"
+              ? "globe"
+              : props.entry.icon === "agent"
+                ? "robot"
+                : "sparkles";
+
+  return (
+    <Pressable
+      onPress={openActivity}
+      layout={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 8,
+        minHeight: 34,
+        paddingHorizontal: 18,
+        paddingVertical: 4,
+      }}
+    >
+      <ShimmerWorkContent active label={label} icon={icon} />
+      {props.entry.activeSubagentCount > 0 ? (
+        <View
+          layout={{
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            borderWidth: 1,
+          }}
+          style={{
+            background: theme.subtle,
+            cornerRadius: 999,
+            borderColor: theme.border,
+          }}
+        >
+          <Text fontSize={11} color={theme.muted}>
+            {String(props.entry.activeSubagentCount)}
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+});
+
 const WorkToggle = memo(function WorkToggle(props: {
   readonly entry: Extract<ThreadFeedEntry, { type: "work-toggle" }>;
 }) {
@@ -2198,6 +2265,8 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
       );
     case "thinking":
       return <ThinkingRow entry={entry} />;
+    case "chat-presence":
+      return <ChatPresenceRow entry={entry} />;
     case "work-toggle":
       return <WorkToggle entry={entry} />;
     case "activity-group":

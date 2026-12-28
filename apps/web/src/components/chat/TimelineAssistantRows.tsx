@@ -12,11 +12,13 @@ import {
   agentDelegateWorktrees,
   agentWorkingDirectories,
 } from "@novnski/client-runtime/workspace-basename-lookup";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages, plural, part } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
-import { GitForkIcon, LayoutGridIcon, ReplyIcon } from "@novnski/icons";
+import { ActivityIcon, GitForkIcon, LayoutGridIcon, ReplyIcon } from "@novnski/icons";
+import { useChatActivityHighlightStore } from "~/chatActivityHighlightStore";
+import { type ChatTurnActivityBadge } from "./MessagesTimeline.logic";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
@@ -39,6 +41,11 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
+  const runId = row.message.runId ?? null;
+  const setHoveredRunId = useChatActivityHighlightStore((state) => state.setHoveredRunId);
+  const linkedHighlight = useChatActivityHighlightStore(
+    (state) => ctx.chatMode === true && runId !== null && state.hoveredRunId === runId,
+  );
   // The timeline holds a streaming message's row while only its text grows.
   const liveText = useAssistantMessageText(
     row.message.streaming ? ctx.threadRef : null,
@@ -48,13 +55,23 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const readAloudId = `${ctx.routeThreadKey}:${row.message.id}`;
   const emptyResponse = !row.message.streaming && text.trim().length === 0;
   const messageText = emptyResponse && !row.suppressEmptyResponse ? gt`(empty response)` : text;
+  const useBubbleCard = ctx.chatMode === true && (!emptyResponse || !row.suppressEmptyResponse);
 
   return (
     <>
-      <div className="relative min-w-0 px-1 py-0.5">
+      <div
+        className={cn("relative min-w-0", ctx.chatMode ? "transition-colors" : "px-1 py-0.5")}
+        onMouseEnter={ctx.chatMode && runId ? () => setHoveredRunId(runId) : undefined}
+        onMouseLeave={ctx.chatMode && runId ? () => setHoveredRunId(null) : undefined}
+      >
         <MessageAuthorHeading>Acvila</MessageAuthorHeading>
         <div
           data-thread-find-text="true"
+          className={cn(
+            useBubbleCard &&
+              "rounded-2xl rounded-bl-md border border-border/75 bg-card/75 px-4 py-3 shadow-2xs transition-colors",
+            useBubbleCard && linkedHighlight && "border-info/55 ring-1 ring-inset ring-info/35",
+          )}
           ref={readAloudHighlightRoot(readAloudId)}
           onMouseMove={(event) => hoverReadAloudWord(readAloudId, event.nativeEvent)}
           onMouseLeave={() => clearReadAloudHover(readAloudId)}
@@ -125,6 +142,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             message={row.message}
             showCopyButton={row.showAssistantCopyButton}
             copyStreaming={row.assistantCopyStreaming}
+            chatTurnSummary={row.chatTurnSummary}
           />
         ) : null}
       </div>
@@ -251,6 +269,7 @@ export function AssistantMetaTimelineRow({
         message={row.message}
         showCopyButton={row.showAssistantCopyButton}
         copyStreaming={row.assistantCopyStreaming}
+        chatTurnSummary={row.chatTurnSummary}
         alwaysVisible
       />
     </div>
@@ -263,6 +282,7 @@ function AssistantMessageMeta({
   message,
   showCopyButton,
   copyStreaming,
+  chatTurnSummary,
   alwaysVisible = false,
 }: {
   className?: string;
@@ -270,21 +290,57 @@ function AssistantMessageMeta({
   message: ChatMessage;
   showCopyButton: boolean;
   copyStreaming: boolean;
+  chatTurnSummary?: ChatTurnActivityBadge | undefined;
   alwaysVisible?: boolean;
 }) {
   const ctx = use(TimelineRowCtx);
+  const gt = useGT();
   const m = useMessages();
+  const showTraceChip = chatTurnSummary !== undefined && ctx.onOpenActivity !== undefined;
 
   return (
     <div
       className={cn(
-        "flex items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
-        alwaysVisible
+        "flex flex-wrap items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
+        alwaysVisible || showTraceChip
           ? "opacity-100"
           : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
         className,
       )}
     >
+      {showTraceChip && chatTurnSummary ? (
+        <button
+          type="button"
+          onClick={() => ctx.onOpenActivity?.(chatTurnSummary.runId, "activity")}
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+            chatTurnSummary.hasFailure
+              ? "border-destructive/40 bg-destructive/10 text-destructive hover:border-destructive/60"
+              : "border-border/80 bg-muted/60 text-muted-foreground hover:border-info/45 hover:bg-info/10 hover:text-foreground",
+          )}
+        >
+          <ActivityIcon aria-hidden className="size-3 shrink-0" />
+          <span>
+            {gt`${plural(
+              { count: chatTurnSummary.stepCount },
+              {
+                one: part`${{ count: chatTurnSummary.stepCount }} step`,
+                other: part`${{ count: chatTurnSummary.stepCount }} steps`,
+              },
+            )}`}
+            {chatTurnSummary.viewedImageCount > 0
+              ? ` · ${gt`${plural(
+                  { count: chatTurnSummary.viewedImageCount },
+                  {
+                    one: part`${{ count: chatTurnSummary.viewedImageCount }} image`,
+                    other: part`${{ count: chatTurnSummary.viewedImageCount }} images`,
+                  },
+                )}`}`
+              : ""}
+            {chatTurnSummary.durationLabel ? ` · ${chatTurnSummary.durationLabel}` : ""}
+          </span>
+        </button>
+      ) : null}
       {projectedItem && projectedItem.item.status !== "completed" ? (
         <AssistantStatusBadge status={projectedItem.item.status} />
       ) : null}

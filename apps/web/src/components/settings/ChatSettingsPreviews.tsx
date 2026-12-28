@@ -1,6 +1,7 @@
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
 import { T, useGT } from "gt-react";
 import {
+  ActivityIcon,
   AlertTriangleIcon,
   BrainIcon,
   FilePenLineIcon,
@@ -11,7 +12,8 @@ import {
 export function ToolCallVisibilityPreview(props: { readonly visibility: ToolCallVisibility }) {
   const gt = useGT();
   const { visibility } = props;
-  const showReasoning = visibility !== "zen";
+  const isChatMode = visibility === "chat";
+  const showReasoning = visibility !== "zen" && !isChatMode;
   const showSuccessfulTools = visibility === "showAll";
   const showFailedTools = visibility === "showAll" || visibility === "hideSuccessful";
 
@@ -65,9 +67,24 @@ export function ToolCallVisibilityPreview(props: { readonly visibility: ToolCall
         </span>
       </div>
 
-      <p className="pt-0.5 text-xs text-foreground">
+      <p
+        className={
+          isChatMode
+            ? "rounded-xl border border-border/75 bg-card/80 px-3 py-2 text-xs text-foreground"
+            : "pt-0.5 text-xs text-foreground"
+        }
+      >
         <T>Updated the header spacing and verified contrast.</T>
       </p>
+
+      {isChatMode ? (
+        <div className="flex items-center gap-2 pt-0.5 text-muted-foreground">
+          <ActivityIcon className="size-3.5 shrink-0 text-info" aria-hidden />
+          <span>
+            <T>Running tests…</T>
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -500,6 +500,7 @@ export interface ThreadFeedHistoryControls {
 
 export interface ThreadFeedProps {
   readonly childThreadInputs?: ThreadFeedDisplay["childThreadInputs"];
+  readonly onOpenActivity?: (() => void) | undefined;
   readonly onOpenAgents?: (() => void) | undefined;
   /** The cached messages can be out of date while the thread checks in; they dim until it is current. */
   readonly syncing?: boolean;
@@ -2344,6 +2345,7 @@ function renderFeedEntry(
     ThreadFeedProps,
     | "detailRef"
     | "environmentId"
+    | "onOpenActivity"
     | "onOpenAgents"
     | "onUseArtifactTemplate"
     | "onCiteAssistantText"
@@ -2516,6 +2518,50 @@ function renderFeedEntry(
         providerStartingDriver={entry.providerStartingDriver}
         streamingSource={entry.streamingSource}
       />
+    );
+  }
+
+  if (entry.type === "chat-presence") {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={entry.label}
+        onPress={props.onOpenActivity}
+        className="my-1 flex-row items-center justify-between gap-2 rounded-full px-1 py-1"
+      >
+        <View className="min-w-0 flex-1 flex-row items-center gap-2">
+          {entry.icon === "dots" ? (
+            <View className="flex-row items-center gap-1 px-0.5">
+              <View className="h-1.5 w-1.5 rounded-full bg-info" />
+              <View className="h-1.5 w-1.5 rounded-full bg-info opacity-60" />
+              <View className="h-1.5 w-1.5 rounded-full bg-info opacity-35" />
+            </View>
+          ) : (
+            <View className="h-2 w-2 rounded-full bg-info" />
+          )}
+          <Text
+            numberOfLines={1}
+            className="shrink font-acvila-medium text-sm text-foreground-muted"
+          >
+            {entry.label}
+          </Text>
+        </View>
+        {entry.activeSubagentCount > 0 ? (
+          <View className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-0.5">
+            <Text className="font-sans text-xs text-foreground-muted">
+              {m(
+                msg`${plural(
+                  { count: entry.activeSubagentCount },
+                  {
+                    one: part`${{ count: entry.activeSubagentCount }} agent`,
+                    other: part`${{ count: entry.activeSubagentCount }} agents`,
+                  },
+                )}`,
+              )}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
     );
   }
 
@@ -3585,7 +3631,7 @@ function useThreadFeedPresentation(
         hasSubagents: props.onOpenAgents !== undefined,
         environmentId: props.environmentId,
         childThreadInputs: props.childThreadInputs,
-        toolCallVisibility: props.toolCallVisibility ?? "showAll",
+        toolCallVisibility: props.toolCallVisibility ?? "chat",
         revealedMessageId,
         windowsHost: props.windowsHost ?? false,
       },
@@ -5322,6 +5368,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       case "work-toggle":
         return entry.thought || entry.streamingThoughtItemId ? undefined : WORK_GROUP_TOGGLE_HEIGHT;
       case "thinking":
+      case "chat-presence":
         return WORK_GROUP_TOGGLE_HEIGHT;
       case "activity-group":
         if (entry.activities[0]?.projectedItem.item.type === "subagent") {
@@ -5459,6 +5506,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             setupDetailsOpen,
             onOpenSetupDetails: openSetupDetails,
             onEditPendingMessage: props.onEditPendingMessage,
+            onOpenActivity: props.onOpenActivity,
             onOpenAgents: props.onOpenAgents,
             onUseArtifactTemplate: props.onUseArtifactTemplate,
             onCiteAssistantText: props.onCiteAssistantText,

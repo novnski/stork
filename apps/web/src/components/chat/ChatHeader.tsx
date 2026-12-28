@@ -15,7 +15,7 @@ import {
 } from "@novnski/client-runtime/state/runtime";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { scratchProjectDefaultLabel } from "@novnski/client-runtime/state/scratch-project-title";
-import { ChevronDownIcon } from "@novnski/icons";
+import { ActivityIcon, ChevronDownIcon } from "@novnski/icons";
 import {
   memo,
   useEffect,
@@ -27,6 +27,7 @@ import {
 import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
@@ -65,6 +66,8 @@ interface ChatHeaderProps {
   originDescription: string | null;
   onOpenOrigin: () => void;
   rightPanelOpen: boolean;
+  activityOpen?: boolean;
+  onOpenActivity?: (() => void) | undefined;
   /** Omitted where the project is a plain label: a thread pop-out starts no threads. */
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
@@ -92,6 +95,8 @@ export const ChatHeader = memo(function ChatHeader({
   originDescription,
   onOpenOrigin,
   rightPanelOpen,
+  activityOpen = false,
+  onOpenActivity,
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
@@ -449,6 +454,26 @@ export const ChatHeader = memo(function ChatHeader({
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
+      {onOpenActivity ? (
+        <SharedTooltipTrigger
+          render={
+            <Button
+              type="button"
+              size="xs"
+              variant={activityOpen ? "secondary" : "ghost-muted"}
+              onClick={onOpenActivity}
+              aria-pressed={activityOpen}
+              aria-label={gt`Activity`}
+            />
+          }
+          label={<T>Inspect tool calls and viewed images</T>}
+        >
+          <ActivityIcon aria-hidden className="size-3.5" />
+          <span className="hidden sm:inline">
+            <T>Activity</T>
+          </span>
+        </SharedTooltipTrigger>
+      ) : null}
     </div>
   );
 });

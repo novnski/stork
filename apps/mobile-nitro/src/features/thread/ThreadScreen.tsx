@@ -215,6 +215,7 @@ const ENTRY_CELL_TYPES = [
   "assistant-message",
   "run-fold",
   "thinking",
+  "chat-presence",
   "work-toggle",
   "activity-group",
   "sent-message",
@@ -230,6 +231,7 @@ function entryCellType(entry: TimelineRow["entry"]): EntryCellType {
       return isAutomationMessage(entry.message) ? "automation-message" : "user-message";
     case "run-fold":
     case "thinking":
+    case "chat-presence":
     case "work-toggle":
     case "activity-group":
     case "sent-message":
@@ -673,6 +675,13 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     if (canUseInspectorColumn) toggleInspectorMode("agents");
     else navigation.push("ThreadAgents", threadRef);
   }, [canUseInspectorColumn, navigation, threadRef, toggleInspectorMode]);
+  const openActivity = useCallback(() => {
+    navigation.push("ThreadActivity", {
+      environmentId,
+      threadId,
+      workspaceRoot: cwd,
+    });
+  }, [cwd, environmentId, navigation, threadId]);
   const hasDevin = useAtomValue(
     serverEnvironment.configValueAtom(environmentId),
     (config) => config?.availableEditors.includes("devin") === true,
@@ -1400,6 +1409,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
           hasSubagents={hasSubagents}
           cwd={cwd}
           canQuoteBase={hasComposer && canOperate}
+          openActivity={openActivity}
           openAgents={openAgents}
           contentSidesLeft={contentSides.left}
           contentSidesRight={contentSides.right}
@@ -1495,6 +1505,7 @@ interface ThreadTimelinePaneProps {
   readonly hasSubagents: boolean;
   readonly cwd: string | null;
   readonly canQuoteBase: boolean;
+  readonly openActivity: () => void;
   readonly openAgents: () => void;
   readonly contentSidesLeft: number;
   readonly contentSidesRight: number;
@@ -1519,6 +1530,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     hasSubagents,
     cwd,
     canQuoteBase,
+    openActivity,
     openAgents,
     contentSidesLeft,
     contentSidesRight,
@@ -2020,6 +2032,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         if (groupId !== undefined) setExpandedGroups((current) => toggled(current, groupId));
       },
       toggleGroup: (groupId) => setExpandedGroups((current) => toggled(current, groupId)),
+      openActivity,
       openAgents,
       toggleFold: (runId, deferredWorkItemIds) => foldExpansion.toggle(runId, deferredWorkItemIds),
       loadEarlier: () =>
@@ -2028,7 +2041,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
           input: { threadId },
         }),
     }),
-    [canQuote, cwd, environmentId, foldExpansion, openAgents, threadId, threadRef],
+    [canQuote, cwd, environmentId, foldExpansion, openActivity, openAgents, threadId, threadRef],
   );
 
   const timeline = useMemo(

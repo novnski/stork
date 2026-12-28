@@ -3,6 +3,7 @@ import { scopedThreadKey, scopeThreadRef } from "@novnski/client-runtime/environ
 import { groupIconFallbacks } from "@novnski/client-runtime/state/project-grouping";
 import type { ContextMenuSource } from "@novnski/contracts/ipc";
 import {
+  ChevronRightIcon,
   EllipsisIcon,
   FolderIcon,
   GitBranchIcon,
@@ -194,7 +195,10 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   );
 
   return (
-    <li data-testid="sidebar-project-folder" className="group/project-folder relative list-none">
+    <li
+      data-testid="sidebar-project-folder"
+      className="group/project-folder relative mt-2 list-none first:mt-0"
+    >
       <ThreadHoverCardTrigger
         card={hoverCard}
         disabled={dragOver || Boolean(props.draggedProject)}
@@ -241,17 +245,24 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
                 contextMenuSourceOf(event),
               );
             }}
-            className="flex h-8 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
+            className="flex h-7 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-1.5 rounded-lg px-2 text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
           />
         }
       >
+        <ChevronRightIcon
+          aria-hidden
+          className={cn(
+            "size-3 shrink-0 text-sidebar-muted-foreground/80 motion-safe:transition-transform motion-safe:duration-150",
+            !collapsed && "rotate-90",
+          )}
+        />
         <ProjectFavicon
           project={group}
           fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-          className="pointer-events-none size-4 shrink-0"
+          className="pointer-events-none size-3.5 shrink-0"
         />
         <span
-          className="min-w-0 flex-1 truncate text-chrome font-medium text-sidebar-foreground/85 in-[html[data-chrome-typography=classic]]:text-sm in-[html[data-chrome-typography=classic]]:text-sidebar-foreground/90"
+          className="min-w-0 flex-1 truncate text-xs font-semibold text-sidebar-muted-foreground group-hover/project-folder:text-sidebar-foreground in-[html[data-chrome-typography=classic]]:text-sm"
           dir={textDirection(group.displayName)}
         >
           {group.displayName}
@@ -273,11 +284,11 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           className={cn(
             "flex min-w-0 shrink-0 justify-end group-hover/project-folder:min-w-12 group-has-[[data-sidebar-action-for]:focus]/project-folder:min-w-12 pointer-coarse:min-w-14",
             !hasCount &&
-              "-ml-2 group-hover/project-folder:ml-0 group-has-[[data-sidebar-action-for]:focus]/project-folder:ml-0 pointer-coarse:ml-0",
+              "-ml-1.5 group-hover/project-folder:ml-0 group-has-[[data-sidebar-action-for]:focus]/project-folder:ml-0 pointer-coarse:ml-0",
           )}
         >
           {hasCount ? (
-            <span className="text-xs tabular-nums text-sidebar-muted-foreground group-hover/project-folder:invisible group-has-[[data-sidebar-action-for]:focus]/project-folder:invisible pointer-coarse:invisible">
+            <span className="rounded-full bg-muted/70 px-1.5 py-0.5 text-2xs tabular-nums text-sidebar-muted-foreground group-hover/project-folder:invisible group-has-[[data-sidebar-action-for]:focus]/project-folder:invisible pointer-coarse:invisible">
               {hiddenThreads.length}
             </span>
           ) : null}

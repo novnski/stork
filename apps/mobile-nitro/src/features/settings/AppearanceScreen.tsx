@@ -87,6 +87,10 @@ const TOOL_CALL_VISIBILITY_OPTIONS: ReadonlyArray<{
   readonly value: ToolCallVisibility;
   readonly label: string | Msg;
 }> = [
+  {
+    value: "chat",
+    label: msg({ context: "tool call visibility: clean chat with Activity sheet" })`Chat`,
+  },
   { value: "showAll", label: msg("Show all") },
   { value: "hideSuccessful", label: msg("Hide successful") },
   { value: "hideAll", label: msg("Hide all") },

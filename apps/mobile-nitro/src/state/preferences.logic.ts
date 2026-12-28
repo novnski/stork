@@ -330,7 +330,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   darkThemeId: "acvila",
   darkSurfaceStyle: DEFAULT_DARK_SURFACE_STYLE,
   accentColor: DEFAULT_ACCENT_COLOR,
-  toolCallVisibility: "showAll",
+  toolCallVisibility: "chat",
   fontId: null,
   monoFontId: "system",
   baseFontSize: DEFAULT_BASE_FONT_SIZE,

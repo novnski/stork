@@ -14,6 +14,7 @@ import { scopedThreadKey } from "@novnski/client-runtime/environment";
 import { lazy, Suspense, useState } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
+import { ThreadActivityPanel } from "./ThreadActivityPanel";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
@@ -105,6 +106,9 @@ interface RightPanelSurfaceContentProps {
   readonly files: RightPanelFileProps;
   readonly sideChatParentPanel: SideChatParentPanel;
   readonly onBackToSubagents?: (() => void) | undefined;
+  readonly onImageExpand?:
+    | ((preview: import("./ExpandedImagePreview").ExpandedImagePreview) => void)
+    | undefined;
   readonly onOpenInMainView?:
     | ((surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>) => void)
     | undefined;
@@ -407,6 +411,15 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
         <Suspense fallback={null}>
           <ThreadPullRequestsPanel threadRef={threadRef} />
         </Suspense>
+      );
+    case "activity":
+      return (
+        <ThreadActivityPanel
+          key={scopedThreadKey(threadRef)}
+          threadRef={threadRef}
+          workspaceRoot={props.files.workspaceRoot}
+          onImageExpand={props.onImageExpand}
+        />
       );
     case "subagents":
       return <ThreadSubagentsPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />;
