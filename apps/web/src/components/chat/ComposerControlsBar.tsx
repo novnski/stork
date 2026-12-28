@@ -56,8 +56,7 @@ export function ComposerControlsBar(props: {
   permissionsShownInStrip: boolean;
   /** Keep the permissions chip visible in the balanced composer footer when the draft strip is hidden. */
   alwaysShowDraftPermissions?: boolean;
-  /** Aligns the model picker popup to the start edge when controls sit on the left side of the footer. */
-  alignStart?: boolean;
+  composerAnchor: React.RefObject<HTMLDivElement | null>;
   compatibleRuntimeMode: RuntimeMode;
   defaultRuntimeMode: RuntimeMode | undefined;
   compatibleRuntimeModeOptions: ReadonlyArray<RuntimeModeOption>;
@@ -194,9 +193,7 @@ export function ComposerControlsBar(props: {
       environmentId={environmentId}
       workspaceCwd={props.workspaceCwd}
       compact={false}
-      isComposerOwned
-      // The trigger grows away from this edge when its model or effort label changes.
-      popupAlign={composerControlsCollapsed || props.alignStart ? "start" : "end"}
+      composerAnchor={props.composerAnchor}
       disabled={providerCatalogPending || isSendBusy}
       multipleModelsEnabled={multipleModelsEnabled}
       multipleModelSelections={multipleModelSelections}

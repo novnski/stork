@@ -116,11 +116,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   instanceIndicatorBackground?: string;
   size?: ComposerControlSize;
   compact?: boolean;
-  isComposerOwned?: boolean;
+  composerAnchor?: React.RefObject<HTMLDivElement | null>;
   disabled?: boolean;
   terminalOpen?: boolean;
   open?: boolean;
-  popupAlign?: "start" | "end";
   triggerClassName?: string;
   triggerLabel?: string;
   triggerAriaLabel?: string;
@@ -314,7 +313,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     className: cn(
       "min-w-0 flex-1 overflow-hidden truncate",
       // Long names such as "Fusion (Claude Opus 5.5 Medium + SWE-2 High)" would push the composer.
-      props.isComposerOwned && "max-w-56",
+      props.composerAnchor && "max-w-56",
     ),
     "data-chat-provider-model-picker-label": "true",
   } as const;
@@ -409,9 +408,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             }}
             className={cn(
               "min-w-0 shrink justify-between whitespace-nowrap",
-              props.compact
-                ? "max-w-42 shrink-0"
-                : !props.isComposerOwned && "max-w-48 sm:max-w-56",
+              props.compact ? "max-w-42 shrink-0" : !props.composerAnchor && "max-w-48 sm:max-w-56",
               props.triggerClassName,
             )}
             disabled={props.disabled}
@@ -468,7 +465,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               />
             </span>
           ) : null}
-          {props.isComposerOwned ? (
+          {props.composerAnchor ? (
             <span {...triggerTextProps}>{triggerText}</span>
           ) : (
             <SharedTooltipTrigger
@@ -487,7 +484,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         </span>
       </PopoverTrigger>
       <PopoverPopup
-        {...(props.isComposerOwned ? composerFloatingLayerProps : {})}
+        {...(props.composerAnchor ? composerFloatingLayerProps : {})}
         aria-label={gt`Choose model`}
         ref={(popup) => {
           popupRef.current = popup;
@@ -498,7 +495,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           };
         }}
         initialFocus={isCoarsePointer ? popupRef : searchInputRef}
-        align={props.popupAlign ?? "start"}
+        anchor={props.composerAnchor}
+        align={props.composerAnchor ? "center" : "start"}
         // Docked, the popup opens above the composer and slides over it when that space is short,
         // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
         {...(docked
