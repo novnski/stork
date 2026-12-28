@@ -204,6 +204,19 @@ export function ChatCanvas({
     detailsCardPlacement: model.detailsCardPlacement,
   };
   const { layout } = context;
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- The header is outside the canvas. Share its live lane without rerendering ChatView on resize.
+  useLayoutEffect(() => {
+    const header = elementRef.current
+      ?.closest("[data-chat-column]")
+      ?.querySelector<HTMLElement>(":scope > [data-chat-header]");
+    if (!header) return;
+    header.style.setProperty("--chat-lane-inset-start", `${layout.chat.insetStart}px`);
+    header.style.setProperty("--chat-lane-inset-end", model.chatLaneInsetEnd);
+    return () => {
+      header.style.removeProperty("--chat-lane-inset-start");
+      header.style.removeProperty("--chat-lane-inset-end");
+    };
+  }, [layout.chat.insetStart, model.chatLaneInsetEnd]);
   const frame = layout.overlapsChat ? layout.frame : null;
   const height = model.container.height;
   // A floating preview over the lower half of the chat covers the timeline's last rows.

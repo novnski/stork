@@ -170,7 +170,7 @@ import {
   sidebarRowItemFlexClassName,
   type SidebarRowItemId,
   type SidebarRowLayout,
-  isDefaultSidebarRowLayout,
+  supportsChatPreview,
   type SidebarRowLine,
   type SidebarRowToken,
 } from "./sidebarRowLayout";
@@ -1669,7 +1669,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   });
 
   // A spacer on the title's line takes the free space, so the title keeps its natural width.
-  const chatLayout = toolCallVisibility === "chat" && isDefaultSidebarRowLayout(props.layout);
+  const chatLayout = toolCallVisibility === "chat" && supportsChatPreview(props.layout);
   const titleStretches =
     variant !== "card" ||
     !(["top", "middle", "bottom"] as const).some(
@@ -2356,7 +2356,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 props.isActive && "bg-sidebar-row-active",
               )}
             >
-              {activeHarnessEntry ? (
+              {activeHarnessEntry && shows("agents") ? (
                 <ProviderInstanceIcon
                   driverKind={activeHarnessEntry.driverKind}
                   displayName={activeHarnessEntry.displayName}
@@ -2366,7 +2366,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   showBadge={false}
                   iconClassName="size-5"
                 />
-              ) : props.project ? (
+              ) : props.project && shows("projectIcon") ? (
                 <ProjectFavicon
                   project={props.project}
                   fallbackProjects={projectIconFallbacks}
@@ -2375,7 +2375,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               ) : (
                 <BotIcon className="size-4 text-muted-foreground" />
               )}
-              {harnessBadgeDot && statusDisplay !== "hidden" && statusDisplay !== "text" ? (
+              {shows("time") &&
+              harnessBadgeDot &&
+              statusDisplay !== "hidden" &&
+              statusDisplay !== "text" ? (
                 <span
                   className={cn(
                     "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-sidebar",
@@ -2497,8 +2500,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <AlarmClockIcon aria-hidden className="size-3" />
                         <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                       </span>
-                    ) : comfortableChatRow && harnessBadgeDot ? null : (inFolder || isWokeStatus) &&
-                      topStatus ? (
+                    ) : comfortableChatRow &&
+                      harnessBadgeDot &&
+                      statusDisplay === "icon" ? null : (inFolder || isWokeStatus) && topStatus ? (
                       // Folder rows have no status line, so the status takes the time slot.
                       // Outline rows keep the room for the title and show the icon alone.
                       <ThreadTopStatusLabel

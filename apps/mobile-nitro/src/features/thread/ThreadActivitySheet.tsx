@@ -4,7 +4,7 @@ import { deriveThreadActivity } from "@novnski/client-runtime/work-log/thread-ac
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
 import { msg, part, plural } from "gt-i18n";
 import { useState } from "react";
-import { useRoute } from "nitro-ui-navigation";
+import { useRoute, useNavigation, type StackNavigationProp } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
 import { ViewedImages } from "./ViewedImages.tsx";
@@ -21,10 +21,11 @@ import { useTheme } from "../../ui/theme.ts";
 
 export function ThreadActivitySheet() {
   const theme = useTheme();
+  const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const m = useMessages();
   const params = useRoute().params as DetailRoutes["ThreadActivity"];
   const threadRef = scopeThreadRef(params.environmentId, params.threadId);
-  const [tab, setTab] = useState<"activity" | "library">("activity");
+  const [tab, setTab] = useState<"activity" | "library" | "details">("activity");
 
   const items = useAtomValue(
     environmentThreadDetails.isolatedTimelineVisibleTurnItemsAtom(threadRef),
@@ -56,7 +57,7 @@ export function ThreadActivitySheet() {
       paddingHorizontal={16}
       background={theme.sheet}
     >
-      <View layout={{ flexDirection: "row", gap: 8 }}>
+      <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Pressable
           onPress={() => setTab("activity")}
           layout={{ paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1 }}
@@ -91,9 +92,51 @@ export function ThreadActivitySheet() {
             {m(msg`Library (${{ count: libraryCount }})`)}
           </Text>
         </Pressable>
+        <Pressable
+          onPress={() => setTab("details")}
+          layout={{ paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1 }}
+          style={{
+            background: tab === "details" ? theme.subtle : "transparent",
+            cornerRadius: 999,
+            borderColor: theme.border,
+          }}
+        >
+          <Text
+            fontSize={13}
+            fontWeight="semibold"
+            color={tab === "details" ? theme.foreground : theme.muted}
+          >
+            {m(msg("Details"))}
+          </Text>
+        </Pressable>
       </View>
 
-      {tab === "activity" ? (
+      {tab === "details" ? (
+        <View layout={{ gap: 8 }}>
+          {params.workspaceRoot ? (
+            <Text fontSize={13} numberOfLines={2} color={theme.muted}>
+              {params.workspaceRoot}
+            </Text>
+          ) : null}
+          {[
+            { title: m(msg("Files")), open: () => navigation.push("ThreadFiles", threadRef) },
+            { title: m(msg("Changes")), open: () => navigation.push("ThreadReview", threadRef) },
+            { title: m(msg("Git")), open: () => navigation.push("GitOverview", threadRef) },
+            { title: m(msg("Agents")), open: () => navigation.push("ThreadAgents", threadRef) },
+          ].map((item) => (
+            <Pressable
+              key={item.title}
+              onPress={item.open}
+              layout={{ padding: 14, borderWidth: 1 }}
+              style={{ cornerRadius: 14, borderColor: theme.border, background: theme.subtle }}
+            >
+              <Text fontSize={14} fontWeight="semibold" color={theme.foreground}>
+                {item.title}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : tab === "activity" ? (
         activity.turns.length === 0 ? (
           <View
             layout={{ padding: 16, borderWidth: 1 }}

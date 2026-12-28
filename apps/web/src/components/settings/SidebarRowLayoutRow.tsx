@@ -84,6 +84,7 @@ import {
   findSidebarRowToken,
   insertSidebarRowSpacer,
   isDefaultSidebarRowLayout,
+  supportsChatPreview,
   moveSidebarRowToken,
   resolveSidebarRowLayout,
   setSidebarRowLineKept,
@@ -1188,7 +1189,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
                 key={sample.thread.id}
                 preview
                 thread={sample.thread}
-                variant={chat && isDefaultSidebarRowLayout(props.layout) ? "folder" : "card"}
+                variant={chat && supportsChatPreview(props.layout) ? "folder" : "card"}
                 layout={layout}
                 variantAction="settle"
                 settlementSupported

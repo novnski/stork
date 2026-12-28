@@ -1050,13 +1050,13 @@ export function ChatPresenceTimelineRow({
   return (
     <div
       ref={observeVisibleAnimation}
-      className="flex min-w-0 items-center justify-between gap-2 px-1 py-1 select-none"
+      className="flex min-w-0 items-center gap-2 px-1 py-1 select-none"
       data-chat-presence-row="true"
     >
       <button
         type="button"
         onClick={() => ctx.onOpenActivity?.(row.runId, "activity")}
-        className="group/presence flex min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full px-1.5 py-1 -ms-1.5 text-left text-sm transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className="group/presence flex min-w-0 max-w-[min(100%,28rem)] cursor-pointer items-center gap-2 rounded-full px-1.5 py-1 -ms-1.5 text-left text-sm transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       >
         {iconNode}
         <span

@@ -268,6 +268,30 @@ function formatNumericDate(date: Date, sameYear: boolean, timeZone: string | und
   }).format(date);
 }
 
+export function formatConversationTimestamp(
+  at: string,
+  previous: string | null | undefined,
+  format: TimestampFormat,
+  resolve: MessageResolver,
+): string | null {
+  const date = parseTimestampDate(at);
+  if (!date) return null;
+  const prior = previous ? parseTimestampDate(previous) : null;
+  if (
+    prior &&
+    date.getTime() - prior.getTime() < 15 * 60_000 &&
+    date.toDateString() === prior.toDateString()
+  )
+    return null;
+  const time = formatTime(date, format);
+  const now = new Date();
+  const today = calendarDay(now, undefined);
+  const day = calendarDay(date, undefined);
+  if (day.index === today.index) return resolve(msg`Today ${{ time }}`);
+  if (day.index === today.index - 1) return resolve(msg`Yesterday ${{ time }}`);
+  return formatDayAwareTimestamp(at, format, now.getTime(), undefined, resolve);
+}
+
 export function formatDayAwareTimestamp(
   isoDate: string,
   timestampFormat: TimestampFormat,

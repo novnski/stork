@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   PanelRightIcon,
   SlidersHorizontalIcon,
   Maximize2Icon,
@@ -21,6 +22,8 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 const THREAD_PANEL_HEADER_INSET_PX = 12;
 
 export interface PanelLayoutControlsProps {
+  activityOpen?: boolean;
+  onToggleActivity?: (() => void) | undefined;
   showThreadPanelControl?: boolean;
   showRightPanelControl?: boolean;
   threadPanelOpen: boolean;
@@ -36,6 +39,8 @@ export interface PanelLayoutControlsProps {
 }
 
 export const PanelLayoutControls = memo(function PanelLayoutControls({
+  activityOpen,
+  onToggleActivity,
   showThreadPanelControl = true,
   showRightPanelControl = true,
   threadPanelOpen,
@@ -87,6 +92,23 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
+      {onToggleActivity ? (
+        <SharedTooltipTrigger
+          render={<span className="flex shrink-0" />}
+          label={gt`Inspect tool calls and viewed images`}
+          side="bottom"
+        >
+          <Toggle
+            variant="ghost"
+            size="sm"
+            pressed={activityOpen}
+            onPressedChange={onToggleActivity}
+            aria-label={gt`Activity`}
+          >
+            <ActivityIcon aria-hidden className="size-4" />
+          </Toggle>
+        </SharedTooltipTrigger>
+      ) : null}
       {showThreadPanelControl ? threadPanelControl : null}
       {showRightPanelControl ? (
         <SharedTooltipTrigger

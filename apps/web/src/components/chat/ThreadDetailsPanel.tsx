@@ -59,6 +59,7 @@ interface ThreadDetailsPanelProps extends Pick<
   ComponentProps<typeof ThreadDetailsCard>,
   "anchor" | "handle"
 > {
+  inActivity?: boolean;
   forceNewWorktree?: boolean;
   environmentId: EnvironmentId;
   threadId: ThreadId;
@@ -109,7 +110,16 @@ const scratchWorkspaceRootAtomFamily = Atom.family((environmentId: EnvironmentId
   }).pipe(Atom.withLabel(`web-scratch-workspace-root:${environmentId}`)),
 );
 
+function ActivityDetails({ children, onContextMenu }: ComponentProps<typeof ThreadDetailsCard>) {
+  return (
+    <div data-thread-details-card onContextMenu={onContextMenu}>
+      {children("full")}
+    </div>
+  );
+}
+
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+  const Card = props.inActivity ? ActivityDetails : ThreadDetailsCard;
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
@@ -175,7 +185,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   };
 
   return (
-    <ThreadDetailsCard
+    <Card
       threadRef={{ environmentId: props.environmentId, threadId: props.threadId }}
       anchor={props.anchor}
       handle={props.handle}
@@ -411,6 +421,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           </>
         );
       }}
-    </ThreadDetailsCard>
+    </Card>
   );
 }

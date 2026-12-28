@@ -670,6 +670,7 @@ describe("MessagesTimeline work rows", () => {
   it.each(["delegated", "legacy", "missing"] as const)(
     "uses the reported task for %s completion notifications",
     async (source) => {
+      using _workMode = showWorkRows();
       setup();
       const now = DateTime.makeUnsafe(CREATED_AT);
       const childThreadId = ThreadId.make("shared-child");

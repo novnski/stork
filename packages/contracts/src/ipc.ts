@@ -1149,7 +1149,38 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const MacPermissionAction = Schema.Literals([
+  "status",
+  "accessibility",
+  "screen",
+  "microphone",
+  "camera",
+  "restart",
+  "automation",
+  "files",
+  "local-network",
+  "calendars",
+  "speech",
+]);
+export type MacPermissionAction = typeof MacPermissionAction.Type;
+
+const MacAccessStatus = Schema.Literals([
+  "not-determined",
+  "granted",
+  "denied",
+  "restricted",
+  "unknown",
+]);
+export const MacPermissionStatus = Schema.Struct({
+  accessibility: MacAccessStatus,
+  screen: MacAccessStatus,
+  microphone: MacAccessStatus,
+  camera: MacAccessStatus,
+});
+export type MacPermissionStatus = typeof MacPermissionStatus.Type;
+
 export interface DesktopBridge {
+  manageMacPermission?: (action: MacPermissionAction) => Promise<MacPermissionStatus>;
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
   chooseCustomFrontend?: () => Promise<void>;

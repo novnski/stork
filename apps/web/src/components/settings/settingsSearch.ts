@@ -937,6 +937,21 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "mac-permissions",
+    title: msg("Mac permissions"),
+    to: "/settings/general",
+    desktopOnly: true,
+    macOnly: true,
+    searchTerms: [
+      msg("Accessibility"),
+      msg("Screen Recording"),
+      msg("Camera"),
+      msg("Microphone"),
+      msg("Full Disk Access"),
+      msg("Automation"),
+    ],
+  },
+  {
     id: "notifications-only-when-needed",
     title: msg("Only alert when input is needed"),
     to: "/settings/general",

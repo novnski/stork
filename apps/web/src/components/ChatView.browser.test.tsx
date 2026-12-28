@@ -1200,22 +1200,26 @@ it("recovers a saved voice recording from IndexedDB when reloaded mid-upload", a
   await expect.element(page.getByText("Attach again")).not.toBeInTheDocument();
 });
 
-it("fits docked details to the chat canvas at fractional desktop zoom", async () => {
+it("fits docked draft details to the chat canvas at fractional desktop zoom", async () => {
   using _layout = installComposerLayout();
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   await using _restore = {
     [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
   };
   await page.viewport(1670, 1084);
-  const thread = threadWithHistory("docked-details", 1);
-  using _environment = installFakeEnvironment([thread]);
-  await using app = await openApp("/" + ENVIRONMENT_ID + "/" + thread.id, () => {
+  using _environment = installFakeEnvironment([]);
+  const draftId = DraftId.make("draft-docked-details");
+  const threadId = ThreadId.make("thread-docked-details");
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, { threadId });
+  await using app = await openApp(`/draft/${draftId}`, () => {
     __setClientSettingsForTests({ ...getClientSettings(), rightPanelStyle: "docked" });
     useRightPanelStore
       .getState()
-      .setThreadPanelOpen(scopeThreadRef(ENVIRONMENT_ID, thread.id), "inline", true);
+      .setThreadPanelOpen(scopeThreadRef(ENVIRONMENT_ID, threadId), "inline", true);
   });
-  await expect.element(page.getByText("Answer 0 for docked-details.")).toBeVisible();
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
   const column = app.container.querySelector<HTMLElement>("[data-chat-column]")!;
   const canvas = column.querySelector<HTMLElement>("[data-chat-canvas]")!;
   // One Electron zoom step. Rounding clientHeight up used to push the dock below its parent.

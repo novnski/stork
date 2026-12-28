@@ -4,6 +4,7 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodeCrypto from "node:crypto";
 import * as NodeModule from "node:module";
+import signMacApp from "./sign-macos.ts";
 import { macOfficeUnpackPatterns } from "./lib/mac-update-assets.ts";
 // plist is CommonJS; Node cannot load its named exports from an ES module.
 import Plist from "plist";
@@ -3726,6 +3727,15 @@ export const validateWindowsPackagedPayload = Effect.fn(
   return { packagedAppDir, fileCount, unpackedFiles } as const;
 });
 
+class LocalMacSigningError extends Schema.TaggedError<LocalMacSigningError>()(
+  "LocalMacSigningError",
+  { cause: Schema.Defect() },
+) {
+  override get message(): string {
+    return "Could not sign the local app with ACVILA_DESKTOP_LOCAL_IDENTITY.";
+  }
+}
+
 export class MacPackagedAppMissingError extends Schema.TaggedError<MacPackagedAppMissingError>()(
   "MacPackagedAppMissingError",
   { stageDistDir: Schema.String },
@@ -4425,6 +4435,47 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   // x64 builds on arm64 runners; the arm64 check covers the shared JS bundle.
   if (options.platform === "mac" && options.arch === "arm64" && hostPlatform === "darwin") {
     yield* validateMacPackagedPayload({ stageDistDir, verbose: options.verbose });
+  }
+
+  // A repeatable designated requirement lets macOS recognize the next local build.
+  if (
+    hostPlatform === "darwin" &&
+    options.platform === "mac" &&
+    options.target === "dir" &&
+    !options.signed
+  ) {
+    const identity = yield* Config.schema(
+      Schema.String.check(Schema.isPattern(/^[A-Fa-f0-9]{40}$/u)),
+      "ACVILA_DESKTOP_LOCAL_IDENTITY",
+    ).pipe(Config.option);
+    if (Option.isSome(identity)) {
+      const output = options.arch === "x64" ? "mac" : `mac-${options.arch}`;
+      const app = path.join(stageDistDir, output, `${resolveDesktopProductName(appVersion)}.app`);
+      yield* Effect.tryPromise({
+        try: () =>
+          signMacApp({
+            app,
+            identity: identity.value.toUpperCase(),
+            platform: "darwin",
+            type: "development",
+            preEmbedProvisioningProfile: false,
+            optionsForFile: (file) => ({
+              timestamp: "none",
+              ...(file === app
+                ? {
+                    entitlements: [
+                      "com.apple.security.cs.allow-jit",
+                      "com.apple.security.automation.apple-events",
+                      "com.apple.security.device.camera",
+                      "com.apple.security.device.audio-input",
+                    ],
+                  }
+                : {}),
+            }),
+          }),
+        catch: (cause) => new LocalMacSigningError({ cause }),
+      });
+    }
   }
 
   const copiedArtifacts = yield* copyDesktopBuildArtifacts(

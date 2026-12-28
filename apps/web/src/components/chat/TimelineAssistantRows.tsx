@@ -17,7 +17,6 @@ import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
 import { ActivityIcon, GitForkIcon, LayoutGridIcon, ReplyIcon } from "@novnski/icons";
-import { useChatActivityHighlightStore } from "~/chatActivityHighlightStore";
 import { type ChatTurnActivityBadge } from "./MessagesTimeline.logic";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
@@ -41,11 +40,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
-  const runId = row.message.runId ?? null;
-  const setHoveredRunId = useChatActivityHighlightStore((state) => state.setHoveredRunId);
-  const linkedHighlight = useChatActivityHighlightStore(
-    (state) => ctx.chatMode === true && runId !== null && state.hoveredRunId === runId,
-  );
   // The timeline holds a streaming message's row while only its text grows.
   const liveText = useAssistantMessageText(
     row.message.streaming ? ctx.threadRef : null,
@@ -61,21 +55,22 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   return (
     <>
       <div
-        className={cn("relative min-w-0", ctx.chatMode ? "transition-colors" : "px-1 py-0.5")}
-        onMouseEnter={ctx.chatMode && runId ? () => setHoveredRunId(runId) : undefined}
-        onMouseLeave={ctx.chatMode && runId ? () => setHoveredRunId(null) : undefined}
+        className={cn(
+          "relative min-w-0",
+          !ctx.chatMode && "px-1 py-0.5",
+          useBubbleCard && !wideContent && "w-fit max-w-[min(100%,35rem)]",
+        )}
       >
         <MessageAuthorHeading>Acvila</MessageAuthorHeading>
         <div
           data-thread-find-text="true"
           className={cn(
             useBubbleCard &&
-              "w-fit min-w-0 rounded-3xl border border-border/60 bg-card px-3.5 py-2 transition-colors",
+              "chat-response w-fit min-w-0 rounded-3xl border border-border/60 bg-card px-3.5 py-2",
             useBubbleCard &&
               (wideContent
                 ? "w-full max-w-full"
                 : "max-w-[min(100%,35rem)] [overflow-wrap:anywhere]"),
-            useBubbleCard && linkedHighlight && "border-info/55 ring-1 ring-inset ring-info/35",
           )}
           ref={readAloudHighlightRoot(readAloudId)}
           onMouseMove={(event) => hoverReadAloudWord(readAloudId, event.nativeEvent)}
@@ -142,7 +137,13 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
         ) : null}
         {row.showAssistantMeta ? (
           <AssistantMessageMeta
-            className="mt-1"
+            className={cn(
+              "mt-1",
+              useBubbleCard &&
+                !wideContent &&
+                row.projectedItem?.item.status === "completed" &&
+                "chat-response-actions",
+            )}
             projectedItem={row.projectedItem}
             message={row.message}
             showCopyButton={row.showAssistantCopyButton}
@@ -184,7 +185,14 @@ export function SentMessageTimelineRow({
   const ctx = use(TimelineRowCtx);
 
   return (
-    <div className="min-w-0 px-1 py-0.5">
+    <div
+      className={cn(
+        "min-w-0",
+        ctx.chatMode
+          ? "chat-response w-fit max-w-[min(100%,35rem)] rounded-3xl border border-border/60 bg-card px-3.5 py-2 [overflow-wrap:anywhere]"
+          : "px-1 py-0.5",
+      )}
+    >
       <MessageAuthorHeading>Acvila</MessageAuthorHeading>
       {/* Sent messages have no message id; citations name their turn item instead. */}
       <AssistantCitationSource
@@ -306,8 +314,10 @@ function AssistantMessageMeta({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
-        alwaysVisible || showTraceChip
+        "flex flex-wrap items-center gap-2 text-xs tabular-nums transition-opacity duration-150",
+        ctx.chatMode &&
+          "pointer-events-none gap-1 pointer-coarse:pointer-events-auto focus-within:pointer-events-auto group-hover/assistant:pointer-events-auto",
+        alwaysVisible && !ctx.chatMode
           ? "opacity-100"
           : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
         className,
@@ -318,14 +328,14 @@ function AssistantMessageMeta({
           type="button"
           onClick={() => ctx.onOpenActivity?.(chatTurnSummary.runId, "activity")}
           className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+            "inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-2xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
             chatTurnSummary.hasFailure
               ? "border-destructive/40 bg-destructive/10 text-destructive hover:border-destructive/60"
-              : "border-border/80 bg-muted/60 text-muted-foreground hover:border-info/45 hover:bg-info/10 hover:text-foreground",
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
           <ActivityIcon aria-hidden className="size-3 shrink-0" />
-          <span>
+          <span className="pointer-coarse:sr-only">
             {gt`${plural(
               { count: chatTurnSummary.stepCount },
               {
@@ -333,29 +343,25 @@ function AssistantMessageMeta({
                 other: part`${{ count: chatTurnSummary.stepCount }} steps`,
               },
             )}`}
-            {chatTurnSummary.viewedImageCount > 0
-              ? ` · ${gt`${plural(
-                  { count: chatTurnSummary.viewedImageCount },
-                  {
-                    one: part`${{ count: chatTurnSummary.viewedImageCount }} image`,
-                    other: part`${{ count: chatTurnSummary.viewedImageCount }} images`,
-                  },
-                )}`}`
-              : ""}
-            {chatTurnSummary.durationLabel ? ` · ${chatTurnSummary.durationLabel}` : ""}
+            <span className="sr-only">
+              {chatTurnSummary.viewedImageCount > 0
+                ? ` · ${gt`${plural(
+                    { count: chatTurnSummary.viewedImageCount },
+                    {
+                      one: part`${{ count: chatTurnSummary.viewedImageCount }} image`,
+                      other: part`${{ count: chatTurnSummary.viewedImageCount }} images`,
+                    },
+                  )}`}`
+                : ""}
+              {chatTurnSummary.durationLabel ? ` · ${chatTurnSummary.durationLabel}` : ""}
+            </span>
           </span>
         </button>
       ) : null}
       {projectedItem && projectedItem.item.status !== "completed" ? (
         <AssistantStatusBadge status={projectedItem.item.status} />
       ) : null}
-      <div
-        className={cn(
-          "flex items-center gap-1.5",
-          showTraceChip &&
-            "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
-        )}
-      >
+      <div className={cn("flex items-center", ctx.chatMode ? "gap-0.5" : "gap-1.5")}>
         <AssistantCopyButton
           message={message}
           showCopyButton={showCopyButton}
@@ -377,7 +383,7 @@ function AssistantMessageMeta({
         )}
         {!message.streaming && (
           <SharedTooltipTrigger
-            render={<p className="text-muted-foreground text-xs tabular-nums" />}
+            render={<p className="assistant-time text-muted-foreground text-xs tabular-nums" />}
             label={formatChatTimestampTooltip(message.updatedAt, ctx.timestampFormat, m)}
           >
             {formatDayAwareTimestamp(

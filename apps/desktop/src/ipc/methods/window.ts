@@ -10,6 +10,8 @@ import {
   PickFolderOptionsSchema,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   SystemSettingsPaneSchema,
+  MacPermissionAction,
+  MacPermissionStatus,
   type DesktopEnvironmentBootstrap,
   type PickedThemeFile,
 } from "@novnski/contracts/ipc";
@@ -24,6 +26,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Ref from "effect/Ref";
+import * as DesktopLifecycle from "../../app/DesktopLifecycle.ts";
 import * as DesktopState from "../../app/DesktopState.ts";
 
 import * as DesktopBackendConfiguration from "../../backend/DesktopBackendConfiguration.ts";
@@ -749,6 +752,24 @@ export const pickThemeFiles = DesktopIpc.makeIpcMethod({
         return { name, size, text } satisfies PickedThemeFile;
       }).pipe(Effect.orElseSucceed((): PickedThemeFile => ({ name, size: 0, text: "" })));
     });
+  }),
+});
+
+export const manageMacPermission = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.MAC_PERMISSION_CHANNEL,
+  payload: MacPermissionAction,
+  result: MacPermissionStatus,
+  handler: Effect.fn("desktop.ipc.window.manageMacPermission")(function* (action) {
+    const environment = yield* DesktopEnvironment.DesktopEnvironment;
+    if (environment.platform !== "darwin")
+      return yield* new MacPermissions.MacAccessError({ cause: "macOS only" });
+    if (action === "restart") {
+      const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
+      yield* lifecycle.relaunch("mac-permissions");
+    } else if (action !== "status") {
+      yield* MacPermissions.requestAccess(action);
+    }
+    return MacPermissions.readAccess();
   }),
 });
 

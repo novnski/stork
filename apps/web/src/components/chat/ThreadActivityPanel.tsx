@@ -22,9 +22,12 @@ import {
   WrenchIcon,
 } from "@novnski/icons";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react";
-import { useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 
-import { useChatActivityHighlightStore } from "~/chatActivityHighlightStore";
+import {
+  ActivityDetailsContext,
+  useChatActivityHighlightStore,
+} from "~/chatActivityHighlightStore";
 import { cn } from "~/lib/utils";
 import { LibraryHtmlRender } from "./HtmlRenderFrame";
 import { useQuietThreadShell, useThreadProjection } from "~/state/entities";
@@ -47,7 +50,11 @@ function StepIcon({
 }) {
   const className = cn(
     "mt-0.5 size-3.5 shrink-0",
-    failed ? "text-destructive" : active ? "text-info" : "text-muted-foreground",
+    failed
+      ? "text-destructive"
+      : active
+        ? "text-(--chat-link-foreground)"
+        : "text-muted-foreground",
   );
   switch (kind) {
     case "reasoning":
@@ -94,7 +101,10 @@ function ActivityStepRow(props: {
 
   return (
     <div
-      className={cn("rounded-lg transition-colors", isActive ? "bg-info/10" : "hover:bg-accent/50")}
+      className={cn(
+        "rounded-lg transition-colors",
+        isActive ? "bg-primary/10" : "hover:bg-accent/50",
+      )}
     >
       <button
         type="button"
@@ -182,18 +192,16 @@ function ActivityTurnCard(props: {
     setPreviousFocus(focus);
     if (focus) setCollapsed(false);
   }
-  const setHoveredRunId = useChatActivityHighlightStore((state) => state.setHoveredRunId);
+
   const durationText = turn.durationMs !== null ? formatDuration(turn.durationMs, m) : null;
 
   return (
     <section
       data-activity-turn-run={turn.runId ?? turn.key}
-      onMouseEnter={() => setHoveredRunId(turn.runId)}
-      onMouseLeave={() => setHoveredRunId(null)}
       className={cn(
         "rounded-2xl border bg-card transition-colors",
         highlighted
-          ? "border-info/70 ring-1 ring-info/30"
+          ? "border-primary/70 ring-1 ring-primary/30"
           : turn.failedCount > 0
             ? "border-destructive/40"
             : "border-border/75",
@@ -218,7 +226,7 @@ function ActivityTurnCard(props: {
                 </T>
               )}
             </span>
-            {turn.active ? <span className="size-1.5 rounded-full bg-info" aria-hidden /> : null}
+            {turn.active ? <span className="size-1.5 rounded-full bg-primary" aria-hidden /> : null}
           </div>
           {turn.promptPreview ? (
             <p
@@ -273,10 +281,12 @@ export function ThreadActivityPanel(props: {
   const shell = useQuietThreadShell(threadRef);
   const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const providers = providersByEnvironment.get(threadRef.environmentId);
-  const hoveredRunId = useChatActivityHighlightStore((state) => state.hoveredRunId);
+  const details = use(ActivityDetailsContext);
   const focusSequence = useChatActivityHighlightStore((state) => state.focusSequence);
   const focusedRunId = useChatActivityHighlightStore((state) => state.focusedRunId);
-  const activeTab = useChatActivityHighlightStore((state) => state.activeTab);
+  const activeTab = useChatActivityHighlightStore((state) =>
+    state.activeTab === "details" && !details ? "activity" : state.activeTab,
+  );
   const setActiveTab = useChatActivityHighlightStore((state) => state.setActiveTab);
   const listContainerRef = useRef<HTMLDivElement>(null);
 
@@ -313,8 +323,6 @@ export function ThreadActivityPanel(props: {
     card?.scrollIntoView({ block: "nearest", behavior: "auto" });
   }, [focusedRunId, activeTab, focusSequence]);
 
-  const highlightedRunId = hoveredRunId ?? focusedRunId;
-
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex flex-col items-center gap-3 px-4 pt-5 pb-4 text-center">
@@ -343,7 +351,7 @@ export function ThreadActivityPanel(props: {
         <div
           role="tablist"
           aria-label={gt`Activity sections`}
-          className="inline-flex items-center gap-1 rounded-full"
+          className="inline-flex max-w-full flex-wrap items-center justify-center gap-1"
         >
           <button
             type="button"
@@ -376,12 +384,30 @@ export function ThreadActivityPanel(props: {
               <span className="text-xs text-muted-foreground tabular-nums">{mediaCount}</span>
             ) : null}
           </button>
+          {details ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "details"}
+              onClick={() => setActiveTab("details")}
+              className={cn(
+                "cursor-pointer rounded-full px-3 py-1 text-chrome font-medium transition-colors",
+                activeTab === "details"
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <T>Details</T>
+            </button>
+          ) : null}
         </div>
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea key={activeTab} className="min-h-0 flex-1">
         <div ref={listContainerRef} className="flex flex-col gap-4 px-4 pt-1 pb-6">
-          {activeTab === "activity" ? (
+          {activeTab === "details" ? (
+            details
+          ) : activeTab === "activity" ? (
             activity.turns.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/75 px-4 py-8 text-center">
                 <ActivityIcon aria-hidden className="size-5 text-muted-foreground/70" />
@@ -400,7 +426,7 @@ export function ThreadActivityPanel(props: {
                   onOpenRelatedThread={props.onOpenRelatedThread}
                   threadRef={threadRef}
                   workspaceRoot={workspaceRoot}
-                  highlighted={turn.runId !== null && highlightedRunId === turn.runId}
+                  highlighted={turn.runId !== null && focusedRunId === turn.runId}
                   onImageExpand={onImageExpand}
                 />
               ))

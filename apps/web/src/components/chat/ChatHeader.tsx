@@ -15,7 +15,7 @@ import {
 } from "@novnski/client-runtime/state/runtime";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { scratchProjectDefaultLabel } from "@novnski/client-runtime/state/scratch-project-title";
-import { ActivityIcon, ChevronDownIcon } from "@novnski/icons";
+import { ChevronDownIcon, FolderIcon } from "@novnski/icons";
 import {
   memo,
   useEffect,
@@ -27,7 +27,6 @@ import {
 import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
@@ -66,8 +65,6 @@ interface ChatHeaderProps {
   originDescription: string | null;
   onOpenOrigin: () => void;
   rightPanelOpen: boolean;
-  activityOpen?: boolean;
-  onOpenActivity?: (() => void) | undefined;
   /** Omitted where the project is a plain label: a thread pop-out starts no threads. */
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
@@ -95,8 +92,6 @@ export const ChatHeader = memo(function ChatHeader({
   originDescription,
   onOpenOrigin,
   rightPanelOpen,
-  activityOpen = false,
-  onOpenActivity,
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
@@ -286,12 +281,18 @@ export const ChatHeader = memo(function ChatHeader({
     }
   };
   const projectLabel = activeProject ? (
-    <MiddleTruncate
-      data-slot="workspace-breadcrumb-text"
-      value={activeProjectName ?? ""}
-      showTitle={false}
-      variant="cap-aligned"
-    />
+    <>
+      {conversationHeader && (
+        <FolderIcon aria-hidden className="size-4 shrink-0 @md/thread-heading:hidden" />
+      )}
+      <MiddleTruncate
+        className={conversationHeader ? "hidden @md/thread-heading:flex" : undefined}
+        data-slot="workspace-breadcrumb-text"
+        value={activeProjectName ?? ""}
+        showTitle={false}
+        variant="cap-aligned"
+      />
+    </>
   ) : null;
   return (
     <div
@@ -309,7 +310,9 @@ export const ChatHeader = memo(function ChatHeader({
         {activeProject ? (
           <>
             <WorkspaceBreadcrumbItem
-              className={conversationHeader ? "shrink @md/thread-heading:max-w-1/4" : "shrink"}
+              className={
+                conversationHeader ? "shrink max-w-[16%] @md/thread-heading:max-w-1/5" : "shrink"
+              }
             >
               {onNewThreadInProject === undefined ? (
                 <SharedTooltipTrigger
@@ -342,9 +345,7 @@ export const ChatHeader = memo(function ChatHeader({
                 </SharedTooltipTrigger>
               )}
             </WorkspaceBreadcrumbItem>
-            <WorkspaceBreadcrumbSeparator
-              className={cn(conversationHeader && "@md/thread-heading:hidden")}
-            >
+            <WorkspaceBreadcrumbSeparator className={cn(conversationHeader && "hidden")}>
               <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
             </WorkspaceBreadcrumbSeparator>
           </>
@@ -388,7 +389,7 @@ export const ChatHeader = memo(function ChatHeader({
             "min-w-10 flex-1",
             conversationHeader &&
               renamingTitle === null &&
-              "@md/thread-heading:absolute @md/thread-heading:start-1/2 @md/thread-heading:max-w-[48%] @md/thread-heading:-translate-x-1/2 rtl:@md/thread-heading:translate-x-1/2",
+              "chat-lane-title absolute -translate-x-1/2 rtl:translate-x-1/2",
           )}
         >
           {renamingTitle !== null ? (
@@ -425,17 +426,14 @@ export const ChatHeader = memo(function ChatHeader({
                   className={cn(
                     "group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     conversationHeader &&
-                      "@md/thread-heading:rounded-full @md/thread-heading:border @md/thread-heading:bg-card @md/thread-heading:px-3 @md/thread-heading:py-1 @md/thread-heading:shadow-xs",
+                      "rounded-full border bg-card px-2 py-1 shadow-xs @md/thread-heading:px-3",
                   )}
                 />
               }
               label={<div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>}
             >
               {conversationHeader && (
-                <span
-                  aria-hidden
-                  className="me-1 hidden size-2.5 shrink-0 rounded-full bg-primary @md/thread-heading:block"
-                />
+                <span aria-hidden className="me-1 size-2.5 shrink-0 rounded-full bg-primary" />
               )}
               <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
                 <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
@@ -480,23 +478,6 @@ export const ChatHeader = memo(function ChatHeader({
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
-      {onOpenActivity ? (
-        <SharedTooltipTrigger
-          render={
-            <Button
-              type="button"
-              size="icon-sm"
-              variant={activityOpen ? "secondary" : "ghost-muted"}
-              onClick={onOpenActivity}
-              aria-pressed={activityOpen}
-              aria-label={gt`Activity`}
-            />
-          }
-          label={<T>Inspect tool calls and viewed images</T>}
-        >
-          <ActivityIcon aria-hidden className="size-4" />
-        </SharedTooltipTrigger>
-      ) : null}
     </div>
   );
 });

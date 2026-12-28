@@ -6,7 +6,8 @@ import * as Schema from "effect/Schema";
 import * as Electron from "electron";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { MacPermissionHelper } from "./MacPermissionHelper.ts";
-import type { MacPermission } from "./MacPermission.ts";
+import type { MacPermissionAction, MacPermissionStatus } from "@novnski/contracts/ipc";
+import { MAC_PERMISSION_SETTINGS_URLS, type MacPermission } from "./MacPermission.ts";
 
 export class MacPermissions extends Context.Service<
   MacPermissions,
@@ -55,3 +56,72 @@ export const layer = Layer.effect(
     });
   }),
 );
+
+export class MacAccessError extends Schema.TaggedError<MacAccessError>()("MacAccessError", {
+  cause: Schema.Defect(),
+}) {}
+
+const request = <T>(operation: () => Promise<T>) =>
+  Effect.tryPromise({ try: operation, catch: (cause) => new MacAccessError({ cause }) });
+
+export function readAccess(): MacPermissionStatus {
+  const preferences = Electron.systemPreferences;
+  return {
+    accessibility: preferences.isTrustedAccessibilityClient(false) ? "granted" : "unknown",
+    screen: preferences.getMediaAccessStatus("screen"),
+    microphone: preferences.getMediaAccessStatus("microphone"),
+    camera: preferences.getMediaAccessStatus("camera"),
+  };
+}
+
+export async function promptForScreenAccess() {
+  await Electron.desktopCapturer.getSources({
+    types: ["screen"],
+    thumbnailSize: { width: 1, height: 1 },
+  });
+}
+
+const privacyPanes = {
+  microphone: "Microphone",
+  camera: "Camera",
+  files: "FilesAndFolders",
+  automation: "Automation",
+  "local-network": "LocalNetwork",
+  calendars: "Calendars",
+  speech: "SpeechRecognition",
+} as const;
+
+export const requestAccess = Effect.fn("MacPermissions.requestAccess")(function* (
+  action: Exclude<MacPermissionAction, "status" | "restart">,
+) {
+  const owner = Electron.BrowserWindow.getFocusedWindow();
+  const preferences = Electron.systemPreferences;
+  if (action === "accessibility" || action === "screen") {
+    const permission = action === "screen" ? "screen-recording" : "accessibility";
+    if (action === "accessibility") {
+      if (preferences.isTrustedAccessibilityClient(true)) return;
+    } else {
+      if (preferences.getMediaAccessStatus("screen") === "not-determined") {
+        yield* request(promptForScreenAccess).pipe(Effect.ignore);
+      }
+      if (preferences.getMediaAccessStatus("screen") === "granted") return;
+    }
+    yield* request(() => Electron.shell.openExternal(MAC_PERMISSION_SETTINGS_URLS[permission]));
+    const permissions = yield* MacPermissions;
+    yield* permissions.showHelper(permission, owner);
+    return;
+  }
+  if (action === "microphone" || action === "camera") {
+    const status = preferences.getMediaAccessStatus(action);
+    if (status === "granted" || status === "restricted") return;
+    if (status === "not-determined") {
+      yield* request(() => preferences.askForMediaAccess(action));
+      return;
+    }
+  }
+  yield* request(() =>
+    Electron.shell.openExternal(
+      `x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_${privacyPanes[action]}`,
+    ),
+  );
+});

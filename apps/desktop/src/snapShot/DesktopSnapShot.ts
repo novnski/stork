@@ -378,12 +378,7 @@ async function requestMacScreenCapturePermission(): Promise<string | null> {
     status = Electron.systemPreferences.getMediaAccessStatus("screen");
     if (status === "granted") return null;
     if (status === "not-determined") {
-      try {
-        await Electron.desktopCapturer.getSources({
-          types: ["screen"],
-          thumbnailSize: { width: 1, height: 1 },
-        });
-      } catch {}
+      await MacPermissions.promptForScreenAccess();
       status = Electron.systemPreferences.getMediaAccessStatus("screen");
       if (status === "granted") return null;
     }

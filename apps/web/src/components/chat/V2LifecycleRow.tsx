@@ -330,6 +330,7 @@ export function EnvironmentSubagentAvatar({
   providerInstanceId,
   driver,
   remote,
+  hideBadge,
   ...props
 }: {
   environmentId: EnvironmentId;
@@ -337,6 +338,7 @@ export function EnvironmentSubagentAvatar({
   driver?: ProviderDriverKind | undefined;
   /** A task in a linked environment runs a provider instance there; its driver here is only a label. */
   remote?: OrchestrationV2RemoteTaskChild | undefined;
+  hideBadge?: boolean;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   plain?: boolean | undefined;
 }) {
@@ -381,7 +383,7 @@ export function EnvironmentSubagentAvatar({
       displayName={displayName}
       iconUrl={iconUrl}
       accentColor={accentColor}
-      showBadge={showBadge}
+      showBadge={showBadge && !hideBadge}
       anyInstanceBadge={anyInstanceBadge}
     />
   );
@@ -558,7 +560,8 @@ function SubagentTimelineLink(props: {
   const panel = threadId !== null || remoteOpener?.mode === "linked";
   const liveStatus = agent?.status ?? props.status;
   const status = props.event ? props.event.status : liveStatus;
-  const requests = use(TimelineRowCtx)?.subagentRequests;
+  const timeline = use(TimelineRowCtx);
+  const requests = timeline?.subagentRequests;
   const request = !props.event && threadId ? requests?.get(threadId) : undefined;
   const attention = request === "approval" ? gt`Needs approval` : request ? gt`Needs input` : null;
   const statusLabel = props.event?.label ?? attention ?? m(subagentStatusVisual(liveStatus).label);
@@ -645,6 +648,64 @@ function SubagentTimelineLink(props: {
         </TooltipTrigger>
         <ThreadHoverCardPopup {...BACKGROUND_WORK_TOOLTIP}>{tooltip}</ThreadHoverCardPopup>
       </Tooltip>
+    );
+  }
+
+  if (timeline?.chatMode) {
+    const label = props.event || attention || failed ? statusLabel : gt`Delegated`;
+    const content = (
+      <>
+        <span
+          className={cn(
+            "shrink-0",
+            failed && "text-destructive",
+            attention && "text-warning-foreground",
+          )}
+        >
+          {label}
+        </span>
+        <EnvironmentSubagentAvatar
+          environmentId={props.parentRef.environmentId}
+          providerInstanceId={props.providerInstanceId}
+          driver={props.driver}
+          remote={remote}
+          plain
+          hideBadge
+        />
+        <span className="min-w-0 truncate" dir={textDirection(props.title)}>
+          {props.title}
+        </span>
+      </>
+    );
+    const classes =
+      "inline-flex min-w-0 max-w-[min(100%,24rem)] items-center gap-1 rounded-md px-2 py-0.5 text-xs text-muted-foreground";
+    return (
+      <div className="flex min-w-0 justify-center py-1" data-v2-item-type="subagent">
+        <Tooltip>
+          <TooltipTrigger
+            delay={300}
+            render={
+              open ? (
+                <button
+                  type="button"
+                  {...trigger(open, { panel })}
+                  aria-label={gt`Open ${{ title: props.title }}`}
+                  aria-description={statusLabel}
+                  className={cn(
+                    classes,
+                    "cursor-pointer hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  )}
+                />
+              ) : (
+                <span tabIndex={0} className={classes} />
+              )
+            }
+          >
+            {content}
+          </TooltipTrigger>
+          <ThreadHoverCardPopup>{tooltip}</ThreadHoverCardPopup>
+        </Tooltip>
+      </div>
     );
   }
 

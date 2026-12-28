@@ -297,6 +297,16 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const toggleThreadPanel = () => {
     if (!activeThreadRef) return;
     const store = useRightPanelStore.getState();
+    if (isServerThread) {
+      if (
+        rightPanelOpen &&
+        activeRightPanelSurface?.kind === "activity" &&
+        useChatActivityHighlightStore.getState().activeTab === "details"
+      )
+        closePreviewPanel();
+      else addActivitySurface(null, "details");
+      return;
+    }
     if (threadPanelPresentation === "inline") {
       const open = selectThreadPanelOpen(
         store.threadPanelVisibilityByThreadKey,

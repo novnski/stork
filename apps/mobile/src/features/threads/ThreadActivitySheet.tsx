@@ -3,6 +3,7 @@ import type { RunId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react-native";
+import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { resolveViewedImageAsset } from "@novnski/client-runtime/work-log/presentation";
@@ -25,6 +26,7 @@ export function ThreadActivitySheet(props: {
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const navigation = useNavigation();
   const m = useMessages();
   const insets = useSafeAreaInsets();
   const [preview, setPreview] = useState<FilePreviewSource | null>(null);
@@ -32,7 +34,7 @@ export function ThreadActivitySheet(props: {
   const [opened, setOpened] = useState<string | null>(null);
   const { environmentId, threadId } = props.detailRef;
   const iconColor = useAppearancePreferences().themeVariables["--color-icon-subtle"];
-  const [tab, setTab] = useState<"activity" | "library">("activity");
+  const [tab, setTab] = useState<"activity" | "library" | "details">("activity");
   const visibleTurnItems = useTimelineVisibleTurnItems(props.detailRef);
   const activity = deriveThreadActivity(visibleTurnItems, {
     activeRunId: props.activeRunId,
@@ -43,7 +45,7 @@ export function ThreadActivitySheet(props: {
 
   return (
     <Sheet title={gt`Activity`} onClose={props.onClose}>
-      <View className="flex-row gap-2 px-5 pb-3 pt-1">
+      <View className="flex-row flex-wrap gap-2 px-5 pb-3 pt-1">
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === "activity" }}
@@ -88,6 +90,18 @@ export function ThreadActivitySheet(props: {
             </T>
           </Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: tab === "details" }}
+          onPress={() => setTab("details")}
+          className={`rounded-full border px-3.5 py-1.5 ${tab === "details" ? "border-border-strong bg-surface-elevated" : "border-border-subtle bg-transparent"}`}
+        >
+          <Text
+            className={`font-acvila-medium text-xs ${tab === "details" ? "text-foreground" : "text-foreground-muted"}`}
+          >
+            <T>Details</T>
+          </Text>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -99,7 +113,45 @@ export function ThreadActivitySheet(props: {
           paddingBottom: Math.max(24, insets.bottom),
         }}
       >
-        {tab === "activity" ? (
+        {tab === "details" ? (
+          <View className="gap-2">
+            {props.workspaceRoot ? (
+              <Text className="text-sm text-foreground-muted" numberOfLines={2}>
+                {props.workspaceRoot}
+              </Text>
+            ) : null}
+            {[
+              {
+                title: gt`Files`,
+                open: () => navigation.navigate("ThreadFiles", { environmentId, threadId }),
+              },
+              {
+                title: gt`Changes`,
+                open: () => navigation.navigate("ThreadReview", { environmentId, threadId }),
+              },
+              {
+                title: gt`Git`,
+                open: () => navigation.navigate("GitOverview", { environmentId, threadId }),
+              },
+              {
+                title: gt`Agents`,
+                open: () => navigation.navigate("ThreadAgents", { environmentId, threadId }),
+              },
+            ].map((item) => (
+              <Pressable
+                key={item.title}
+                accessibilityRole="button"
+                onPress={() => {
+                  props.onClose();
+                  item.open();
+                }}
+                className="rounded-2xl border border-border-subtle bg-surface-elevated px-4 py-3"
+              >
+                <Text className="text-sm font-acvila-medium text-foreground">{item.title}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : tab === "activity" ? (
           activity.turns.length === 0 ? (
             <View className="rounded-2xl border border-border-subtle bg-surface-elevated px-4 py-6">
               <Text className="text-center font-sans text-sm text-foreground-muted">

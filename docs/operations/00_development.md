@@ -94,6 +94,8 @@ vp run dist:desktop:win
 
 Run `vp run dist:desktop:artifact --help` for `--arch`, `--signed`, and `--keep-stage`.
 
+For local Mac installs, keep the same bundle path and signing identity across builds so macOS can recognize Acvila when checking privacy permissions. Set `ACVILA_DESKTOP_LOCAL_IDENTITY` to the 40-character fingerprint of your Apple Development identity from `security find-identity -v -p codesigning`, then run `vp run dist:desktop:artifact --platform mac --target dir --arch arm64` (or `x64` on Intel). This signs the local app without notarization. Switching from an ad hoc build can require fresh approval in **Settings → General → Mac permissions**. Release signing still uses `--signed`.
+
 ### Linux AppImage prerequisites
 
 Build on Linux (the browser-secret helper links against `libsecret`). Install Rust stable (`rustup`), C/C++ build tools, `libsecret` dev headers, `pkg-config`, ImageMagick, and Electron runtime libs (`gtk3`, `nss`, `alsa`, `gbm`):

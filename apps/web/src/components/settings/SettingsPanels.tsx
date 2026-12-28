@@ -90,6 +90,7 @@ import {
   resolveThreadDetailsVisibility,
   RESET_THREAD_DETAILS_ITEMS,
 } from "../chat/threadDetailsItems";
+import { MacPermissionSettings } from "./MacPermissionSettings";
 import { isMacPlatform } from "../../lib/utils";
 import {
   useEnvironmentProvidersIgnoringCheckedAt,
@@ -911,6 +912,9 @@ export function GeneralSettingsPanel() {
 
   return (
     <SettingsPageContainer>
+      {window.desktopBridge?.manageMacPermission ? (
+        <MacPermissionSettings manage={window.desktopBridge.manageMacPermission} />
+      ) : null}
       <SettingsSection id="notifications" title={gt`Notifications`}>
         <NotificationSettings />
         <SettingsRow

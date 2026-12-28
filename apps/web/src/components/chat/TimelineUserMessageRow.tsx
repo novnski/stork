@@ -1085,7 +1085,8 @@ function UserTimelineRow({
 
   // Touch shows actions all the time, and narrow lanes have no room beside the
   // bubble, so both keep the actions on their own line.
-  const floatActions = row.groupedWithNext === true && !coarsePointer;
+  const floatActions =
+    (row.groupedWithNext === true || (ctx.chatMode && !folded)) && !coarsePointer;
   const messageActions = (
     <div
       className={cn(
@@ -1198,7 +1199,7 @@ function UserTimelineRow({
                 !fileCardsOnly &&
                 !audioOnly &&
                 (ctx.chatMode && !folded
-                  ? "bg-primary text-primary-foreground"
+                  ? "max-w-[min(80%,35rem)] bg-primary text-primary-foreground"
                   : "bg-message ring-1 ring-inset ring-black/6 shadow-xs dark:ring-white/10 dark:shadow-sm"),
           !folded &&
             !mediaOnly &&

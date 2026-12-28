@@ -87,6 +87,9 @@ export function ToolCallVisibilityPreview(props: { readonly visibility: ToolCall
             <T>Library</T>
           </span>
           <span>
+            <T>Details</T>
+          </span>
+          <span>
             <T>Running tests…</T>
           </span>
         </div>

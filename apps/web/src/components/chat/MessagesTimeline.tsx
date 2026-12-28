@@ -130,6 +130,7 @@ import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
+import { formatConversationTimestamp } from "../../timestampFormat";
 import { type TimestampFormat } from "@novnski/contracts/settings";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
@@ -1803,7 +1804,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
             />
           ))
       : null;
-  const renderItem = ({ item }: { item: MessagesTimelineRow }) => (
+  const renderItem = ({ item, index }: { item: MessagesTimelineRow; index: number }) => (
     <TimelineRowCtx value={sharedState}>
       {gapControls(item.id)}
       <div
@@ -1818,6 +1819,17 @@ const ConversationTimeline = memo(function ConversationTimeline({
           className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
           data-timeline-root="true"
         >
+          {toolCallVisibility === "chat" &&
+          (item.kind === "message" ||
+            item.kind === "sent-message" ||
+            item.kind === "event" ||
+            item.kind === "work") ? (
+            <ConversationTimestamp
+              at={item.createdAt}
+              previous={rows[index - 1]?.createdAt}
+              format={timestampFormat}
+            />
+          ) : null}
           <AudioPreviewUnmountContext value={onAudioUnmount}>
             <TimelineRowContent row={item} />
           </AudioPreviewUnmountContext>
@@ -2137,6 +2149,28 @@ function getItemType(item: MessagesTimelineRow) {
     : `message:${item.message.id}`;
 }
 
+function ConversationTimestamp({
+  at,
+  previous,
+  format,
+}: {
+  at: string | null;
+  previous: string | null | undefined;
+  format: TimestampFormat;
+}) {
+  const m = useMessages();
+  if (!at) return null;
+  const label = formatConversationTimestamp(at, previous, format, m);
+  return label ? (
+    <time
+      dateTime={at}
+      className="block py-4 text-center text-xs text-muted-foreground tabular-nums"
+    >
+      {label}
+    </time>
+  ) : null;
+}
+
 const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: TimelineRow }) {
   const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
   const isWorkLogEvent =
@@ -2179,7 +2213,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                   : "pb-4",
         (row.kind === "message" && row.message.role === "assistant") ||
           row.kind === "assistant-meta"
-          ? "group/assistant"
+          ? "group/assistant @container/response"
           : null,
       )}
       data-timeline-row-id={row.id}

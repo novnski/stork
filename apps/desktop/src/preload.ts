@@ -1,5 +1,6 @@
 import type {
   DesktopBridge,
+  MacPermissionAction,
   DesktopPreviewAnnotationVoiceEvent,
   DesktopPreviewFindResultEvent,
   DesktopPreviewOpenLinkEvent,
@@ -289,6 +290,12 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   writeClipboardPng: (png: Uint8Array) =>
     ipcRenderer.invoke(IpcChannels.WRITE_CLIPBOARD_PNG_CHANNEL, png),
   copyFile: (input) => ipcRenderer.invoke(IpcChannels.COPY_FILE_CHANNEL, input),
+  ...(clientPlatform === "darwin"
+    ? {
+        manageMacPermission: (action: MacPermissionAction) =>
+          ipcRenderer.invoke(IpcChannels.MAC_PERMISSION_CHANNEL, action),
+      }
+    : {}),
   checkSystemPermission: (pane: string) =>
     ipcRenderer.invoke(IpcChannels.CHECK_SYSTEM_PERMISSION_CHANNEL, pane),
   appleSpeech: {
