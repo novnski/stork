@@ -1,22 +1,34 @@
 import { useRef, useState } from "react";
 import { observeResize } from "../../lib/observeResize";
 
-function measureComposerMultilinePrompt(body: HTMLElement): boolean | null {
+function measureComposerMultilinePrompt(
+  body: HTMLElement,
+  inlineSpace: HTMLElement | null,
+): boolean | null {
   const editor = body.querySelector<HTMLElement>('[data-testid="composer-editor"]');
   if (!editor || editor.clientWidth === 0) return null;
+  if (editor.scrollHeight > editor.clientHeight) return true;
 
-  const bodyStyle = getComputedStyle(body);
-  const expandedWidth =
-    body.clientWidth -
-    Number.parseFloat(bodyStyle.paddingLeft) -
-    Number.parseFloat(bodyStyle.paddingRight);
   const lineHeight = Number.parseFloat(getComputedStyle(editor).lineHeight);
   const range = document.createRange();
   range.selectNodeContents(editor);
   const bounds = range.getBoundingClientRect();
+  if (bounds.height > lineHeight + 1) return true;
 
-  // Measure against expanded width to prevent inline actions oscillating collapse.
-  return bounds.height > lineHeight + 1 || bounds.width > expandedWidth + 1;
+  if (inlineSpace && !inlineSpace.hidden) {
+    // Keep the block height check above for headings. Only the text width can tell
+    // whether a full-width paragraph fits back between the controls.
+    const block = editor.firstElementChild;
+    if (block) range.selectNodeContents(block);
+    return range.getBoundingClientRect().width + 1 > inlineSpace.getBoundingClientRect().width;
+  }
+
+  const bodyStyle = getComputedStyle(body);
+  const availableWidth =
+    body.getBoundingClientRect().width -
+    Number.parseFloat(bodyStyle.paddingLeft) -
+    Number.parseFloat(bodyStyle.paddingRight);
+  return bounds.width > availableWidth + 1;
 }
 
 /** Whether the prompt wraps, and the ref callback that measures it on the composer body. */
@@ -28,23 +40,31 @@ export function useComposerMultilinePrompt(): readonly [
   const measuredMultiline = useRef(false);
   const observeBody = (body: HTMLElement | null) => {
     if (!body) return;
-    // Measuring reads layout, so one measurement per frame runs after all of the frame's DOM
-    // writes instead of forcing a layout after each mutation.
+    const inlineSpace =
+      body.parentElement?.querySelector<HTMLElement>("[data-composer-inline-space]") ?? null;
     let frame: number | null = null;
     const measure = () => {
+      const next = measureComposerMultilinePrompt(body, inlineSpace);
+      if (next === null || next === measuredMultiline.current) return;
+      measuredMultiline.current = next;
+      setIsMultiline(next);
+    };
+    // Resize delivers before paint. Text can also shrink back to fit without resizing
+    // the expanded editor, so batch those mutations into one layout read.
+    const scheduleMeasure = () => {
       if (frame !== null) return;
       frame = requestAnimationFrame(() => {
         frame = null;
-        const next = measureComposerMultilinePrompt(body);
-        if (next === null || next === measuredMultiline.current) return;
-        measuredMultiline.current = next;
-        setIsMultiline(next);
+        measure();
       });
     };
-    measure();
+    scheduleMeasure();
     const editor = body.querySelector<HTMLElement>('[data-testid="composer-editor"]');
-    const stopObserving = observeResize(editor ? [body, editor] : body, measure);
-    const mutationObserver = new MutationObserver(measure);
+    const targets = [body];
+    if (editor) targets.push(editor);
+    if (inlineSpace) targets.push(inlineSpace);
+    const stopObserving = observeResize(targets, measure);
+    const mutationObserver = new MutationObserver(scheduleMeasure);
     mutationObserver.observe(body, { childList: true, characterData: true, subtree: true });
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);

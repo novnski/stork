@@ -3548,8 +3548,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     !isComposerApprovalState &&
     !replyTo &&
     !hasBlockingComposerTopDrawer &&
+    !providerInputSubmissionError &&
+    !composerSubmissionError &&
     !keys.length &&
     !speechInput.freezesEditor;
+  const stackedChatPrompt = compactChat && hasMultilinePrompt;
   const codexFeedbackOffered = selectedProvider === "codex" && multipleModelSelections === null;
   const commandRunsLocally = composerRunsDraftLocally({
     text: prompt,
@@ -5178,6 +5181,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               projectSelectionRequired ? "opacity-75" : null,
               composerProviderState.composerSurfaceClassName,
               compactChat && "flex items-end gap-2 px-2 py-1.5",
+              stackedChatPrompt && "flex-wrap",
             )}
           >
             {showCollapsedMobilePromptRow ? (
@@ -5276,11 +5280,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               data-chat-composer-body="true"
               className={cn(
                 "relative px-4",
-                compactChat
-                  ? "min-w-0 flex-1 px-0 py-1"
-                  : isBalancedComposer
-                    ? "pt-3 pb-1.5"
-                    : "pt-3.5 pb-2 sm:pt-4",
+                stackedChatPrompt
+                  ? "order-first w-full min-w-0 px-2 pt-2 pb-1"
+                  : compactChat
+                    ? "min-w-0 flex-1 px-0 py-1"
+                    : isBalancedComposer
+                      ? "pt-3 pb-1.5"
+                      : "pt-3.5 pb-2 sm:pt-4",
                 isComposerCollapsedMobile && "hidden",
               )}
             >
@@ -5392,7 +5398,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     skills={selectedProviderSkills}
                     className={cn(
                       showMobilePendingAnswerActions && "max-sm:pb-12",
-                      compactChat && "min-h-0 leading-6",
+                      compactChat && "my-0 max-h-[8lh] min-h-0 py-0 leading-6",
                     )}
                     placeholderClassName={cn(compactChat && "leading-6")}
                     onChange={onPromptChangeStable}
@@ -5504,6 +5510,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             ) : null}
             <ComposerPromptLengthValidation
               message={providerInputSubmissionError?.message ?? composerSubmissionError}
+            />
+
+            {/* When the prompt is above the controls, this slot keeps its exact single-line width. */}
+            <div
+              data-composer-inline-space
+              hidden={!stackedChatPrompt}
+              className="min-w-0 flex-1"
             />
 
             {isComposerCollapsedMobile &&
