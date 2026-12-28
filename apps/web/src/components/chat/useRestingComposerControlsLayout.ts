@@ -26,8 +26,10 @@ export function useRestingComposerControlsLayout(
     const measurement = measureRestingComposerControls(controls);
     if (!measurement) return;
     const style = getComputedStyle(currentHost);
+    // clientWidth rounds down some exact fits, so swapping a chip for the wider overflow
+    // button can make the chip fit again on every resize.
     const hostWidth =
-      currentHost.clientWidth -
+      currentHost.getBoundingClientRect().width -
       (Number.parseFloat(style.paddingInlineStart) || 0) -
       (Number.parseFloat(style.paddingInlineEnd) || 0);
 

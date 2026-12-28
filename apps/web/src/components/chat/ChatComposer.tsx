@@ -5555,7 +5555,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   }
                   className={cn(
                     "relative flex min-w-0 flex-1 flex-nowrap items-center gap-2",
-                    compactChat && "max-w-[43%] flex-none",
+                    compactChat && "max-w-[43%]",
+                    // A collapsed row needs to see the available space to restore its labels.
+                    // Otherwise let the editor use everything the controls don't need.
+                    compactChat && iconOnlyBlockCount === 0 && "flex-none",
                     isBalancedComposer && !composerControlsCollapsed
                       ? "justify-between"
                       : "justify-end",
@@ -5567,7 +5570,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     data-chat-composer-footer-controls="true"
                     className={cn(
                       "relative flex min-w-0 flex-1 items-center gap-0.5",
-                      isBalancedComposer && !composerControlsCollapsed
+                      isBalancedComposer && !composerControlsCollapsed && !compactChat
                         ? "justify-start"
                         : "justify-end",
                     )}

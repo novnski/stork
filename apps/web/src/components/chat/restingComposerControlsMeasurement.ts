@@ -59,11 +59,10 @@ function controlBlockWidths(block: HTMLElement): { natural: number; iconOnly: nu
     const inFlow = labelStyle.position !== "absolute";
     // Phone sr-only clipping survives compact styles overriding the label width.
     if (!inFlow && (!compact || labelStyle.clip !== "auto")) continue;
-    const labelWidth = label.scrollWidth;
-    const renderedWidth = inFlow ? label.getBoundingClientRect().width : 0;
+    const labelWidth = label.getBoundingClientRect().width;
     const gap = Number.parseFloat(getComputedStyle(label.parentElement!).columnGap) || 0;
-    natural += labelWidth - renderedWidth + (inFlow ? 0 : gap);
-    iconOnly -= renderedWidth + (inFlow ? gap : 0);
+    if (inFlow) iconOnly -= labelWidth + gap;
+    else natural += labelWidth + gap;
   }
   for (const icon of block.querySelectorAll<HTMLElement>("[data-composer-control-compact-icon]")) {
     const width = elementOuterWidth(icon);
