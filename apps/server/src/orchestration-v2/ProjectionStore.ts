@@ -2638,14 +2638,14 @@ export function threadShellFromProjection(
   }
   const latestUserMessage = userMessages[0] ?? null;
   const preview =
-    latestRun?.status === "completed"
+    latestRun != null && (isActivityRunForShell(latestRun) || latestRun.status === "completed")
       ? projection.visibleTurnItems.findLast(
           ({ item }) =>
             item.runId === latestRun.id &&
             item.type === "assistant_message" &&
             item.status === "completed" &&
             !item.streaming &&
-            item.text.length > 0,
+            item.text.trim().length > 0,
         )?.item
       : undefined;
   const pendingBackgroundTasks = derivePendingBackgroundWork({
@@ -2747,7 +2747,7 @@ export function threadShellFromProjection(
         ? {
             id: preview.messageId,
             role: "assistant",
-            text: Array.from(preview.text.slice(0, 192)).slice(0, 96).join(""),
+            text: Array.from(preview.text.trim().slice(0, 192)).slice(0, 96).join(""),
             updatedAt: preview.updatedAt,
           }
         : null,
@@ -13144,15 +13144,17 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
     const decodePreview = Schema.decodeEffect(
       Schema.fromJsonString(OrchestrationV2LatestVisibleMessageSummaryJson),
     );
-    // Read only a settled reply on the presented run. Never fan streaming text out to shell subscribers.
-    const messagePreview = sql`CASE WHEN presented.status = 'completed' THEN (
+    // A progress message can finish before its run. Keep token deltas off the shell stream.
+    const messagePreview = sql`CASE WHEN presented.status IN ('preparing', 'starting', 'running', 'waiting', 'completed') THEN (
       SELECT json_object('id', json_extract(reply.payload_json, '$.messageId'), 'role', 'assistant',
-        'text', substr(json_extract(reply.payload_json, '$.text'), 1, 96), 'updatedAt', reply.updated_at)
+        'text', substr(${trimmedMessageText("reply")}, 1, 96), 'updatedAt', reply.updated_at)
       FROM orchestration_v2_projection_turn_items reply
+        INDEXED BY orchestration_v2_projection_turn_items_fold_run_idx
       WHERE reply.thread_id = t.thread_id AND reply.run_id = presented.run_id
+        AND reply.inline_work_output >= 0
         AND reply.type = 'assistant_message' AND reply.status = 'completed'
         AND json_extract(reply.payload_json, '$.streaming') IS NOT 1
-        AND json_extract(reply.payload_json, '$.text') <> ''
+        AND ${trimmedMessageText("reply")} <> ''
       ORDER BY reply.ordinal DESC LIMIT 1
     ) END`;
     const selectShellThreadRows = (

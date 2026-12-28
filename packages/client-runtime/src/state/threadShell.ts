@@ -359,8 +359,8 @@ export function childThreadInputsTitle(
   );
 }
 
-// Quiet shells hold through recorded opens (which only rank search, read from live
-// shells) and, while a run streams, through timestamps, item counts and latest message.
+// Quiet shells hold through recorded opens and streaming ticks. A finished message
+// changes the sidebar preview even while its run is active.
 // Only the zero crossing of the counts says whether a running thread has started. Once
 // the run stops every other field counts again, so snooze wakes and failure times update.
 function sameQuietThreadShell(
@@ -440,7 +440,6 @@ const QUIET_RUNNING_IGNORED_KEYS: ReadonlySet<string> = new Set([
   "updatedAt",
   "itemCount",
   "visibleItemCount",
-  "latestVisibleMessage",
 ]);
 
 export function sameQuietThread(

@@ -8355,6 +8355,61 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       }),
   );
 
+  it.effect("previews the last finished assistant message while the next one streams", () =>
+    Effect.gen(function* () {
+      const store = yield* ProjectionStore.ProjectionStoreV2;
+      const now = yield* DateTime.now;
+      const threadId = ThreadId.make("thread:progress");
+      const runId = RunId.make("run:progress");
+      yield* store.apply(threadCreatedEvent("event:progress:created", makeThread(threadId, now)));
+      yield* store.apply(
+        runEvent(
+          "event:progress:run",
+          "run.created",
+          makeRun(threadId, runId, now, { status: "running" }),
+        ),
+      );
+      const reply = (ordinal: number, text: string, streaming: boolean) =>
+        store.apply(
+          turnItemUpdatedEvent(
+            `event:progress:${ordinal}:${streaming}`,
+            makeTurnItem(threadId, TurnItemId.make(`item:progress:${ordinal}`), now, {
+              type: "assistant_message",
+              phase: "commentary",
+              runId,
+              ordinal,
+              messageId: MessageId.make(`message:progress:${ordinal}`),
+              status: streaming ? "running" : "completed",
+              streaming,
+              text,
+            }),
+          ),
+        );
+      const previews = Effect.gen(function* () {
+        const shell = yield* store.getThreadShell(threadId);
+        const projected = ProjectionStore.threadShellFromProjection(
+          yield* store.getThreadProjection(threadId),
+        );
+        return [shell, projected].map((row) => row?.latestVisibleMessage?.text);
+      });
+
+      yield* reply(1, "Checking the layout", false);
+      yield* reply(2, "The lay", true);
+      assert.deepEqual(yield* previews, ["Checking the layout", "Checking the layout"]);
+      yield* reply(2, "The layout fits", false);
+      yield* reply(3, " \n ", false);
+      assert.deepEqual(yield* previews, ["The layout fits", "The layout fits"]);
+      yield* store.apply(
+        runEvent(
+          "event:progress:next",
+          "run.created",
+          makeRun(threadId, RunId.make("run:next"), now, { ordinal: 2, status: "running" }),
+        ),
+      );
+      assert.deepEqual(yield* previews, [undefined, undefined]);
+    }),
+  );
+
   it.effect("dates thread activity by a run event and leaves the rest of the thread alone", () =>
     Effect.gen(function* () {
       const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
