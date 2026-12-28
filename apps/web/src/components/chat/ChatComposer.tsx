@@ -3540,6 +3540,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     composerReviewComments.length === 0 &&
     composerThreadContexts.length === 0 &&
     composerEnvironmentContexts.length === 0;
+  const compactChat =
+    settings.toolCallVisibility === "chat" &&
+    isBalancedComposer &&
+    holdsNoAttachedContext &&
+    !isMobileViewport &&
+    !isComposerApprovalState &&
+    !replyTo &&
+    !hasBlockingComposerTopDrawer &&
+    !keys.length &&
+    !speechInput.freezesEditor;
   const codexFeedbackOffered = selectedProvider === "codex" && multipleModelSelections === null;
   const commandRunsLocally = composerRunsDraftLocally({
     text: prompt,
@@ -5167,6 +5177,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
               projectSelectionRequired ? "opacity-75" : null,
               composerProviderState.composerSurfaceClassName,
+              compactChat && "flex items-end gap-2 px-2 py-1.5",
             )}
           >
             {showCollapsedMobilePromptRow ? (
@@ -5265,7 +5276,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               data-chat-composer-body="true"
               className={cn(
                 "relative px-4",
-                isBalancedComposer ? "pt-3 pb-1.5" : "pt-3.5 pb-2 sm:pt-4",
+                compactChat
+                  ? "min-w-0 flex-1 px-0 py-1"
+                  : isBalancedComposer
+                    ? "pt-3 pb-1.5"
+                    : "pt-3.5 pb-2 sm:pt-4",
                 isComposerCollapsedMobile && "hidden",
               )}
             >
@@ -5375,7 +5390,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     buildContextClipboardFragment={buildContextClipboardFragmentStable}
                     importContextFragment={importContextFragmentStable}
                     skills={selectedProviderSkills}
-                    className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
+                    className={cn(
+                      showMobilePendingAnswerActions && "max-sm:pb-12",
+                      compactChat && "min-h-0 leading-6",
+                    )}
+                    placeholderClassName={cn(compactChat && "leading-6")}
                     onChange={onPromptChangeStable}
                     onCommandKeyDown={onComposerCommandKeyStable}
                     onPageScrollKeyDown={onPageScrollKeyDown}
@@ -5400,7 +5419,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable
                               ? gt`Enable a provider in Settings to send a message`
-                              : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                              : (offeredPromptSuggestion ??
+                                (compactChat
+                                  ? gt`Ask anything...`
+                                  : m(DEFAULT_COMPOSER_PLACEHOLDER)))
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (
@@ -5492,7 +5514,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               <div
                 data-chat-composer-footer="true"
                 className={cn(
-                  "flex min-w-0 flex-nowrap items-center overflow-visible px-2 pb-2",
+                  compactChat
+                    ? "contents"
+                    : "flex min-w-0 flex-nowrap items-center overflow-visible px-2 pb-2",
                   pendingUserInputs.length > 0 && "pt-2",
                   showMobilePendingAnswerActions &&
                     keys.length === 0 &&
@@ -5500,7 +5524,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     "hidden sm:flex",
                 )}
               >
-                {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {composerAttachButton ? (
+                  <div
+                    className={
+                      compactChat
+                        ? "order-first flex size-8 shrink-0 items-center justify-center rounded-full bg-muted"
+                        : "me-2"
+                    }
+                  >
+                    {composerAttachButton}
+                  </div>
+                ) : null}
                 {keys.length > 0 ? (
                   <Button
                     type="button"
@@ -5521,6 +5555,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   }
                   className={cn(
                     "relative flex min-w-0 flex-1 flex-nowrap items-center gap-2",
+                    compactChat && "max-w-[43%] flex-none",
                     isBalancedComposer && !composerControlsCollapsed
                       ? "justify-between"
                       : "justify-end",

@@ -1096,6 +1096,7 @@ function InlineSidebarPreview(props: {
 
 /** Sample threads drawn by the sidebar's own row, so the preview cannot drift from the sidebar. */
 function PreviewSidebar(props: { layout: SidebarRowLayout }) {
+  const chat = useClientSettings((settings) => settings.toolCallVisibility === "chat");
   const gt = useGT();
   const m = useMessages();
   const environmentId = usePrimaryEnvironmentId();
@@ -1187,7 +1188,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
                 key={sample.thread.id}
                 preview
                 thread={sample.thread}
-                variant="card"
+                variant={chat && isDefaultSidebarRowLayout(props.layout) ? "folder" : "card"}
                 layout={layout}
                 variantAction="settle"
                 settlementSupported

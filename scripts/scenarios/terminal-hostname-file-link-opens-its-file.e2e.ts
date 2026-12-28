@@ -20,7 +20,7 @@ const readLines = (file: string) =>
   );
 
 test(
-  "Ctrl+click on a GNU ls --hyperlink filename, whose file URI names this machine, opens that file",
+  "Modifier-click on a GNU ls --hyperlink filename, whose file URI names this machine, opens that file",
   WEB,
   async ({ acvila, app, browser, screen }) => {
     await runPromise(
@@ -30,14 +30,14 @@ test(
     const thread = await acvila.thread({ project, title: "List", messages: ["List it"] });
     await acvila.open(thread);
 
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
     const input = screen.getByRole("textbox", "Terminal input");
     // The input mounts before fonts and WASM finish loading and its handlers are installed.
     await expect(input).toHaveAttribute("data-workspace-focus-default", "");
     await input.focus();
     // GNU ls writes `file://<hostname>/<path>`. Enough rows to scroll, so every row is the link.
     await browser.keyboard.type(
-      "for i in $(seq 1 100); do command ls --hyperlink=always --color=never -1 one.txt; done; touch ls.done\n",
+      "list=ls; command -v gls >/dev/null && list=gls; for i in $(seq 1 100); do command $list --hyperlink=always --color=never -1 one.txt; done; touch ls.done\n",
     );
     await expect.poll(() => readLines(`${project}/ls.done`), { timeout: 30_000 }).toEqual([""]);
     await browser.setViewport({ width: 1000, height: 700 });
@@ -53,10 +53,10 @@ test(
     });
     if (!canvas) throw new Error("The terminal canvas is not on the page.");
     await browser.mouse.move(canvas.x + 16, canvas.y + canvas.height / 2);
-    await browser.keyboard.down("Control");
+    await browser.keyboard.down("ControlOrMeta");
     await browser.mouse.down();
     await browser.mouse.up();
-    await browser.keyboard.up("Control");
+    await browser.keyboard.up("ControlOrMeta");
     await app.screenshot("after-ctrl-click");
 
     await expect

@@ -70,7 +70,7 @@ test(
     });
 
     await acvila.open(thread);
-    const toggle = screen.getByRole("button", "Toggle terminal drawer");
+    const shortcutTarget = screen.getByRole("button", "Toggle right panel");
     const first = screen.getByLabel("Terminal input");
     await browser.evaluate(() => {
       const frame = document.createElement("iframe");
@@ -83,8 +83,8 @@ test(
     });
     const second = browser.frameLocator("#second-viewer");
     const secondInput = second.getByLabel("Terminal input");
-    const secondToggle = second.getByRole("button", "Toggle terminal drawer");
-    await secondToggle.waitFor();
+    const secondShortcutTarget = second.getByRole("button", "Toggle right panel");
+    await secondShortcutTarget.waitFor();
     const showSecond = (show: boolean) =>
       browser.evaluate((visible) => {
         document.querySelector<HTMLIFrameElement>("#second-viewer")!.style.display = visible
@@ -93,7 +93,7 @@ test(
         return null;
       }, show);
     await showSecond(false);
-    await toggle.tap();
+    await shortcutTarget.press("ControlOrMeta+j");
     await expect
       .poll(
         async () => {
@@ -110,7 +110,7 @@ test(
     await expect.poll(() => read("first-ready")).toBe("ready");
 
     await showSecond(true);
-    await secondToggle.tap();
+    await secondShortcutTarget.press("ControlOrMeta+j");
     await secondInput.waitFor();
     await expect
       .poll(async () => {
@@ -132,7 +132,7 @@ test(
       .toBe("true");
 
     try {
-      await toggle.tap();
+      await shortcutTarget.press("ControlOrMeta+j");
       await first.waitFor({ state: "hidden" });
       await showSecond(true);
       await runPromise(

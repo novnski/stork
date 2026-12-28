@@ -26,7 +26,7 @@ const removeEditorArgs = () =>
 
 // GNU ls, made hostless, for filenames that end like a position.
 const listed = (name: string) =>
-  `command ls -d --hyperlink=always --color=never -1 --quoting-style=literal -- '${name}' | sed -E 's@file://[^/]+/@file:///@'`;
+  `command "$list" -d --hyperlink=always --color=never -1 --quoting-style=literal -- '${name}' | sed -E 's@file://[^/]+/@file:///@'`;
 // An opaque label, so only the URI can name the file.
 const hashed = (uriPath: string) =>
   `printf '\\033]8;;file://%s\\033\\\\CLICKME\\033]8;;\\033\\\\\\n' "$PWD/${uriPath}"`;
@@ -40,7 +40,7 @@ const LINKS = [
 ];
 
 test(
-  "Ctrl+click on a terminal file URI opens the exact file it names, even one ending like a position",
+  "Modifier-click on a terminal file URI opens the exact file it names, even one ending like a position",
   WEB,
   async ({ acvila, app, browser, screen }) => {
     await removeEditorArgs();
@@ -54,13 +54,13 @@ test(
     // Enough rows to scroll, so every row is the link. Scripts keep the typed commands short.
     for (const [index, link] of LINKS.entries()) {
       files[`print-${index}.sh`] =
-        `for i in $(seq 1 100); do ${link.print}; done; touch printed-${index}\n`;
+        `list=ls; command -v gls >/dev/null && list=gls; for i in $(seq 1 100); do ${link.print}; done; touch printed-${index}\n`;
     }
     const project = await acvila.project("demo", files);
     const thread = await acvila.thread({ project, title: "List", messages: ["List it"] });
     await acvila.open(thread);
 
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
     const input = screen.getByRole("textbox", "Terminal input");
     // The input mounts before fonts and WASM finish loading and its handlers are installed.
     await expect(input).toHaveAttribute("data-workspace-focus-default", "");
@@ -85,10 +85,10 @@ test(
       if (!canvas) throw new Error("The terminal canvas is not on the page.");
       // Alternate rows, or a quick second click on the same spot counts as a double-click.
       await browser.mouse.move(canvas.x + 16, canvas.y + canvas.height / 2 - (index % 2) * 40);
-      await browser.keyboard.down("Control");
+      await browser.keyboard.down("ControlOrMeta");
       await browser.mouse.down();
       await browser.mouse.up();
-      await browser.keyboard.up("Control");
+      await browser.keyboard.up("ControlOrMeta");
 
       await expect
         .poll(() => readLines(EDITOR_ARGS), { timeout: 15_000 })

@@ -297,6 +297,8 @@ export interface ThreadDetailScreenProps {
   readonly sideChats?: ReadonlyArray<EnvironmentThreadShell>;
   readonly onCloseSideChats?: (() => void) | undefined;
   readonly onCloseBackground?: (() => void) | undefined;
+  readonly activitySheetOpen?: boolean;
+  readonly onActivitySheetChange?: (open: boolean) => void;
   readonly onOpenAgentsInspector?: () => void;
   readonly contentPresentation: ThreadContentPresentation;
   /** The thread's cached messages are checking in; see `ThreadFeedProps.syncing`. */
@@ -675,7 +677,7 @@ function ThreadDetailBody(
   const toolCallVisibility = AsyncResult.isSuccess(preferences)
     ? (preferences.value.toolCallVisibility ?? "chat")
     : "chat";
-  const [activitySheetOpen, setActivitySheetOpen] = useState(false);
+  const { activitySheetOpen, onActivitySheetChange: setActivitySheetOpen } = props;
   const openAtLastUserMessage = AsyncResult.isSuccess(preferences)
     ? preferences.value.openThreadsAtLastUserMessage === true
     : false;
@@ -1827,7 +1829,7 @@ function ThreadDetailBody(
     childThreadInputs,
     onOpenActivity: () => {
       Keyboard.dismiss();
-      setActivitySheetOpen(true);
+      setActivitySheetOpen?.(true);
     },
     onOpenAgents: hasSubagents
       ? () => {
@@ -2408,13 +2410,13 @@ function ThreadDetailBody(
           </ComposerPopoverHost>
         </KeyboardStickyView>
       ) : null}
-      {activitySheetOpen ? (
+      {activitySheetOpen && props.selectedThreadDetailRef ? (
         <ThreadActivitySheet
           detailRef={props.selectedThreadDetailRef}
           activeRunId={props.selectedThread.source.activeRunId ?? null}
           isWorking={props.activeThreadBusy}
           workspaceRoot={props.threadCwd}
-          onClose={() => setActivitySheetOpen(false)}
+          onClose={() => setActivitySheetOpen?.(false)}
         />
       ) : null}
       {goalSheetOpen ? (

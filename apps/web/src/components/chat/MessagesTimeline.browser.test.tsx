@@ -349,8 +349,14 @@ it("opens Edit on the first destination prompt and only offers a conversation re
   expect(onConfirm).toHaveBeenCalledWith(1, MessageId.make("destination"), false);
 });
 
+function showWorkRows() {
+  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, toolCallVisibility: "showAll" });
+  return { [Symbol.dispose]: () => __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS) };
+}
+
 describe("MessagesTimeline work rows", () => {
   it("stays at the end when a shorter question reveals an unmeasured earlier reply", async () => {
+    using _workMode = showWorkRows();
     setup();
     const props = baseProps();
     const runId = RunId.make("active");
@@ -421,6 +427,7 @@ describe("MessagesTimeline work rows", () => {
   ])(
     "links a thread read using its recorded title and environment",
     async ({ targetEnvironment, href, refresh }) => {
+      using _workMode = showWorkRows();
       setup();
       const titles = Atom.make<AsyncResult.AsyncResult<Record<ThreadId, string>, never>>(
         AsyncResult.initial(),
@@ -477,6 +484,7 @@ describe("MessagesTimeline work rows", () => {
   );
 
   it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
+    using _workMode = showWorkRows();
     const props = { ...baseProps(), isWorking: true };
     const runId = RunId.make("live-run");
     const container = document.createElement("div");
@@ -515,6 +523,7 @@ describe("MessagesTimeline work rows", () => {
   });
 
   it("keeps a turn the reader expanded open when the next run starts", async () => {
+    using _workMode = showWorkRows();
     const readRunId = RunId.make("read-run");
     const nextRunId = RunId.make("next-run");
     const settled = { startedAt: CREATED_AT, completedAt: CREATED_AT };
@@ -741,6 +750,7 @@ describe("MessagesTimeline work rows", () => {
   );
 
   it("keeps the work disclosure per thread when a fork shares its agents", async () => {
+    using _workMode = showWorkRows();
     setup();
     using _threadAtom = vi
       .spyOn(environmentThreadDetails, "threadAtom")
@@ -801,6 +811,7 @@ describe("MessagesTimeline work rows", () => {
   });
 
   it("keeps call identity when filtering a mixed history and excludes the agent note", async () => {
+    using _workMode = showWorkRows();
     setup();
     const runId = RunId.make("mixed-run");
     const entries = [
@@ -871,6 +882,7 @@ describe("MessagesTimeline work rows", () => {
   });
 
   it("wraps fetched file reads and highlights more lines as they scroll into view", async () => {
+    using _workMode = showWorkRows();
     setup();
     const path = "/repo/src/a/long/path/to/worker.ts";
     const firstLine = `    const workerName = "${"background worker ".repeat(6)}";`;
@@ -958,6 +970,7 @@ describe("MessagesTimeline work rows", () => {
   });
 
   it("shows the absolute path once in an expanded missing-file error", async () => {
+    using _workMode = showWorkRows();
     setup();
     const relativePath = "opencode/missing.txt";
     const path = `/worktrees/feature/${relativePath}`;
@@ -1017,6 +1030,7 @@ describe("MessagesTimeline work rows", () => {
   ])(
     "opens a whole-file $provider read without a gutter or range",
     async ({ path, content, output }) => {
+      using _workMode = showWorkRows();
       setup();
       await using screen = await renderTimeline(
         deriveTimelineEntriesFromVisibleTurnItems({
@@ -1372,6 +1386,7 @@ describe("MessagesTimeline messages", () => {
 
   const disclosureModes = ["inline", "delayed"];
   it.each(disclosureModes)("keeps the scroll position when toggling %s output", async (mode) => {
+    using _workMode = showWorkRows();
     const inline = mode === "inline" || mode === "at-end";
     setup();
     environmentQuery.data =
@@ -2683,6 +2698,7 @@ it("shows Acvila's push hooks approval as its own question and another server's 
 });
 
 it("keeps concurrent approvals actionable outside collapsed work and restores settled rows", async () => {
+  using _workMode = showWorkRows();
   setup();
   const fixture = makeStreamingTimelineFixture();
   const source = fixture.visibleTurnItems[4]!;
@@ -2854,6 +2870,7 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
 });
 
 it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {
+  using _workMode = showWorkRows();
   setup();
   const threadId = ThreadId.make("failed-lone-running-thread");
   const at = (second: number) => DateTime.makeUnsafe(`2026-09-20T12:00:0${second}.000Z`);

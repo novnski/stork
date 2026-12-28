@@ -1684,9 +1684,7 @@ function ScreenReaderAnnouncementsRow() {
           </SelectPopup>
         </Select>
       }
-    >
-      <ToolCallVisibilityPreview visibility={settings.toolCallVisibility} />
-    </SettingsRow>
+    />
   );
 }
 
@@ -2013,9 +2011,7 @@ function ScopedCompactIdleThreadsRow() {
           </SelectPopup>
         </Select>
       }
-    >
-      <ToolCallVisibilityPreview visibility={settings.toolCallVisibility} />
-    </SettingsRow>
+    />
   );
 }
 
@@ -2576,9 +2572,7 @@ function AgentFeedbackRow() {
           </SelectPopup>
         </Select>
       }
-    >
-      <ToolCallVisibilityPreview visibility={settings.toolCallVisibility} />
-    </SettingsRow>
+    />
   );
 }
 

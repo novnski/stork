@@ -1,15 +1,15 @@
 import { useGT } from "gt-react";
-import { SearchIcon, SquarePenIcon, XIcon } from "@novnski/icons";
+import { SearchIcon, PlusIcon, XIcon } from "@novnski/icons";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
+  useState,
 } from "react";
 import { useStore } from "zustand";
 
-import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
@@ -59,54 +59,86 @@ export function SidebarThreadHeader({
   onClearSearch,
 }: SidebarThreadHeaderProps) {
   const gt = useGT();
-  const chromeTypography = useClientSettings((settings) => settings.chromeTypography);
+  const [focused, setFocused] = useState(false);
+  const expanded = focused || searchQuery.length > 0;
   const newThreadLabel = newThreadShortcutLabel
     ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
     : gt`New thread`;
 
   return (
-    <div className="isolate flex items-center gap-1 not-pointer-fine:relative not-pointer-fine:z-10 not-pointer-fine:pb-2.5">
+    <div
+      className="group/sidebar-tools relative isolate flex min-w-0 items-center gap-2 px-1 py-1.5 not-pointer-fine:pb-2.5"
+      data-searching={expanded || undefined}
+    >
+      {hasProjects ? <div className="me-auto flex min-w-0 items-center">{projectScope}</div> : null}
       <div
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        }}
         className={cn(
-          "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-sidebar-border/80 bg-sidebar-control-surface/90 px-2 py-1.5 text-chrome font-normal text-sidebar-muted-foreground",
-          "hover:bg-sidebar-control-surface hover:text-sidebar-foreground focus-within:bg-sidebar-control-surface focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70",
-          "in-[html[data-chrome-typography=classic]]:rounded-md in-[html[data-chrome-typography=classic]]:border-transparent in-[html[data-chrome-typography=classic]]:bg-transparent in-[html[data-chrome-typography=classic]]:text-sm in-[html[data-chrome-typography=classic]]:font-medium",
-          "in-[html[data-chrome-typography=classic]]:hover:bg-sidebar-row-hover in-[html[data-chrome-typography=classic]]:focus-within:bg-sidebar-row-hover",
+          "relative flex h-9 items-center rounded-full border border-sidebar-border bg-card text-sidebar-foreground hover:bg-sidebar-row-hover focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring/70 not-pointer-fine:h-11",
+          expanded
+            ? "min-w-0 flex-1 gap-2 ps-3 pe-1.5"
+            : "w-9 shrink-0 justify-center not-pointer-fine:w-11",
+          !hasProjects && "ms-auto",
         )}
       >
-        <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
+        <SearchIcon
+          aria-hidden
+          className={cn(
+            "pointer-events-none shrink-0",
+            expanded ? "size-4 text-sidebar-muted-foreground" : "absolute size-5",
+          )}
+        />
         <SidebarSearchInput
           inputRef={searchInputRef}
           query={searchQuery}
           onQueryChange={onSearchQueryChange}
-          onFocus={onSearchFocus}
-          onKeyDown={onSearchKeyDown}
+          onFocus={() => {
+            setFocused(true);
+            onSearchFocus();
+          }}
+          expanded={expanded}
+          onKeyDown={(event) => {
+            onSearchKeyDown(event);
+            if (
+              event.key === "Escape" &&
+              !event.defaultPrevented &&
+              !event.nativeEvent.isComposing &&
+              !event.currentTarget.value
+            )
+              event.currentTarget.blur();
+          }}
           isSearching={isSearching}
           resultKeys={searchResultKeys}
           highlight={searchHighlight}
         />
-        {isSearching ? (
+        {expanded ? (
           <Button
             type="button"
             size="icon-micro"
             variant="ghost-muted"
             className="shrink-0"
             aria-label={gt`Clear thread search`}
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
-              onClearSearch();
-              searchInputRef.current?.focus();
+              if (searchQuery) {
+                onClearSearch();
+                searchInputRef.current?.focus();
+              } else {
+                searchInputRef.current?.blur();
+                setFocused(false);
+              }
             }}
           >
             <XIcon className="size-3" />
           </Button>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center not-pointer-fine:gap-3">
-        {hasProjects ? projectScope : null}
+      <div className="flex shrink-0 items-center">
         <SidebarHeaderIconButton
           label={gt`New thread`}
-          variant={chromeTypography === "classic" ? "default" : "outline"}
-          className="size-8 in-[html[data-chrome-typography=classic]]:size-7"
+          variant="round"
           tooltip={
             showNewThreadInProjectHint ? (
               <span className="flex flex-col gap-0.5">
@@ -124,7 +156,7 @@ export function SidebarThreadHeader({
           disabled={newThreadDisabled}
           onClick={onNewThread}
         >
-          <SquarePenIcon />
+          <PlusIcon className="size-5" aria-hidden />
         </SidebarHeaderIconButton>
       </div>
     </div>
@@ -137,6 +169,7 @@ function SidebarSearchInput({
   ...props
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
+  expanded: boolean;
   query: string;
   onQueryChange: (value: string) => void;
   onFocus: () => void;
@@ -169,6 +202,7 @@ function SidebarSearchInput({
       aria-activedescendant={
         resultsVisible && activeIndex >= 0 ? searchResultElementId(activeIndex) : undefined
       }
+      collapsed={!props.expanded}
       className="min-w-0 flex-1"
     />
   );
@@ -197,7 +231,7 @@ export function SidebarHeaderIconButton({
           type="button"
           aria-label={label}
           {...rest}
-          className={cn("relative size-7 shrink-0 not-pointer-fine:overflow-visible", className)}
+          className={cn("relative shrink-0 not-pointer-fine:overflow-visible", className)}
         />
       }
       label={tooltip}
@@ -205,7 +239,7 @@ export function SidebarHeaderIconButton({
       {children}
       <span
         aria-hidden
-        className="absolute left-1/2 top-1/2 -z-10 h-[max(100%,3.5rem)] w-[calc(100%+0.75rem)] -translate-1/2 pointer-fine:hidden"
+        className="absolute left-1/2 top-1/2 -z-10 h-16 w-full -translate-1/2 pointer-fine:hidden"
       />
     </SharedTooltipTrigger>
   );

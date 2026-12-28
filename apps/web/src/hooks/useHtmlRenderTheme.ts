@@ -1,3 +1,4 @@
+import { ACVILA_DARK_THEME_COLORS } from "@novnski/shared/themePalettes";
 import { HTML_RENDER_DEFAULT_FONTS, htmlRenderTheme } from "@novnski/shared/htmlRender";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
@@ -26,8 +27,10 @@ function resolveActiveThemeColors(
   theme: ThemePreference,
   halves: ThemeHalves | null,
   appearance: ThemeAppearance,
+  charcoal: boolean,
 ) {
   const definition = getThemeDefinition(resolveThemeHalf(theme, halves, appearance));
+  if (definition === null && appearance === "dark" && charcoal) return ACVILA_DARK_THEME_COLORS;
   return definition === null
     ? getStandardThemeColors(appearance)
     : (getThemeColorsForMode(definition, appearance) ?? definition.colors);
@@ -36,9 +39,10 @@ function resolveActiveThemeColors(
 export function useHtmlRenderTheme() {
   const { theme, resolvedTheme, themeHalves } = useTheme();
   // Custom and published palettes can be edited in place, under an unchanged preference.
+  const charcoal = useClientSettings((settings) => settings.darkSurfaceStyle === "charcoal");
   const colors = useSyncExternalStore(
     subscribeToCustomThemes,
-    () => resolveActiveThemeColors(theme, themeHalves, resolvedTheme),
+    () => resolveActiveThemeColors(theme, themeHalves, resolvedTheme, charcoal),
     () => getStandardThemeColors(resolvedTheme),
   );
   const sans = useClientSettings((settings) => settings.fontFamilySans);

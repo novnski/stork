@@ -1,7 +1,6 @@
 import {
-  SquareTerminalIcon,
   PanelRightIcon,
-  InfoIcon,
+  SlidersHorizontalIcon,
   Maximize2Icon,
   Minimize2Icon,
 } from "@novnski/icons";
@@ -17,18 +16,13 @@ import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { preloadThreadTerminalDrawer } from "../PersistentThreadTerminals";
 
 /** Matches the right inset of `ThreadPanelHeaderControl`. */
 const THREAD_PANEL_HEADER_INSET_PX = 12;
 
 export interface PanelLayoutControlsProps {
   showThreadPanelControl?: boolean;
-  showTerminalControl?: boolean;
   showRightPanelControl?: boolean;
-  terminalAvailable: boolean;
-  terminalOpen: boolean;
-  terminalShortcutLabel: string | null;
   threadPanelOpen: boolean;
   threadPanelPresentation: ThreadPanelPresentation;
   threadPanelPopoverHandle?: ReturnType<typeof PopoverCreateHandle>;
@@ -37,18 +31,13 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
-  onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
 }
 
 export const PanelLayoutControls = memo(function PanelLayoutControls({
   showThreadPanelControl = true,
-  showTerminalControl = true,
   showRightPanelControl = true,
-  terminalAvailable,
-  terminalOpen,
-  terminalShortcutLabel,
   threadPanelOpen,
   threadPanelPresentation,
   threadPanelPopoverHandle,
@@ -57,7 +46,6 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelOpen,
   rightPanelShortcutLabel,
   rightPanelUnavailableLabel,
-  onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
 }: PanelLayoutControlsProps) {
@@ -73,7 +61,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       variant="ghost"
       size="sm"
     >
-      <InfoIcon className="size-4" />
+      <SlidersHorizontalIcon className="size-4" />
     </Toggle>
   );
   const threadPanelControl = (
@@ -100,33 +88,6 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       data-panel-layout-controls
     >
       {showThreadPanelControl ? threadPanelControl : null}
-      {showTerminalControl ? (
-        <SharedTooltipTrigger
-          render={<span className="flex shrink-0" />}
-          label={
-            terminalAvailable
-              ? terminalShortcutLabel
-                ? gt`Toggle terminal drawer (${{ shortcut: terminalShortcutLabel }})`
-                : gt`Toggle terminal drawer`
-              : gt`Terminal drawer is unavailable`
-          }
-          side="bottom"
-        >
-          <Toggle
-            className="shrink-0 [-webkit-app-region:no-drag]"
-            pressed={terminalOpen}
-            onPointerEnter={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
-            onFocus={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
-            onPressedChange={onToggleTerminal}
-            aria-label={gt`Toggle terminal drawer`}
-            variant="ghost"
-            size="sm"
-            disabled={!terminalAvailable}
-          >
-            <SquareTerminalIcon className="size-4" />
-          </Toggle>
-        </SharedTooltipTrigger>
-      ) : null}
       {showRightPanelControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
@@ -218,7 +179,7 @@ export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
       )}
       data-workspace-titlebar-controls
     >
-      <PanelLayoutControls {...props} showTerminalControl={false} showRightPanelControl={false} />
+      <PanelLayoutControls {...props} showRightPanelControl={false} />
     </div>
   );
 }

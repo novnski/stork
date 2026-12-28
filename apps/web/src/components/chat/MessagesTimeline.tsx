@@ -311,6 +311,7 @@ interface MessagesTimelineProps {
   footerStatus?: ReactNode;
 
   listRef: React.RefObject<LegendListRef | null>;
+  activityItems?: import("../../session-logic").TimelineEntriesInput["visibleTurnItems"];
   timelineEntries: ReadonlyArray<TimelineEntry>;
   latestRun: TimelineLatestRun | null;
   /** The run the screen reader announcer follows; see announcedRun. */
@@ -453,6 +454,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   awaitingUser = null,
   awaitingRequestId = null,
   listRef,
+  activityItems,
   timelineEntries,
   findOpen = false,
   findExpanded = false,
@@ -759,6 +761,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
     timelineEntries,
+    activityItems: toolCallVisibility === "chat" ? activityItems : undefined,
     pendingApprovalRequestIds,
     latestRun,
     runningRunId,

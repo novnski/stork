@@ -17,7 +17,7 @@ import {
   CornerUpRightIcon,
   ListPlusIcon,
 } from "@novnski/icons";
-import { useEnvironmentIdentificationMode } from "~/hooks/useSettings";
+import { useClientSettings, useEnvironmentIdentificationMode } from "~/hooks/useSettings";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import type { MessageResolver } from "~/i18n/messages";
@@ -355,7 +355,9 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     }) === "queue";
   const alternateAction = alternateComposerDispatchAction(followUpBehavior);
   const isSendDisabled = !canOperateThread || sendDisabledReason !== null;
-  const stageBackdropVariant = useSidebarStageBackdropVariant(environmentIdentificationMode);
+  const backdrop = useSidebarStageBackdropVariant(environmentIdentificationMode);
+  const chatMode = useClientSettings((settings) => settings.toolCallVisibility === "chat");
+  const stageBackdropVariant = chatMode ? null : backdrop;
 
   const renderStopGenerationButton = (insidePendingAction: boolean) => (
     <StopGenerationButton
@@ -510,9 +512,11 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       type={showResume ? "button" : "submit"}
       className={cn(
         "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
-        stageBackdropVariant
-          ? "bg-transparent text-white enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
-          : "bg-foreground text-background enabled:shadow-black/15 hover:bg-foreground/90 disabled:bg-foreground/15 disabled:text-foreground/45 [html[data-theme-id]:not([data-theme-id=''])_&]:bg-message-action [html[data-theme-id]:not([data-theme-id=''])_&]:text-message-action-foreground [html[data-theme-id]:not([data-theme-id=''])_&]:hover:bg-message-action-hover [html[data-theme-id]:not([data-theme-id=''])_&]:disabled:bg-foreground/12 [html[data-theme-id]:not([data-theme-id=''])_&]:disabled:text-muted-foreground in-[html[data-composer-style=classic]]:bg-message-action in-[html[data-composer-style=classic]]:text-message-action-foreground in-[html[data-composer-style=classic]]:enabled:shadow-message-action/24 in-[html[data-composer-style=classic]]:hover:bg-message-action-hover in-[html[data-composer-style=classic]]:disabled:bg-foreground/12 in-[html[data-composer-style=classic]]:disabled:text-muted-foreground in-[html[data-accent-color]]:bg-message-action in-[html[data-accent-color]]:text-message-action-foreground in-[html[data-accent-color]]:hover:bg-message-action-hover in-[html[data-accent-color]]:disabled:bg-foreground/12 in-[html[data-accent-color]]:disabled:text-muted-foreground",
+        chatMode
+          ? "bg-message-action text-message-action-foreground hover:bg-message-action-hover disabled:opacity-75"
+          : stageBackdropVariant
+            ? "bg-transparent text-white enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
+            : "bg-foreground text-background enabled:shadow-black/15 hover:bg-foreground/90 disabled:bg-foreground/15 disabled:text-foreground/45 [html[data-theme-id]:not([data-theme-id=''])_&]:bg-message-action [html[data-theme-id]:not([data-theme-id=''])_&]:text-message-action-foreground [html[data-theme-id]:not([data-theme-id=''])_&]:hover:bg-message-action-hover [html[data-theme-id]:not([data-theme-id=''])_&]:disabled:bg-foreground/12 [html[data-theme-id]:not([data-theme-id=''])_&]:disabled:text-muted-foreground in-[html[data-composer-style=classic]]:bg-message-action in-[html[data-composer-style=classic]]:text-message-action-foreground in-[html[data-composer-style=classic]]:enabled:shadow-message-action/24 in-[html[data-composer-style=classic]]:hover:bg-message-action-hover in-[html[data-composer-style=classic]]:disabled:bg-foreground/12 in-[html[data-composer-style=classic]]:disabled:text-muted-foreground in-[html[data-accent-color]]:bg-message-action in-[html[data-accent-color]]:text-message-action-foreground in-[html[data-accent-color]]:hover:bg-message-action-hover in-[html[data-accent-color]]:disabled:bg-foreground/12 in-[html[data-accent-color]]:disabled:text-muted-foreground",
       )}
       {...pointerFocusProps}
       ref={pointer === null ? undefined : watchModifier}

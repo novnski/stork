@@ -1319,11 +1319,11 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelState = poppedOut
     ? withoutConversationSurfaces(storedRightPanelState)
     : storedRightPanelState;
-  const shouldUsePlanSidebarSheet = prefersPlanSidebarSheet && rightPanelState.maximized !== true;
   const activeRightPanelSurface = rightPanelState.isOpen
     ? (rightPanelState.surfaces.find((surface) => surface.id === rightPanelState.activeSurfaceId) ??
       null)
     : null;
+  const shouldUsePlanSidebarSheet = prefersPlanSidebarSheet && rightPanelState.maximized !== true;
   const diffOpen = activeRightPanelSurface?.kind === "diff";
   const activePreviewMiniPlayer = usePreviewMiniPlayerStore((state) =>
     selectThreadPreviewMiniPlayer(state.byThreadKey, activeThreadRef),
@@ -2320,7 +2320,6 @@ export default function ChatView(props: ChatViewProps) {
     setTerminalOpenStable,
     splitPanelTerminalStable,
     splitPanelTerminalVerticalStable,
-    toggleTerminalVisibilityStable,
     shortcuts: terminalShortcuts,
   } = useChatTerminalActions({
     environmentId,
@@ -2361,7 +2360,8 @@ export default function ChatView(props: ChatViewProps) {
       ? activePreviewMiniPlayer
       : null;
   const canvasPreview = useThreadPreviewCanvasSource(activeThreadRef, shownPreviewMiniPlayer);
-  const detailsCardThread = embedded ? null : activeThreadRef;
+  const detailsCardThread =
+    embedded || activeRightPanelSurface?.kind === "activity" ? null : activeThreadRef;
   const threadPanelInlineOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, detailsCardThread, "inline"),
   );
@@ -4086,6 +4086,20 @@ export default function ChatView(props: ChatViewProps) {
       sideChatParentPanel={sideChatParentPanel}
       onBackToSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined}
       onImageExpand={onExpandTimelineImageStable}
+      onOpenRelatedThread={onOpenRelatedThreadStable}
+      onRevealVisual={(id) => {
+        const list = legendListRef.current;
+        if (!list) return;
+        const index = list
+          .getState()
+          .data.findIndex(
+            (row: unknown) =>
+              typeof row === "object" && row !== null && "id" in row && row.id === id,
+          );
+        if (index < 0) return;
+        if (shouldUsePlanSidebarSheet) closePreviewPanelStable();
+        void list.scrollToIndex({ index, viewPosition: 0.5, animated: false });
+      }}
       onOpenInMainView={openSurfaceInMainView}
       terminal={{
         launchContext: activeTerminalLaunchContext ?? null,
@@ -4127,9 +4141,6 @@ export default function ChatView(props: ChatViewProps) {
     />
   ) : null;
   const panelToggleControlProps = {
-    terminalAvailable: activeProject !== null,
-    terminalOpen: terminalUiState.terminalOpen,
-    terminalShortcutLabel: shortcutLabelForCommand(keybindings, "terminal.toggle"),
     threadPanelOpen,
     threadPanelPresentation,
     threadPanelPopoverHandle,
@@ -4137,7 +4148,6 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
-    onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
   } satisfies PanelLayoutControlsProps;
@@ -4253,7 +4263,14 @@ export default function ChatView(props: ChatViewProps) {
               onOpenOrigin={openOriginStable}
               rightPanelOpen={inlineRightPanelOwnsTitleBar}
               activityOpen={rightPanelOpen && activeRightPanelSurface?.kind === "activity"}
-              onOpenActivity={isServerThread ? () => addActivitySurfaceStable() : undefined}
+              onOpenActivity={
+                isServerThread
+                  ? () =>
+                      rightPanelOpen && activeRightPanelSurface?.kind === "activity"
+                        ? closePreviewPanelStable()
+                        : addActivitySurfaceStable(null, "activity")
+                  : undefined
+              }
               // A pop-out is pinned to its thread, so its project is a label there.
               {...(poppedOut ? {} : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
               {...(activeDraftLogicalProjectKey

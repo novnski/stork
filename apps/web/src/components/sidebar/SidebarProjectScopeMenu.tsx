@@ -8,7 +8,7 @@ import {
   CheckIcon,
   FolderIcon,
   FolderPlusIcon,
-  ListFilterIcon,
+  ChevronDownIcon,
   SettingsIcon,
 } from "@novnski/icons";
 import {
@@ -279,6 +279,7 @@ export function SidebarProjectScopeMenu({
         ref={triggerRef}
         render={
           <SidebarHeaderIconButton
+            variant="scope"
             tooltip={scopedProjectGroups.length > 0 || filtered ? undefined : gt`Filter by project`}
             label={
               filtered
@@ -317,8 +318,13 @@ export function SidebarProjectScopeMenu({
             />
           </span>
         ) : (
-          <ListFilterIcon className="size-4" />
+          <FolderIcon className="size-4" />
         )}
+        <span className="min-w-0 truncate group-data-[searching=true]/sidebar-tools:hidden">{gt`Projects`}</span>
+        <ChevronDownIcon
+          aria-hidden
+          className="size-3.5 group-data-[searching=true]/sidebar-tools:hidden"
+        />
         {filtered ? (
           <span
             aria-hidden

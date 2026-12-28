@@ -396,7 +396,7 @@ export function UsagePage() {
   const windowOptionLabel = WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label;
   const metricOptionLabel = METRIC_OPTIONS.find((option) => option.value === metric)?.label;
   const topbarContent = (
-    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2 @4xl/usage-header:flex">
+    <div className="grid w-full min-w-0 grid-cols-1 items-center gap-x-3 gap-y-1 py-2 @lg/usage-header:grid-cols-[minmax(0,1fr)_auto] @4xl/usage-header:flex">
       <WorkspaceBreadcrumb ariaLabel={gt`Usage breadcrumb`} className="min-w-0">
         <WorkspaceBreadcrumbItem>
           <h1>
@@ -477,7 +477,7 @@ export function UsagePage() {
           <RefreshIcon size="sm" refreshing={isRefreshing} />
         </Button>
       </div>
-      <div className="ms-auto flex shrink-0 items-center justify-end gap-1 @4xl/usage-header:hidden">
+      <div className="flex shrink-0 items-center justify-start gap-1 @lg/usage-header:ms-auto @4xl/usage-header:hidden">
         {showingLimits ? null : (
           <Select value={String(windowDays)} onValueChange={(value) => selectWindow(Number(value))}>
             <SelectTrigger
@@ -540,7 +540,7 @@ export function UsagePage() {
   return (
     <AppRouteModal label={gt`Usage`} actionsRef={modalActionsRef}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="@container/usage-header flex min-h-12 shrink-0 items-center gap-1 border-b ps-5 pe-2">
+        <header className="@container/usage-header flex min-h-14 shrink-0 items-center gap-1 border-b border-border/80 ps-4 pe-3 sm:ps-5">
           {topbarContent}
           <AppRouteModalClose />
         </header>
@@ -561,6 +561,7 @@ export function UsagePage() {
               </p>
             ) : showingLimits ? (
               <UsageLimitsSection
+                onShowTokens={() => selectMetric("tokens")}
                 selectedEnvironmentIds={selectedEnvironmentIds}
                 hiddenProviders={hiddenProviders}
                 now={limitsNow}
@@ -721,7 +722,7 @@ function UsageOverview({
           {message}
         </p>
       ))}
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      <section className="grid min-w-0 gap-6 rounded-2xl border border-border/80 bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-1">
             <p

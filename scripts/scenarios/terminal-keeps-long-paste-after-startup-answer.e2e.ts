@@ -80,7 +80,7 @@ test(
     );
     await expect.poll(() => read("ready")).toBe("ready");
     await acvila.open(thread);
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
     const input = screen.getByLabel("Terminal input");
     await expect
       .poll(async () => {

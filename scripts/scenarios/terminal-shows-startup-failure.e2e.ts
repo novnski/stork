@@ -59,7 +59,7 @@ test(
     await acvila.open(thread);
     const pid = await runPromise(scenarioServerPid);
 
-    const toggle = screen.getByRole("button", "Toggle terminal drawer");
+    const shortcutTarget = screen.getByRole("button", "Toggle right panel");
     const terminal = screen.getByLabel("Terminal input");
     // The canvas has no DOM text: select all and read what the terminal's copy hands over.
     const terminalText = async () => {
@@ -80,19 +80,19 @@ test(
       return browser.evaluate(() => document.body.dataset.terminalCopy ?? "");
     };
 
-    await expect(toggle).toBeVisible();
+    await expect(shortcutTarget).toBeVisible();
     const restore = await runPromise(exhaustFileDescriptors(pid));
     try {
-      await toggle.tap();
+      await shortcutTarget.press("ControlOrMeta+j");
       await expect.poll(terminalText, { timeout: 15_000 }).toContain("Failed to spawn PTY process");
     } finally {
       await runPromise(restore);
     }
     await app.screenshot("startup-failure");
 
-    await toggle.tap();
+    await shortcutTarget.press("ControlOrMeta+j");
     await expect(terminal).toBeHidden();
-    await toggle.tap();
+    await shortcutTarget.press("ControlOrMeta+j");
     await expect.poll(terminalText, { timeout: 15_000 }).toContain("Failed to spawn PTY process");
     await app.screenshot("after-reopen");
   },

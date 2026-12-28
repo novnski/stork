@@ -925,15 +925,25 @@ const AssistantMessage = memo(function AssistantMessage(props: {
   return (
     <View layout={props.showMeta ? ASSISTANT_OUTER_META : ASSISTANT_OUTER_COMPACT}>
       {hasText ? (
-        <MessageMarkdown
-          threadRef={threadRef}
-          workspaceRoot={workspaceRoot}
-          text={shownText}
-          streaming={message.streaming}
-          mediaSizes={message.mediaSizes}
-          onCite={onCite}
-          reply={message.projectedItem}
-        />
+        <View
+          layout={{
+            paddingHorizontal: 14,
+            paddingVertical: 9,
+            maxWidth: Math.min(embedWidth, 560),
+            alignSelf: "flex-start",
+          }}
+          style={{ background: theme.groupedCard, cornerRadius: 20 }}
+        >
+          <MessageMarkdown
+            threadRef={threadRef}
+            workspaceRoot={workspaceRoot}
+            text={shownText}
+            streaming={message.streaming}
+            mediaSizes={message.mediaSizes}
+            onCite={onCite}
+            reply={message.projectedItem}
+          />
+        </View>
       ) : null}
       {attachments.map((attachment) =>
         isImageAttachment(attachment) ? (

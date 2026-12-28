@@ -115,7 +115,9 @@ import { runStopReasonLabel } from "../contractLabels.ts";
 import { IDLE_COMPACTION_TITLES, IDLE_COMPACTING_LABELS } from "../userMessage.ts";
 
 export const TOOL_CALL_VISIBILITY_HELP = {
-  chat: msg("Clean conversation view with live bottom status; full trace in Activity."),
+  chat: msg(
+    "Show message bubbles and thread previews. Open Activity for steps and Library for images.",
+  ),
   showAll: msg("Show every tool call and thought preview."),
   hideSuccessful: msg("Keep failed calls and thought previews."),
   hideAll: msg("Hide every tool call. Keep thought previews."),

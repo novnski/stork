@@ -3,6 +3,9 @@ import {
   type ThreadGroupRow,
 } from "@novnski/client-runtime/state/thread-groups";
 import { formatModelSlugName } from "@novnski/shared/model";
+import { resolveThreadPreviewText } from "@novnski/client-runtime/work-log/thread-activity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { mobilePreferencesAtom } from "../../state/preferences";
 import { useAtomValue } from "@effect/atom-react";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
@@ -181,6 +184,8 @@ import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 import {
   resolveSidebarRowLines,
+  isDefaultSidebarRowLayout,
+  MOBILE_DEFAULT_STORED_LAYOUT,
   type SidebarRowLayout,
   type SidebarRowToken,
 } from "@novnski/client-runtime/thread-row-layout";
@@ -2445,6 +2450,14 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     : muteTitle
       ? rowAppearance.mutedForegroundClassName
       : rowAppearance.foregroundClassName;
+  const showPreviews = useAtomValue(
+    mobilePreferencesAtom,
+    (p) => AsyncResult.isSuccess(p) && (p.value.toolCallVisibility ?? "chat") === "chat",
+  );
+  const previewText =
+    showPreviews && isDefaultSidebarRowLayout(rowLayout, MOBILE_DEFAULT_STORED_LAYOUT)
+      ? resolveThreadPreviewText(thread, m)
+      : null;
   const rowItemContent: ThreadRowItemContent = {
     environmentId: thread.environmentId,
     title: thread.title,
@@ -2468,8 +2481,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       !props.preview && !selectionMode && prBadgeLabel
         ? { label: prBadgeLabel, onPress: handleOpenPullRequests }
         : null,
-    environmentLabel: props.environmentLabel,
-    environmentMachine: props.environmentMachine,
+    environmentLabel: previewText || props.environmentLabel,
+    environmentMachine: previewText ? undefined : props.environmentMachine,
     agents: providerInstance
       ? {
           instance: providerInstance,

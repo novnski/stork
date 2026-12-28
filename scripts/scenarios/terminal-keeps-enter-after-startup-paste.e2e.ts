@@ -95,7 +95,7 @@ test(
       ),
     );
     await acvila.open(thread);
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
     const terminal = screen.getByLabel("Terminal input");
     await expect
       .poll(async () => {

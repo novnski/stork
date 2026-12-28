@@ -142,7 +142,7 @@ function ComposerVideoFrame({
       preload="metadata"
       aria-hidden="true"
       onLoadedMetadata={(event) => prepareVideoFirstFrame(event.currentTarget)}
-      className="pointer-events-none absolute inset-0 size-full object-cover"
+      className="pointer-events-none absolute inset-0 size-full object-contain"
     />
   );
 }
@@ -299,7 +299,7 @@ export function ComposerAttachmentMediaRow({
                   <ComposerImageThumbnail
                     file={image.file}
                     alt={image.name}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                     fallback={
                       ready && isHeicImageFile({ name: ready.name, type: ready.mimeType }) ? (
                         <AttachmentImage
@@ -307,7 +307,7 @@ export function ComposerAttachmentMediaRow({
                           mimeType={ready.mimeType}
                           src={ready.previewUrl}
                           alt=""
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       ) : (
                         <ComposerImageFallback />
@@ -727,7 +727,7 @@ export function ComposerRestingImagePreviews({
             <ComposerImageThumbnail
               file={image.file}
               alt=""
-              className="size-full object-cover"
+              className="size-full object-contain"
               fallback={
                 isHeicImageFile({ name: image.name, type: image.mimeType }) ? (
                   <AttachmentImage
@@ -735,7 +735,7 @@ export function ComposerRestingImagePreviews({
                     mimeType={image.mimeType}
                     src={image.previewUrl}
                     alt=""
-                    className="size-full object-cover"
+                    className="size-full object-contain"
                   />
                 ) : (
                   <PierreEntryIcon
@@ -825,7 +825,7 @@ export function ComposerQueuedAttachmentRow({
             className="relative h-16 w-16 overflow-hidden rounded-lg border border-border/80 bg-background"
           >
             {attachment.type === "image" && url ? (
-              <img src={url} alt={attachment.name} className="h-full w-full object-cover" />
+              <img src={url} alt={attachment.name} className="h-full w-full object-contain" />
             ) : (
               <div className="flex h-full w-full items-center justify-center px-1 text-center text-3xs text-secondary-label">
                 {attachment.name}

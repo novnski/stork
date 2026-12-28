@@ -165,7 +165,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(acvila-m
   --workspace-controls-right: calc(env(safe-area-inset-right) + 0.75rem);
   --workspace-native-controls-inset: 0px;
   --workspace-titlebar-scroll-fade-height: 1.5rem;
-  --chat-content-max-width: 44rem;
+  --chat-content-max-width: 48rem;
   --html-preview-max-width: var(--chat-content-max-width);
   --thread-details-panel-width: 17.5rem;
   /* The prompt on phones: iOS zooms into any input under 16px on focus. */
@@ -1514,24 +1514,23 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(acvila-m
 
   @variant dark {
     color-scheme: dark;
-    /* Layered charcoal hierarchy: recessed chrome frame (#1a1a1c), lifted canvas (#212124),
-       and elevated cards/composer (#27272b–#2b2b2f). Switch to True black in Settings. */
-    --background: #212124;
-    --app-chrome-background: #1a1a1c;
+    --background: #121212;
+    --app-chrome-background: #0e0e0e;
     --toolbar-background: var(--background);
-    --surface-raised: #2b2b2f;
-    --foreground: #f0f0f2;
-    --card: #27272b;
-    --card-foreground: #f0f0f2;
-    --popover: #29292e;
-    --popover-foreground: #f0f0f2;
-    --primary: oklch(0.571 0.21 264);
+    --surface-raised: #202020;
+    --foreground: #f5f5f5;
+    --card: #1f1f1f;
+    --card-foreground: #f5f5f5;
+    --popover: #242424;
+    --popover-foreground: #f5f5f5;
+    --primary: #c52274;
+    --chat-link-foreground: #ff72ad;
     --secondary: rgb(255 255 255 / 5%);
     --secondary-foreground: #e6e6ea;
     --muted: rgb(255 255 255 / 4.5%);
-    --muted-foreground: #9898a1;
+    --muted-foreground: #adadad;
     --placeholder: #8c8c96;
-    --secondary-label: #86868f;
+    --secondary-label: #a1a1a1;
     --icon-muted: #92929b;
     --accent: rgb(255 255 255 / 6%);
     --accent-foreground: #f5f5f7;
@@ -1554,16 +1553,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(acvila-m
     --warning-foreground: var(--color-amber-400);
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
     --update-foreground: var(--color-blue-400);
-    --code-background: #1b1b1e;
-    --sidebar: #1a1a1c;
-    --sidebar-foreground: #e8e8ec;
-    --sidebar-muted-foreground: #95959e;
+    --code-background: #171717;
+    --sidebar: #0e0e0e;
+    --sidebar-foreground: #f5f5f5;
+    --sidebar-muted-foreground: #ababab;
     --sidebar-control-surface: rgb(255 255 255 / 5.5%);
     --sidebar-row-hover: rgb(255 255 255 / 5.5%);
-    --sidebar-row-active: rgb(255 255 255 / 10%);
+    --sidebar-row-active: rgb(255 255 255 / 8%);
     --sidebar-row-selected: rgb(255 255 255 / 9%);
     --sidebar-border: rgb(255 255 255 / 7.5%);
-    --sidebar-stage-fade: #1a1a1c;
+    --sidebar-stage-fade: #0e0e0e;
     --terminal-background: #19191c;
     --terminal-cursor: rgb(180 203 255);
     --terminal-selection-background: rgb(180 203 255 / 25%);
@@ -2853,7 +2852,7 @@ code {
 /* Chat width setting. Comfortable keeps the default --chat-content-max-width,
    which sizes the timeline lane, the composer, and ChatCanvas's width probe. */
 :root[data-composer-style="classic"]:not([data-chat-width="wide"], [data-chat-width="full"]) {
-  --chat-content-max-width: 46rem;
+  --chat-content-max-width: 52rem;
 }
 
 :root[data-chat-width="wide"] {
@@ -3169,20 +3168,36 @@ code {
     inset-inline-start: var(--chat-lane-inset-start, 0px);
     inset-inline-end: var(--chat-lane-inset-end, 0px);
   }
-  @media (min-width: 640px) {
+  @container chat-canvas (min-width: 32rem) {
+    .chat-composer-lane,
+    [data-chat-canvas] .messages-timeline-scroll {
+      --conversation-gutter: 1.25rem;
+    }
     .chat-composer-lane {
       padding-inline-start: calc(
-        env(safe-area-inset-left) + 3rem + var(--chat-lane-inset-start, 0px)
+        env(safe-area-inset-left) + var(--conversation-gutter, 1.25rem) +
+          var(--chat-lane-inset-start, 0px)
       );
-      padding-inline-end: calc(env(safe-area-inset-right) + 3rem + var(--chat-lane-inset-end, 0px));
+      padding-inline-end: calc(
+        env(safe-area-inset-right) + var(--conversation-gutter, 1.25rem) +
+          var(--chat-lane-inset-end, 0px)
+      );
     }
     [data-chat-canvas] .messages-timeline-scroll {
       padding-inline-start: calc(
-        3rem + var(--chat-lane-inset-start, 0px) - var(--chat-timeline-gutter, 0px)
+        var(--conversation-gutter, 1.25rem) + var(--chat-lane-inset-start, 0px) -
+          var(--chat-timeline-gutter, 0px)
       );
       padding-inline-end: calc(
-        3rem + var(--chat-lane-inset-end, 0px) - var(--chat-timeline-gutter, 0px)
+        var(--conversation-gutter, 1.25rem) + var(--chat-lane-inset-end, 0px) -
+          var(--chat-timeline-gutter, 0px)
       );
+    }
+  }
+  @container chat-canvas (min-width: 48rem) {
+    .chat-composer-lane,
+    [data-chat-canvas] .messages-timeline-scroll {
+      --conversation-gutter: 3rem;
     }
   }
 }

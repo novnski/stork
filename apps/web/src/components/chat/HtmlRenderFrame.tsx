@@ -51,6 +51,57 @@ function ExpandedHtmlRender(
   );
 }
 
+export function LibraryHtmlRender({
+  threadRef,
+  render,
+}: {
+  threadRef: ScopedThreadRef;
+  render: HtmlRenderReference;
+}) {
+  const gt = useGT();
+  const resource = {
+    _tag: "attachment" as const,
+    attachmentId: render.attachmentId,
+    fileName: htmlRenderFileName(render.title),
+    mimeType: "text/html",
+    disposition: "inline" as const,
+  };
+  const refresh = useAssetUrlRefresh(threadRef.environmentId, resource);
+  const [src, setSrc] = useState<string | null>(null);
+  return (
+    <>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost-muted"
+        aria-label={gt`Expanded ${{ title: render.title }} preview`}
+        onClick={async () => {
+          const url = await refresh().catch(() => null);
+          if (url) setSrc(fullscreenSrc(url));
+          else
+            toastManager.add({
+              type: "error",
+              title: gt`Page unavailable`,
+              description: gt`Reconnect to the environment and try again.`,
+            });
+        }}
+      >
+        <Maximize2Icon aria-hidden className="size-4" />
+      </Button>
+      {src && (
+        <ExpandedHtmlRender
+          environmentId={threadRef.environmentId}
+          resource={resource}
+          src={src}
+          htmlRender={render}
+          threadRef={threadRef}
+          onClose={() => setSrc(null)}
+        />
+      )}
+    </>
+  );
+}
+
 export function HtmlRenderFrame(props: {
   readonly environmentId: EnvironmentId;
   readonly htmlRender: HtmlRenderReference;
@@ -101,7 +152,11 @@ export function HtmlRenderFrame(props: {
   }, [expanded, onFullscreenChange]);
 
   return (
-    <div ref={observeBox} className="group/html-render relative" style={{ height }}>
+    <div
+      ref={observeBox}
+      className="group/html-render relative overflow-hidden rounded-3xl"
+      style={{ height }}
+    >
       {src !== null ? (
         <>
           <HtmlRenderDocument

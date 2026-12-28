@@ -7,6 +7,11 @@ import { useState } from "react";
 import { useRoute } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
+import { ViewedImages } from "./ViewedImages.tsx";
+import { TimelineHtmlRender } from "./HtmlRender.tsx";
+import { TimelineMcpApp } from "./McpApp.tsx";
+import { UserMessageMedia } from "./MessageAttachments.tsx";
+import { useTimelineEmbedWidth } from "./embedWidth.ts";
 import { useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads.ts";
@@ -38,7 +43,10 @@ export function ThreadActivitySheet() {
     resolve: m,
   });
 
-  const libraryCount = activity.viewedImages.length + activity.sharedVisuals.length;
+  const width = useTimelineEmbedWidth();
+  const [openVisual, setOpenVisual] = useState<string | null>(null);
+  const libraryCount =
+    activity.viewedImages.length + activity.sharedVisuals.length + activity.uploads.length;
 
   return (
     <ScrollPage
@@ -145,20 +153,36 @@ export function ThreadActivitySheet() {
                 ) : null}
                 <View layout={{ gap: 6, paddingTop: 4 }}>
                   {turn.steps.map((step) => (
-                    <Text
-                      key={step.id}
-                      fontSize={12}
-                      numberOfLines={2}
-                      color={
-                        step.failed
-                          ? theme.danger
-                          : step.status === "inProgress"
-                            ? theme.foreground
-                            : theme.secondary
-                      }
-                    >
-                      {step.label}
-                    </Text>
+                    <View key={step.id} layout={{ gap: 5 }}>
+                      <Text
+                        fontSize={12}
+                        numberOfLines={2}
+                        color={
+                          step.failed
+                            ? theme.danger
+                            : step.status === "inProgress"
+                              ? theme.foreground
+                              : theme.secondary
+                        }
+                      >
+                        {step.label}
+                      </Text>
+                      {step.projectedItem.item.type === "todo_list" &&
+                        step.projectedItem.item.steps.map((task) => (
+                          <Text
+                            key={task.id}
+                            fontSize={14}
+                            color={task.status === "running" ? theme.foreground : theme.secondary}
+                            numberOfLines={0}
+                          >
+                            {(task.status === "completed"
+                              ? "✓  "
+                              : task.status === "running"
+                                ? "◉  "
+                                : "○  ") + task.text}
+                          </Text>
+                        ))}
+                    </View>
                   ))}
                 </View>
               </View>
@@ -183,31 +207,21 @@ export function ThreadActivitySheet() {
                 {m(msg("Images the agent reads or captures appear here."))}
               </Text>
             ) : (
-              activity.viewedImages.map((image) => (
-                <View
-                  key={image.id}
-                  layout={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
-                  <Text
-                    fontSize={12}
-                    color={theme.foreground}
-                    numberOfLines={1}
-                    layout={{ flex: 1 }}
-                  >
-                    {image.label}
-                  </Text>
-                  <Text fontSize={12} color={theme.muted}>
-                    {m(msg`Turn ${{ turn: image.turnNumber }}`)}
-                  </Text>
-                </View>
-              ))
+              <ViewedImages threadRef={threadRef} images={activity.viewedImages} />
             )}
           </View>
+          {activity.uploads.length > 0 && (
+            <View layout={{ gap: 8 }}>
+              <Text fontWeight="semibold" fontSize={14} color={theme.foreground}>
+                {m(msg("Attachments"))}
+              </Text>
+              <UserMessageMedia
+                threadRef={threadRef}
+                attachments={activity.uploads}
+                maxWidth={width}
+              />
+            </View>
+          )}
           {activity.sharedVisuals.length > 0 ? (
             <View
               layout={{ padding: 14, gap: 8, borderWidth: 1 }}
@@ -221,30 +235,49 @@ export function ThreadActivitySheet() {
                 {m(msg("Shared visuals"))}
               </Text>
               {activity.sharedVisuals.map((visual) => (
-                <View
-                  key={visual.id}
-                  layout={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
-                  <Text
-                    fontSize={12}
-                    color={theme.foreground}
-                    numberOfLines={1}
-                    layout={{ flex: 1 }}
+                <View key={visual.id} layout={{ gap: 8 }}>
+                  <Pressable
+                    onPress={() =>
+                      setOpenVisual((current) => (current === visual.id ? null : visual.id))
+                    }
+                    layout={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 }}
                   >
-                    {visual.title}
-                  </Text>
-                  <Text fontSize={12} color={theme.muted}>
-                    {m(msg`Turn ${{ turn: visual.turnNumber }}`)}
-                  </Text>
+                    <Text
+                      fontSize={14}
+                      layout={{ flex: 1 }}
+                      color={theme.foreground}
+                      numberOfLines={2}
+                    >
+                      {visual.title}
+                    </Text>
+                    <Text fontSize={12} color={theme.secondary}>
+                      {m(msg`Turn ${{ turn: visual.turnNumber }}`)}
+                    </Text>
+                  </Pressable>
                 </View>
               ))}
             </View>
           ) : null}
+          {activity.sharedVisuals.map((visual) =>
+            openVisual !== visual.id ? null : visual.kind === "html-render" ? (
+              <TimelineHtmlRender
+                key={visual.id}
+                environmentId={threadRef.environmentId}
+                threadId={threadRef.threadId}
+                render={visual.render}
+              />
+            ) : (
+              <TimelineMcpApp
+                key={visual.id}
+                environmentId={threadRef.environmentId}
+                threadId={visual.sourceThreadId}
+                conversationThreadId={threadRef.threadId}
+                itemId={visual.itemId}
+                revision={visual.revision}
+                app={visual.app}
+              />
+            ),
+          )}
         </View>
       )}
     </ScrollPage>

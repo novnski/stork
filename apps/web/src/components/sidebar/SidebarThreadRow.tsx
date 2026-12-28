@@ -170,6 +170,7 @@ import {
   sidebarRowItemFlexClassName,
   type SidebarRowItemId,
   type SidebarRowLayout,
+  isDefaultSidebarRowLayout,
   type SidebarRowLine,
   type SidebarRowToken,
 } from "./sidebarRowLayout";
@@ -1668,6 +1669,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   });
 
   // A spacer on the title's line takes the free space, so the title keeps its natural width.
+  const chatLayout = toolCallVisibility === "chat" && isDefaultSidebarRowLayout(props.layout);
   const titleStretches =
     variant !== "card" ||
     !(["top", "middle", "bottom"] as const).some(
@@ -1699,6 +1701,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
       className={cn(
         "min-w-0 text-start text-chrome in-[html[data-chrome-typography=classic]]:text-sm transition-opacity motion-reduce:transition-none",
+        chatLayout && "text-sm leading-5",
         shouldRecede
           ? "font-normal"
           : cn(
@@ -2220,7 +2223,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     reservesWrappedTitle: titleWraps && !titleGrows,
   })}rem`;
 
-  if (variant !== "card") {
+  if (variant !== "card" || (props.preview && chatLayout)) {
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || outline;
     const inFolder = variant === "folder" || multiline;
@@ -2240,7 +2243,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
     const controlsTakeRoom = outline && "group-any-hover/sidebar-row:static";
-    const comfortableChatRow = !outline && toolCallVisibility === "chat";
+    const comfortableChatRow = !outline && chatLayout;
     const threadPreviewText = comfortableChatRow
       ? resolveThreadPreviewText(thread, messages)
       : null;
@@ -2326,7 +2329,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 outline
                   ? "flex flex-col justify-center px-2.5 py-1.5 ps-3"
                   : comfortableChatRow
-                    ? "flex items-center gap-2.5 rounded-xl px-2 py-2"
+                    ? "flex items-center gap-2.5 rounded-xl px-3 py-2"
                     : multiline
                       ? "flex flex-col justify-center px-2 py-1 ps-8"
                       : cn(
@@ -2349,8 +2352,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             <span
               aria-hidden
               className={cn(
-                "relative flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/75 bg-background/80 shadow-2xs transition-colors",
-                props.isActive && "border-border bg-background",
+                "relative flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-control-surface transition-colors",
+                props.isActive && "bg-sidebar-row-active",
               )}
             >
               {activeHarnessEntry ? (
@@ -2361,7 +2364,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   acpRegistryAgentId={activeHarnessEntry.acpRegistryAgentId}
                   acpRegistryIconUrl={activeHarnessEntry.acpRegistryIconUrl}
                   showBadge={false}
-                  iconClassName="size-4"
+                  iconClassName="size-5"
                 />
               ) : props.project ? (
                 <ProjectFavicon
@@ -2372,7 +2375,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               ) : (
                 <BotIcon className="size-4 text-muted-foreground" />
               )}
-              {harnessBadgeDot ? (
+              {harnessBadgeDot && statusDisplay !== "hidden" && statusDisplay !== "text" ? (
                 <span
                   className={cn(
                     "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-sidebar",
@@ -2494,7 +2497,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <AlarmClockIcon aria-hidden className="size-3" />
                         <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                       </span>
-                    ) : (inFolder || isWokeStatus) && topStatus ? (
+                    ) : comfortableChatRow && harnessBadgeDot ? null : (inFolder || isWokeStatus) &&
+                      topStatus ? (
                       // Folder rows have no status line, so the status takes the time slot.
                       // Outline rows keep the room for the title and show the icon alone.
                       <ThreadTopStatusLabel
@@ -2620,26 +2624,29 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {props.sweepAction !== null ? dragDestination : null}
             </div>
             {comfortableChatRow ? (
-              <div className="flex min-w-0 items-center gap-1.5 text-xs text-sidebar-muted-foreground">
+              <div className="flex min-h-4 min-w-0 items-center gap-1.5 text-chrome leading-snug text-sidebar-muted-foreground">
                 {threadPreviewText ? (
                   <span dir={textDirection(threadPreviewText)} className="min-w-0 flex-1 truncate">
                     {threadPreviewText}
                   </span>
                 ) : (
                   <>
-                    {activeHarnessEntry ? (
+                    {activeHarnessEntry && shows("agents") ? (
                       <span className="truncate">{activeHarnessEntry.displayName}</span>
                     ) : null}
-                    {activeHarnessEntry && checkoutThread.branch ? (
+                    {activeHarnessEntry &&
+                    shows("agents") &&
+                    shows("branch") &&
+                    checkoutThread.branch ? (
                       <span aria-hidden className="shrink-0 opacity-50">
                         ·
                       </span>
                     ) : null}
-                    {checkoutThread.branch ? (
+                    {shows("branch") && checkoutThread.branch ? (
                       <span className="min-w-0 truncate font-mono text-2xs">
                         {checkoutThread.branch}
                       </span>
-                    ) : props.projectDisplayName && !inFolder ? (
+                    ) : props.projectDisplayName && !inFolder && shows("projectName") ? (
                       <span className="min-w-0 truncate">{props.projectDisplayName}</span>
                     ) : null}
                   </>

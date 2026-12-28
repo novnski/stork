@@ -969,7 +969,7 @@ function UserTimelineRow({
               : collage
                 ? cn(
                     MEDIA_EDGE_CLASS_NAME,
-                    "w-80 max-w-full gap-px overflow-hidden rounded-2xl bg-black/9 dark:bg-white/12",
+                    "w-96 max-w-full gap-1.5 overflow-hidden rounded-2xl",
                     mediaCornerClassName,
                     regularImages.length === 2
                       ? "auto-rows-[12rem] grid-cols-2"
@@ -1002,7 +1002,7 @@ function UserTimelineRow({
                   ? cn(MEDIA_EDGE_CLASS_NAME, "overflow-hidden rounded-2xl", mediaCornerClassName)
                   : collage
                     ? cn(
-                        "overflow-hidden bg-background",
+                        "overflow-hidden rounded-xl bg-card",
                         regularImages.length === 3 && index === 0 && "row-span-2",
                         regularImages.length > 3 &&
                           regularImages.length % 2 === 1 &&
@@ -1044,7 +1044,9 @@ function UserTimelineRow({
                       "block transform-gpu",
                       standaloneMedia && image.source?.kind === "snap-shot"
                         ? "h-auto max-h-48 w-auto min-w-24 max-w-full object-contain"
-                        : "size-full object-cover",
+                        : collage
+                          ? "size-full object-contain"
+                          : "size-full object-cover",
                     )}
                   />
                 )}
@@ -1195,8 +1197,14 @@ function UserTimelineRow({
             : !mediaOnly &&
                 !fileCardsOnly &&
                 !audioOnly &&
-                "bg-message ring-1 ring-inset ring-black/6 shadow-xs dark:ring-white/10 dark:shadow-sm",
-          !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "px-4 py-2.5",
+                (ctx.chatMode && !folded
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-message ring-1 ring-inset ring-black/6 shadow-xs dark:ring-white/10 dark:shadow-sm"),
+          !folded &&
+            !mediaOnly &&
+            !fileCardsOnly &&
+            !audioOnly &&
+            (ctx.chatMode ? "px-3.5 py-2" : "px-4 py-2.5"),
           folded && expanded && "w-full",
         )}
         data-user-message-bubble=""

@@ -29,9 +29,9 @@ test(
       }).pipe(Effect.scoped),
     );
     await acvila.open(thread);
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
-    await screen.getByRole("button", kept, { exact: true }).tap();
-    const closedTab = screen.getByRole("button", closed, { exact: true });
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
+    await screen.getByRole("button", new RegExp(`^${kept}(?: |$)`)).tap();
+    const closedTab = screen.getByRole("button", new RegExp(`^${closed}(?: |$)`));
     await closedTab.waitFor();
 
     await runPromise(

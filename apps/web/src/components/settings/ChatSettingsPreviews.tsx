@@ -70,7 +70,7 @@ export function ToolCallVisibilityPreview(props: { readonly visibility: ToolCall
       <p
         className={
           isChatMode
-            ? "rounded-xl border border-border/75 bg-card/80 px-3 py-2 text-xs text-foreground"
+            ? "w-fit rounded-2xl border border-border/75 bg-card px-3 py-2 text-chrome text-foreground"
             : "pt-0.5 text-xs text-foreground"
         }
       >
@@ -79,7 +79,13 @@ export function ToolCallVisibilityPreview(props: { readonly visibility: ToolCall
 
       {isChatMode ? (
         <div className="flex items-center gap-2 pt-0.5 text-muted-foreground">
-          <ActivityIcon className="size-3.5 shrink-0 text-info" aria-hidden />
+          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-foreground">
+            <ActivityIcon className="size-3.5 shrink-0" aria-hidden />
+            <T>Activity</T>
+          </span>
+          <span className="me-2">
+            <T>Library</T>
+          </span>
           <span>
             <T>Running tests…</T>
           </span>

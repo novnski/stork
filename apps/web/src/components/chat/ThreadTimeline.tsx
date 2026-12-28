@@ -66,7 +66,12 @@ export function ThreadTimeline({
   }, [activeThreadKey, detailLoading, entries]);
   return (
     <FileLinkOpenerContext value={openFileLinkFromChat}>
-      <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
+      <MessagesTimeline
+        {...timelineProps}
+        activityItems={visibleTurnItems}
+        syncing={syncing}
+        timelineEntries={displayedEntries}
+      />
     </FileLinkOpenerContext>
   );
 }

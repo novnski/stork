@@ -5,6 +5,12 @@ import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { resolveViewedImageAsset } from "@novnski/client-runtime/work-log/presentation";
+import { ThreadMarkdownImage, MarkdownImageAvailableWidthContext } from "./ThreadMarkdownImage";
+import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
+import { ThreadHtmlRender } from "./HtmlRenderWebView";
+import { ThreadMcpApp } from "./McpAppWebView";
+import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -12,7 +18,7 @@ import { Sheet } from "../../components/ui/Sheet";
 import { useTimelineVisibleTurnItems } from "../../state/use-thread-detail";
 
 export function ThreadActivitySheet(props: {
-  readonly detailRef: ScopedThreadRef | null;
+  readonly detailRef: ScopedThreadRef;
   readonly activeRunId: RunId | null;
   readonly isWorking: boolean;
   readonly workspaceRoot?: string | null;
@@ -21,6 +27,11 @@ export function ThreadActivitySheet(props: {
   const gt = useGT();
   const m = useMessages();
   const insets = useSafeAreaInsets();
+  const [preview, setPreview] = useState<FilePreviewSource | null>(null);
+  const [width, setWidth] = useState(0);
+  const [opened, setOpened] = useState<string | null>(null);
+  const { environmentId, threadId } = props.detailRef;
+  const iconColor = useAppearancePreferences().themeVariables["--color-icon-subtle"];
   const [tab, setTab] = useState<"activity" | "library">("activity");
   const visibleTurnItems = useTimelineVisibleTurnItems(props.detailRef);
   const activity = deriveThreadActivity(visibleTurnItems, {
@@ -67,7 +78,13 @@ export function ThreadActivitySheet(props: {
             }`}
           >
             <T>
-              Library (<Var>{activity.viewedImages.length + activity.sharedVisuals.length}</Var>)
+              Library (
+              <Var>
+                {activity.viewedImages.length +
+                  activity.sharedVisuals.length +
+                  activity.uploads.length}
+              </Var>
+              )
             </T>
           </Text>
         </Pressable>
@@ -127,7 +144,7 @@ export function ThreadActivitySheet(props: {
                   ) : null}
                   <View className="gap-1.5 border-t border-border-subtle pt-2">
                     {turn.steps.map((step) => (
-                      <View key={step.id} className="flex-row items-start gap-2 py-0.5">
+                      <View key={step.id} className="items-start gap-1.5 py-1">
                         <Text
                           className={`font-sans text-xs ${
                             step.failed
@@ -139,6 +156,19 @@ export function ThreadActivitySheet(props: {
                         >
                           {step.label}
                         </Text>
+                        {step.projectedItem.item.type === "todo_list" &&
+                          step.projectedItem.item.steps.map((task) => (
+                            <Text
+                              key={task.id}
+                              className="font-sans text-sm text-foreground-secondary"
+                            >
+                              {(task.status === "completed"
+                                ? "✓  "
+                                : task.status === "running"
+                                  ? "◉  "
+                                  : "○  ") + task.text}
+                            </Text>
+                          ))}
                       </View>
                     ))}
                   </View>
@@ -147,7 +177,10 @@ export function ThreadActivitySheet(props: {
             })
           )
         ) : (
-          <View className="gap-3">
+          <View
+            className="gap-3"
+            onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))}
+          >
             <View className="gap-2 rounded-2xl border border-border-subtle bg-surface-elevated p-3.5">
               <Text className="font-acvila-semibold text-xs text-foreground">
                 <T>Viewed by agent</T>
@@ -157,30 +190,70 @@ export function ThreadActivitySheet(props: {
                   <T>Images the agent reads or captures appear here.</T>
                 </Text>
               ) : (
-                activity.viewedImages.map((image) => (
-                  <View
-                    key={image.id}
-                    className="flex-row items-center justify-between gap-2 border-t border-border-subtle pt-2"
-                  >
-                    <Text numberOfLines={1} className="flex-1 font-mono text-xs text-foreground">
-                      {image.label}
-                    </Text>
-                    <Text className="font-sans text-xs text-foreground-muted">
-                      <T>
-                        Turn <Var>{image.turnNumber}</Var>
-                      </T>
-                    </Text>
-                  </View>
-                ))
+                <MarkdownImageAvailableWidthContext value={Math.max(1, width - 30)}>
+                  {width > 0 &&
+                    activity.viewedImages.map((image) => {
+                      const asset = resolveViewedImageAsset(image.path, {
+                        threadId,
+                        workspaceRoot: props.workspaceRoot,
+                      });
+                      return (
+                        asset && (
+                          <View key={image.id} className="gap-1">
+                            <ThreadMarkdownImage
+                              environmentId={environmentId}
+                              resource={asset.resource}
+                              alt={asset.alt}
+                              srcFragment={asset.srcFragment}
+                              storedSize={image.dimensions}
+                              onPressPreview={setPreview}
+                            />
+                            <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+                              {image.label}
+                            </Text>
+                          </View>
+                        )
+                      );
+                    })}
+                </MarkdownImageAvailableWidthContext>
               )}
             </View>
+            {activity.uploads.length > 0 && width > 0 && (
+              <View className="gap-2">
+                <Text className="font-acvila-semibold text-sm text-foreground">
+                  <T>Attachments</T>
+                </Text>
+                <MarkdownImageAvailableWidthContext value={width}>
+                  {activity.uploads.map((image) => (
+                    <ThreadMarkdownImage
+                      key={image.id}
+                      environmentId={environmentId}
+                      resource={{
+                        _tag: "attachment",
+                        attachmentId: image.id,
+                        fileName: image.name,
+                        mimeType: image.mimeType,
+                        disposition: "inline",
+                      }}
+                      alt={image.name}
+                      onPressPreview={setPreview}
+                    />
+                  ))}
+                </MarkdownImageAvailableWidthContext>
+              </View>
+            )}
             {activity.sharedVisuals.length > 0 ? (
               <View className="gap-2 rounded-2xl border border-border-subtle bg-surface-elevated p-3.5">
                 <Text className="font-acvila-semibold text-xs text-foreground">
                   <T>Shared visuals</T>
                 </Text>
                 {activity.sharedVisuals.map((visual) => (
-                  <View
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: opened === visual.id }}
+                    onPress={() =>
+                      setOpened((current) => (current === visual.id ? null : visual.id))
+                    }
                     key={visual.id}
                     className="flex-row items-center justify-between gap-2 border-t border-border-subtle pt-2"
                   >
@@ -192,13 +265,38 @@ export function ThreadActivitySheet(props: {
                         Turn <Var>{visual.turnNumber}</Var>
                       </T>
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
               </View>
             ) : null}
+            {width > 0 &&
+              activity.sharedVisuals.map((visual) =>
+                opened !== visual.id ? null : visual.kind === "html-render" ? (
+                  <ThreadHtmlRender
+                    key={visual.id}
+                    environmentId={environmentId}
+                    threadId={threadId}
+                    render={visual.render}
+                    frameWidth={width}
+                    iconColor={iconColor}
+                  />
+                ) : (
+                  <ThreadMcpApp
+                    key={visual.id}
+                    environmentId={environmentId}
+                    threadId={visual.sourceThreadId}
+                    conversationThreadId={threadId}
+                    itemId={visual.itemId}
+                    revision={visual.revision}
+                    app={visual.app}
+                    width={width}
+                  />
+                ),
+              )}
           </View>
         )}
       </ScrollView>
+      <FilePreviewModal source={preview} onRequestClose={() => setPreview(null)} />
     </Sheet>
   );
 }

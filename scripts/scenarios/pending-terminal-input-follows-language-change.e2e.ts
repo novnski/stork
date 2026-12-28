@@ -23,7 +23,7 @@ test(
       return null;
     });
 
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
     const input = browser.locator(".acvila-ghostty-input:not([data-workspace-focus-default])");
     await expect(input).toHaveAttribute("aria-label", "Terminal input");
     await browser.evaluate(() => {

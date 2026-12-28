@@ -1,3 +1,4 @@
+import type { ChatAttachment } from "@novnski/contracts/chatAttachment";
 import type { AssetImageDimensions } from "@novnski/contracts/assets";
 import type { RunId, ThreadId, TurnItemId } from "@novnski/contracts/baseSchemas";
 import type {
@@ -11,6 +12,8 @@ import { htmlRenderFromToolItem, mcpAppFromToolItem } from "@novnski/shared/tool
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, type M } from "gt-i18n";
 
+import { turnItemDetailRevision } from "./itemDetail.ts";
+import { turnItemIsWorkspacePreparation } from "../state/turnItemPresentation.ts";
 import { commandDisplayText, commandProgramName } from "./commandLabel.ts";
 import {
   liveThoughtLine,
@@ -64,15 +67,26 @@ export interface ThreadActivityViewedImage extends ViewedImage {
   readonly label: string;
 }
 
-export interface ThreadActivitySharedVisual {
+export type ThreadActivitySharedVisual = {
   readonly id: string;
-  readonly kind: "html-render" | "mcp-app";
   readonly title: string;
   readonly runId: RunId | null;
   readonly turnKey: string;
   readonly turnNumber: number;
   readonly createdAt: string;
-}
+} & (
+  | {
+      readonly kind: "html-render";
+      readonly render: NonNullable<ReturnType<typeof htmlRenderFromToolItem>>;
+    }
+  | {
+      readonly kind: "mcp-app";
+      readonly app: NonNullable<ReturnType<typeof mcpAppFromToolItem>>;
+      readonly sourceThreadId: ThreadId;
+      readonly itemId: TurnItemId;
+      readonly revision: string;
+    }
+);
 
 export interface ThreadActivityTurn {
   readonly key: string;
@@ -92,6 +106,7 @@ export interface ThreadActivityTurn {
 }
 
 export interface ThreadActivitySummary {
+  readonly uploads: ReadonlyArray<ChatAttachment>;
   readonly turns: ReadonlyArray<ThreadActivityTurn>;
   readonly turnByRunId: ReadonlyMap<RunId, ThreadActivityTurn>;
   readonly viewedImages: ReadonlyArray<ThreadActivityViewedImage>;
@@ -442,6 +457,7 @@ export function deriveThreadActivity(
     sharedVisuals: ThreadActivitySharedVisual[];
   }
 
+  const uploads = new Map<string, ChatAttachment>();
   const turnsList: MutableTurn[] = [];
   const turnByKey = new Map<string, MutableTurn>();
   let pendingPrompt: { text: string; createdAt: string } | null = null;
@@ -473,8 +489,14 @@ export function deriveThreadActivity(
 
   for (const row of visibleTurnItems) {
     const { item } = row;
+    if (turnItemIsWorkspacePreparation(item) && !item.deferredWork) continue;
     const createdAt = itemCreatedIso(row);
 
+    if (item.type === "user_message") {
+      for (const attachment of item.attachments)
+        if (attachment.type === "image" && attachment.mimeType.startsWith("image/"))
+          uploads.set(attachment.id, attachment);
+    }
     if (item.type === "user_message" && item.inputIntent !== "steer") {
       const cleaned = item.text.replace(/\s+/gu, " ").trim();
       pendingPrompt = {
@@ -494,6 +516,7 @@ export function deriveThreadActivity(
         turn.sharedVisuals.push({
           id: item.id,
           kind: "html-render",
+          render: html,
           title: html.title?.trim() || resolve(msg("Visual render")),
           runId: item.runId,
           turnKey: turn.key,
@@ -508,6 +531,10 @@ export function deriveThreadActivity(
         turn.sharedVisuals.push({
           id: item.id,
           kind: "mcp-app",
+          app: mcpApp,
+          sourceThreadId: row.sourceThreadId,
+          itemId: row.sourceItemId,
+          revision: turnItemDetailRevision(item),
           title: item.title?.trim() || item.toolName || resolve(msg("App")),
           runId: item.runId,
           turnKey: turn.key,
@@ -585,6 +612,7 @@ export function deriveThreadActivity(
   return {
     turns,
     turnByRunId,
+    uploads: [...uploads.values()],
     viewedImages: allViewedImages,
     sharedVisuals: allSharedVisuals,
     activeTurn,
@@ -598,7 +626,7 @@ type ThreadPreviewShell = Pick<
 
 /**
  * Clean 1-line subtitle preview for sidebar/home thread rows derived from
- * `latestVisibleMessage` and active run state—no extra wire payload required.
+ * the bounded reply excerpt and active run state.
  */
 export function resolveThreadPreviewText(
   input: ThreadPreviewShell | { readonly source: ThreadPreviewShell },

@@ -142,7 +142,7 @@ export function AttachmentImage(props: {
             };
           }}
           image={loader}
-          resizeMode="cover"
+          resizeMode="contain"
           layout={{ ...layout, overflow: "hidden" }}
           style={style}
         />

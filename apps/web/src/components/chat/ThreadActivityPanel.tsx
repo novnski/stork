@@ -26,7 +26,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useChatActivityHighlightStore } from "~/chatActivityHighlightStore";
 import { cn } from "~/lib/utils";
-import { useRightPanelStore } from "~/rightPanelStore";
+import { LibraryHtmlRender } from "./HtmlRenderFrame";
 import { useQuietThreadShell, useThreadProjection } from "~/state/entities";
 import { useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
 import { textDirection } from "~/textDirection";
@@ -77,6 +77,7 @@ function ActivityStepRow(props: {
   readonly step: ThreadActivityStep;
   readonly threadRef: ScopedThreadRef;
   readonly workspaceRoot: string | undefined;
+  readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
 }) {
   const { step, threadRef, workspaceRoot, onImageExpand } = props;
@@ -99,12 +100,12 @@ function ActivityStepRow(props: {
         type="button"
         onClick={() => {
           if (canOpenSubagent && step.childThreadId) {
-            useRightPanelStore.getState().openThread(threadRef, step.childThreadId);
+            props.onOpenRelatedThread?.(step.childThreadId);
             return;
           }
           setExpanded((value) => !value);
         }}
-        className="flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-2.5 py-2 text-left text-chrome outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       >
         <StepIcon kind={step.kind} failed={step.failed} active={isActive} />
         <span
@@ -130,7 +131,7 @@ function ActivityStepRow(props: {
       </button>
 
       {viewedImage ? (
-        <div className="px-7 pb-2">
+        <div className="flex justify-center px-3 pb-3">
           <ChatMarkdownAssetImage
             environmentId={threadRef.environmentId}
             resource={viewedImage.resource}
@@ -146,7 +147,7 @@ function ActivityStepRow(props: {
       ) : null}
 
       {expanded && !canOpenSubagent ? (
-        <div className="mx-2 mb-2 rounded-md border border-border/70 bg-background/80 p-2 text-xs">
+        <div className="mx-2 mb-2 rounded-md border border-border/70 bg-card p-2 text-xs">
           <V2ItemInspector
             projectedItem={step.projectedItem}
             environmentId={threadRef.environmentId}
@@ -166,12 +167,21 @@ function ActivityTurnCard(props: {
   readonly threadRef: ScopedThreadRef;
   readonly workspaceRoot: string | undefined;
   readonly highlighted: boolean;
+  readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
 }) {
   const { turn, threadRef, workspaceRoot, highlighted, onImageExpand } = props;
   const gt = useGT();
   const m = useMessages();
+  const focus = useChatActivityHighlightStore((state) =>
+    state.focusedRunId === turn.runId ? state.focusSequence : 0,
+  );
   const [collapsed, setCollapsed] = useState(false);
+  const [previousFocus, setPreviousFocus] = useState(focus);
+  if (focus !== previousFocus) {
+    setPreviousFocus(focus);
+    if (focus) setCollapsed(false);
+  }
   const setHoveredRunId = useChatActivityHighlightStore((state) => state.setHoveredRunId);
   const durationText = turn.durationMs !== null ? formatDuration(turn.durationMs, m) : null;
 
@@ -181,7 +191,7 @@ function ActivityTurnCard(props: {
       onMouseEnter={() => setHoveredRunId(turn.runId)}
       onMouseLeave={() => setHoveredRunId(null)}
       className={cn(
-        "rounded-xl border bg-background/80 transition-colors",
+        "rounded-2xl border bg-card transition-colors",
         highlighted
           ? "border-info/70 ring-1 ring-info/30"
           : turn.failedCount > 0
@@ -193,10 +203,10 @@ function ActivityTurnCard(props: {
         type="button"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((value) => !value)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-t-xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-t-xl px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       >
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+          <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
             <span>
               {turn.active ? (
                 <T>
@@ -213,13 +223,13 @@ function ActivityTurnCard(props: {
           {turn.promptPreview ? (
             <p
               dir={textDirection(turn.promptPreview)}
-              className="mt-0.5 truncate text-2xs text-muted-foreground"
+              className="mt-0.5 truncate text-xs text-muted-foreground"
             >
               {turn.promptPreview}
             </p>
           ) : null}
         </div>
-        <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
           {gt`${plural(
             { count: turn.stepCount },
             {
@@ -237,6 +247,7 @@ function ActivityTurnCard(props: {
             <ActivityStepRow
               key={step.id}
               step={step}
+              onOpenRelatedThread={props.onOpenRelatedThread}
               threadRef={threadRef}
               workspaceRoot={workspaceRoot}
               onImageExpand={onImageExpand}
@@ -249,8 +260,10 @@ function ActivityTurnCard(props: {
 }
 
 export function ThreadActivityPanel(props: {
+  readonly onRevealVisual?: ((id: string) => void) | undefined;
   readonly threadRef: ScopedThreadRef;
   readonly workspaceRoot: string | undefined;
+  readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
 }) {
   const { threadRef, workspaceRoot, onImageExpand } = props;
@@ -261,6 +274,7 @@ export function ThreadActivityPanel(props: {
   const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const providers = providersByEnvironment.get(threadRef.environmentId);
   const hoveredRunId = useChatActivityHighlightStore((state) => state.hoveredRunId);
+  const focusSequence = useChatActivityHighlightStore((state) => state.focusSequence);
   const focusedRunId = useChatActivityHighlightStore((state) => state.focusedRunId);
   const activeTab = useChatActivityHighlightStore((state) => state.activeTab);
   const setActiveTab = useChatActivityHighlightStore((state) => state.setActiveTab);
@@ -280,6 +294,8 @@ export function ThreadActivityPanel(props: {
     resolve: m,
   });
 
+  const mediaCount =
+    activity.viewedImages.length + activity.sharedVisuals.length + activity.uploads.length;
   const provider =
     shell && providers
       ? (providers.find((entry) => entry.instanceId === shell.providerInstanceId) ?? null)
@@ -287,21 +303,22 @@ export function ThreadActivityPanel(props: {
 
   // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- scrolls the target turn card into view when the user clicks a chat turn's trace chip
   useEffect(() => {
-    if (!focusedRunId || activeTab !== "activity") return;
+    if (!focusSequence || !focusedRunId || activeTab !== "activity") return;
     const container = listContainerRef.current;
     if (!container) return;
     const card = container.querySelector<HTMLElement>(
       `[data-activity-turn-run="${CSS.escape(focusedRunId)}"]`,
     );
-    card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [focusedRunId, activeTab]);
+    card?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "nearest", behavior: "auto" });
+  }, [focusedRunId, activeTab, focusSequence]);
 
   const highlightedRunId = hoveredRunId ?? focusedRunId;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-card/40">
-      <div className="flex flex-col items-center gap-2 border-b border-border/70 px-4 py-3.5 text-center">
-        <div className="flex size-10 items-center justify-center rounded-xl border border-border/80 bg-background shadow-xs">
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <div className="flex flex-col items-center gap-3 px-4 pt-5 pb-4 text-center">
+        <div className="flex size-14 items-center justify-center rounded-3xl bg-card text-foreground">
           {provider ? (
             <ProviderInstanceIcon
               driverKind={provider.driver}
@@ -309,7 +326,7 @@ export function ThreadActivityPanel(props: {
               accentColor={provider.accentColor}
               acpRegistryIconUrl={provider.iconUrl}
               showBadge={false}
-              iconClassName="size-5"
+              iconClassName="size-8"
             />
           ) : (
             <ActivityIcon aria-hidden className="size-5 text-muted-foreground" />
@@ -318,7 +335,7 @@ export function ThreadActivityPanel(props: {
         {shell?.title ? (
           <h3
             dir={textDirection(shell.title)}
-            className="line-clamp-1 max-w-full text-sm font-semibold text-foreground"
+            className="line-clamp-2 max-w-full text-lg leading-snug font-medium text-foreground"
           >
             {shell.title}
           </h3>
@@ -326,7 +343,7 @@ export function ThreadActivityPanel(props: {
         <div
           role="tablist"
           aria-label={gt`Activity sections`}
-          className="inline-flex items-center gap-0.5 rounded-full border border-border/80 bg-muted/70 p-0.5"
+          className="inline-flex items-center gap-1 rounded-full"
         >
           <button
             type="button"
@@ -334,9 +351,9 @@ export function ThreadActivityPanel(props: {
             aria-selected={activeTab === "activity"}
             onClick={() => setActiveTab("activity")}
             className={cn(
-              "cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors",
+              "cursor-pointer rounded-full px-3 py-1 text-chrome font-medium transition-colors",
               activeTab === "activity"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -348,24 +365,22 @@ export function ThreadActivityPanel(props: {
             aria-selected={activeTab === "library"}
             onClick={() => setActiveTab("library")}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors",
+              "inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-chrome font-medium transition-colors",
               activeTab === "library"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             <T>Library</T>
-            {activity.viewedImages.length + activity.sharedVisuals.length > 0 ? (
-              <span className="text-2xs text-muted-foreground tabular-nums">
-                {activity.viewedImages.length + activity.sharedVisuals.length}
-              </span>
+            {mediaCount > 0 ? (
+              <span className="text-xs text-muted-foreground tabular-nums">{mediaCount}</span>
             ) : null}
           </button>
         </div>
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
-        <div ref={listContainerRef} className="flex flex-col gap-2.5 p-3">
+        <div ref={listContainerRef} className="flex flex-col gap-4 px-4 pt-1 pb-6">
           {activeTab === "activity" ? (
             activity.turns.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/75 px-4 py-8 text-center">
@@ -382,6 +397,7 @@ export function ThreadActivityPanel(props: {
                 <ActivityTurnCard
                   key={turn.key}
                   turn={turn}
+                  onOpenRelatedThread={props.onOpenRelatedThread}
                   threadRef={threadRef}
                   workspaceRoot={workspaceRoot}
                   highlighted={turn.runId !== null && highlightedRunId === turn.runId}
@@ -391,6 +407,38 @@ export function ThreadActivityPanel(props: {
             )
           ) : (
             <>
+              {activity.uploads.length > 0 && (
+                <div className="space-y-2">
+                  <p className="px-1 text-chrome text-muted-foreground">
+                    <T>Attachments</T>
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {activity.uploads.map((image) => (
+                      <div
+                        key={image.id}
+                        className="min-w-0 rounded-xl border border-border/70 bg-card p-2"
+                      >
+                        <div className="flex h-28 items-center justify-center">
+                          <ChatMarkdownAssetImage
+                            environmentId={threadRef.environmentId}
+                            resource={{
+                              _tag: "attachment",
+                              attachmentId: image.id,
+                              fileName: image.name,
+                              mimeType: image.mimeType,
+                              disposition: "inline",
+                            }}
+                            alt={image.name}
+                            maxHeightRem={7}
+                            onImageExpand={onImageExpand}
+                          />
+                        </div>
+                        <p className="mt-2 truncate text-xs">{image.name}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1 text-xs font-medium text-muted-foreground">
                   <span>
@@ -416,24 +464,26 @@ export function ThreadActivityPanel(props: {
                       return (
                         <div
                           key={entry.id}
-                          className="flex flex-col gap-1.5 rounded-xl border border-border/75 bg-background/80 p-2"
+                          className="flex flex-col gap-1.5 rounded-xl border border-border/75 bg-card p-2"
                         >
-                          <ChatMarkdownAssetImage
-                            environmentId={threadRef.environmentId}
-                            resource={asset.resource}
-                            pending={entry.pending}
-                            alt={asset.alt}
-                            srcFragment={asset.srcFragment}
-                            knownSize={entry.dimensions}
-                            workspaceRoot={workspaceRoot}
-                            maxHeightRem={7}
-                            onImageExpand={onImageExpand}
-                          />
+                          <div className="flex h-28 items-center justify-center">
+                            <ChatMarkdownAssetImage
+                              environmentId={threadRef.environmentId}
+                              resource={asset.resource}
+                              pending={entry.pending}
+                              alt={asset.alt}
+                              srcFragment={asset.srcFragment}
+                              knownSize={entry.dimensions}
+                              workspaceRoot={workspaceRoot}
+                              maxHeightRem={7}
+                              onImageExpand={onImageExpand}
+                            />
+                          </div>
                           <div className="min-w-0">
-                            <p dir="ltr" className="truncate text-2xs font-medium text-foreground">
+                            <p dir="ltr" className="truncate text-xs font-medium text-foreground">
                               {entry.label}
                             </p>
-                            <p className="text-2xs text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               <T>
                                 Turn <Var>{entry.turnNumber}</Var>
                               </T>
@@ -460,17 +510,32 @@ export function ThreadActivityPanel(props: {
                         key={visual.id}
                         className="flex items-center justify-between gap-2 rounded-xl border border-border/75 bg-background/80 px-3 py-2 text-xs"
                       >
-                        <span
-                          dir={textDirection(visual.title)}
-                          className="min-w-0 truncate font-medium text-foreground"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            props.onRevealVisual?.(
+                              visual.kind === "mcp-app" ? "mcp-app:" + visual.id : visual.id,
+                            )
+                          }
+                          className="min-w-0 flex-1 cursor-pointer text-left hover:underline"
                         >
-                          {visual.title}
-                        </span>
-                        <span className="shrink-0 text-2xs text-muted-foreground">
-                          <T>
-                            Turn <Var>{visual.turnNumber}</Var>
-                          </T>
-                        </span>
+                          <span
+                            className="block truncate text-chrome font-medium"
+                            dir={textDirection(visual.title)}
+                          >
+                            {visual.title}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            <T>
+                              Turn <Var>{visual.turnNumber}</Var>
+                            </T>
+                          </span>
+                        </button>
+                        {visual.kind === "html-render" ? (
+                          <LibraryHtmlRender threadRef={threadRef} render={visual.render} />
+                        ) : (
+                          <ChevronRightIcon className="size-4" aria-hidden />
+                        )}
                       </div>
                     ))}
                   </div>

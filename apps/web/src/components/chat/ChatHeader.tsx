@@ -110,6 +110,10 @@ export const ChatHeader = memo(function ChatHeader({
       resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings))
     : undefined;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
+  const conversationHeader =
+    useClientSettings((settings) => settings.toolCallVisibility === "chat") &&
+    isServerThread &&
+    originTitle === null;
   const interfaceFont = useClientSettings((settings) => settings.fontFamilySans);
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
@@ -293,8 +297,8 @@ export const ChatHeader = memo(function ChatHeader({
     <div
       ref={breadcrumbContainerRef}
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-10" : "pr-24",
+        "@container/thread-heading flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
+        rightPanelOpen ? "pr-10 sm:pr-6" : "pr-18 sm:pr-14",
       )}
       onContextMenu={handleHeaderContextMenu}
     >
@@ -304,7 +308,9 @@ export const ChatHeader = memo(function ChatHeader({
       >
         {activeProject ? (
           <>
-            <WorkspaceBreadcrumbItem className="shrink">
+            <WorkspaceBreadcrumbItem
+              className={conversationHeader ? "shrink @md/thread-heading:max-w-1/4" : "shrink"}
+            >
               {onNewThreadInProject === undefined ? (
                 <SharedTooltipTrigger
                   render={
@@ -336,7 +342,9 @@ export const ChatHeader = memo(function ChatHeader({
                 </SharedTooltipTrigger>
               )}
             </WorkspaceBreadcrumbItem>
-            <WorkspaceBreadcrumbSeparator>
+            <WorkspaceBreadcrumbSeparator
+              className={cn(conversationHeader && "@md/thread-heading:hidden")}
+            >
               <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
             </WorkspaceBreadcrumbSeparator>
           </>
@@ -374,7 +382,15 @@ export const ChatHeader = memo(function ChatHeader({
             </WorkspaceBreadcrumbSeparator>
           </>
         ) : null}
-        <WorkspaceBreadcrumbItem current className="min-w-10 flex-1">
+        <WorkspaceBreadcrumbItem
+          current
+          className={cn(
+            "min-w-10 flex-1",
+            conversationHeader &&
+              renamingTitle === null &&
+              "@md/thread-heading:absolute @md/thread-heading:start-1/2 @md/thread-heading:max-w-[48%] @md/thread-heading:-translate-x-1/2 rtl:@md/thread-heading:translate-x-1/2",
+          )}
+        >
           {renamingTitle !== null ? (
             <input
               autoFocus
@@ -406,11 +422,21 @@ export const ChatHeader = memo(function ChatHeader({
                   aria-haspopup="menu"
                   onClick={openMenuFromTitle}
                   onDoubleClick={canOperateThread ? handleTitleDoubleClick : undefined}
-                  className="group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className={cn(
+                    "group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    conversationHeader &&
+                      "@md/thread-heading:rounded-full @md/thread-heading:border @md/thread-heading:bg-card @md/thread-heading:px-3 @md/thread-heading:py-1 @md/thread-heading:shadow-xs",
+                  )}
                 />
               }
               label={<div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>}
             >
+              {conversationHeader && (
+                <span
+                  aria-hidden
+                  className="me-1 hidden size-2.5 shrink-0 rounded-full bg-primary @md/thread-heading:block"
+                />
+              )}
               <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
                 <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
               </h2>
@@ -459,7 +485,7 @@ export const ChatHeader = memo(function ChatHeader({
           render={
             <Button
               type="button"
-              size="xs"
+              size="icon-sm"
               variant={activityOpen ? "secondary" : "ghost-muted"}
               onClick={onOpenActivity}
               aria-pressed={activityOpen}
@@ -468,10 +494,7 @@ export const ChatHeader = memo(function ChatHeader({
           }
           label={<T>Inspect tool calls and viewed images</T>}
         >
-          <ActivityIcon aria-hidden className="size-3.5" />
-          <span className="hidden sm:inline">
-            <T>Activity</T>
-          </span>
+          <ActivityIcon aria-hidden className="size-4" />
         </SharedTooltipTrigger>
       ) : null}
     </div>

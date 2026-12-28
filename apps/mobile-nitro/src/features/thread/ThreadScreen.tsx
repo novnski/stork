@@ -764,6 +764,12 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
 
   // apps/mobile reaches these from its command palette and the thread row; Nitro has no palette.
   const threadMenuItems = [
+    {
+      id: "thread-activity",
+      title: m(msg("Activity")),
+      icon: "list.bullet",
+      onPress: openActivity,
+    },
     ...activityMenuItems,
     ...(hasDevin && editorCwd !== null
       ? [

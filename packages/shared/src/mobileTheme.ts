@@ -708,18 +708,27 @@ export function getMobileThemeVariables(
         : colors.sidebarRowActive
       : colors.muted;
   const mobileColors =
-    themeId === DEFAULT_MOBILE_THEME_ID && accentColor === null
+    themeId === DEFAULT_MOBILE_THEME_ID &&
+    accentColor === null &&
+    appearance === "dark" &&
+    darkSurfaceStyle === "charcoal"
       ? {
           ...colors,
-          messageSurface: flattenThemeColor(
-            themeColorWithAlpha(
-              appearance === "dark" ? colors.sidebarRowActive : colors.border,
-              0.3,
-            ),
-            colors.messageSurface,
-          ),
+          messageSurface: colors.messageAction,
+          messageForeground: colors.messageActionForeground,
         }
-      : colors;
+      : themeId === DEFAULT_MOBILE_THEME_ID && accentColor === null
+        ? {
+            ...colors,
+            messageSurface: flattenThemeColor(
+              themeColorWithAlpha(
+                appearance === "dark" ? colors.sidebarRowActive : colors.border,
+                0.3,
+              ),
+              colors.messageSurface,
+            ),
+          }
+        : colors;
   const accentPalette =
     accentColor === null
       ? null

@@ -1720,8 +1720,22 @@ function ComposerPromptEditorTiptapInner(
     return true;
   };
 
+  // Unkeyed previews must mount their inline chips before React node views start flushing synchronously.
+  const [initialPreview] = useState(() =>
+    !draftKey && value
+      ? {
+          value,
+          doc: buildDocJson(value, (name) => composerSkillMeta(skills, name), {
+            styling: richText,
+            literalText,
+            isKnownModel: (instanceId, model) => modelKeys.has(modelMentionKey(instanceId, model)),
+          }),
+        }
+      : null,
+  );
   const editor = useEditor(
     {
+      ...(initialPreview ? { content: initialPreview.doc } : {}),
       extensions: richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS,
       editable: !disabled,
       // The composer parses pasted and dropped text itself; paste rules would restyle literal `*`.
@@ -2383,8 +2397,7 @@ function ComposerPromptEditorTiptapInner(
       const restoredState = restoreSavedDraftState(null);
       if (restoredState) {
         applyRestoredHistoryState(restoredState);
-      } else if (value.length > 0) {
-        // Hydrate initial drafts here instead of passing content to useEditor, which would rebuild doc JSON on every render.
+      } else if (value.length > 0 && initialPreview?.value !== value) {
         editor.view.updateState(
           EditorState.create({
             doc: editor.schema.nodeFromJSON(
@@ -2446,6 +2459,7 @@ function ComposerPromptEditorTiptapInner(
     draftKey,
     editor,
     editorMode,
+    initialPreview,
     expandEditorCursor,
     initialExpandedCursor,
     literalText,

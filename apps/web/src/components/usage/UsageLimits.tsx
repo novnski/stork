@@ -395,10 +395,12 @@ export function ResetCredits({
 
 /** Advance now only on explicit refresh to avoid page repaints from ticking. */
 export function UsageLimitsSection({
+  onShowTokens,
   selectedEnvironmentIds,
   hiddenProviders,
   now,
 }: {
+  readonly onShowTokens?: (() => void) | undefined;
   readonly selectedEnvironmentIds: ReadonlySet<EnvironmentId> | null;
   readonly hiddenProviders: ReadonlySet<UsageProviderKind>;
   readonly now: number;
@@ -433,5 +435,5 @@ export function UsageLimitsSection({
       ];
     }),
   );
-  return <UsageLimitsPooled presentations={selected} now={now} />;
+  return <UsageLimitsPooled onShowTokens={onShowTokens} presentations={selected} now={now} />;
 }

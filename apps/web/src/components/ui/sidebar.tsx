@@ -30,7 +30,7 @@ import { resolveSidebarState, type ResponsiveSidebarState } from "./sidebarState
 import * as Schema from "effect/Schema";
 import { announceSidebarVisibility } from "~/lib/accessibilityAnnouncements";
 
-const SIDEBAR_WIDTH = "16rem";
+const SIDEBAR_WIDTH = "17.25rem";
 const SIDEBAR_WIDTH_MOBILE = "calc(100vw - var(--spacing) * 3)";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_RESIZE_DEFAULT_MIN_WIDTH = 16 * 16;
@@ -762,11 +762,17 @@ function SidebarRail({
   return <SharedTooltipTrigger render={rail} label={railTitle} side="right" />;
 }
 
-function SidebarInput({ className, ...props }: Omit<InputProps, "unstyled" | "variant">) {
+function SidebarInput({
+  className,
+  collapsed = false,
+  ...props
+}: Omit<InputProps, "unstyled" | "variant"> & { collapsed?: boolean }) {
   return (
     <Input
       className={cn(
         "[&_[data-slot=input]]:h-auto [&_[data-slot=input]]:p-0 [&_[data-slot=input]]:font-medium [&_[data-slot=input]]:text-sidebar-foreground [&_[data-slot=input]]:text-sm [&_[data-slot=input]]:leading-normal [&_[data-slot=input]]:placeholder:text-sidebar-muted-foreground",
+        collapsed &&
+          "absolute inset-0 flex cursor-pointer items-center opacity-0 [&_input]:h-full [&_input]:cursor-pointer",
         className,
       )}
       unstyled
@@ -903,6 +909,10 @@ const sidebarMenuButtonVariants = cva(
       variant: {
         default: "font-medium text-sidebar-muted-foreground/80",
         outline: "bg-sidebar-control-surface ring-1 ring-sidebar-border",
+        round:
+          "size-9 rounded-full border border-sidebar-border bg-card text-sidebar-foreground [&>svg]:text-current not-pointer-fine:size-11",
+        scope:
+          "h-9 w-auto min-w-0 max-w-full shrink gap-1.5 rounded-full px-2 text-sm font-medium text-sidebar-foreground group-data-[searching=true]/sidebar-tools:size-9 group-data-[searching=true]/sidebar-tools:px-0 not-pointer-fine:h-11",
       },
     },
   },

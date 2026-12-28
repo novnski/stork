@@ -1,3 +1,4 @@
+import { deriveThreadActivity } from "@novnski/client-runtime/work-log/thread-activity";
 import * as DateTime from "effect/DateTime";
 import { type M, mSource, msg, plural, part } from "gt-react";
 import {
@@ -1997,6 +1998,7 @@ function deriveTimelineTurnFolds(
 export function deriveMessagesTimelineRows(
   input: {
     locale?: string;
+    activityItems?: Parameters<typeof deriveThreadActivity>[0] | undefined;
     timelineEntries: ReadonlyArray<TimelineEntry>;
     pendingApprovalRequestIds?: ReadonlySet<RuntimeRequestId>;
     latestRun?: TimelineLatestRun | null;
@@ -2088,50 +2090,19 @@ export function deriveMessagesTimelineRows(
   );
   const chatMode = input.toolCallVisibility === "chat";
   const chatTurnSummaryByRunId = new Map<RunId, ChatTurnActivityBadge>();
-  if (chatMode) {
-    const statsByRun = new Map<
-      RunId,
-      {
-        stepCount: number;
-        hasFailure: boolean;
-        firstAt: string;
-        lastAt: string;
-        workEntries: WorkLogEntry[];
-      }
-    >();
-    for (const entry of input.timelineEntries) {
-      if (entry.kind !== "work") continue;
-      const runId = entry.entry.runId ?? null;
-      if (runId === null) continue;
-      if (entry.entry.itemType === "system_notice" || entry.entry.itemType === "notification")
-        continue;
-      const existing = statsByRun.get(runId);
-      const entryEnd = timelineEntryEnd(entry);
-      const failed = workEntryDisplayIndicatesToolFailure(entry.entry);
-      if (existing) {
-        existing.stepCount += 1;
-        existing.hasFailure ||= failed;
-        if (entryEnd > existing.lastAt) existing.lastAt = entryEnd;
-        existing.workEntries.push(entry.entry);
-      } else {
-        statsByRun.set(runId, {
-          stepCount: 1,
-          hasFailure: failed,
-          firstAt: entry.createdAt,
-          lastAt: entryEnd,
-          workEntries: [entry.entry],
-        });
-      }
-    }
-    for (const [runId, stats] of statsByRun) {
-      const elapsedMs = computeElapsedMs(stats.firstAt, stats.lastAt);
+  if (chatMode && input.activityItems) {
+    const activity = deriveThreadActivity(input.activityItems, { resolve });
+    for (const [runId, turn] of activity.turnByRunId) {
+      if (!turn.stepCount && !turn.sharedVisuals.length) continue;
       chatTurnSummaryByRunId.set(runId, {
         runId,
-        stepCount: stats.stepCount,
-        viewedImageCount: workEntriesViewedImages(stats.workEntries).length,
+        stepCount: turn.stepCount,
+        viewedImageCount: turn.viewedImageCount,
         durationLabel:
-          elapsedMs !== null && elapsedMs >= 1000 ? formatDuration(elapsedMs, resolve) : null,
-        hasFailure: stats.hasFailure,
+          turn.durationMs !== null && turn.durationMs >= 1000
+            ? formatDuration(turn.durationMs, resolve)
+            : null,
+        hasFailure: turn.failedCount > 0,
       });
     }
   }

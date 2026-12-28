@@ -832,10 +832,12 @@ function PoolSection({
 }
 
 export function UsageLimitsPooled({
+  onShowTokens,
   presentations,
   now,
 }: {
   readonly presentations: LimitPresentations;
+  readonly onShowTokens?: (() => void) | undefined;
   readonly now: number;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
@@ -856,9 +858,16 @@ export function UsageLimitsPooled({
       notices.length === 0 &&
       externalLinks.length === 0 &&
       quotaSources.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          <T>No provider on the selected environments reports subscription limits.</T>
-        </p>
+        <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-2xl border bg-card p-7 text-center sm:mt-16">
+          <p className="text-sm text-muted-foreground">
+            <T>No provider on the selected environments reports subscription limits.</T>
+          </p>
+          {onShowTokens && (
+            <Button variant="secondary" onClick={onShowTokens}>
+              <T>View token usage</T>
+            </Button>
+          )}
+        </div>
       ) : null}
       <SegmentPopoverContext value={segmentPopover}>
         {pools.map((pool) => (

@@ -41,9 +41,17 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
     layoutControls,
     ...tabs
   } = props;
+  const activity =
+    tabs.surfaces.find((surface) => surface.id === tabs.activeSurfaceId)?.kind === "activity";
   const inlineSize = usePreviewPanelInlineSize({
     container: workspaceLayoutElement,
-    widthStorageKey,
+    ...(activity
+      ? {
+          defaultWidth: 320,
+          minWidth: 280,
+          widthStorageKey: (widthStorageKey ?? "acvila:preview-panel-width") + ":activity",
+        }
+      : { widthStorageKey }),
   });
   const previewState = useThreadPreviewState(threadRef);
   const resolvePreviewRuntimeTabId = (tabId: string) =>

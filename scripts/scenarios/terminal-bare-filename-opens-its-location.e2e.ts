@@ -26,7 +26,7 @@ const readLines = (file: string) =>
   );
 
 test(
-  "Ctrl+click on a bare compiler filename in the terminal opens that file at its line and column",
+  "Modifier-click on a bare compiler filename in the terminal opens that file at its line and column",
   WEB,
   async ({ acvila, app, browser, screen }) => {
     await runPromise(
@@ -40,12 +40,12 @@ test(
     const thread = await acvila.thread({ project, title: "Build", messages: ["Build it"] });
     await acvila.open(thread);
 
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
     const input = screen.getByRole("textbox", "Terminal input");
     // The input mounts before fonts and WASM finish loading and its handlers are installed.
     await expect(input).toHaveAttribute("data-workspace-focus-default", "");
     await input.focus();
-    await browser.keyboard.type("cat build.log; echo done > cat.done\n");
+    await browser.keyboard.type("command cat build.log; echo done > cat.done\n");
     await expect.poll(() => readLines(`${project}/cat.done`), { timeout: 30_000 }).not.toEqual([]);
     await app.screenshot("diagnostic-printed");
 
@@ -59,10 +59,10 @@ test(
     });
     if (!canvas) throw new Error("The terminal canvas is not on the page.");
     await browser.mouse.move(canvas.x + 16, canvas.y + canvas.height / 2);
-    await browser.keyboard.down("Control");
+    await browser.keyboard.down("ControlOrMeta");
     await browser.mouse.down();
     await browser.mouse.up();
-    await browser.keyboard.up("Control");
+    await browser.keyboard.up("ControlOrMeta");
     await app.screenshot("after-ctrl-click");
 
     await expect

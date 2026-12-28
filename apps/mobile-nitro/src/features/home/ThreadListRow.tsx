@@ -1,3 +1,6 @@
+import { useAtomValue } from "@effect/atom-react";
+import { preferencesAtom } from "../../state/preferences.ts";
+import { resolveThreadPreviewText } from "@novnski/client-runtime/work-log/thread-activity";
 import { ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
 import { formatModelSlugName } from "@novnski/shared/model";
 import { toServerClock } from "@novnski/client-runtime/clock";
@@ -747,6 +750,7 @@ interface ThreadCardLive {
 }
 
 interface ThreadCardProps {
+  readonly previewText?: string | null;
   readonly thread: EnvironmentThreadShell;
   readonly wokeAt: string | null;
   readonly pinned: boolean;
@@ -1140,6 +1144,10 @@ function defaultThreadCard(
           >
             {error.text}
           </Text>
+        ) : props.previewText ? (
+          <Text fontSize={13} color={tone.tertiary} numberOfLines={1} layout={FLEX_ONE_LAYOUT}>
+            {props.previewText}
+          </Text>
         ) : context.environmentLabel !== null ? (
           <View layout={ENV_ROW_LAYOUT}>
             {context.machine === undefined ? null : (
@@ -1275,6 +1283,7 @@ export function threadRowsEqual(left: ThreadRowData, right: ThreadRowData): bool
 }
 
 function ThreadListRowView(props: ThreadRowData) {
+  const showPreviews = useAtomValue(preferencesAtom, (p) => p.toolCallVisibility === "chat");
   const theme = useTheme();
   const rowStyles = themeRowStyles(theme);
   const m = useMessages();
@@ -1733,6 +1742,8 @@ function ThreadListRowView(props: ThreadRowData) {
         (usesCustomLayout ? threadCardLines : defaultThreadCard)(
           {
             thread,
+            previewText:
+              showPreviews && !usesCustomLayout ? resolveThreadPreviewText(thread, m) : null,
             wokeAt: item.item.wokeAt,
             pinned: item.item.pinned,
             hasQueuedMessages: item.hasQueuedMessages,

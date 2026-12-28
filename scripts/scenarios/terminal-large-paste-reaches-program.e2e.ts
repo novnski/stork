@@ -65,7 +65,7 @@ test(
       );
     await acvila.open(thread);
 
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
     const terminal = screen.getByLabel("Terminal input");
 
     // Input sent before the shell runs is dropped, so retype until it lands.

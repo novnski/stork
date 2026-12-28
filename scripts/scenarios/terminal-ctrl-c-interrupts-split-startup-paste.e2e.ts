@@ -74,7 +74,7 @@ test(
       };
     });
     await acvila.open(thread);
-    await screen.getByRole("button", "Toggle terminal drawer").tap();
+    await screen.getByRole("button", "Toggle right panel").press("ControlOrMeta+j");
     const terminal = screen.getByLabel("Terminal input");
     await terminal.focus();
     await expect.poll(() => read("prompt")).toBe("Continue startup?");
@@ -119,8 +119,9 @@ test(
         return null;
       });
       await terminal.focus();
-      await browser.keyboard.press("Control+Shift+A");
-      await browser.keyboard.press("Control+Shift+C");
+      const mac = await browser.evaluate(() => navigator.platform.startsWith("Mac"));
+      await browser.keyboard.press(mac ? "Meta+a" : "Control+Shift+A");
+      await browser.keyboard.press(mac ? "Meta+c" : "Control+Shift+C");
       return browser.evaluate(() => document.body.dataset.terminalCopy ?? "");
     };
 

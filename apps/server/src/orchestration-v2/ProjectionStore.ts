@@ -76,6 +76,7 @@ import {
   type OrchestrationV2ThreadShellSnapshot,
   type OrchestrationV2ShellThreadStatus,
   type OrchestrationV2ThreadShell,
+  OrchestrationV2LatestVisibleMessageSummaryJson,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2TurnItem,
 } from "@novnski/contracts/orchestrationV2";
@@ -1891,6 +1892,7 @@ type ShellThreadRow = {
   readonly pending_request_payload_json: string | null;
   readonly pending_secret_request_payload_json: string | null;
   readonly pending_link_request_payload_json: string | null;
+  readonly message_preview: string | null;
   readonly latest_user_message_at: string | null;
   readonly latest_user_authored_message_at: string | null;
   readonly has_actionable_proposed_plan: number;
@@ -2635,6 +2637,17 @@ export function threadShellFromProjection(
     }
   }
   const latestUserMessage = userMessages[0] ?? null;
+  const preview =
+    latestRun?.status === "completed"
+      ? projection.visibleTurnItems.findLast(
+          ({ item }) =>
+            item.runId === latestRun.id &&
+            item.type === "assistant_message" &&
+            item.status === "completed" &&
+            !item.streaming &&
+            item.text.length > 0,
+        )?.item
+      : undefined;
   const pendingBackgroundTasks = derivePendingBackgroundWork({
     latestRun,
     providerThreads: projection.providerThreads,
@@ -2729,9 +2742,15 @@ export function threadShellFromProjection(
     ),
     pendingRuntimeRequest,
     pendingGuestMessageCount: pendingGuestMessageCount(projection.thread.guestShare),
-    // Thread detail owns message bodies. Keeping them out of shell rows makes
-    // initial hydration and streaming updates independent of transcript size.
-    latestVisibleMessage: null,
+    latestVisibleMessage:
+      preview?.type === "assistant_message"
+        ? {
+            id: preview.messageId,
+            role: "assistant",
+            text: Array.from(preview.text.slice(0, 192)).slice(0, 96).join(""),
+            updatedAt: preview.updatedAt,
+          }
+        : null,
     latestUserMessageAt: latestUserMessage?.updatedAt ?? null,
     latestUserAuthoredMessageAt,
     hasActionableProposedPlan: projection.plans.some(
@@ -2925,6 +2944,7 @@ type ShellThreadState = {
   readonly lastErrorCode: OrchestrationV2ThreadShell["lastErrorCode"];
   readonly usageLimitResetAt: OrchestrationV2ThreadShell["usageLimitResetAt"];
   readonly pendingRuntimeRequest: OrchestrationV2PendingRuntimeRequestSummary | null;
+  readonly latestVisibleMessage: OrchestrationV2ThreadShell["latestVisibleMessage"];
   readonly latestUserMessageAt: DateTime.Utc | null;
   readonly latestUserAuthoredMessageAt: DateTime.Utc | null;
   readonly hasActionableProposedPlan: boolean;
@@ -3021,7 +3041,7 @@ function shellFromState(input: {
     usageLimitResetAt: input.state.usageLimitResetAt,
     pendingRuntimeRequest: input.state.pendingRuntimeRequest,
     pendingGuestMessageCount: pendingGuestMessageCount(input.state.thread.guestShare),
-    latestVisibleMessage: null,
+    latestVisibleMessage: input.state.latestVisibleMessage,
     latestUserMessageAt: input.state.latestUserMessageAt,
     latestUserAuthoredMessageAt: input.state.latestUserAuthoredMessageAt,
     hasActionableProposedPlan: input.state.hasActionableProposedPlan,
@@ -13121,6 +13141,20 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         AND link.type = 'link_request' AND link.status = 'waiting'
     ) THEN ${latestUserAuthoredMessageAt} END`;
 
+    const decodePreview = Schema.decodeEffect(
+      Schema.fromJsonString(OrchestrationV2LatestVisibleMessageSummaryJson),
+    );
+    // Read only a settled reply on the presented run. Never fan streaming text out to shell subscribers.
+    const messagePreview = sql`CASE WHEN presented.status = 'completed' THEN (
+      SELECT json_object('id', json_extract(reply.payload_json, '$.messageId'), 'role', 'assistant',
+        'text', substr(json_extract(reply.payload_json, '$.text'), 1, 96), 'updatedAt', reply.updated_at)
+      FROM orchestration_v2_projection_turn_items reply
+      WHERE reply.thread_id = t.thread_id AND reply.run_id = presented.run_id
+        AND reply.type = 'assistant_message' AND reply.status = 'completed'
+        AND json_extract(reply.payload_json, '$.streaming') IS NOT 1
+        AND json_extract(reply.payload_json, '$.text') <> ''
+      ORDER BY reply.ordinal DESC LIMIT 1
+    ) END`;
     const selectShellThreadRows = (
       threadId?: ThreadId,
       {
@@ -13263,6 +13297,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 ORDER BY link.updated_at DESC, link.turn_item_id DESC
                 LIMIT 1
               ) AS pending_link_request_payload_json,
+              ${awarenessOnly ? sql`NULL` : messagePreview} AS message_preview,
               ${awarenessOnly ? sql`NULL` : latestUserMessageAt} AS latest_user_message_at,
               ${awarenessOnly ? linkReplyAt : latestUserAuthoredMessageAt} AS latest_user_authored_message_at,
               EXISTS (
@@ -14074,6 +14109,10 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             row.last_error,
           ),
           pendingRuntimeRequest,
+          latestVisibleMessage:
+            row.message_preview === null
+              ? null
+              : yield* decodePreview(row.message_preview).pipe(Effect.orElseSucceed(() => null)),
           latestUserMessageAt:
             row.latest_user_message_at === null
               ? null
