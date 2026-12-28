@@ -25,7 +25,15 @@ export function ThreadActivitySheet() {
   const m = useMessages();
   const params = useRoute().params as DetailRoutes["ThreadActivity"];
   const threadRef = scopeThreadRef(params.environmentId, params.threadId);
-  const [tab, setTab] = useState<"activity" | "library" | "details">("activity");
+  const [tab, setTab] = useState<"activity" | "library" | "details">("details");
+  const [expandedTurns, setExpandedTurns] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleTurn = (key: string) =>
+    setExpandedTurns((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const items = useAtomValue(
     environmentThreadDetails.isolatedTimelineVisibleTurnItemsAtom(threadRef),
@@ -59,6 +67,23 @@ export function ThreadActivitySheet() {
     >
       <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Pressable
+          onPress={() => setTab("details")}
+          layout={{ paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1 }}
+          style={{
+            background: tab === "details" ? theme.subtle : "transparent",
+            cornerRadius: 999,
+            borderColor: theme.border,
+          }}
+        >
+          <Text
+            fontSize={13}
+            fontWeight="semibold"
+            color={tab === "details" ? theme.foreground : theme.muted}
+          >
+            {m(msg("Details"))}
+          </Text>
+        </Pressable>
+        <Pressable
           onPress={() => setTab("activity")}
           layout={{ paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1 }}
           style={{
@@ -90,23 +115,6 @@ export function ThreadActivitySheet() {
             color={tab === "library" ? theme.foreground : theme.muted}
           >
             {m(msg`Library (${{ count: libraryCount }})`)}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => setTab("details")}
-          layout={{ paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1 }}
-          style={{
-            background: tab === "details" ? theme.subtle : "transparent",
-            cornerRadius: 999,
-            borderColor: theme.border,
-          }}
-        >
-          <Text
-            fontSize={13}
-            fontWeight="semibold"
-            color={tab === "details" ? theme.foreground : theme.muted}
-          >
-            {m(msg("Details"))}
           </Text>
         </Pressable>
       </View>
@@ -152,6 +160,7 @@ export function ThreadActivitySheet() {
           </View>
         ) : (
           activity.turns.map((turn) => {
+            const expanded = expandedTurns.has(turn.key);
             const duration = turn.durationMs !== null ? formatDuration(turn.durationMs, m) : null;
             const stepsLabel = m(
               msg`${plural(
@@ -172,62 +181,67 @@ export function ThreadActivitySheet() {
                   borderColor: theme.border,
                 }}
               >
-                <View
-                  layout={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
-                  <Text fontSize={13} fontWeight="semibold" color={theme.foreground}>
-                    {turn.active
-                      ? m(msg`Turn ${{ turn: turn.turnNumber }} · Live`)
-                      : m(msg`Turn ${{ turn: turn.turnNumber }}`)}
-                  </Text>
-                  <Text fontSize={12} color={theme.muted}>
-                    {duration ? `${stepsLabel} · ${duration}` : stepsLabel}
-                  </Text>
-                </View>
-                {turn.promptPreview ? (
-                  <Text fontSize={12} color={theme.muted} numberOfLines={1}>
-                    {turn.promptPreview}
-                  </Text>
-                ) : null}
-                <View layout={{ gap: 6, paddingTop: 4 }}>
-                  {turn.steps.map((step) => (
-                    <View key={step.id} layout={{ gap: 5 }}>
-                      <Text
-                        fontSize={12}
-                        numberOfLines={2}
-                        color={
-                          step.failed
-                            ? theme.danger
-                            : step.status === "inProgress"
-                              ? theme.foreground
-                              : theme.secondary
-                        }
-                      >
-                        {step.label}
-                      </Text>
-                      {step.projectedItem.item.type === "todo_list" &&
-                        step.projectedItem.item.steps.map((task) => (
-                          <Text
-                            key={task.id}
-                            fontSize={14}
-                            color={task.status === "running" ? theme.foreground : theme.secondary}
-                            numberOfLines={0}
-                          >
-                            {(task.status === "completed"
-                              ? "✓  "
-                              : task.status === "running"
-                                ? "◉  "
-                                : "○  ") + task.text}
-                          </Text>
-                        ))}
-                    </View>
-                  ))}
-                </View>
+                <Pressable onPress={() => toggleTurn(turn.key)} layout={{ gap: 6 }}>
+                  <View
+                    layout={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <Text fontSize={13} fontWeight="semibold" color={theme.foreground}>
+                      {expanded ? "⌄  " : "›  "}
+                      {turn.active
+                        ? m(msg`Turn ${{ turn: turn.turnNumber }} · Live`)
+                        : m(msg`Turn ${{ turn: turn.turnNumber }}`)}
+                    </Text>
+                    <Text fontSize={12} color={theme.muted}>
+                      {duration ? `${stepsLabel} · ${duration}` : stepsLabel}
+                    </Text>
+                  </View>
+                  {turn.promptPreview ? (
+                    <Text fontSize={12} color={theme.muted} numberOfLines={1}>
+                      {turn.promptPreview}
+                    </Text>
+                  ) : null}
+                </Pressable>
+                {expanded && (
+                  <View layout={{ gap: 6, paddingTop: 4 }}>
+                    {turn.steps.map((step) => (
+                      <View key={step.id} layout={{ gap: 5 }}>
+                        <Text
+                          fontSize={12}
+                          numberOfLines={2}
+                          color={
+                            step.failed
+                              ? theme.danger
+                              : step.status === "inProgress"
+                                ? theme.foreground
+                                : theme.secondary
+                          }
+                        >
+                          {step.label}
+                        </Text>
+                        {step.projectedItem.item.type === "todo_list" &&
+                          step.projectedItem.item.steps.map((task) => (
+                            <Text
+                              key={task.id}
+                              fontSize={14}
+                              color={task.status === "running" ? theme.foreground : theme.secondary}
+                              numberOfLines={0}
+                            >
+                              {(task.status === "completed"
+                                ? "✓  "
+                                : task.status === "running"
+                                  ? "◉  "
+                                  : "○  ") + task.text}
+                            </Text>
+                          ))}
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
             );
           })

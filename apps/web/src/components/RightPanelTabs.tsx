@@ -219,7 +219,7 @@ function shouldOpenDefaultBrowserProfileFromMenuClick(pointerType: string | unde
 
 const SURFACE_DISABLED_REASONS = {
   browser: msg("Browser previews are only available in the Acvila desktop app."),
-  activity: msg("Activity is only available from a thread."),
+  activity: msg("Overview is only available from a thread."),
   terminal: msg("Terminal surfaces are only available from a project thread."),
   files: msg("Files are only available when a project is open."),
   diff: msg("Diff is only available for server threads in Git repositories."),
@@ -406,7 +406,7 @@ function RightPanelEmptyState(props: {
     ...(props.onAddActivity
       ? [
           {
-            label: msg("Activity"),
+            label: msg("Overview"),
             description: msg("Inspect tool calls, reasoning, and images viewed by the agent."),
             icon: ActivityIcon,
             shortcut: "W",
@@ -690,7 +690,7 @@ function surfaceTitle(
 ): string {
   switch (surface.kind) {
     case "activity":
-      return resolve(msg("Activity"));
+      return resolve(msg("Overview"));
     case "diff":
       return resolve(msg("Diff"));
     case "files":
@@ -788,7 +788,7 @@ function SurfaceIcon({
     case "preview":
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
     case "activity":
-      return <ActivityIcon className="size-3 shrink-0" />;
+      return <ActivityIcon className="size-4 shrink-0" />;
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
     case "files":
@@ -1245,7 +1245,7 @@ function RightPanelTab(
                   onStartRename(surface.id);
                 }
               }}
-              className="cursor-pointer flex min-w-0 items-center before:absolute before:inset-0 before:-z-10 before:rounded-md"
+              className="cursor-pointer flex min-w-0 items-center before:absolute before:inset-0 before:-z-10 before:rounded-full"
               aria-pressed={props.active || props.selected}
               aria-label={
                 tabActivityState === null
@@ -1302,7 +1302,7 @@ function RightPanelTab(
       ref={setNodeRef}
       style={{ transform: translation, transition }}
       className={cn(
-        "cursor-pointer group/tab relative isolate flex h-6 max-w-36 shrink-0 items-center gap-0.5 rounded-md pr-2 pl-1.5 text-xs",
+        "cursor-pointer group/tab relative isolate flex h-(--workspace-titlebar-control-size) max-w-44 shrink-0 items-center gap-1 rounded-full pr-3 pl-2 text-chrome font-medium",
         props.ownsDesktopTitleBar && "[-webkit-app-region:no-drag]",
         props.active
           ? "bg-accent text-foreground"
@@ -1407,7 +1407,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     ...(props.onAddActivity
       ? [
           {
-            label: msg("Activity"),
+            label: msg("Overview"),
             icon: ActivityIcon,
             shortcut: "W",
             available: props.activityAvailable !== false,
@@ -1797,7 +1797,11 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       <div
         className={cn(
           "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-1 pl-2",
-          props.mode === "inline" && !props.layoutControls ? "pr-28" : "pr-3",
+          props.mode === "inline" && !props.layoutControls
+            ? focusedSurface?.kind === "activity" && !props.maximized
+              ? "pr-14"
+              : "pr-28"
+            : "pr-3",
           ownsDesktopTitleBar && "drag-region",
           ownsDesktopTitleBar && "wco:pr-(--workspace-native-controls-inset)",
           props.mode === "inline" && props.maximized && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
@@ -1887,8 +1891,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                           <Button
                             aria-label={gt`Add panel surface`}
                             className="shrink-0"
-                            size="icon-xs"
-                            variant="ghost-muted"
+                            size="icon-titlebar"
+                            variant="titlebar"
                           />
                         }
                       />
@@ -1901,7 +1905,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                     side="bottom"
                     disabled={addSurfaceMenuOpen}
                   >
-                    <Plus className="size-3.5" />
+                    <Plus className="size-4.5" />
                   </SharedTooltipTrigger>
                   <MenuPopup
                     align="start"

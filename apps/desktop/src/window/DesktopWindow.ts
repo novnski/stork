@@ -80,13 +80,19 @@ class ContextMenuImageCopyError extends Schema.TaggedError<ContextMenuImageCopyE
 }
 // Match --workspace-topbar-height in apps/web/src/index.css; native macOS buttons stay 14 points at any zoom.
 const WORKSPACE_TOPBAR_HEIGHT_COMPACT = 42;
+const MACOS_TOPBAR_HEIGHT_COMPACT = 50;
 const WORKSPACE_TOPBAR_HEIGHT_CLASSIC = 52;
 const MACOS_WINDOW_BUTTON_RADIUS = 7;
 
-function resolveWorkspaceTopbarHeight(titlebarStyle: TitlebarStyle): number {
+function resolveWorkspaceTopbarHeight(
+  titlebarStyle: TitlebarStyle,
+  platform: NodeJS.Platform,
+): number {
   return titlebarStyle === "classic"
     ? WORKSPACE_TOPBAR_HEIGHT_CLASSIC
-    : WORKSPACE_TOPBAR_HEIGHT_COMPACT;
+    : platform === "darwin"
+      ? MACOS_TOPBAR_HEIGHT_COMPACT
+      : WORKSPACE_TOPBAR_HEIGHT_COMPACT;
 }
 
 function parseMailtoAddress(rawUrl: string): Option.Option<string> {
@@ -106,7 +112,7 @@ function parseMailtoAddress(rawUrl: string): Option.Option<string> {
 
 function syncMacosWindowButtons(
   window: Electron.BrowserWindow,
-  topbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE),
+  topbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE, "darwin"),
 ): void {
   if (window.isDestroyed() || window.isFullScreen()) return;
   window.setWindowButtonPosition({
@@ -456,7 +462,7 @@ function concealPendingQuitWindow(
 function getWindowTitleBarOptions(
   shouldUseDarkColors: boolean,
   platform: NodeJS.Platform,
-  topbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE),
+  topbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE, platform),
 ): WindowTitleBarOptions {
   if (platform === "darwin") {
     return {
@@ -563,7 +569,10 @@ export const make = Effect.gen(function* () {
   // The theme as of the last sync, for the title bar of a pop-out opened after it.
   let shouldUseDarkColors = false;
   let currentDarkSurfaceStyle: DarkSurfaceStyle = DEFAULT_DARK_SURFACE_STYLE;
-  let currentTopbarHeight = resolveWorkspaceTopbarHeight(DEFAULT_TITLEBAR_STYLE);
+  let currentTopbarHeight = resolveWorkspaceTopbarHeight(
+    DEFAULT_TITLEBAR_STYLE,
+    environment.platform,
+  );
   let currentDockIcon: DockIcon | undefined;
   const appearanceMutex = yield* Semaphore.make(1);
   const syncDockIcon = Effect.fn("desktop.window.syncDockIcon")(function* (icon: DockIcon) {
@@ -580,7 +589,7 @@ export const make = Effect.gen(function* () {
     const value = Option.getOrElse(stored, () => DEFAULT_CLIENT_SETTINGS);
     shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
     currentDarkSurfaceStyle = value.darkSurfaceStyle;
-    currentTopbarHeight = resolveWorkspaceTopbarHeight(value.titlebarStyle);
+    currentTopbarHeight = resolveWorkspaceTopbarHeight(value.titlebarStyle, environment.platform);
     const { dockIcons } = value;
     yield* syncDockIcon(
       dockIcons.both ?? (shouldUseDarkColors ? dockIcons.dark : dockIcons.light),

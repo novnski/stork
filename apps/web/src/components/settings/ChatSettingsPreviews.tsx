@@ -81,13 +81,13 @@ export function ToolCallVisibilityPreview(props: { readonly visibility: ToolCall
         <div className="flex items-center gap-2 pt-0.5 text-muted-foreground">
           <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-foreground">
             <ActivityIcon className="size-3.5 shrink-0" aria-hidden />
-            <T>Activity</T>
-          </span>
-          <span className="me-2">
-            <T>Library</T>
+            <T>Details</T>
           </span>
           <span>
-            <T>Details</T>
+            <T>Activity</T>
+          </span>
+          <span>
+            <T>Library</T>
           </span>
           <span>
             <T>Running tests…</T>

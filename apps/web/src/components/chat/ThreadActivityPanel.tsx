@@ -184,9 +184,9 @@ function ActivityTurnCard(props: {
   const gt = useGT();
   const m = useMessages();
   const focus = useChatActivityHighlightStore((state) =>
-    state.focusedRunId === turn.runId ? state.focusSequence : 0,
+    turn.runId !== null && state.focusedRunId === turn.runId ? state.focusSequence : 0,
   );
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(!focus);
   const [previousFocus, setPreviousFocus] = useState(focus);
   if (focus !== previousFocus) {
     setPreviousFocus(focus);
@@ -211,8 +211,18 @@ function ActivityTurnCard(props: {
         type="button"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((value) => !value)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-t-xl px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className={cn(
+          "flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+          collapsed ? "rounded-2xl hover:bg-accent/50" : "rounded-t-2xl",
+        )}
       >
+        <ChevronRightIcon
+          aria-hidden
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform",
+            !collapsed && "rotate-90",
+          )}
+        />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
             <span>
@@ -353,15 +363,31 @@ export function ThreadActivityPanel(props: {
           aria-label={gt`Activity sections`}
           className="inline-flex max-w-full flex-wrap items-center justify-center gap-1"
         >
+          {details ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "details"}
+              onClick={() => setActiveTab("details")}
+              className={cn(
+                "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-chrome font-medium transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                activeTab === "details"
+                  ? "bg-accent text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <T>Details</T>
+            </button>
+          ) : null}
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "activity"}
             onClick={() => setActiveTab("activity")}
             className={cn(
-              "cursor-pointer rounded-full px-3 py-1 text-chrome font-medium transition-colors",
+              "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-chrome font-medium transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               activeTab === "activity"
-                ? "bg-muted text-foreground"
+                ? "bg-accent text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -373,9 +399,9 @@ export function ThreadActivityPanel(props: {
             aria-selected={activeTab === "library"}
             onClick={() => setActiveTab("library")}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-chrome font-medium transition-colors",
+              "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-chrome font-medium transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               activeTab === "library"
-                ? "bg-muted text-foreground"
+                ? "bg-accent text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -384,27 +410,11 @@ export function ThreadActivityPanel(props: {
               <span className="text-xs text-muted-foreground tabular-nums">{mediaCount}</span>
             ) : null}
           </button>
-          {details ? (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "details"}
-              onClick={() => setActiveTab("details")}
-              className={cn(
-                "cursor-pointer rounded-full px-3 py-1 text-chrome font-medium transition-colors",
-                activeTab === "details"
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <T>Details</T>
-            </button>
-          ) : null}
         </div>
       </div>
 
-      <ScrollArea key={activeTab} className="min-h-0 flex-1">
-        <div ref={listContainerRef} className="flex flex-col gap-4 px-4 pt-1 pb-6">
+      <ScrollArea key={activeTab} scrollFade observeContent className="min-h-0 flex-1">
+        <div ref={listContainerRef} className="flex flex-col gap-3 px-4 pt-2 pb-6">
           {activeTab === "details" ? (
             details
           ) : activeTab === "activity" ? (

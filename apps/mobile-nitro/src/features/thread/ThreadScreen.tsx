@@ -766,7 +766,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const threadMenuItems = [
     {
       id: "thread-activity",
-      title: m(msg("Activity")),
+      title: m(msg("Overview")),
       icon: "list.bullet",
       onPress: openActivity,
     },

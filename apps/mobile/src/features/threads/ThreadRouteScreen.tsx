@@ -1569,7 +1569,7 @@ function ThreadRouteContent(
   if (selectedThreadDetailRef)
     activityItems.push({
       id: "thread-activity",
-      title: gt`Activity`,
+      title: gt`Overview`,
       icon: "list.bullet",
       onPress: () => setInspectedThread(routeThreadIdentity),
     });

@@ -77,11 +77,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
     >
       {backdropVariant ? <SidebarStageBackdrop variant={backdropVariant} /> : null}
       <div className="relative top-[calc(var(--workspace-controls-top)-env(safe-area-inset-top))] z-10 ml-[calc(var(--workspace-controls-left)-env(safe-area-inset-left))] flex shrink-0 items-center md:hidden">
-        <SidebarTrigger
-          variant={backdropVariant ? "media-navigation" : "ghost"}
-          className="relative top-auto translate-y-0"
-          aria-label={gt`Toggle main sidebar`}
-        />
+        <SidebarTrigger variant="titlebar" aria-label={gt`Toggle main sidebar`} />
       </div>
       <div className="relative z-10 flex h-8 min-w-0 flex-1 items-center gap-x-2 py-0.5">
         <span className="hidden shrink-0 md:inline-block md:w-[var(--workspace-titlebar-content-left)]" />
@@ -93,9 +89,9 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
           </div>
         ) : null}
         {isElectron ? (
-          <div className="ml-auto hidden shrink-0 items-center gap-1 md:flex">
-            <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />
-            <HistoryNavigationButton direction="forward" onBackdrop={backdropVariant !== null} />
+          <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
+            <HistoryNavigationButton direction="back" />
+            <HistoryNavigationButton direction="forward" />
           </div>
         ) : null}
       </div>
@@ -131,13 +127,7 @@ export function SidebarBrandWidthProbe({
   );
 }
 
-function HistoryNavigationButton({
-  direction,
-  onBackdrop,
-}: {
-  direction: HistoryDirection;
-  onBackdrop: boolean;
-}) {
+function HistoryNavigationButton({ direction }: { direction: HistoryDirection }) {
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const enabled = useCanNavigateHistory(direction);
   const gt = useGT();
@@ -152,14 +142,11 @@ function HistoryNavigationButton({
       render={
         <Button
           aria-label={label}
-          className={cn(
-            "[-webkit-app-region:no-drag]",
-            onBackdrop && "relative top-auto translate-y-0",
-          )}
+          className="[-webkit-app-region:no-drag]"
           disabled={!enabled}
           onClick={() => navigateHistory(direction)}
-          size="icon-sm"
-          variant={onBackdrop ? "media-navigation" : "ghost-muted"}
+          size="icon-titlebar"
+          variant="titlebar"
         />
       }
       label={
@@ -170,7 +157,7 @@ function HistoryNavigationButton({
       }
       side="bottom"
     >
-      <Icon className="size-4" />
+      <Icon className="size-4.5" />
     </SharedTooltipTrigger>
   );
 }

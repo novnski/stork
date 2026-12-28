@@ -15,7 +15,9 @@ import {
 } from "@novnski/client-runtime/state/runtime";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { scratchProjectDefaultLabel } from "@novnski/client-runtime/state/scratch-project-title";
-import { ChevronDownIcon, FolderIcon } from "@novnski/icons";
+import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import type { ProviderInstanceEntry } from "../../providerInstances";
+import { BotIcon, ChevronDownIcon, FolderIcon } from "@novnski/icons";
 import {
   memo,
   useEffect,
@@ -56,6 +58,7 @@ interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
   activeThreadTitle: string;
+  provider?: ProviderInstanceEntry | null | undefined;
   activeThreadLinkOrigin?: string | null | undefined;
   isServerThread: boolean;
   activeProject: EnvironmentProject | null;
@@ -85,6 +88,7 @@ export const ChatHeader = memo(function ChatHeader({
   activeThreadEnvironmentId,
   activeThreadId,
   activeThreadTitle,
+  provider,
   activeThreadLinkOrigin,
   isServerThread,
   activeProject,
@@ -426,14 +430,28 @@ export const ChatHeader = memo(function ChatHeader({
                   className={cn(
                     "group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     conversationHeader &&
-                      "rounded-full border bg-card px-2 py-1 shadow-xs @md/thread-heading:px-3",
+                      "h-(--workspace-titlebar-control-size) gap-1.5 rounded-full border bg-card px-2 shadow-xs @md/thread-heading:px-3",
                   )}
                 />
               }
               label={<div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>}
             >
               {conversationHeader && (
-                <span aria-hidden className="me-1 size-2.5 shrink-0 rounded-full bg-primary" />
+                <span aria-hidden className="flex size-5 shrink-0 items-center justify-center">
+                  {provider ? (
+                    <ProviderInstanceIcon
+                      driverKind={provider.driverKind}
+                      displayName={provider.displayName}
+                      accentColor={provider.accentColor}
+                      acpRegistryAgentId={provider.acpRegistryAgentId}
+                      acpRegistryIconUrl={provider.acpRegistryIconUrl}
+                      showBadge={false}
+                      iconClassName="size-5"
+                    />
+                  ) : (
+                    <BotIcon className="size-4.5 text-muted-foreground" />
+                  )}
+                </span>
               )}
               <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
                 <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>

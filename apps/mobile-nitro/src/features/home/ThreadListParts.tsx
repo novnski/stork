@@ -526,7 +526,7 @@ export function ProjectFolderHeader(props: {
           />
           <Text
             fontSize={16}
-            fontWeight="medium"
+            fontWeight="semibold"
             color={titleColor}
             numberOfLines={1}
             iosRenderer="label"

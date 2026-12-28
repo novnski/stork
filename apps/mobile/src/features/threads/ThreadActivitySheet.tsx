@@ -34,7 +34,15 @@ export function ThreadActivitySheet(props: {
   const [opened, setOpened] = useState<string | null>(null);
   const { environmentId, threadId } = props.detailRef;
   const iconColor = useAppearancePreferences().themeVariables["--color-icon-subtle"];
-  const [tab, setTab] = useState<"activity" | "library" | "details">("activity");
+  const [tab, setTab] = useState<"activity" | "library" | "details">("details");
+  const [expandedTurns, setExpandedTurns] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleTurn = (key: string) =>
+    setExpandedTurns((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const visibleTurnItems = useTimelineVisibleTurnItems(props.detailRef);
   const activity = deriveThreadActivity(visibleTurnItems, {
     activeRunId: props.activeRunId,
@@ -44,8 +52,20 @@ export function ThreadActivitySheet(props: {
   });
 
   return (
-    <Sheet title={gt`Activity`} onClose={props.onClose}>
+    <Sheet title={gt`Overview`} onClose={props.onClose}>
       <View className="flex-row flex-wrap gap-2 px-5 pb-3 pt-1">
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: tab === "details" }}
+          onPress={() => setTab("details")}
+          className={`rounded-full border px-3.5 py-1.5 ${tab === "details" ? "border-border-strong bg-surface-elevated" : "border-border-subtle bg-transparent"}`}
+        >
+          <Text
+            className={`font-acvila-medium text-xs ${tab === "details" ? "text-foreground" : "text-foreground-muted"}`}
+          >
+            <T>Details</T>
+          </Text>
+        </Pressable>
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === "activity" }}
@@ -88,18 +108,6 @@ export function ThreadActivitySheet(props: {
               </Var>
               )
             </T>
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === "details" }}
-          onPress={() => setTab("details")}
-          className={`rounded-full border px-3.5 py-1.5 ${tab === "details" ? "border-border-strong bg-surface-elevated" : "border-border-subtle bg-transparent"}`}
-        >
-          <Text
-            className={`font-acvila-medium text-xs ${tab === "details" ? "text-foreground" : "text-foreground-muted"}`}
-          >
-            <T>Details</T>
           </Text>
         </Pressable>
       </View>
@@ -160,70 +168,81 @@ export function ThreadActivitySheet(props: {
             </View>
           ) : (
             activity.turns.map((turn) => {
+              const expanded = expandedTurns.has(turn.key);
               const duration = turn.durationMs !== null ? formatDuration(turn.durationMs, m) : null;
               return (
                 <View
                   key={turn.key}
                   className="gap-2 rounded-2xl border border-border-subtle bg-surface-elevated p-3.5"
                 >
-                  <View className="flex-row items-center justify-between gap-2">
-                    <Text className="font-acvila-semibold text-xs text-foreground">
-                      {turn.active ? (
-                        <T>
-                          Turn <Var>{turn.turnNumber}</Var> · Live
-                        </T>
-                      ) : (
-                        <T>
-                          Turn <Var>{turn.turnNumber}</Var>
-                        </T>
-                      )}
-                    </Text>
-                    <Text className="font-sans text-xs text-foreground-muted">
-                      {gt`${plural(
-                        { count: turn.stepCount },
-                        {
-                          one: part`${{ count: turn.stepCount }} step`,
-                          other: part`${{ count: turn.stepCount }} steps`,
-                        },
-                      )}`}
-                      {duration ? ` · ${duration}` : ""}
-                    </Text>
-                  </View>
-                  {turn.promptPreview ? (
-                    <Text numberOfLines={1} className="font-sans text-xs text-foreground-muted">
-                      {turn.promptPreview}
-                    </Text>
-                  ) : null}
-                  <View className="gap-1.5 border-t border-border-subtle pt-2">
-                    {turn.steps.map((step) => (
-                      <View key={step.id} className="items-start gap-1.5 py-1">
-                        <Text
-                          className={`font-sans text-xs ${
-                            step.failed
-                              ? "text-danger-foreground"
-                              : step.status === "inProgress"
-                                ? "font-acvila-medium text-foreground"
-                                : "text-foreground-secondary"
-                          }`}
-                        >
-                          {step.label}
-                        </Text>
-                        {step.projectedItem.item.type === "todo_list" &&
-                          step.projectedItem.item.steps.map((task) => (
-                            <Text
-                              key={task.id}
-                              className="font-sans text-sm text-foreground-secondary"
-                            >
-                              {(task.status === "completed"
-                                ? "✓  "
-                                : task.status === "running"
-                                  ? "◉  "
-                                  : "○  ") + task.text}
-                            </Text>
-                          ))}
-                      </View>
-                    ))}
-                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    onPress={() => toggleTurn(turn.key)}
+                    className="gap-2"
+                  >
+                    <View className="flex-row items-center justify-between gap-2">
+                      <Text className="font-acvila-semibold text-xs text-foreground">
+                        {expanded ? "⌄  " : "›  "}
+                        {turn.active ? (
+                          <T>
+                            Turn <Var>{turn.turnNumber}</Var> · Live
+                          </T>
+                        ) : (
+                          <T>
+                            Turn <Var>{turn.turnNumber}</Var>
+                          </T>
+                        )}
+                      </Text>
+                      <Text className="font-sans text-xs text-foreground-muted">
+                        {gt`${plural(
+                          { count: turn.stepCount },
+                          {
+                            one: part`${{ count: turn.stepCount }} step`,
+                            other: part`${{ count: turn.stepCount }} steps`,
+                          },
+                        )}`}
+                        {duration ? ` · ${duration}` : ""}
+                      </Text>
+                    </View>
+                    {turn.promptPreview ? (
+                      <Text numberOfLines={1} className="font-sans text-xs text-foreground-muted">
+                        {turn.promptPreview}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                  {expanded && (
+                    <View className="gap-1.5 border-t border-border-subtle pt-2">
+                      {turn.steps.map((step) => (
+                        <View key={step.id} className="items-start gap-1.5 py-1">
+                          <Text
+                            className={`font-sans text-xs ${
+                              step.failed
+                                ? "text-danger-foreground"
+                                : step.status === "inProgress"
+                                  ? "font-acvila-medium text-foreground"
+                                  : "text-foreground-secondary"
+                            }`}
+                          >
+                            {step.label}
+                          </Text>
+                          {step.projectedItem.item.type === "todo_list" &&
+                            step.projectedItem.item.steps.map((task) => (
+                              <Text
+                                key={task.id}
+                                className="font-sans text-sm text-foreground-secondary"
+                              >
+                                {(task.status === "completed"
+                                  ? "✓  "
+                                  : task.status === "running"
+                                    ? "◉  "
+                                    : "○  ") + task.text}
+                              </Text>
+                            ))}
+                        </View>
+                      ))}
+                    </View>
+                  )}
                 </View>
               );
             })

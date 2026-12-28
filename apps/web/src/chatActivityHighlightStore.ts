@@ -16,13 +16,13 @@ interface ChatActivityHighlightState {
 export const useChatActivityHighlightStore = create<ChatActivityHighlightState>((set) => ({
   focusedRunId: null,
   focusSequence: 0,
-  activeTab: "activity",
+  activeTab: "details",
   focusRun: (focusedRunId, tab) =>
     set((state) => ({
       focusedRunId,
       focusSequence: state.focusSequence + 1,
-      ...(tab === undefined ? {} : { activeTab: tab }),
+      activeTab: tab ?? (focusedRunId ? "activity" : "details"),
     })),
   setActiveTab: (activeTab) =>
-    set((state) => (state.activeTab === activeTab ? state : { activeTab })),
+    set((state) => (state.activeTab === activeTab ? state : { activeTab, focusedRunId: null })),
 }));

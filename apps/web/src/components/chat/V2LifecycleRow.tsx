@@ -5,7 +5,7 @@ import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
 import { projectedSubagentsToRuntime } from "@novnski/client-runtime/state/subagentRuntime";
 import { use, type ReactNode } from "react";
-import { useThreadShell, useProject } from "../../state/entities";
+import { useThreadShell, useQuietThreadShell, useProject } from "../../state/entities";
 import type { SideThreadOpenIntent } from "@novnski/client-runtime/side-thread";
 import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
@@ -330,7 +330,6 @@ export function EnvironmentSubagentAvatar({
   providerInstanceId,
   driver,
   remote,
-  hideBadge,
   ...props
 }: {
   environmentId: EnvironmentId;
@@ -338,7 +337,6 @@ export function EnvironmentSubagentAvatar({
   driver?: ProviderDriverKind | undefined;
   /** A task in a linked environment runs a provider instance there; its driver here is only a label. */
   remote?: OrchestrationV2RemoteTaskChild | undefined;
-  hideBadge?: boolean;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   plain?: boolean | undefined;
 }) {
@@ -383,7 +381,7 @@ export function EnvironmentSubagentAvatar({
       displayName={displayName}
       iconUrl={iconUrl}
       accentColor={accentColor}
-      showBadge={showBadge && !hideBadge}
+      showBadge={showBadge}
       anyInstanceBadge={anyInstanceBadge}
     />
   );
@@ -576,17 +574,20 @@ function SubagentTimelineLink(props: {
     startedAt: isoOrNull(agent?.startedAt ?? props.startedAt),
     completedAt: isoOrNull(agent?.completedAt ?? props.completedAt),
   };
+  const identity = {
+    ...props,
+    threadId,
+    remote,
+    model: agent?.executedModel ?? agent?.model ?? null,
+    modelSelection: agent?.modelSelection,
+    status: props.event?.status ?? liveStatus,
+  };
   const tooltip = (
-    <SubagentTimelineTooltip
-      {...props}
-      threadId={threadId}
-      remote={remote}
+    <SubagentTimelineMetadata
+      {...identity}
       elapsed={agent ? <AgentElapsed agent={projectedSubagentsToRuntime([agent])[0]!} /> : null}
-      model={agent?.executedModel ?? agent?.model ?? null}
-      modelSelection={agent?.modelSelection}
-      status={liveStatus}
-      result={agent?.result ?? props.result}
-      progress={agent?.progress ?? props.progress}
+      result={timeline?.chatMode ? null : (agent?.result ?? props.result)}
+      progress={timeline?.chatMode ? undefined : (agent?.progress ?? props.progress)}
     />
   );
   if (props.background) {
@@ -664,21 +665,11 @@ function SubagentTimelineLink(props: {
         >
           {label}
         </span>
-        <EnvironmentSubagentAvatar
-          environmentId={props.parentRef.environmentId}
-          providerInstanceId={props.providerInstanceId}
-          driver={props.driver}
-          remote={remote}
-          plain
-          hideBadge
-        />
-        <span className="min-w-0 truncate" dir={textDirection(props.title)}>
-          {props.title}
-        </span>
+        <SubagentTimelineMetadata {...identity} modelOnly />
       </>
     );
     const classes =
-      "inline-flex min-w-0 max-w-[min(100%,24rem)] items-center gap-1 rounded-md px-2 py-0.5 text-xs text-muted-foreground";
+      "inline-flex min-w-0 max-w-full flex-wrap justify-center items-center gap-x-1.5 gap-y-1 rounded-md px-2 py-1 text-center text-xs leading-snug text-muted-foreground";
     return (
       <div className="flex min-w-0 justify-center py-1" data-v2-item-type="subagent">
         <Tooltip>
@@ -804,25 +795,25 @@ function SubagentTimelineLink(props: {
   );
 }
 
-function SubagentTimelineTooltip(
+function SubagentTimelineMetadata(
   props: Parameters<typeof SubagentTimelineLink>[0] & {
     model: string | null;
     modelSelection: OrchestrationV2Subagent["modelSelection"];
-    elapsed: ReactNode;
+    elapsed?: ReactNode;
+    modelOnly?: boolean;
   },
 ) {
   const environmentId = props.parentRef.environmentId;
-  // Read providers only in the open popup to avoid per-row subscriptions.
   const providers = useAtomValue(
     providersIgnoringCheckedAtAtom(props.remote?.environmentId ?? environmentId),
   );
-  const parent = useThreadShell(props.parentRef)?.source;
+  const parent = useThreadShell(props.modelOnly ? null : props.parentRef)?.source;
   const childRef = props.threadId
     ? scopeThreadRef(environmentId, props.threadId)
     : props.remote
       ? scopeThreadRef(props.remote.environmentId, props.remote.threadId)
       : null;
-  const child = useThreadShell(childRef)?.source;
+  const child = useQuietThreadShell(childRef)?.source;
   const modelSelection =
     props.modelSelection ??
     (props.origin === "app_owned" && !props.model?.trim() ? child?.modelSelection : undefined);
@@ -831,11 +822,14 @@ function SubagentTimelineTooltip(
     parent ? scopeProjectRef(environmentId, parent.projectId) : null,
   );
   const childProject = useProject(
-    child && childRef ? scopeProjectRef(childRef.environmentId, child.projectId) : null,
+    !props.modelOnly && child && childRef
+      ? scopeProjectRef(childRef.environmentId, child.projectId)
+      : null,
   );
   return (
     <SubagentTooltipContent
-      title={formatSubagentDisplayTitle(child?.title ?? props.title)}
+      modelOnly={props.modelOnly === true}
+      title={formatSubagentDisplayTitle(props.title || child?.title || "")}
       model={props.model}
       providerInstanceId={providerInstanceId}
       origin={props.origin}

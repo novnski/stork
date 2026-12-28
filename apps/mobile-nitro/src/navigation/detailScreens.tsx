@@ -345,7 +345,7 @@ export function detailScreens(m: MessageResolver) {
       <DetailStack.Screen
         name="ThreadActivity"
         component={ThreadActivitySheet}
-        options={{ title: m(msg("Activity")) }}
+        options={{ title: m(msg("Overview")) }}
       />
       <DetailStack.Screen
         name="ThreadGroupEdit"

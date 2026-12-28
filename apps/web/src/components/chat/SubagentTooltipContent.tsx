@@ -10,6 +10,7 @@ import {
   resolveSubagentMetadata,
   subagentCardPreview,
 } from "@novnski/client-runtime/state/subagent-display";
+import { resolveProviderInstanceDisplayName } from "@novnski/client-runtime/state/provider-instance-display";
 import { formatSelectedEffort } from "@novnski/client-runtime/state/thread-execution";
 import { resolveSelectableModel } from "@novnski/shared/model";
 import { getTraitsSpeedDisplay, TraitsSpeedIcon } from "./TraitsSpeed";
@@ -32,6 +33,7 @@ import { deriveProviderInstanceEntries, shouldShowInstanceBadge } from "../../pr
 
 export function SubagentTooltipContent(props: {
   title: string;
+  modelOnly?: boolean;
   model: string | null;
   providerInstanceId: ProviderInstanceId;
   origin: OrchestrationV2Subagent["origin"];
@@ -70,7 +72,7 @@ export function SubagentTooltipContent(props: {
     props.parentThread !== undefined &&
     props.childProject !== undefined &&
     props.childProject.id !== props.parentThread.projectId;
-  const preview = subagentCardPreview(props);
+  const preview = props.modelOnly ? null : subagentCardPreview(props);
   const providerModel = props.provider?.models.find((candidate) => candidate.slug === modelSlug);
   const childModel = props.provider
     ? (resolveSelectableModel(
@@ -124,7 +126,16 @@ export function SubagentTooltipContent(props: {
         .find(Boolean)
     : undefined;
   const driver = props.provider?.driver ?? props.driver;
-  const entries = deriveProviderInstanceEntries(props.providers ?? []);
+  const harness = provider
+    ? resolveProviderInstanceDisplayName(provider)
+    : driver
+      ? resolveProviderInstanceDisplayName({
+          instanceId: props.providerInstanceId,
+          driver,
+          displayName: undefined,
+        })
+      : null;
+  const entries = props.modelOnly ? [] : deriveProviderInstanceEntries(props.providers ?? []);
   const entry = entries.find((candidate) => candidate.instanceId === props.provider?.instanceId);
   const showInstanceBadge = entry !== undefined && shouldShowInstanceBadge(entry, entries);
   const working = ["running", "in_progress", "pending", "waiting"].includes(props.status);
@@ -136,38 +147,45 @@ export function SubagentTooltipContent(props: {
       : props.status === "completed"
         ? CheckIcon
         : CircleDashedIcon;
+  const identity = (
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      {driver ? (
+        <ProviderInstanceIcon
+          driverKind={driver}
+          displayName={harness ?? driver}
+          accentColor={entry?.accentColor}
+          acpRegistryIconUrl={props.provider?.iconUrl}
+          showBadge={showInstanceBadge && entry?.accentColor !== undefined}
+          badgeContent="none"
+          badgeClassName="h-2 min-w-2 px-0"
+          iconClassName="size-4 shrink-0"
+        />
+      ) : (
+        <BotIcon className="size-3 shrink-0" />
+      )}
+      <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+        {[
+          harness,
+          (modelSlug || !harness || !props.modelOnly) && modelLabel !== harness ? modelLabel : null,
+          effort,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        {speed?.speedIcon && provider ? (
+          <TraitsSpeedIcon provider={provider.driver} speedIcon={speed.speedIcon} size="xs" />
+        ) : null}
+      </span>
+    </span>
+  );
+  if (props.modelOnly) return identity;
   return (
-    <ThreadHoverCard title={props.title}>
-      <div className="flex min-w-0 items-center gap-2">
-        {driver ? (
-          <ProviderInstanceIcon
-            driverKind={driver}
-            displayName={entry?.displayName ?? props.provider?.displayName ?? driver}
-            accentColor={entry?.accentColor}
-            acpRegistryIconUrl={props.provider?.iconUrl}
-            showBadge={showInstanceBadge && entry?.accentColor !== undefined}
-            badgeContent="none"
-            badgeClassName="h-2 min-w-2 px-0"
-            iconClassName="size-3 shrink-0 opacity-60"
-          />
-        ) : (
-          <BotIcon className="size-3 shrink-0" />
-        )}
-        <span className="inline-flex min-w-0 items-center gap-1 text-foreground/75">
-          <span className="min-w-0 truncate">
-            {showInstanceBadge ? `${modelLabel} · ${entry.displayName}` : modelLabel}
-          </span>
-          {effort || speed?.speedIcon ? (
-            <span className="inline-flex shrink-0 items-center gap-1">
-              {effort ? " · " : null}
-              {speed?.speedIcon && provider ? (
-                <TraitsSpeedIcon provider={provider.driver} speedIcon={speed.speedIcon} size="xs" />
-              ) : null}
-              {effort}
-            </span>
-          ) : null}
+    <ThreadHoverCard title={props.title} wrapTitle>
+      {identity}
+      {props.model?.trim() && props.model.trim() !== modelLabel && (
+        <span className="font-mono text-2xs leading-snug [overflow-wrap:anywhere]">
+          {props.model.trim()}
         </span>
-      </div>
+      )}
       <div className="flex min-w-0 items-center justify-between gap-4">
         <span
           className={cn(

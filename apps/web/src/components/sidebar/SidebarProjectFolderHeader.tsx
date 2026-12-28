@@ -140,7 +140,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           className="size-4 shrink-0"
         />
         <span
-          className="min-w-0 flex-1 truncate font-medium text-foreground"
+          className="min-w-0 flex-1 font-medium whitespace-normal [overflow-wrap:anywhere] text-foreground"
           dir={textDirection(group.displayName)}
         >
           {group.displayName}
@@ -245,24 +245,24 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
                 contextMenuSourceOf(event),
               );
             }}
-            className="flex h-7 in-[html[data-chrome-typography=classic]]:h-7 pointer-coarse:h-8 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-1.5 rounded-lg px-2 text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
+            className="flex h-9 pointer-coarse:h-10 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-2 rounded-lg px-2 text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
           />
         }
       >
         <ChevronRightIcon
           aria-hidden
           className={cn(
-            "size-3 shrink-0 text-sidebar-muted-foreground/80 motion-safe:transition-transform motion-safe:duration-150",
+            "size-3.5 shrink-0 text-sidebar-muted-foreground motion-safe:transition-transform motion-safe:duration-150",
             !collapsed && "rotate-90",
           )}
         />
         <ProjectFavicon
           project={group}
           fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-          className="pointer-events-none size-3.5 shrink-0"
+          className="pointer-events-none size-4.5 shrink-0 text-sidebar-foreground/85"
         />
         <span
-          className="min-w-0 flex-1 truncate text-xs font-semibold text-sidebar-muted-foreground group-hover/project-folder:text-sidebar-foreground in-[html[data-chrome-typography=classic]]:text-sm"
+          className="min-w-0 flex-1 truncate text-sm leading-5 font-semibold text-sidebar-foreground/90 group-hover/project-folder:text-sidebar-foreground"
           dir={textDirection(group.displayName)}
         >
           {group.displayName}

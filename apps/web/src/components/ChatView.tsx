@@ -4162,14 +4162,7 @@ export default function ChatView(props: ChatViewProps) {
       {...panelToggleControlProps}
       showThreadPanelControl={!isServerThread && !inlineRightPanelOwnsTitleBar}
       activityOpen={rightPanelOpen && activeRightPanelSurface?.kind === "activity"}
-      onToggleActivity={
-        isServerThread
-          ? () =>
-              rightPanelOpen && activeRightPanelSurface?.kind === "activity"
-                ? closePreviewPanelStable()
-                : addActivitySurfaceStable(null, "activity")
-          : undefined
-      }
+      onOpenOverview={isServerThread ? () => addActivitySurfaceStable() : undefined}
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
@@ -4336,6 +4329,7 @@ export default function ChatView(props: ChatViewProps) {
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
               activeThreadTitle={activeThread.title}
+              provider={selectedProviderEntry}
               activeThreadLinkOrigin={
                 activeThreadShell?.linkOrigin == null
                   ? null

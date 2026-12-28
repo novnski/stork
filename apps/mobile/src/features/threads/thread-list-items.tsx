@@ -749,7 +749,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
           />
           <Text
             className={cn(
-              "min-w-0 flex-1 text-base font-acvila-medium",
+              "min-w-0 flex-1 text-base font-acvila-semibold",
               sidebarPane ? "text-drawer-foreground" : "text-foreground",
             )}
             numberOfLines={1}

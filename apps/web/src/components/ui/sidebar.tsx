@@ -467,7 +467,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       variant="ghost"
       {...props}
     >
-      <PanelLeftIcon className="size-4" />
+      <PanelLeftIcon className="size-4.5" />
       <span className="sr-only">
         <T>Toggle Sidebar</T>
       </span>

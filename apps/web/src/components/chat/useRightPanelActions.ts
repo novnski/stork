@@ -193,9 +193,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const addSubagentsSurfaceStable = useStableCallback(addSubagentsSurface);
   const addActivitySurface = (runId?: RunId | null, tab?: ActivityPanelTab) => {
     if (!activeThreadRef) return;
-    if (runId !== undefined || tab !== undefined) {
-      useChatActivityHighlightStore.getState().focusRun(runId ?? null, tab);
-    }
+    useChatActivityHighlightStore.getState().focusRun(runId ?? null, tab);
     useRightPanelStore.getState().open(activeThreadRef, "activity");
   };
   const addActivitySurfaceStable = useStableCallback(addActivitySurface);
@@ -256,6 +254,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const togglePreviewPanelStable = useStableCallback(togglePreviewPanel);
   const activateRightPanelSurface = (surface: RightPanelSurface) => {
     if (!activeThreadRef) return;
+    if (surface.kind === "activity" && activeRightPanelSurface?.kind !== "activity")
+      useChatActivityHighlightStore.getState().focusRun(null);
     useRightPanelStore.getState().activateSurface(activeThreadRef, surface.id);
     dockFloatingPreviewInPanel(activeThreadRef);
     if (surface.kind === "preview" && surface.resourceId) {
@@ -289,6 +289,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       closePreviewPanel();
       return;
     }
+    useChatActivityHighlightStore.getState().focusRun(null);
     useRightPanelStore.getState().toggleVisibility(activeThreadRef, view !== window);
     dockFloatingPreviewInPanel(activeThreadRef);
     focusActivePanelTerminal(activeThreadRef);

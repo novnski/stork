@@ -1,5 +1,6 @@
 import {
   ActivityIcon,
+  XIcon,
   PanelRightIcon,
   SlidersHorizontalIcon,
   Maximize2Icon,
@@ -15,6 +16,7 @@ import { requestWorkspaceContentFocus } from "~/lib/workspaceFocus";
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
 import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
+import { Button } from "../ui/button";
 import { Toggle } from "../ui/toggle";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -23,7 +25,7 @@ const THREAD_PANEL_HEADER_INSET_PX = 12;
 
 export interface PanelLayoutControlsProps {
   activityOpen?: boolean;
-  onToggleActivity?: (() => void) | undefined;
+  onOpenOverview?: (() => void) | undefined;
   showThreadPanelControl?: boolean;
   showRightPanelControl?: boolean;
   threadPanelOpen: boolean;
@@ -40,7 +42,7 @@ export interface PanelLayoutControlsProps {
 
 export const PanelLayoutControls = memo(function PanelLayoutControls({
   activityOpen,
-  onToggleActivity,
+  onOpenOverview,
   showThreadPanelControl = true,
   showRightPanelControl = true,
   threadPanelOpen,
@@ -57,16 +59,43 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   const gt = useGT();
   const ownerDocument = useOwnerWindow().document;
   const closeFromPanelByPointer = useRef(false);
+  if (activityOpen && onOpenOverview) {
+    return (
+      <div
+        className="flex h-full shrink-0 items-center [-webkit-app-region:no-drag]"
+        data-panel-layout-controls
+      >
+        <SharedTooltipTrigger
+          label={gt`Close right panel`}
+          side="bottom"
+          render={
+            <Button
+              size="icon-titlebar"
+              variant="titlebar"
+              aria-label={gt`Close right panel`}
+              data-right-panel-toggle
+              onClick={() => {
+                onToggleRightPanel();
+                requestWorkspaceContentFocus(ownerDocument);
+              }}
+            />
+          }
+        >
+          <XIcon aria-hidden className="size-5" />
+        </SharedTooltipTrigger>
+      </div>
+    );
+  }
   const threadPanelToggle = (
     <Toggle
       className="relative shrink-0 [-webkit-app-region:no-drag]"
       pressed={threadPanelOpen}
       onPressedChange={threadPanelPresentation === "popover" ? undefined : onToggleThreadPanel}
       aria-label={gt`Toggle thread details panel`}
-      variant="ghost"
-      size="sm"
+      variant="titlebar"
+      size="titlebar"
     >
-      <SlidersHorizontalIcon className="size-4" />
+      <SlidersHorizontalIcon className="size-4.5" />
     </Toggle>
   );
   const threadPanelControl = (
@@ -89,24 +118,23 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 
   return (
     <div
-      className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
+      className="flex h-full shrink-0 items-center gap-2 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
-      {onToggleActivity ? (
+      {onOpenOverview ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
-          label={gt`Inspect tool calls and viewed images`}
+          label={gt`Overview`}
           side="bottom"
         >
-          <Toggle
-            variant="ghost"
-            size="sm"
-            pressed={activityOpen}
-            onPressedChange={onToggleActivity}
-            aria-label={gt`Activity`}
+          <Button
+            variant="titlebar"
+            size="icon-titlebar"
+            onClick={onOpenOverview}
+            aria-label={gt`Overview`}
           >
-            <ActivityIcon aria-hidden className="size-4" />
-          </Toggle>
+            <ActivityIcon aria-hidden className="size-4.5" />
+          </Button>
         </SharedTooltipTrigger>
       ) : null}
       {showThreadPanelControl ? threadPanelControl : null}
@@ -142,11 +170,11 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             }}
             aria-label={gt`Toggle right panel`}
             data-right-panel-toggle
-            variant="ghost"
-            size="sm"
+            variant="titlebar"
+            size="titlebar"
             disabled={!rightPanelAvailable}
           >
-            <PanelRightIcon className="size-4" />
+            <PanelRightIcon className="size-4.5" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -178,10 +206,14 @@ export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl
           pressed={maximized}
           onPressedChange={onToggle}
           aria-label={label}
-          variant="ghost"
-          size="sm"
+          variant="titlebar"
+          size="titlebar"
         >
-          {maximized ? <Minimize2Icon className="size-4" /> : <Maximize2Icon className="size-4" />}
+          {maximized ? (
+            <Minimize2Icon className="size-4.5" />
+          ) : (
+            <Maximize2Icon className="size-4.5" />
+          )}
         </Toggle>
       }
       label={tooltipLabel}
