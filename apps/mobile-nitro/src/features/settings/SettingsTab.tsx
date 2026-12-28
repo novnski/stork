@@ -187,7 +187,7 @@ export function SettingsTab() {
         name="ThreadRows"
         component={StandardThreadRowsScreen}
         getId={() => "ThreadRows"}
-        options={{ title: m(msg("Thread rows")) }}
+        options={{ title: m(msg("Swipe actions")) }}
       />
       <SettingsStack.Screen
         name="NavigationTabs"

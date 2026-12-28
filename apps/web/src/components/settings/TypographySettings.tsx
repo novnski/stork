@@ -1,8 +1,6 @@
-import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   DEFAULT_UNIFIED_SETTINGS,
-  type ChromeTypography,
   MAX_CODE_FONT_SIZE,
   MAX_INTERFACE_FONT_SIZE,
   MAX_PROMPT_FONT_SIZE,
@@ -13,7 +11,7 @@ import {
   MIN_TERMINAL_FONT_SIZE,
 } from "@novnski/contracts/settings";
 import * as Schema from "effect/Schema";
-import { msg, useGT, useMessages, type Msg } from "gt-react";
+import { useGT } from "gt-react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { isMacPlatform } from "../../lib/utils";
@@ -24,13 +22,9 @@ import {
   isFontFamilyAvailable,
   isMonospaceFamily,
   resolveDefaultFamilyLabel,
-  resolveTerminalFontPreference,
-  resolveTerminalFontSizePreference,
   TYPOGRAPHY_ADVANCED_STORAGE_KEY,
 } from "../../appearanceFonts";
 import { AdvancedSettings } from "./AdvancedSettings";
-import { ChromeTypographyPreview, WordWrapPreview } from "./AppearanceSettingsPreviews";
-import { CodeFontPreview, PromptFontPreview, TerminalFontPreview } from "./SettingsFontPreviews";
 import { discoverInstalledFonts, FontFamilyPicker, useFontEnumeration } from "./FontFamilyPicker";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
@@ -70,7 +64,7 @@ function useFontDefaultFamilies() {
   };
 }
 
-function InterfaceFontRow({ preview }: { preview?: ReactNode }) {
+function InterfaceFontRow() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
@@ -99,7 +93,6 @@ function InterfaceFontRow({ preview }: { preview?: ReactNode }) {
         defaultValue: DEFAULT_UNIFIED_SETTINGS.fontSizeInterface,
         onChange: (fontSizeInterface) => updateSettings({ fontSizeInterface }),
       }}
-      {...(preview !== undefined ? { preview } : {})}
     />
   );
 }
@@ -133,7 +126,6 @@ function PromptFontRow() {
         defaultValue: DEFAULT_UNIFIED_SETTINGS.fontSizePrompt,
         onChange: (fontSizePrompt) => updateSettings({ fontSizePrompt }),
       }}
-      preview={<PromptFontPreview />}
     />
   );
 }
@@ -142,12 +134,10 @@ function CodeFontRow({
   title,
   resetLabel,
   description,
-  preview,
 }: {
   title?: string;
   resetLabel?: string;
   description?: string;
-  preview?: ReactNode;
 }) {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
@@ -179,7 +169,6 @@ function CodeFontRow({
         defaultValue: DEFAULT_UNIFIED_SETTINGS.fontSizeCode,
         onChange: (fontSizeCode) => updateSettings({ fontSizeCode }),
       }}
-      preview={preview ?? <CodeFontPreview />}
     />
   );
 }
@@ -214,16 +203,6 @@ function TerminalFontRow() {
         defaultValue: DEFAULT_UNIFIED_SETTINGS.fontSizeTerminal,
         onChange: (fontSizeTerminal) => updateSettings({ fontSizeTerminal }),
       }}
-      preview={
-        <TerminalFontPreview
-          family={resolveTerminalFontPreference({
-            advanced: true,
-            code: settings.fontFamilyCode,
-            terminal: settings.fontFamilyTerminal,
-          })}
-          size={settings.fontSizeTerminal}
-        />
-      }
     />
   );
 }
@@ -283,9 +262,7 @@ function WordWrapRow() {
           aria-label={gt`Wrap code, diffs, and file previews by default`}
         />
       }
-    >
-      <WordWrapPreview wordWrap={settings.wordWrap} />
-    </SettingsRow>
+    />
   );
 }
 
@@ -326,84 +303,15 @@ function SeparateFontsRow({
 
 function SimpleFontRows() {
   const gt = useGT();
-  const settings = useScopedSettings();
   return (
     <>
-      <InterfaceFontRow preview={<PromptFontPreview />} />
+      <InterfaceFontRow />
       <CodeFontRow
         title={gt`Monospace font`}
         resetLabel={gt`Reset monospace font to default`}
         description={gt`Code blocks, diffs, file previews, and the terminal.`}
-        preview={
-          <>
-            <CodeFontPreview />
-            <TerminalFontPreview
-              family={resolveTerminalFontPreference({
-                advanced: false,
-                code: settings.fontFamilyCode,
-                terminal: settings.fontFamilyTerminal,
-              })}
-              size={resolveTerminalFontSizePreference({
-                advanced: false,
-                code: settings.fontSizeCode,
-                terminal: settings.fontSizeTerminal,
-              })}
-            />
-          </>
-        }
       />
     </>
-  );
-}
-
-const CHROME_TYPOGRAPHY_LABELS: Record<ChromeTypography, string | Msg> = {
-  refined: msg({ context: "chrome typography style" })`Refined`,
-  classic: msg({ context: "chrome typography style" })`Classic`,
-};
-
-function ChromeTypographyRow() {
-  const gt = useGT();
-  const m = useMessages();
-  const searchableSetting = useSearchableSetting();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  return (
-    <SettingsRow
-      {...searchableSetting("chrome-typography")}
-      description={gt`Use quieter 13px navigation with airier 15px chat prose, or classic uniform sizing.`}
-      resetAction={
-        settings.chromeTypography !== DEFAULT_UNIFIED_SETTINGS.chromeTypography ? (
-          <SettingResetButton
-            ariaLabel={gt`Reset chrome typography to default`}
-            onClick={() =>
-              updateSettings({ chromeTypography: DEFAULT_UNIFIED_SETTINGS.chromeTypography })
-            }
-          />
-        ) : null
-      }
-      control={
-        <div className="w-full sm:w-44">
-          <Select
-            value={settings.chromeTypography}
-            onValueChange={(value) => {
-              if (value === "refined" || value === "classic") {
-                updateSettings({ chromeTypography: value });
-              }
-            }}
-          >
-            <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Chrome typography`}>
-              <SelectValue>{m(CHROME_TYPOGRAPHY_LABELS[settings.chromeTypography])}</SelectValue>
-            </SelectTrigger>
-            <SelectPopup align="end" alignItemWithTrigger={false}>
-              <SelectItem value="refined">{gt`Refined (default)`}</SelectItem>
-              <SelectItem value="classic">{m(CHROME_TYPOGRAPHY_LABELS.classic)}</SelectItem>
-            </SelectPopup>
-          </Select>
-        </div>
-      }
-    >
-      <ChromeTypographyPreview chromeTypography={settings.chromeTypography} />
-    </SettingsRow>
   );
 }
 
@@ -427,7 +335,6 @@ export function TypographySection() {
     advanced || (searchTargetId !== null && isAdvancedTypographyTarget(searchTargetId));
   return (
     <SettingsSection id="typography" title={gt`Typography`}>
-      <ChromeTypographyRow />
       {showAdvanced ? <FontSettingsGroup /> : <SimpleFontRows />}
       <WordWrapRow />
       <AdvancedSettings
@@ -447,7 +354,6 @@ function FontFamilySettingsRow({
   description,
   defaultFamily,
   defaultValue,
-  preview,
   value,
   onValueChange,
   onReset,
@@ -460,7 +366,6 @@ function FontFamilySettingsRow({
   description: string;
   defaultFamily: string;
   defaultValue: string;
-  preview?: ReactNode;
   value: string;
   onValueChange: (value: string) => void;
   onReset: () => void;
@@ -628,8 +533,6 @@ function FontFamilySettingsRow({
       description={description}
       resetAction={resetAction}
       control={control}
-    >
-      {preview}
-    </SettingsRow>
+    />
   );
 }

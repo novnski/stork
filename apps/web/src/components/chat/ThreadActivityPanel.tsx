@@ -33,6 +33,7 @@ import { LibraryHtmlRender } from "./HtmlRenderFrame";
 import { useQuietThreadShell, useThreadProjection } from "~/state/entities";
 import { useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
 import { textDirection } from "~/textDirection";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ScrollArea } from "../ui/scroll-area";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
@@ -316,8 +317,6 @@ export function ThreadActivityPanel(props: {
     resolve: m,
   });
 
-  const mediaCount =
-    activity.viewedImages.length + activity.sharedVisuals.length + activity.uploads.length;
   const provider =
     shell && providers
       ? (providers.find((entry) => entry.instanceId === shell.providerInstanceId) ?? null)
@@ -337,8 +336,8 @@ export function ThreadActivityPanel(props: {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex flex-col items-center gap-3 px-4 pt-5 pb-4 text-center">
-        <div className="flex size-14 items-center justify-center rounded-3xl bg-card text-foreground">
+      <div className="flex flex-col items-center gap-4 px-4 pt-4 pb-3 text-center">
+        <div className="flex size-14 items-center justify-center text-foreground">
           {provider ? (
             <ProviderInstanceIcon
               driverKind={provider.driver}
@@ -346,19 +345,26 @@ export function ThreadActivityPanel(props: {
               accentColor={provider.accentColor}
               acpRegistryIconUrl={provider.iconUrl}
               showBadge={false}
-              iconClassName="size-8"
+              iconClassName="size-12"
             />
           ) : (
-            <ActivityIcon aria-hidden className="size-5 text-muted-foreground" />
+            <ActivityIcon aria-hidden className="size-10 text-muted-foreground" />
           )}
         </div>
         {shell?.title ? (
-          <h3
-            dir={textDirection(shell.title)}
-            className="line-clamp-2 max-w-full text-lg leading-snug font-medium text-foreground"
+          <SharedTooltipTrigger
+            label={
+              <span className="whitespace-normal [overflow-wrap:anywhere]">{shell.title}</span>
+            }
+            render={
+              <h3
+                dir={textDirection(shell.title)}
+                className="line-clamp-3 max-w-full text-lg leading-snug font-medium [overflow-wrap:anywhere] text-foreground"
+              />
+            }
           >
             {shell.title}
-          </h3>
+          </SharedTooltipTrigger>
         ) : null}
         <div
           role="tablist"
@@ -372,7 +378,7 @@ export function ThreadActivityPanel(props: {
               aria-selected={activeTab === "details"}
               onClick={() => setActiveTab("details")}
               className={cn(
-                "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-chrome font-medium transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "inline-flex min-h-7 cursor-pointer items-center rounded-full px-2.5 py-1 text-chrome transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 activeTab === "details"
                   ? "bg-accent text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -387,7 +393,7 @@ export function ThreadActivityPanel(props: {
             aria-selected={activeTab === "activity"}
             onClick={() => setActiveTab("activity")}
             className={cn(
-              "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-chrome font-medium transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "inline-flex min-h-7 cursor-pointer items-center rounded-full px-2.5 py-1 text-chrome transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               activeTab === "activity"
                 ? "bg-accent text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -401,16 +407,13 @@ export function ThreadActivityPanel(props: {
             aria-selected={activeTab === "library"}
             onClick={() => setActiveTab("library")}
             className={cn(
-              "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-chrome font-medium transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "inline-flex min-h-7 cursor-pointer items-center rounded-full px-2.5 py-1 text-chrome transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               activeTab === "library"
                 ? "bg-accent text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             <T>Library</T>
-            {mediaCount > 0 ? (
-              <span className="text-xs text-muted-foreground tabular-nums">{mediaCount}</span>
-            ) : null}
           </button>
         </div>
       </div>
@@ -419,7 +422,7 @@ export function ThreadActivityPanel(props: {
         <div
           ref={listContainerRef}
           className={cn(
-            "flex flex-col px-4 pt-2 pb-6",
+            "flex flex-col px-4 pt-1 pb-6",
             activeTab === "activity" ? "gap-2" : "gap-3",
           )}
         >

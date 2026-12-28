@@ -111,7 +111,7 @@ it("keeps the query after opening a result on a wide layout and clears it when n
   await page.viewport(640, 800);
   await expect.element(search).toHaveValue("");
   await expect.element(page.getByRole("option", { name: /Theme accent/ })).not.toBeInTheDocument();
-  await expect.element(page.getByRole("button", { name: "Appearance" })).toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Conversations" })).toBeInTheDocument();
   await page.getByRole("button", { name: "Search settings" }).click();
   await search.fill("theme");
   await expect.element(page.getByRole("option", { name: /Theme accent/ })).toBeVisible();
@@ -133,14 +133,12 @@ it("navigates from a section label in the compact search overlay and closes on b
   await page.getByRole("button", { name: "Search settings" }).click();
   await expect.element(page.getByRole("combobox", { name: "Search settings" })).toHaveFocus();
 
-  await page.getByText("Appearance").click();
-  await vi.waitFor(() =>
-    expect(screen.router?.state.location.pathname).toBe("/settings/appearance"),
-  );
+  await page.getByText("Conversations").click();
+  await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/settings/chat"));
   await expect.element(page.getByRole("button", { name: "Search settings" })).toBeVisible();
 
   await page.getByRole("button", { name: "Search settings" }).click();
-  await page.getByRole("heading", { name: "Agents" }).click();
+  await page.getByRole("navigation").click({ position: { x: 2, y: 2 } });
   await expect.element(page.getByRole("button", { name: "Search settings" })).toBeVisible();
 
   let documentEscapes = 0;

@@ -134,53 +134,32 @@ export const SETTINGS_NAV_LABELS: Readonly<Record<SettingsPath, string | Msg>> =
 
 type SettingsNavGroup = {
   readonly heading: string;
-  readonly headingHidden?: true;
   readonly paths: ReadonlyArray<SettingsPath>;
 };
 
-/** Sidebar order. A group with a hidden heading is set apart on screen by space alone. */
 const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   {
-    heading: msg("App"),
-    headingHidden: true,
+    heading: msg("General"),
     paths: [
       "/settings/general",
       "/settings/appearance",
-      "/settings/chat",
-      "/settings/keybindings",
       "/settings/voice",
+      "/settings/keybindings",
     ],
+  },
+  {
+    heading: msg("Conversations"),
+    paths: ["/settings/chat", "/settings/threads", "/settings/archived"],
   },
   {
     heading: msg("Agents"),
-    paths: [
-      "/settings/providers",
-      "/settings/tools",
-      "/settings/threads",
-      "/settings/scheduled-tasks",
-      "/settings/archived",
-    ],
+    paths: ["/settings/providers", "/settings/tools", "/settings/secrets"],
   },
-  {
-    heading: msg("Code"),
-    paths: [
-      "/settings/projects",
-      "/settings/source-control",
-      "/settings/worktrees",
-      "/settings/browser",
-    ],
-  },
-  {
-    heading: msg("System"),
-    paths: [
-      "/settings/connections",
-      "/settings/access",
-      "/settings/secrets",
-      "/settings/maintenance",
-      "/settings/labs",
-      "/settings/about",
-    ],
-  },
+  { heading: msg("Automations"), paths: ["/settings/scheduled-tasks"] },
+  { heading: msg("Workspace"), paths: ["/settings/projects", "/settings/browser"] },
+  { heading: msg("Source control"), paths: ["/settings/source-control", "/settings/worktrees"] },
+  { heading: msg("Connections"), paths: ["/settings/connections", "/settings/access"] },
+  { heading: msg("System"), paths: ["/settings/maintenance", "/settings/labs", "/settings/about"] },
 ];
 
 /** Built once, so the sidebar gets a stable list. */
@@ -370,63 +349,6 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Themes"),
     to: "/settings/appearance",
     searchTerms: [msg("Colors & themes"), msg("appearance colors palette custom import")],
-    targetId: "appearance",
-  },
-  {
-    id: "dock-icon",
-    title: msg("Dock icon"),
-    to: "/settings/appearance",
-    desktopOnly: true,
-    macOnly: true,
-    searchTerms: [msg("app icon light dark mode"), "Relay Signature Citron Alloy"],
-  },
-  {
-    id: "interface-style",
-    title: msg("Interface style"),
-    to: "/settings/appearance",
-    searchTerms: [msg("preset old ui classic modern default hybrid revert layout")],
-  },
-  {
-    id: "dark-surface-style",
-    title: msg("Dark surface"),
-    to: "/settings/appearance",
-    searchTerms: [msg("oled true black charcoal dark mode surface background")],
-  },
-  {
-    id: "accent-color",
-    title: msg("Accent color"),
-    to: "/settings/appearance",
-    searchTerms: [msg("accent color purple bubble tint highlight links custom hex")],
-  },
-  {
-    id: "sidebar-seam-style",
-    title: msg("Sidebar seam"),
-    to: "/settings/appearance",
-    searchTerms: [msg("curved rounded corner seam codex sidebar border")],
-  },
-  {
-    id: "titlebar-style",
-    title: msg("Titlebar"),
-    to: "/settings/appearance",
-    searchTerms: [msg("compact 42px 52px header traffic lights macos wordmark")],
-  },
-  {
-    id: "right-panel-style",
-    title: msg("Right panel style"),
-    to: "/settings/appearance",
-    searchTerms: [msg("floating card docked inspector overview panel border")],
-  },
-  {
-    id: "composer-style",
-    title: msg("Composer layout"),
-    to: "/settings/appearance",
-    searchTerms: [msg("balanced classic composer footer height send button")],
-  },
-  {
-    id: "chrome-typography",
-    title: msg("Chrome typography"),
-    to: "/settings/appearance",
-    searchTerms: [msg("refined classic typography sidebar size density prose 13px 15px")],
   },
   {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
@@ -434,13 +356,6 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Contrast"),
     to: "/settings/appearance",
     searchTerms: [msg("colors borders interface")],
-  },
-  {
-    // Prefixed because the slider control already owns the `glass-opacity` id.
-    id: "setting-glass-opacity",
-    title: msg("Glass opacity"),
-    to: "/settings/appearance",
-    searchTerms: [msg("transparent transparency solid menus dialogs composer")],
   },
   {
     id: "diff-color-scheme",
@@ -453,64 +368,10 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
-    id: "chat-width",
-    title: msg("Chat width"),
-    to: "/settings/appearance",
-    searchTerms: [msg("wide full width column layout messages composer monitor")],
-  },
-  {
-    id: "html-preview-width",
-    title: msg("HTML preview width"),
-    to: "/settings/appearance",
-    searchTerms: [msg("wide full width inline page render chart dashboard artifact centered")],
-  },
-  {
-    id: "thread-details-items",
-    title: msg("Thread details card"),
-    to: "/settings/appearance",
-    searchTerms: [
-      msg(
-        "thread details customize show hide panel card environment editor scripts branch pull request git changes servers automations lineage usage limits 5 hour weekly quota tokens context window",
-      ),
-    ],
-  },
-  {
-    id: "sidebar-row-layout",
-    title: msg("Sidebar thread rows"),
-    to: "/settings/appearance",
-    searchTerms: [
-      msg(
-        "customize layout sidebar thread row card line branch worktree environment machine project pull request issues terminals agents model working animation spin orbit dots bars done badge dot status preview hide move",
-      ),
-    ],
-  },
-  {
-    id: "effort-display",
-    title: msg("Reasoning effort style"),
-    to: "/settings/appearance",
-    searchTerms: [
-      msg("effort display reasoning effort thinking bars graph word label level composer"),
-    ],
-  },
-  {
     id: "math-rendering",
     title: msg("Render LaTeX math"),
     to: "/settings/appearance",
     searchTerms: [msg("render math latex tex katex equations formulas markdown")],
-  },
-  {
-    id: "panel-animations",
-    title: msg("Panel animation speed"),
-    to: "/settings/appearance",
-    searchTerms: [msg("panel animations slide transition duration motion")],
-  },
-  {
-    id: "environment-identification",
-    title: msg("Build channel badge"),
-    to: "/settings/appearance",
-    searchTerms: [
-      msg("environment identification dev nightly latest channel artwork pill label hide none"),
-    ],
   },
   {
     id: "interface-font",
@@ -556,20 +417,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("long lines code blocks diffs file previews")],
   },
   {
-    id: "composer-context",
-    title: msg("Keep branch bar below composer"),
-    to: "/settings/appearance",
-    searchTerms: [msg("composer context strip branch worktree controls")],
-  },
-  {
-    id: "shared-panel-width",
-    title: msg("Sync right panel width"),
-    to: "/settings/appearance",
-    searchTerms: [
-      msg("shared panel width right side panel diff changes browser resize size every all threads"),
-    ],
-  },
-  {
     id: "project-grouping",
     title: msg("Group matching projects"),
     to: "/settings/appearance",
@@ -608,18 +455,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("usage quota rate limit reset recover continue")],
   },
   {
-    id: "working-shelf",
-    title: msg("Separate working threads"),
-    to: "/settings/appearance",
-    searchTerms: [msg("working section hide fold running monitoring threads inbox sidebar shelf")],
-  },
-  {
-    id: "boring-sidebar",
-    title: msg("Card feed sidebar (flat list)"),
-    to: "/settings/labs",
-    searchTerms: [msg("beta folders project tree classic boring sidebar flat card feed")],
-  },
-  {
     id: "thread-groups",
     title: msg("Thread groups"),
     to: "/settings/labs",
@@ -629,20 +464,6 @@ const SETTINGS_SEARCH_ITEMS = [
         "beta group related threads sidebar machines add to group move to group organize by topic projects forks subagents",
       ),
     ],
-  },
-  {
-    id: "thread-group-tint",
-    title: msg("Group color background"),
-    to: "/settings/labs",
-    searchTerms: [msg("beta thread group tint colour background highlight sidebar")],
-  },
-  {
-    id: "boring-sidebar-multiline",
-    title: msg("Two-line folder rows"),
-    to: "/settings/labs",
-    // Shown inside the boring sidebar row only while it is on, so search lands on the parent.
-    targetId: "boring-sidebar",
-    searchTerms: [msg("beta boring sidebar folder rows multiline branch pull request details")],
   },
   {
     id: "broadcast-mode",
@@ -985,14 +806,6 @@ const SETTINGS_SEARCH_ITEMS = [
         "locale translation english deutsch german español spanish français french português portuguese brasil brazilian chinese 中文 japanese 日本語 korean 한국어 russian русский swedish svenska sprache idioma langue 语言 言語 언어 язык",
       ),
       ...languageSearchTerms(SUPPORTED_LOCALES),
-    ],
-  },
-  {
-    id: "usage-limits-show-used",
-    title: msg("Usage bar direction"),
-    to: "/settings/appearance",
-    searchTerms: [
-      msg("show usage consumed usage limits bars direction used remaining quota percent"),
     ],
   },
   {

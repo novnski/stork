@@ -109,7 +109,6 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   const dot = hasHiddenThreads
     ? resolveSidebarFolderDot(hiddenThreads.map(resolveVisitedThread))
     : null;
-  const hasCount = collapsed && hiddenThreads.length > 0;
   const allThreads = [...visibleThreads, ...hiddenThreads];
   const totalThreads = allThreads.length;
   const unreadThreads = allThreads.filter((thread) => {
@@ -245,24 +244,12 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
                 contextMenuSourceOf(event),
               );
             }}
-            className="flex h-9 pointer-coarse:h-10 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-2 rounded-lg px-2 text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
+            className="flex h-8 pointer-coarse:h-10 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-1.5 rounded-lg px-2.5 text-left outline-none group-hover/project-folder:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
           />
         }
       >
-        <ChevronRightIcon
-          aria-hidden
-          className={cn(
-            "size-3.5 shrink-0 text-sidebar-muted-foreground motion-safe:transition-transform motion-safe:duration-150",
-            !collapsed && "rotate-90",
-          )}
-        />
-        <ProjectFavicon
-          project={group}
-          fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-          className="pointer-events-none size-4.5 shrink-0 text-sidebar-foreground/85"
-        />
         <span
-          className="min-w-0 flex-1 truncate text-sm leading-5 font-semibold text-sidebar-foreground/90 group-hover/project-folder:text-sidebar-foreground"
+          className="min-w-0 flex-1 truncate text-chrome leading-5 font-medium text-sidebar-muted-foreground group-hover/project-folder:text-sidebar-foreground"
           dir={textDirection(group.displayName)}
         >
           {group.displayName}
@@ -279,23 +266,22 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
             <span className="sr-only">{m(FOLDER_DOT_LABEL[dot])}</span>
           </span>
         ) : null}
-        {/* Widens on hover/focus to reserve room for `...` and `+` buttons without covering the name. */}
+
         <span
+          aria-hidden
+          className="shrink-0 group-hover/project-folder:w-12 group-focus-within/project-folder:w-12 pointer-coarse:w-14"
+        />
+        <ChevronRightIcon
+          aria-hidden
           className={cn(
-            "flex min-w-0 shrink-0 justify-end group-hover/project-folder:min-w-12 group-has-[[data-sidebar-action-for]:focus]/project-folder:min-w-12 pointer-coarse:min-w-14",
-            !hasCount &&
-              "-ml-1.5 group-hover/project-folder:ml-0 group-has-[[data-sidebar-action-for]:focus]/project-folder:ml-0 pointer-coarse:ml-0",
+            "size-3.5 shrink-0 text-sidebar-muted-foreground motion-safe:transition-[rotate,opacity] motion-safe:duration-150",
+            !collapsed &&
+              "rotate-90 opacity-0 group-hover/project-folder:opacity-100 group-focus-within/project-folder:opacity-100 pointer-coarse:opacity-100",
           )}
-        >
-          {hasCount ? (
-            <span className="rounded-full bg-muted/70 px-1.5 py-0.5 text-2xs tabular-nums text-sidebar-muted-foreground group-hover/project-folder:invisible group-has-[[data-sidebar-action-for]:focus]/project-folder:invisible pointer-coarse:invisible">
-              {hiddenThreads.length}
-            </span>
-          ) : null}
-        </span>
+        />
       </ThreadHoverCardTrigger>
       {/* Trailing actions: `...` (project menu) to the left of `+` (new thread). */}
-      <span className="absolute inset-y-0 right-1 flex items-center gap-0.5 opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100">
+      <span className="pointer-events-none absolute inset-y-0 right-8 flex items-center gap-0.5 opacity-0 group-focus-within/project-folder:pointer-events-auto group-focus-within/project-folder:opacity-100 group-hover/project-folder:pointer-events-auto group-hover/project-folder:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100">
         <SharedTooltipTrigger
           render={
             <Button

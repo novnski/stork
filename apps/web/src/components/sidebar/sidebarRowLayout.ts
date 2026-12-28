@@ -1,26 +1,5 @@
-import {
-  isDefaultSidebarRowLayout,
-  type SidebarRowLayout,
-  type SidebarRowToken,
-} from "@novnski/client-runtime/thread-row-layout";
-
+import type { SidebarRowToken } from "@novnski/client-runtime/thread-row-layout";
 export * from "@novnski/client-runtime/thread-row-layout";
-
-// A title and timestamp were a common compact layout before chat previews existed.
-export function supportsChatPreview(layout: SidebarRowLayout) {
-  return (
-    isDefaultSidebarRowLayout(layout) ||
-    (layout.keepLines.length === 0 &&
-      [layout.top, layout.middle, layout.bottom].every((line) =>
-        line.every(
-          (token) =>
-            token.id === "time" ||
-            token.id === "spacer" ||
-            (token.id === "title" && token.form !== "wrap"),
-        ),
-      ))
-  );
-}
 
 const SHARED_TEXT_CLASS_NAME = "min-w-0 max-w-max basis-0 grow-[100]";
 

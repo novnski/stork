@@ -37,8 +37,6 @@ export function SettingsLabsRouteScreen() {
   const insets = useSafeAreaInsets();
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const preferences = useAtomValue(mobilePreferencesAtom);
-  const boringSidebarEnabled =
-    AsyncResult.isSuccess(preferences) && preferences.value.boringSidebarEnabled !== false;
 
   // Preference load errors resolve to empty preferences, so this only waits out the first read.
   if (!AsyncResult.isSuccess(preferences))
@@ -63,27 +61,6 @@ export function SettingsLabsRouteScreen() {
             onDismiss={() => void savePreferences({ labsWarningAccepted: true })}
           />
         )}
-        <View className="gap-3">
-          <SettingsSection title={gt`Interface & sidebar`}>
-            <SettingsSwitchRow
-              icon="folder"
-              label={gt`Card feed sidebar (flat list)`}
-              value={!boringSidebarEnabled}
-              onValueChange={(value) => {
-                void savePreferences({ boringSidebarEnabled: !value });
-              }}
-            />
-            <SettingsSwitchRow
-              icon="paintbrush"
-              label={gt`Group color background`}
-              value={preferences.value.sidebarThreadGroupTint === true}
-              onValueChange={(value) => void savePreferences({ sidebarThreadGroupTint: value })}
-            />
-          </SettingsSection>
-          <Text className="px-2 text-sm text-foreground-muted">
-            {gt`Show sidebar threads in a flat chronological card feed instead of grouping them into project folders.`}
-          </Text>
-        </View>
         <MachineBetaSection
           title={gt`Thread groups`}
           icon="square.grid.2x2"

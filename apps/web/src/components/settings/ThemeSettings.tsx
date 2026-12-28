@@ -46,13 +46,13 @@ import { useThemeEditorStore } from "./themeEditorStore";
 import {
   STANDARD_THEME_CARDS,
   getThemeCardDefinition,
-  previewColorsOf,
   ThemePreviewCircles,
   ThemePreviewCircle,
   type ThemeCardDefinition,
   type ThemeMode,
 } from "./ThemePreviewCircles";
-import { ThemeWireframe } from "./ThemeWireframe";
+import { AdvancedSettings } from "./AdvancedSettings";
+import { SettingsRow } from "./settingsLayout";
 import { T, useGT, plural, part } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
@@ -671,17 +671,6 @@ export function ThemeLibrary({
   const activeThemeForAppearance =
     getThemeDefinition((initialAppearance === "light" ? lightOwner : darkOwner) ?? "") ?? null;
 
-  const cardDefById = (id: string | null): ThemeCardDefinition => {
-    if (id === null) return STANDARD_THEME_CARDS[0]!;
-    const definition = getThemeDefinition(id);
-    return definition ? getThemeCardDefinition(definition) : STANDARD_THEME_CARDS[0]!;
-  };
-
-  const pickColors = (id: string | null, appearance: ThemeAppearance) => {
-    const card = cardDefById(id);
-    return previewColorsOf(card, appearance) ?? card.previews[0]!.colors;
-  };
-
   const setMode = (mode: ThemeMode) => {
     if (!setAppearanceMode(mode)) notifyThemeSaveFailure();
   };
@@ -697,63 +686,6 @@ export function ThemeLibrary({
     if (darkOwner === cardId) rings.push("dark");
     return rings;
   };
-
-  const wireframeColors = (appearance: ThemeAppearance) =>
-    pickColors(appearance === "light" ? lightOwner : darkOwner, appearance);
-
-  const renderWireframe = (mode: ThemeMode) => (
-    <ThemeWireframe
-      className="h-[8.75rem]"
-      panes={
-        mode === "system"
-          ? [
-              { clip: "left", colors: wireframeColors("light") },
-              { clip: "right", colors: wireframeColors("dark") },
-            ]
-          : [{ colors: wireframeColors(mode === "dark" ? "dark" : "light") }]
-      }
-    />
-  );
-
-  const renderModeTiles = () => (
-    <div aria-label={gt`Appearance mode`} className="grid w-full grid-cols-3 gap-3" role="group">
-      {(["system", "light", "dark"] as const).map((mode) => {
-        const isActive = appearanceMode === mode;
-        return (
-          <button
-            aria-label={
-              mode === "system"
-                ? gt`Follow the system appearance`
-                : mode === "light"
-                  ? gt`Use light mode`
-                  : gt`Use dark mode`
-            }
-            aria-pressed={isActive}
-            className={cn(
-              // The accent ring marks the picked tile; focus is a neutral ring set inside it with a gap.
-              "flex cursor-pointer flex-col items-stretch gap-1.5 rounded-xl border p-2 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-7 focus-visible:outline-foreground/60",
-              isActive
-                ? "border-transparent bg-accent/30 ring-2 ring-inset ring-ring forced-colors:bg-[Highlight]"
-                : "border-border/70 bg-card/60 hover:bg-accent/10",
-            )}
-            key={mode}
-            onClick={() => setMode(mode)}
-            type="button"
-          >
-            {renderWireframe(mode)}
-            <span
-              className={cn(
-                "flex items-center justify-center text-xs font-medium",
-                isActive ? "text-foreground" : "text-muted-foreground",
-              )}
-            >
-              {mode === "system" ? gt`System` : mode === "light" ? gt`Light` : gt`Dark`}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
 
   const customThemeCollections = [
     ...customThemes
@@ -877,176 +809,193 @@ export function ThemeLibrary({
   );
 
   return (
-    <div className="space-y-3">
-      <h3 className="flex min-h-7 items-center px-3 text-base font-semibold text-foreground sm:px-4">
-        {setting("color-scheme").title}
-      </h3>
-      {renderModeTiles()}
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-3 px-3 pt-5 sm:px-4">
-        <h3 className="text-base font-semibold text-foreground">{setting("theme").title}</h3>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() =>
-              openThemeEditor({
-                editingThemeId: null,
-                seedThemeId: activeThemeForAppearance?.id ?? null,
-                seedName: null,
-                initialAppearance,
-              })
-            }
-          >
-            <PaintbrushIcon />
-            <T>Create theme</T>
-          </Button>
-          <Button size="xs" variant="outline" onClick={() => onImportOpenChange(true)}>
-            <PlusIcon />
-            <T>Add theme</T>
-          </Button>
-        </div>
-      </div>
-      {renderPairGrid()}
-      <ThemeImportDialog
-        onImportedMany={(importedThemes, { updated }) => {
-          if (updated) refreshTheme();
-          const title = updated
-            ? gt`${plural(
-                { count: importedThemes.length },
-                {
-                  "=1": part`${{ label: importedThemes[0]!.label }} updated`,
-                  other: part`${{ count: importedThemes.length }} themes updated`,
-                },
-              )}`
-            : gt`${plural(
-                { count: importedThemes.length },
-                {
-                  "=1": part`${{ label: importedThemes[0]!.label }} added`,
-                  other: part`${{ count: importedThemes.length }} themes added`,
-                },
-              )}`;
-          toastManager.add(
-            stackedThreadToast({
-              type: "success",
-              title,
-              description: importedThemes.map((imported) => imported.label).join(", "),
-            }),
-          );
-        }}
-        onImported={(importedTheme) => {
-          const modes = getThemeModes(importedTheme);
-          if (modes.length === 1) {
-            assignHalf(modes[0]!, importedTheme.id);
-            toastManager.add(
-              stackedThreadToast({
-                type: "success",
-                title: gt`${{ label: importedTheme.label }} added`,
-                description:
-                  modes[0] === "light"
-                    ? gt`It’s now your light theme.`
-                    : gt`It’s now your dark theme.`,
-              }),
-            );
-            return true;
-          }
-          if (!persistTheme(importedTheme.id)) return false;
-          toastManager.add(
-            stackedThreadToast({
-              type: "success",
-              title: gt`${{ label: importedTheme.label }} added`,
-              description: gt`It’s now active.`,
-            }),
-          );
-          return true;
-        }}
-        onOpenChange={onImportOpenChange}
-        open={isImportOpen}
+    <>
+      <SettingsRow
+        {...setting("color-scheme")}
+        control={
+          <div aria-label={gt`Appearance mode`} className="flex items-center gap-1" role="group">
+            {(["system", "light", "dark"] as const).map((mode) => (
+              <Button
+                key={mode}
+                size="sm-pill"
+                variant={appearanceMode === mode ? "secondary" : "ghost-muted"}
+                aria-pressed={appearanceMode === mode}
+                onClick={() => setMode(mode)}
+              >
+                {mode === "system" ? gt`System` : mode === "light" ? gt`Light` : gt`Dark`}
+              </Button>
+            ))}
+          </div>
+        }
       />
-      <AlertDialog open={isThemeRemovalOpen} onOpenChange={setIsThemeRemovalOpen}>
-        <AlertDialogPopup>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {canRemoveCollection
-                ? gt`Remove themes from “${{ removeDialogCollectionLabel }}”?`
-                : gt`Remove “${{ label: removeDialogTheme?.label }}”?`}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {canRemoveCollection
-                ? gt`Select the variants you want to remove. You can restore them by importing the extension again.`
-                : gt`You can bring it back anytime by importing its JSON file.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {canRemoveCollection ? (
-            <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto px-6 pb-6 sm:grid-cols-2">
-              {removeDialogCollectionThemes.map((customTheme) => {
-                const checked = themeIdsToRemoveSet.has(customTheme.id);
-                const card = getThemeCardDefinition(customTheme);
-                const checkboxId = `remove-theme-${customTheme.id}`;
-                return (
-                  <label
-                    className="group relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-border/70 bg-muted/25 p-3 has-checked:border-ring has-checked:bg-accent/20 hover:bg-muted/40"
-                    htmlFor={checkboxId}
-                    key={customTheme.id}
-                  >
-                    <span className="absolute right-2 top-2 inline-grid size-5 grid-cols-1 sm:size-4">
-                      <input
-                        checked={checked}
-                        className="col-start-1 row-start-1 size-full appearance-none rounded-sm border border-input bg-background outline-none checked:border-primary checked:bg-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring checked:focus-visible:inset-ring-3 checked:focus-visible:inset-ring-background dark:not-checked:bg-input/32 forced-colors:appearance-auto"
-                        id={checkboxId}
-                        name="themes-to-remove"
-                        type="checkbox"
-                        onChange={(event) => {
-                          const shouldRemove = event.currentTarget.checked;
-                          setThemeIdsToRemove((current) =>
-                            shouldRemove
-                              ? [...current, customTheme.id]
-                              : current.filter((themeId) => themeId !== customTheme.id),
-                          );
-                        }}
-                      />
-                      <CheckIcon className="pointer-events-none col-start-1 row-start-1 size-3.5 shrink-0 self-center justify-self-center stroke-primary-foreground opacity-0 group-has-checked:opacity-100 sm:size-3" />
-                    </span>
-                    <span className="flex min-h-12 items-center justify-center gap-1">
-                      {card.previews.map((preview) => (
-                        <span
-                          className="flex size-11 shrink-0 items-center justify-center"
-                          key={preview.mode}
-                        >
-                          <span className="flex scale-75">
-                            <ThemePreviewCircle colors={preview.colors} mode={preview.mode} />
-                          </span>
-                        </span>
-                      ))}
-                    </span>
-                    <p
-                      dir="auto"
-                      className="max-w-full truncate text-center text-base font-medium text-foreground sm:text-sm"
-                    >
-                      {customTheme.label}
-                    </p>
-                  </label>
-                );
-              })}
+      <AdvancedSettings targetIds={[setting("theme").id]} label={setting("theme").title}>
+        <div id={setting("theme").id} className="space-y-3 p-3">
+          <div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() =>
+                  openThemeEditor({
+                    editingThemeId: null,
+                    seedThemeId: activeThemeForAppearance?.id ?? null,
+                    seedName: null,
+                    initialAppearance,
+                  })
+                }
+              >
+                <PaintbrushIcon />
+                <T>Create theme</T>
+              </Button>
+              <Button size="xs" variant="outline" onClick={() => onImportOpenChange(true)}>
+                <PlusIcon />
+                <T>Add theme</T>
+              </Button>
             </div>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              <T>Cancel</T>
-            </AlertDialogClose>
-            <Button
-              disabled={themeIdsToRemove.length === 0}
-              variant="destructive"
-              onClick={handleConfirmRemoveTheme}
-            >
-              {canRemoveCollection
-                ? themeIdsToRemove.length > 0
-                  ? gt`Remove selected (${{ count: themeIdsToRemove.length }})`
-                  : gt`Remove selected`
-                : gt`Remove theme`}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogPopup>
-      </AlertDialog>
-    </div>
+          </div>
+          {renderPairGrid()}
+          <ThemeImportDialog
+            onImportedMany={(importedThemes, { updated }) => {
+              if (updated) refreshTheme();
+              const title = updated
+                ? gt`${plural(
+                    { count: importedThemes.length },
+                    {
+                      "=1": part`${{ label: importedThemes[0]!.label }} updated`,
+                      other: part`${{ count: importedThemes.length }} themes updated`,
+                    },
+                  )}`
+                : gt`${plural(
+                    { count: importedThemes.length },
+                    {
+                      "=1": part`${{ label: importedThemes[0]!.label }} added`,
+                      other: part`${{ count: importedThemes.length }} themes added`,
+                    },
+                  )}`;
+              toastManager.add(
+                stackedThreadToast({
+                  type: "success",
+                  title,
+                  description: importedThemes.map((imported) => imported.label).join(", "),
+                }),
+              );
+            }}
+            onImported={(importedTheme) => {
+              const modes = getThemeModes(importedTheme);
+              if (modes.length === 1) {
+                assignHalf(modes[0]!, importedTheme.id);
+                toastManager.add(
+                  stackedThreadToast({
+                    type: "success",
+                    title: gt`${{ label: importedTheme.label }} added`,
+                    description:
+                      modes[0] === "light"
+                        ? gt`It’s now your light theme.`
+                        : gt`It’s now your dark theme.`,
+                  }),
+                );
+                return true;
+              }
+              if (!persistTheme(importedTheme.id)) return false;
+              toastManager.add(
+                stackedThreadToast({
+                  type: "success",
+                  title: gt`${{ label: importedTheme.label }} added`,
+                  description: gt`It’s now active.`,
+                }),
+              );
+              return true;
+            }}
+            onOpenChange={onImportOpenChange}
+            open={isImportOpen}
+          />
+          <AlertDialog open={isThemeRemovalOpen} onOpenChange={setIsThemeRemovalOpen}>
+            <AlertDialogPopup>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {canRemoveCollection
+                    ? gt`Remove themes from “${{ removeDialogCollectionLabel }}”?`
+                    : gt`Remove “${{ label: removeDialogTheme?.label }}”?`}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {canRemoveCollection
+                    ? gt`Select the variants you want to remove. You can restore them by importing the extension again.`
+                    : gt`You can bring it back anytime by importing its JSON file.`}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              {canRemoveCollection ? (
+                <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto px-6 pb-6 sm:grid-cols-2">
+                  {removeDialogCollectionThemes.map((customTheme) => {
+                    const checked = themeIdsToRemoveSet.has(customTheme.id);
+                    const card = getThemeCardDefinition(customTheme);
+                    const checkboxId = `remove-theme-${customTheme.id}`;
+                    return (
+                      <label
+                        className="group relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-border/70 bg-muted/25 p-3 has-checked:border-ring has-checked:bg-accent/20 hover:bg-muted/40"
+                        htmlFor={checkboxId}
+                        key={customTheme.id}
+                      >
+                        <span className="absolute right-2 top-2 inline-grid size-5 grid-cols-1 sm:size-4">
+                          <input
+                            checked={checked}
+                            className="col-start-1 row-start-1 size-full appearance-none rounded-sm border border-input bg-background outline-none checked:border-primary checked:bg-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring checked:focus-visible:inset-ring-3 checked:focus-visible:inset-ring-background dark:not-checked:bg-input/32 forced-colors:appearance-auto"
+                            id={checkboxId}
+                            name="themes-to-remove"
+                            type="checkbox"
+                            onChange={(event) => {
+                              const shouldRemove = event.currentTarget.checked;
+                              setThemeIdsToRemove((current) =>
+                                shouldRemove
+                                  ? [...current, customTheme.id]
+                                  : current.filter((themeId) => themeId !== customTheme.id),
+                              );
+                            }}
+                          />
+                          <CheckIcon className="pointer-events-none col-start-1 row-start-1 size-3.5 shrink-0 self-center justify-self-center stroke-primary-foreground opacity-0 group-has-checked:opacity-100 sm:size-3" />
+                        </span>
+                        <span className="flex min-h-12 items-center justify-center gap-1">
+                          {card.previews.map((preview) => (
+                            <span
+                              className="flex size-11 shrink-0 items-center justify-center"
+                              key={preview.mode}
+                            >
+                              <span className="flex scale-75">
+                                <ThemePreviewCircle colors={preview.colors} mode={preview.mode} />
+                              </span>
+                            </span>
+                          ))}
+                        </span>
+                        <p
+                          dir="auto"
+                          className="max-w-full truncate text-center text-base font-medium text-foreground sm:text-sm"
+                        >
+                          {customTheme.label}
+                        </p>
+                      </label>
+                    );
+                  })}
+                </div>
+              ) : null}
+              <AlertDialogFooter>
+                <AlertDialogClose render={<Button variant="outline" />}>
+                  <T>Cancel</T>
+                </AlertDialogClose>
+                <Button
+                  disabled={themeIdsToRemove.length === 0}
+                  variant="destructive"
+                  onClick={handleConfirmRemoveTheme}
+                >
+                  {canRemoveCollection
+                    ? themeIdsToRemove.length > 0
+                      ? gt`Remove selected (${{ count: themeIdsToRemove.length }})`
+                      : gt`Remove selected`
+                    : gt`Remove theme`}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogPopup>
+          </AlertDialog>
+        </div>
+      </AdvancedSettings>
+    </>
   );
 }

@@ -8,10 +8,6 @@ import {
 import { SettingsSection } from "../../components/SettingsSection";
 import { SettingsSwitchRow } from "../../components/SettingsSwitchRow";
 import { useAppearancePreferences } from "../AppearancePreferencesProvider";
-import {
-  AppearancePreviewSeparator,
-  TerminalAppearancePreview,
-} from "../components/AppearancePreviews";
 import { FontSizeSliderRow } from "../components/FontSizeSliderRow";
 
 export function TerminalAppearanceSection() {
@@ -30,8 +26,6 @@ export function TerminalAppearanceSection() {
 
   return (
     <SettingsSection title={gt({ context: "settings section for the terminal" })`Terminal`}>
-      <TerminalAppearancePreview fontSize={appearance.terminalFontSize} />
-      <AppearancePreviewSeparator />
       <SettingsSwitchRow
         disabled={!isReady}
         icon="terminal"

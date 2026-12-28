@@ -170,7 +170,6 @@ import {
   sidebarRowItemFlexClassName,
   type SidebarRowItemId,
   type SidebarRowLayout,
-  supportsChatPreview,
   type SidebarRowLine,
   type SidebarRowToken,
 } from "./sidebarRowLayout";
@@ -726,18 +725,13 @@ const TOP_STATUS_ICONS = {
   woke: AlarmClockFilledIcon,
 } as const;
 
-export function SidebarWorkingGlyph(props: {
+function SidebarWorkingGlyph(props: {
   readonly animation: SidebarWorkingAnimation;
   readonly dotOnly?: boolean | undefined;
   readonly className?: string | undefined;
-  /** Always animate (used inside the compact Settings picker preview). */
-  readonly alwaysAnimate?: boolean | undefined;
 }) {
-  const { animation, dotOnly = false, className, alwaysAnimate = false } = props;
-  const animStyle = alwaysAnimate
-    ? ({ "--visible-animation-state": "running" } as CSSProperties)
-    : undefined;
-  const ref = animation !== "none" && !alwaysAnimate ? observeVisibleAnimation : undefined;
+  const { animation, dotOnly = false, className } = props;
+  const ref = animation !== "none" ? observeVisibleAnimation : undefined;
   if (animation === "none") {
     return dotOnly ? (
       <span
@@ -755,7 +749,6 @@ export function SidebarWorkingGlyph(props: {
     return (
       <span
         ref={ref}
-        style={animStyle}
         aria-hidden
         className={cn(
           "relative inline-flex size-3.5 shrink-0 -translate-y-[0.5px] items-center justify-center",
@@ -773,7 +766,6 @@ export function SidebarWorkingGlyph(props: {
     return (
       <span
         ref={ref}
-        style={animStyle}
         aria-hidden
         className={cn(
           "inline-flex h-3.5 shrink-0 -translate-y-[0.5px] items-center gap-0.5",
@@ -785,7 +777,6 @@ export function SidebarWorkingGlyph(props: {
             key={index}
             style={{
               animationDelay: `${index * 160}ms`,
-              ...(alwaysAnimate ? { animationPlayState: "running" } : undefined),
             }}
             className="size-[3px] rounded-full bg-current visible-animate-working-dot motion-reduce:animate-none"
           />
@@ -797,7 +788,6 @@ export function SidebarWorkingGlyph(props: {
     return (
       <span
         ref={ref}
-        style={animStyle}
         aria-hidden
         className={cn("inline-flex h-3 shrink-0 -translate-y-[0.5px] items-end gap-0.5", className)}
       >
@@ -806,7 +796,6 @@ export function SidebarWorkingGlyph(props: {
             key={index}
             style={{
               animationDelay: `${index * 140}ms`,
-              ...(alwaysAnimate ? { animationPlayState: "running" } : undefined),
             }}
             className="h-3 w-[2px] origin-bottom rounded-full bg-current visible-animate-working-bar motion-reduce:animate-none"
           />
@@ -818,7 +807,6 @@ export function SidebarWorkingGlyph(props: {
     return (
       <span
         ref={ref}
-        style={animStyle}
         aria-hidden
         className={cn(
           "inline-flex size-3.5 shrink-0 -translate-y-[0.5px] items-center justify-center",
@@ -826,7 +814,6 @@ export function SidebarWorkingGlyph(props: {
         )}
       >
         <span
-          style={alwaysAnimate ? { animationPlayState: "running" } : undefined}
           className={cn(
             "rounded-full bg-current visible-animate-working-pulse motion-reduce:animate-none",
             dotOnly ? "size-2" : "size-2.5",
@@ -839,7 +826,6 @@ export function SidebarWorkingGlyph(props: {
     return (
       <svg
         ref={ref}
-        style={animStyle}
         viewBox="0 0 16 16"
         aria-hidden
         className={cn(
@@ -869,7 +855,6 @@ export function SidebarWorkingGlyph(props: {
   return (
     <svg
       ref={ref}
-      style={animStyle}
       viewBox="0 0 16 16"
       aria-hidden
       className={cn(
@@ -1236,8 +1221,6 @@ type SidebarThreadRowProps = {
   onUnpin: (threadRef: ScopedThreadRef) => void;
   onAcknowledgeWoke: (threadRef: ScopedThreadRef, visitedAt: string) => void;
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
-  /** A sample row in the layout editor: no live git, pull request or issue lookups, no hover card. */
-  preview?: boolean | undefined;
   statusDisplay?: SidebarStatusDisplay | undefined;
   workingAnimation?: SidebarWorkingAnimation | undefined;
   doneStyle?: SidebarDoneStyle | undefined;
@@ -1301,13 +1284,7 @@ function withoutStraySpacers(tokens: ReadonlyArray<SidebarRowToken>) {
   );
 }
 
-const NO_INTENT_PREFETCH = {
-  onPointerEnter: undefined,
-  onPointerLeave: undefined,
-  onPointerDown: undefined,
-} as const;
-
-export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowProps) {
+const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowProps) {
   const gt = useGT();
   const messages = useMessages();
   const {
@@ -1344,11 +1321,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
   );
-  const { leaseLiveStatus: leased, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(
-    props.isActive,
-  );
-  // A preview row draws from its thread alone: its sample checkouts and links don't exist.
-  const leaseLiveStatus = leased && !props.preview;
+  const { leaseLiveStatus, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(props.isActive);
   const { revealRef } = props;
   const rowRef = (row: HTMLElement | null) => {
     const stopReveal = row === null ? undefined : revealRef?.(row, threadKey);
@@ -1473,9 +1446,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     />
   );
 
-  const threadPrefetch = useThreadIntentPrefetch(threadRef);
-  // A preview's sample thread does not exist on the server, so hovering it fetches nothing.
-  const intentPrefetch = props.preview ? NO_INTENT_PREFETCH : threadPrefetch;
+  const intentPrefetch = useThreadIntentPrefetch(threadRef);
   const handleClick = (event: ReactMouseEvent) => {
     onThreadClick(event, threadRef);
   };
@@ -1669,7 +1640,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   });
 
   // A spacer on the title's line takes the free space, so the title keeps its natural width.
-  const chatLayout = toolCallVisibility === "chat" && supportsChatPreview(props.layout);
+  const chatLayout = toolCallVisibility === "chat";
   const titleStretches =
     variant !== "card" ||
     !(["top", "middle", "bottom"] as const).some(
@@ -2223,7 +2194,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     reservesWrappedTitle: titleWraps && !titleGrows,
   })}rem`;
 
-  if (variant !== "card" || (props.preview && chatLayout)) {
+  if (variant !== "card") {
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || outline;
     const inFolder = variant === "folder" || multiline;
@@ -2257,7 +2228,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           ? "bg-warning"
           : status === "failed"
             ? "bg-destructive"
-            : null;
+            : isUnread
+              ? "bg-success"
+              : null;
     // The label only steps aside for a control that takes its place.
     const hoverControlRenders =
       variantAction === "unsnooze"
@@ -2305,7 +2278,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ) : null}
         <ThreadHoverCardTrigger
           card={detailsTooltip}
-          disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
+          disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging}
           render={
             <div
               ref={rowRef}
@@ -2329,7 +2302,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 outline
                   ? "flex flex-col justify-center px-2.5 py-1.5 ps-3"
                   : comfortableChatRow
-                    ? "flex items-center gap-2.5 rounded-xl px-3 py-2"
+                    ? "flex items-center gap-2.5 rounded-xl px-2.5 py-1.5"
                     : multiline
                       ? "flex flex-col justify-center px-2 py-1 ps-8"
                       : cn(
@@ -2349,13 +2322,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           }
         >
           {comfortableChatRow ? (
-            <span
-              aria-hidden
-              className={cn(
-                "relative flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-control-surface transition-colors",
-                props.isActive && "bg-sidebar-row-active",
-              )}
-            >
+            <span aria-hidden className="relative flex size-8 shrink-0 items-center justify-center">
               {activeHarnessEntry && shows("agents") ? (
                 <ProviderInstanceIcon
                   driverKind={activeHarnessEntry.driverKind}
@@ -2364,7 +2331,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   acpRegistryAgentId={activeHarnessEntry.acpRegistryAgentId}
                   acpRegistryIconUrl={activeHarnessEntry.acpRegistryIconUrl}
                   showBadge={false}
-                  iconClassName="size-5"
+                  iconClassName="size-7"
                 />
               ) : props.project && shows("projectIcon") ? (
                 <ProjectFavicon
@@ -2375,10 +2342,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               ) : (
                 <BotIcon className="size-4 text-muted-foreground" />
               )}
-              {shows("time") &&
-              harnessBadgeDot &&
+              {harnessBadgeDot &&
               statusDisplay !== "hidden" &&
-              statusDisplay !== "text" ? (
+              (isUnread || statusDisplay !== "text") ? (
                 <span
                   className={cn(
                     "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-sidebar",
@@ -2469,7 +2435,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   className={cn(
                     "relative flex shrink-0 items-center justify-end",
                     !outline && multiline ? "h-5" : "h-6",
-                    outline ? "-ml-2.5 *:not-empty:ml-2.5" : "ml-auto min-w-8",
+                    outline
+                      ? "-ml-2.5 *:not-empty:ml-2.5"
+                      : comfortableChatRow
+                        ? "ml-auto group-any-hover/sidebar-row:min-w-8 focus-within:min-w-8"
+                        : "ml-auto min-w-8",
                     props.sweepAction !== null && "hidden",
                     jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                   )}
@@ -2501,8 +2471,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                       </span>
                     ) : comfortableChatRow &&
-                      harnessBadgeDot &&
-                      statusDisplay === "icon" ? null : (inFolder || isWokeStatus) && topStatus ? (
+                      (!topStatus ||
+                        topStatus.icon === "done" ||
+                        (harnessBadgeDot && statusDisplay === "icon")) ? (
+                      topStatus ? (
+                        <span className="sr-only">{topStatus.label}</span>
+                      ) : null
+                    ) : (inFolder || isWokeStatus) && topStatus ? (
                       // Folder rows have no status line, so the status takes the time slot.
                       // Outline rows keep the room for the title and show the icon alone.
                       <ThreadTopStatusLabel
@@ -2681,7 +2656,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     >
       <ThreadHoverCardTrigger
         card={detailsTooltip}
-        disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
+        disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging}
         render={
           <div
             ref={rowRef}

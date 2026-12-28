@@ -11,10 +11,6 @@ import {
 import { SettingsRow } from "../../components/SettingsRow";
 import { SettingsSection } from "../../components/SettingsSection";
 import { useAppearancePreferences } from "../AppearancePreferencesProvider";
-import {
-  AppearancePreviewSeparator,
-  TextAppearancePreview,
-} from "../components/AppearancePreviews";
 import { FontSizeSliderRow } from "../components/FontSizeSliderRow";
 import { SettingsSwitchRow } from "../../components/SettingsSwitchRow";
 
@@ -101,8 +97,6 @@ export function TextAppearanceSection() {
 
   return (
     <SettingsSection title={gt({ context: "settings section for text size" })`Text`}>
-      <TextAppearancePreview fontSize={appearance.baseFontSize} />
-      <AppearancePreviewSeparator />
       <FontSizeSliderRow
         disabled={!isReady}
         icon="textformat.size"

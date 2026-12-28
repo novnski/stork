@@ -64,8 +64,6 @@ export function LabsScreen() {
   const m = useMessages();
   const preferencesLoaded = useAtomValue(preferencesLoadedAtom);
   const noticeDismissed = useAtomValue(preferencesAtom, (prefs) => prefs.labsWarningAccepted);
-  const groupTint = useAtomValue(preferencesAtom, (prefs) => prefs.sidebarThreadGroupTint);
-  const boringSidebarEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.boringSidebarEnabled);
   const environments = useConnectedEnvironments();
   const threadGroups = environments.filter(
     (entry) => entry.config.environment.capabilities.threadGroups,
@@ -79,26 +77,6 @@ export function LabsScreen() {
   return (
     <SettingsPage>
       {preferencesLoaded && !noticeDismissed ? <LabsNotice key="labs-notice" /> : null}
-      <GroupedSection
-        key="sidebar"
-        title={m(msg("Interface & sidebar"))}
-        footer={m(
-          msg(
-            "Show sidebar threads in a flat chronological card feed instead of grouping them into project folders.",
-          ),
-        )}
-      >
-        <ToggleRow
-          title={m(msg("Card feed sidebar (flat list)"))}
-          value={!boringSidebarEnabled}
-          onChange={(value) => void savePreferences({ boringSidebarEnabled: !value })}
-        />
-        <ToggleRow
-          title={m(msg("Group color background"))}
-          value={groupTint}
-          onChange={(value) => void savePreferences({ sidebarThreadGroupTint: value })}
-        />
-      </GroupedSection>
       {threadGroups.length === 0 ? null : (
         <GroupedSection
           key="groups"

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useRoute, useNavigation, type StackNavigationProp } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
+import { openAppLink } from "../../navigation/rootNavigation.ts";
 import { ViewedImages } from "./ViewedImages.tsx";
 import { TimelineHtmlRender } from "./HtmlRender.tsx";
 import { TimelineMcpApp } from "./McpApp.tsx";
@@ -54,8 +55,6 @@ export function ThreadActivitySheet() {
 
   const width = useTimelineEmbedWidth();
   const [openVisual, setOpenVisual] = useState<string | null>(null);
-  const libraryCount =
-    activity.viewedImages.length + activity.sharedVisuals.length + activity.uploads.length;
 
   return (
     <ScrollPage
@@ -114,7 +113,7 @@ export function ThreadActivitySheet() {
             fontWeight="semibold"
             color={tab === "library" ? theme.foreground : theme.muted}
           >
-            {m(msg`Library (${{ count: libraryCount }})`)}
+            {m(msg("Library"))}
           </Text>
         </Pressable>
       </View>
@@ -126,23 +125,27 @@ export function ThreadActivitySheet() {
               {params.workspaceRoot}
             </Text>
           ) : null}
-          {[
-            { title: m(msg("Files")), open: () => navigation.push("ThreadFiles", threadRef) },
-            { title: m(msg("Changes")), open: () => navigation.push("ThreadReview", threadRef) },
-            { title: m(msg("Git")), open: () => navigation.push("GitOverview", threadRef) },
-            { title: m(msg("Agents")), open: () => navigation.push("ThreadAgents", threadRef) },
-          ].map((item) => (
-            <Pressable
-              key={item.title}
-              onPress={item.open}
-              layout={{ padding: 14, borderWidth: 1 }}
-              style={{ cornerRadius: 14, borderColor: theme.border, background: theme.subtle }}
-            >
-              <Text fontSize={14} fontWeight="semibold" color={theme.foreground}>
-                {item.title}
-              </Text>
-            </Pressable>
-          ))}
+          <View
+            layout={{ borderWidth: 1, overflow: "hidden" }}
+            style={{ cornerRadius: 14, borderColor: theme.border, background: theme.groupedCard }}
+          >
+            {[
+              { title: m(msg("Files")), open: () => navigation.push("ThreadFiles", threadRef) },
+              { title: m(msg("Changes")), open: () => navigation.push("ThreadReview", threadRef) },
+              { title: m(msg("Git")), open: () => navigation.push("GitOverview", threadRef) },
+              { title: m(msg("Agents")), open: () => navigation.push("ThreadAgents", threadRef) },
+              {
+                title: m(msg("Automations")),
+                open: () => openAppLink({ kind: "settings", screen: { name: "ScheduledTasks" } }),
+              },
+            ].map((item) => (
+              <Pressable key={item.title} onPress={item.open} layout={{ padding: 14 }}>
+                <Text fontSize={15} color={theme.foreground}>
+                  {item.title}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
       ) : tab === "activity" ? (
         activity.turns.length === 0 ? (

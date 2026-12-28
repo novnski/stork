@@ -7,10 +7,6 @@ import {
 import { SettingsSection } from "../../components/SettingsSection";
 import { SettingsSwitchRow } from "../../components/SettingsSwitchRow";
 import { useAppearancePreferences } from "../AppearancePreferencesProvider";
-import {
-  AppearancePreviewSeparator,
-  CodeAppearancePreview,
-} from "../components/AppearancePreviews";
 import { FontSizeSliderRow } from "../components/FontSizeSliderRow";
 
 export function CodeAppearanceSection() {
@@ -24,11 +20,6 @@ export function CodeAppearanceSection() {
 
   return (
     <SettingsSection title={gt`Code & Diffs`}>
-      <CodeAppearancePreview
-        fontSize={appearance.codeFontSize}
-        wordBreak={appearance.codeWordBreak}
-      />
-      <AppearancePreviewSeparator />
       <SettingsSwitchRow
         disabled={!isReady}
         icon="chevron.left.forwardslash.chevron.right"

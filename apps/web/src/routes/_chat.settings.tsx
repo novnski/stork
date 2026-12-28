@@ -39,17 +39,17 @@ import {
 
 function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void }) {
   const { changedSettingLabels, restoreDefaults } = useSettingsRestore(onRestored);
+  const gt = useGT();
+  if (changedSettingLabels.length === 0) return null;
   return (
     <Button
-      size="xs"
-      variant="ghost"
-      disabled={changedSettingLabels.length === 0}
+      size="icon-sm-pill"
+      variant="ghost-muted"
+      title={gt`Restore device defaults`}
+      aria-label={gt`Restore device defaults`}
       onClick={() => void restoreDefaults()}
     >
       <RotateCcwIcon className="size-3.5" />
-      <span className="max-sm:sr-only">
-        <T>Restore device defaults</T>
-      </span>
     </Button>
   );
 }
@@ -188,7 +188,7 @@ function SettingsContentLayout() {
       <div className="relative flex min-h-0 flex-1">
         <SettingsSidebarNav pathname={navPathname} />
         <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="flex min-h-14 shrink-0 items-center gap-3 border-b border-border/80 ps-5 pe-3">
+          <header className="flex min-h-14 shrink-0 items-center gap-3 border-b border-border/80 ps-4 pe-3">
             <SettingsBreadcrumb pathname={pathname} />
             <div className="ms-auto flex shrink-0 items-center gap-1">
               {pathname === "/settings/general" ||

@@ -1,6 +1,5 @@
 import type { HomeProjectScope } from "@novnski/client-runtime/state/home-project-scopes";
 import { errorDisplayMessage } from "@novnski/client-runtime/errors";
-import { groupIconFallbacks } from "@novnski/client-runtime/state/project-grouping";
 import { runAtomCommand, squashAtomCommandFailure } from "@novnski/client-runtime/state/runtime";
 import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
@@ -28,7 +27,6 @@ import { ContextMenu, type MenuEntry } from "../../ui/ContextMenu.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { MenuOverlay, type MenuItem } from "../../ui/MenuButton.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
-import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme, type Theme } from "../../ui/theme.ts";
@@ -403,7 +401,6 @@ export function ProjectFolderHeader(props: {
   const m = useMessages();
   const project = props.scope.representative;
   const sidebarPane = props.sidebarPane === true;
-  const titleColor = sidebarPane ? theme.drawerForeground : theme.foreground;
   const mutedColor = sidebarPane ? theme.drawerForegroundMuted : theme.muted;
   const isScratch = project.isScratch === true;
   const hasPath = !isScratch && project.workspaceRoot.trim().length > 0;
@@ -515,19 +512,10 @@ export function ProjectFolderHeader(props: {
             paddingRight: 8,
           }}
         >
-          <ProjectFavicon
-            environmentId={project.environmentId}
-            projectTitle={project.title}
-            workspaceRoot={project.workspaceRoot}
-            faviconPath={project.faviconPath}
-            projectIcon={project.projectIcon}
-            size={20}
-            fallbackProjects={groupIconFallbacks(props.scope.projects, project)}
-          />
           <Text
-            fontSize={16}
-            fontWeight="semibold"
-            color={titleColor}
+            fontSize={15}
+            fontWeight="medium"
+            color={mutedColor}
             numberOfLines={1}
             iosRenderer="label"
             layout={{ flex: 1 }}
@@ -541,11 +529,11 @@ export function ProjectFolderHeader(props: {
               style={{ background: FOLDER_DOT_COLOR[props.dot](theme), cornerRadius: 3 }}
             />
           ) : null}
-          {props.collapsed && props.hiddenCount > 0 ? (
-            <Text fontSize={12} color={mutedColor}>
-              {String(props.hiddenCount)}
-            </Text>
-          ) : null}
+          <Icon
+            name={props.collapsed ? "chevron.right" : "chevron.down"}
+            size={12}
+            color={mutedColor}
+          />
         </Pressable>
       </ContextMenu>
       {overflowMenuItems.length === 0 ? null : (

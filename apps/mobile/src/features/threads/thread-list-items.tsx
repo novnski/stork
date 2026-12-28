@@ -97,7 +97,7 @@ import { Menu } from "../../components/ui/Menu";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { ThreadGroupIcon, ThreadGroupTint } from "./ThreadGroupEditSheet";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
-import { groupIconFallbacks, sameProjects } from "@novnski/client-runtime/state/project-grouping";
+import { sameProjects } from "@novnski/client-runtime/state/project-grouping";
 import type {
   ProjectFolderDot,
   ThreadListGroupHeading,
@@ -738,20 +738,8 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
           onPress={() => props.onToggle(scope.key)}
           style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
         >
-          <ProjectFavicon
-            environmentId={project.environmentId}
-            faviconPath={project.faviconPath}
-            projectIcon={project.projectIcon}
-            size={20}
-            projectTitle={project.title}
-            workspaceRoot={project.workspaceRoot}
-            fallbackProjects={groupIconFallbacks(scope.projects, project)}
-          />
           <Text
-            className={cn(
-              "min-w-0 flex-1 text-base font-acvila-semibold",
-              sidebarPane ? "text-drawer-foreground" : "text-foreground",
-            )}
+            className={cn("min-w-0 flex-1 text-base font-acvila-medium", mutedText)}
             numberOfLines={1}
           >
             {scope.title}
@@ -762,11 +750,12 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
           {props.dot ? (
             <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[props.dot])} />
           ) : null}
-          {props.collapsed && props.hiddenCount > 0 ? (
-            <Text className={cn("shrink-0 text-xs tabular-nums", mutedText)}>
-              {props.hiddenCount}
-            </Text>
-          ) : null}
+          <SymbolView
+            name={props.collapsed ? "chevron.right" : "chevron.down"}
+            size={12}
+            tintColorClassName={mutedTint}
+            type="monochrome"
+          />
         </Pressable>
       </Menu>
       {menuActions.length > 0 ? (

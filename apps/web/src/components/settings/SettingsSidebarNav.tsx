@@ -51,7 +51,6 @@ import {
   getSettingsSearchTargetScope,
   revealSettingsSearchTarget,
   settingsNavGroups,
-  SETTINGS_NAV_LABELS,
   SETTINGS_SECTION_LABELS,
   type SettingsPath,
   type SettingsSearchItem,
@@ -305,7 +304,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
         }
       }}
       className={cn(
-        "flex w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground max-md:w-14",
+        "flex w-52 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground max-md:w-14",
         compactSearchOpen &&
           "max-md:absolute max-md:inset-y-0 max-md:start-0 max-md:z-10 max-md:w-full",
       )}
@@ -489,53 +488,37 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                       </SidebarMenu>
                     );
                   })}
-                  {navGroups.map((group, index) => (
-                    <div
-                      key={group.heading}
-                      className="flex flex-col gap-1 max-md:border-t max-md:border-sidebar-border max-md:pt-4 max-md:first:border-t-0 max-md:first:pt-0"
-                    >
-                      <h3
-                        id={`settings-nav-group-${index}`}
-                        className={cn(
-                          "px-2 text-xs font-medium text-sidebar-muted-foreground/80",
-                          group.headingHidden ? "sr-only" : !compactSearchOpen && "max-md:sr-only",
-                        )}
-                      >
-                        {m(group.heading)}
-                      </h3>
-                      {/* The heading stays outside the group it names so NVDA does not read the name twice. */}
-                      <div role="group" aria-labelledby={`settings-nav-group-${index}`}>
-                        <SidebarMenu>
-                          {group.paths.map((to) => {
-                            const Icon = SETTINGS_SECTION_ICONS[to];
-                            const isActive = activePath === to || activePath.startsWith(`${to}/`);
-                            return (
-                              <SidebarMenuItem key={to}>
-                                <SidebarMenuButton
-                                  data-settings-section={to}
-                                  aria-current={isActive ? "page" : undefined}
-                                  isActive={isActive}
-                                  onPointerEnter={() => preloadSection(to)}
-                                  onFocus={() => preloadSection(to)}
-                                  onClick={() => handleSectionClick(to)}
-                                >
-                                  <Icon />
-                                  <span
-                                    className={cn(
-                                      "truncate",
-                                      !compactSearchOpen && "max-md:sr-only",
-                                    )}
-                                  >
-                                    {m(SETTINGS_NAV_LABELS[to])}
-                                  </span>
-                                </SidebarMenuButton>
-                              </SidebarMenuItem>
-                            );
-                          })}
-                        </SidebarMenu>
-                      </div>
-                    </div>
-                  ))}
+                  <SidebarMenu>
+                    {navGroups.map(({ heading, paths }) => {
+                      const to = paths[0]!;
+                      const Icon = SETTINGS_SECTION_ICONS[to];
+                      const isActive = paths.some(
+                        (path) => activePath === path || activePath.startsWith(`${path}/`),
+                      );
+                      const title = m(heading);
+                      return (
+                        <SidebarMenuItem key={to}>
+                          <SidebarMenuButton
+                            data-settings-section={to}
+                            aria-current={isActive ? "page" : undefined}
+                            isActive={isActive}
+                            aria-label={title}
+                            title={isNarrow && !compactSearchOpen ? title : undefined}
+                            onPointerEnter={() => preloadSection(to)}
+                            onFocus={() => preloadSection(to)}
+                            onClick={() => handleSectionClick(to)}
+                          >
+                            <Icon />
+                            <span
+                              className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}
+                            >
+                              {title}
+                            </span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
                 </div>
               </div>
             )}

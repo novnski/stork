@@ -366,17 +366,8 @@ export function CommandPalette(props: {
       {
         key: "threadRows",
         kind: "action",
-        title: gt`Thread rows`,
-        searchTerms: [
-          "customize",
-          "layout",
-          "sidebar",
-          "card",
-          "branch",
-          "worktree",
-          "environment",
-          "row height",
-        ],
+        title: gt`Swipe actions`,
+        searchTerms: ["full swipe", "second button", "thread list"],
         run: () => openSettings(navigation, "SettingsThreadRows"),
       },
       {

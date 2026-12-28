@@ -14,10 +14,6 @@ import {
   type ThemeAppearance,
   type ThemeColors,
 } from "@novnski/shared/themePalettes";
-import {
-  STANDARD_THEME_PREVIEW_COLORS,
-  type ThemePreviewColors,
-} from "@novnski/shared/themePreview";
 
 export const PROJECT_ICON_COLORS: Record<ProjectIconColor, string> = {
   gray: "#6b7280",
@@ -745,19 +741,4 @@ export function getMobileThemeVariables(
   );
 
   return overrides ? ({ ...baseVariables, ...overrides } as MobileThemeVariables) : baseVariables;
-}
-
-export function getMobileThemePreviewColors(
-  themeId: MobileThemeId,
-  appearance: MobileThemeAppearance,
-): ThemePreviewColors {
-  if (themeId === DEFAULT_MOBILE_THEME_ID || themeId === "material-you")
-    return STANDARD_THEME_PREVIEW_COLORS[appearance];
-  const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId) ?? GROVE_THEME;
-  const colors = getThemeColorsForAppearance(theme, appearance) ?? theme.colors;
-  return {
-    canvas: themeColorToNativeColor(colors.canvas),
-    accent: themeColorToNativeColor(colors.accent),
-    messageAction: themeColorToNativeColor(colors.messageAction),
-  };
 }

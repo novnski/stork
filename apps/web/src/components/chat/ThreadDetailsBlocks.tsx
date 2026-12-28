@@ -12,13 +12,13 @@ import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-
 import { SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { useGT, useMessages } from "gt-react";
 import { GripVerticalIcon } from "@novnski/icons";
-import { memo, useRef, useState, type ReactNode } from "react";
+import { memo, use, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePortalContainer } from "../ui/portal-container";
 
 import { updateClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
-import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { ThreadDetailsSection, ThreadOverviewContext } from "./ThreadDetailsSection";
 import { THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS } from "./threadDetailsPanelStyles";
 import {
   moveThreadDetailsBlock,
@@ -56,6 +56,7 @@ export function ThreadDetailsBlocks(props: {
   const listRef = useRef<HTMLDivElement>(null);
   const [hiddenWhileDragging, setHiddenWhileDragging] = useState<ReadonlySet<string>>(new Set());
   const [dragged, setDragged] = useState<Block | null>(null);
+  const overview = use(ThreadOverviewContext);
   const shown = props.order
     .filter((id) => props.blocks[id] !== null)
     .map((id) => THREAD_DETAILS_BLOCKS.find((block) => block.id === id)!);
@@ -154,11 +155,13 @@ export function ThreadDetailsBlocks(props: {
                 data-thread-details-block-id={block.id}
                 className="group/block relative has-[>div:last-child:empty]:hidden has-[>button[data-dragging]]:opacity-40"
               >
-                <BlockGrip
-                  block={block}
-                  inset={group === null ? "section" : "row"}
-                  disabled={hiddenWhileDragging.has(block.id)}
-                />
+                {overview ? null : (
+                  <BlockGrip
+                    block={block}
+                    inset={group === null ? "section" : "row"}
+                    disabled={hiddenWhileDragging.has(block.id)}
+                  />
+                )}
                 <div data-thread-details-block>{props.blocks[block.id]}</div>
               </div>
             ));
@@ -175,7 +178,8 @@ export function ThreadDetailsBlocks(props: {
                 // `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon.
                 className={cn(
                   "not-has-[[data-thread-details-block]>*]:hidden",
-                  "border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]>*)~&]:border-t",
+                  !overview &&
+                    "border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]>*)~&]:border-t",
                 )}
               >
                 {group === null ? (

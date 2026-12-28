@@ -16,9 +16,11 @@ export const useAdvancedSettingsOpen = () => use(AdvancedSettingsOpenContext);
  */
 export function AdvancedSettings({
   targetIds,
+  label,
   keepsState = false,
   children,
 }: {
+  readonly label?: string;
   readonly targetIds: ReadonlyArray<string>;
   /** Keeps the rows mounted once opened, for a fold holding work in progress such as a recording. */
   readonly keepsState?: boolean;
@@ -41,7 +43,7 @@ export function AdvancedSettings({
           aria-hidden
           className="size-3.5 shrink-0 transition-transform duration-150 group-data-panel-open:rotate-90 motion-reduce:transition-none"
         />
-        <T>Advanced</T>
+        {label ?? <T>Advanced</T>}
       </CollapsibleTrigger>
       <CollapsiblePanel keepMounted={keepsState && opened}>
         <div className="border-t border-border/50 *:not-first:border-t *:not-first:border-border/50 [&_[data-slot=settings-row]]:rounded-none">

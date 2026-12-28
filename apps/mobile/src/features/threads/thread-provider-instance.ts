@@ -11,7 +11,6 @@ import type { ThreadListProvider } from "../../state/thread-list-environments";
 
 export {
   createThreadRowProviderInstanceResolver,
-  resolveThreadProviderInstance,
   type ThreadRowProviderInstance,
 } from "@novnski/client-runtime/state/thread-provider-instance";
 

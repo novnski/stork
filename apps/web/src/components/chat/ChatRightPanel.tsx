@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { previewRuntimeTabId } from "../../browser/previewRuntimeTabId";
 import { usePreviewPanelInlineSize } from "../../hooks/usePreviewPanelInlineSize";
@@ -41,6 +42,9 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
     layoutControls,
     ...tabs
   } = props;
+  const settingsOpen = useLocation({
+    select: (location) => location.pathname.startsWith("/settings/"),
+  });
   const activity =
     tabs.surfaces.find((surface) => surface.id === tabs.activeSurfaceId)?.kind === "activity";
   const inlineSize = usePreviewPanelInlineSize({
@@ -72,7 +76,7 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
   return (
     <RightPanelSheet
       animationDurationMs={sheetAnimationDurationMs}
-      open={tabs.open === true}
+      open={tabs.open === true && !settingsOpen}
       onClose={onCloseSheet}
     >
       <RightPanelTabs

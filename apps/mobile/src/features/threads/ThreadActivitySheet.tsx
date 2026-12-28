@@ -15,6 +15,7 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
+import { openSettings } from "../settings/settings-navigation";
 import { Sheet } from "../../components/ui/Sheet";
 import { useTimelineVisibleTurnItems } from "../../state/use-thread-detail";
 
@@ -58,7 +59,7 @@ export function ThreadActivitySheet(props: {
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === "details" }}
           onPress={() => setTab("details")}
-          className={`rounded-full border px-3.5 py-1.5 ${tab === "details" ? "border-border-strong bg-surface-elevated" : "border-border-subtle bg-transparent"}`}
+          className={`rounded-full px-3 py-1.5 ${tab === "details" ? "bg-surface-elevated" : "bg-transparent"}`}
         >
           <Text
             className={`font-acvila-medium text-xs ${tab === "details" ? "text-foreground" : "text-foreground-muted"}`}
@@ -70,10 +71,8 @@ export function ThreadActivitySheet(props: {
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === "activity" }}
           onPress={() => setTab("activity")}
-          className={`rounded-full border px-3.5 py-1.5 ${
-            tab === "activity"
-              ? "border-border-strong bg-surface-elevated"
-              : "border-border-subtle bg-transparent"
+          className={`rounded-full px-3 py-1.5 ${
+            tab === "activity" ? "bg-surface-elevated" : "bg-transparent"
           }`}
         >
           <Text
@@ -88,10 +87,8 @@ export function ThreadActivitySheet(props: {
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === "library" }}
           onPress={() => setTab("library")}
-          className={`rounded-full border px-3.5 py-1.5 ${
-            tab === "library"
-              ? "border-border-strong bg-surface-elevated"
-              : "border-border-subtle bg-transparent"
+          className={`rounded-full px-3 py-1.5 ${
+            tab === "library" ? "bg-surface-elevated" : "bg-transparent"
           }`}
         >
           <Text
@@ -99,15 +96,7 @@ export function ThreadActivitySheet(props: {
               tab === "library" ? "text-foreground" : "text-foreground-muted"
             }`}
           >
-            <T>
-              Library (
-              <Var>
-                {activity.viewedImages.length +
-                  activity.sharedVisuals.length +
-                  activity.uploads.length}
-              </Var>
-              )
-            </T>
+            <T>Library</T>
           </Text>
         </Pressable>
       </View>
@@ -128,36 +117,42 @@ export function ThreadActivitySheet(props: {
                 {props.workspaceRoot}
               </Text>
             ) : null}
-            {[
-              {
-                title: gt`Files`,
-                open: () => navigation.navigate("ThreadFiles", { environmentId, threadId }),
-              },
-              {
-                title: gt`Changes`,
-                open: () => navigation.navigate("ThreadReview", { environmentId, threadId }),
-              },
-              {
-                title: gt`Git`,
-                open: () => navigation.navigate("GitOverview", { environmentId, threadId }),
-              },
-              {
-                title: gt`Agents`,
-                open: () => navigation.navigate("ThreadAgents", { environmentId, threadId }),
-              },
-            ].map((item) => (
-              <Pressable
-                key={item.title}
-                accessibilityRole="button"
-                onPress={() => {
-                  props.onClose();
-                  item.open();
-                }}
-                className="rounded-2xl border border-border-subtle bg-surface-elevated px-4 py-3"
-              >
-                <Text className="text-sm font-acvila-medium text-foreground">{item.title}</Text>
-              </Pressable>
-            ))}
+            <View className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-elevated">
+              {[
+                {
+                  title: gt`Files`,
+                  open: () => navigation.navigate("ThreadFiles", { environmentId, threadId }),
+                },
+                {
+                  title: gt`Changes`,
+                  open: () => navigation.navigate("ThreadReview", { environmentId, threadId }),
+                },
+                {
+                  title: gt`Git`,
+                  open: () => navigation.navigate("GitOverview", { environmentId, threadId }),
+                },
+                {
+                  title: gt`Agents`,
+                  open: () => navigation.navigate("ThreadAgents", { environmentId, threadId }),
+                },
+                {
+                  title: gt`Automations`,
+                  open: () => openSettings(navigation, "SettingsScheduledTasks"),
+                },
+              ].map((item) => (
+                <Pressable
+                  key={item.title}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    props.onClose();
+                    item.open();
+                  }}
+                  className="px-4 py-3.5 active:bg-subtle"
+                >
+                  <Text className="text-sm font-acvila-medium text-foreground">{item.title}</Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         ) : tab === "activity" ? (
           activity.turns.length === 0 ? (

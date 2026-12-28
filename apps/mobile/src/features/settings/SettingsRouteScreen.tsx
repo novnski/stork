@@ -232,11 +232,18 @@ function useSettingsIndexSections(): SettingsListSection[] {
       rows: [
         page("SettingsOrganization", "gearshape", gt`General`),
         page("SettingsAppearance", "paintbrush", gt`Appearance`),
-        page("SettingsThreadRows", "text.alignleft", gt`Thread rows`),
-        page("SettingsFollowUp", "bubble.left.and.bubble.right", gt`Chat`),
         page("SettingsNavigation", "line.3.horizontal", gt`Navigation tabs`),
         page("SettingsKeyboard", "keyboard", gt`Keyboard`),
         page("SettingsVoice", "mic", gt`Voice`),
+      ],
+    },
+    {
+      title: gt`Conversations`,
+      rows: [
+        page("SettingsFollowUp", "bubble.left.and.bubble.right", gt`Chat`),
+        serverPage("SettingsThreads", "text.bubble", gt`Threads`),
+        page("SettingsThreadRows", "text.alignleft", gt`Swipe actions`),
+        page("SettingsArchive", "archivebox", gt`Archived`),
       ],
     },
     {
@@ -244,13 +251,11 @@ function useSettingsIndexSections(): SettingsListSection[] {
       rows: [
         serverPage("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
         serverPage("SettingsTools", "wrench.and.screwdriver", gt`MCP & tools`),
-        serverPage("SettingsThreads", "text.bubble", gt`Threads`),
         page("SettingsScheduledTasks", "clock", gt`Automations`),
-        page("SettingsArchive", "archivebox", gt`Archived`),
       ],
     },
     {
-      title: gt`Code`,
+      title: gt`Workspace`,
       rows: [
         page(
           "SettingsProjectOverview",

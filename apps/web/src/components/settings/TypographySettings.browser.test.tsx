@@ -30,12 +30,6 @@ vi.mock(import("./useScopedSettings"), async (original) => ({
     for (const listener of state.listeners) listener();
   }) as never,
 }));
-// The previews mount Ghostty and Shiki, which this test does not exercise.
-vi.mock(import("./SettingsFontPreviews"), () => ({
-  CodeFontPreview: () => <div />,
-  PromptFontPreview: () => <div />,
-  TerminalFontPreview: () => <div />,
-}));
 vi.mock(import("./settingsLayout"), async (original) => ({
   ...(await original()),
   useSettingsSearchTargetId: () => state.searchTargetId,

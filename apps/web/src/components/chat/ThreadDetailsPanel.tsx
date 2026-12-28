@@ -35,6 +35,7 @@ import {
   THREAD_DETAILS_ITEMS,
   type ThreadDetailsBlockId,
 } from "./threadDetailsItems";
+import { ThreadOverviewContext } from "./ThreadDetailsSection";
 import { ThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
@@ -113,7 +114,7 @@ const scratchWorkspaceRootAtomFamily = Atom.family((environmentId: EnvironmentId
 function ActivityDetails({ children, onContextMenu }: ComponentProps<typeof ThreadDetailsCard>) {
   return (
     <div data-thread-details-card onContextMenu={onContextMenu}>
-      {children("full")}
+      <ThreadOverviewContext value>{children("full")}</ThreadOverviewContext>
     </div>
   );
 }

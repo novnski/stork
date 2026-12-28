@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages, Var } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
 import { CalendarClockIcon, PencilIcon, PlayIcon, Settings2Icon } from "@novnski/icons";
-import { useState } from "react";
+import { use, useState } from "react";
 import { textDirection } from "~/textDirection";
 import { AuthOrchestrationOperateScope } from "@novnski/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
@@ -16,7 +16,7 @@ import {
   squashAtomCommandFailure,
 } from "@novnski/client-runtime/state/runtime";
 
-import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { ThreadDetailsSection, ThreadOverviewContext } from "./ThreadDetailsSection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { ScheduledRelativeLabel } from "../settings/ScheduledRelativeLabel";
@@ -99,7 +99,27 @@ export function ThreadAutomationsPanel(props: {
     (task) => task.threadId === props.threadId,
   );
 
-  if (tasksQuery.error === null && boundTasks.length === 0) return null;
+  const overview = use(ThreadOverviewContext);
+  const manage = () =>
+    void navigate({
+      to: "/settings/scheduled-tasks",
+      search: { environmentId: props.environmentId },
+    });
+  if (tasksQuery.error === null && boundTasks.length === 0) {
+    if (!overview || !canOperate || !tasksQuery.data) return null;
+    return (
+      <ThreadDetailsSection
+        headingId="thread-details-automations-heading"
+        title={gt`Automations`}
+        data-thread-automations-panel
+      >
+        <ThreadDetailsControl size="xs" variant="ghost" part="row" onClick={manage}>
+          <CalendarClockIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+          <T>Manage scheduled tasks</T>
+        </ThreadDetailsControl>
+      </ThreadDetailsSection>
+    );
+  }
 
   const reportFailure = (title: string, error: unknown) => {
     toastManager.add(
@@ -158,12 +178,7 @@ export function ThreadAutomationsPanel(props: {
               variant="ghost"
               part="icon"
               aria-label={gt`Manage scheduled tasks`}
-              onClick={() =>
-                void navigate({
-                  to: "/settings/scheduled-tasks",
-                  search: { environmentId: props.environmentId },
-                })
-              }
+              onClick={manage}
             >
               <Settings2Icon className="size-3.5" />
             </ThreadDetailsControl>
@@ -176,7 +191,7 @@ export function ThreadAutomationsPanel(props: {
         />
       }
     >
-      <ul className="m-0 max-h-[13.5rem] list-none overflow-y-auto p-0">
+      <ul className={cn("m-0 list-none p-0", !overview && "max-h-[13.5rem] overflow-y-auto")}>
         {boundTasks.map((task) => (
           <li
             key={task.id}
@@ -215,57 +230,59 @@ export function ThreadAutomationsPanel(props: {
               >
                 {task.title}
               </span>
-              <p className="truncate text-2xs text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 {taskScheduleLine(task, timestampFormat, tasksQuery.data?.timeZone, m)}
               </p>
             </SharedTooltipTrigger>
-            <SharedTooltipTrigger
-              render={
-                <ThreadDetailsControl
-                  size="icon-xs"
-                  variant="ghost"
-                  part="icon"
-                  aria-label={gt`Edit ${{ title: task.title }}`}
-                  onClick={() =>
-                    void navigate({
-                      to: "/settings/scheduled-tasks",
-                      search: { environmentId: props.environmentId, taskId: task.id },
-                    })
-                  }
-                >
-                  <PencilIcon className="size-3.5" />
-                </ThreadDetailsControl>
-              }
-              label={
-                <>
-                  <T>Edit automation</T>
-                </>
-              }
-            />
-            {/* Webhook tasks need a request from their URL. */}
-            {task.schedule.type === "webhook" ? null : (
+            <div className="flex w-0 shrink-0 items-center overflow-hidden opacity-0 group-focus-within:w-auto group-focus-within:opacity-100 group-hover:w-auto group-hover:opacity-100 pointer-coarse:w-auto pointer-coarse:opacity-100">
               <SharedTooltipTrigger
                 render={
                   <ThreadDetailsControl
                     size="icon-xs"
                     variant="ghost"
                     part="icon"
-                    aria-label={gt`Run ${{ title: task.title }} now`}
-                    disabled={
-                      !canOperate || busyTaskId !== null || task.lastRunStatus === "running"
+                    aria-label={gt`Edit ${{ title: task.title }}`}
+                    onClick={() =>
+                      void navigate({
+                        to: "/settings/scheduled-tasks",
+                        search: { environmentId: props.environmentId, taskId: task.id },
+                      })
                     }
-                    onClick={() => void runNow(task)}
                   >
-                    <PlayIcon className="size-3.5" />
+                    <PencilIcon className="size-3.5" />
                   </ThreadDetailsControl>
                 }
                 label={
                   <>
-                    <T>Run now</T>
+                    <T>Edit automation</T>
                   </>
                 }
               />
-            )}
+              {/* Webhook tasks need a request from their URL. */}
+              {task.schedule.type === "webhook" ? null : (
+                <SharedTooltipTrigger
+                  render={
+                    <ThreadDetailsControl
+                      size="icon-xs"
+                      variant="ghost"
+                      part="icon"
+                      aria-label={gt`Run ${{ title: task.title }} now`}
+                      disabled={
+                        !canOperate || busyTaskId !== null || task.lastRunStatus === "running"
+                      }
+                      onClick={() => void runNow(task)}
+                    >
+                      <PlayIcon className="size-3.5" />
+                    </ThreadDetailsControl>
+                  }
+                  label={
+                    <>
+                      <T>Run now</T>
+                    </>
+                  }
+                />
+              )}
+            </div>
             <Switch
               checked={task.enabled}
               disabled={!canOperate || busyTaskId !== null}

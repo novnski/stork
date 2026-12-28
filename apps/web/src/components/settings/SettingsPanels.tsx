@@ -129,8 +129,7 @@ import { nativeLanguageName, SYSTEM_LANGUAGE } from "@novnski/client-runtime/loc
 import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
 import { AdvancedSettings } from "./AdvancedSettings";
-import { ToolCallVisibilityPreview } from "./ChatSettingsPreviews";
-import { DiffSettingsPreview } from "./DiffSettingsPreview";
+import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { StorageCleanupSections } from "./StorageSettings";
 import { UpdateTrackSwitchDialog } from "./UpdateTrackSwitchDialog";
 import { formatTimeOfDay } from "../../timestampFormat";
@@ -1065,7 +1064,17 @@ export function GeneralSettingsPanel() {
         />
       </SettingsSection>
 
-      <SettingsSection id="confirmations" title={gt`Confirmations`}>
+      <FoldedSettingsSection
+        id="confirmations"
+        targetIds={[
+          setting("unpin-confirmation").id,
+          setting("archive-confirmation").id,
+          setting("delete-confirmation").id,
+          setting("terminal-close-confirmation").id,
+          setting("quit-confirmation").id,
+        ]}
+        title={gt`Confirmations`}
+      >
         <SettingsRow
           {...setting("unpin-confirmation")}
           description={<T>Ask before removing a thread from the pinned list.</T>}
@@ -1213,7 +1222,7 @@ export function GeneralSettingsPanel() {
             }
           />
         ) : null}
-      </SettingsSection>
+      </FoldedSettingsSection>
 
       <SnapShotSettingsSection />
     </SettingsPageContainer>
@@ -1466,7 +1475,11 @@ export function ChatSettingsPanel() {
         />
       </SettingsSection>
 
-      <SettingsSection id="side-threads" title={gt`Opening links`}>
+      <FoldedSettingsSection
+        id="side-threads"
+        targetIds={[setting("side-thread-open-target").id, setting("file-link-open-target").id]}
+        title={gt`Opening links`}
+      >
         <SettingsRow
           {...setting("side-thread-open-target")}
           description={
@@ -1559,7 +1572,7 @@ export function ChatSettingsPanel() {
             </Select>
           }
         />
-      </SettingsSection>
+      </FoldedSettingsSection>
 
       <SettingsSection id="screen-reader" title={gt`Accessibility`}>
         <ScreenReaderAnnouncementsRow />
@@ -1624,9 +1637,7 @@ function ToolCallVisibilityRow() {
           </SelectPopup>
         </Select>
       }
-    >
-      <ToolCallVisibilityPreview visibility={settings.toolCallVisibility} />
-    </SettingsRow>
+    />
   );
 }
 
@@ -1793,12 +1804,6 @@ export function DiffViewerSettingsSection() {
 
   return (
     <SettingsSection id="diffs" title={gt`Diff viewer`}>
-      <DiffSettingsPreview
-        layout={settings.diffLayout}
-        ignoreWhitespace={settings.diffIgnoreWhitespace}
-        collapsed={settings.diffFilesCollapsed}
-        colorScheme={settings.diffColorScheme}
-      />
       <SettingsRow
         {...setting("diff-layout")}
         devicePreference
@@ -2228,13 +2233,26 @@ export function ThreadsSettingsPanel() {
       </SettingsSection>
 
       {!isProjectScope ? (
-        <SettingsSection id="snooze" title={gt`Snooze`}>
+        <FoldedSettingsSection
+          id="snooze"
+          targetIds={[setting("snooze-options").id]}
+          title={gt`Snooze`}
+        >
           <SnoozePresetsRow />
-        </SettingsSection>
+        </FoldedSettingsSection>
       ) : null}
 
       {hasServerTargets ? (
-        <SettingsSection id="auto-settle" title={gt`Auto-settle`}>
+        <FoldedSettingsSection
+          id="auto-settle"
+          targetIds={[
+            setting("auto-settle-inactive-threads").id,
+            setting("auto-settle-merged-threads").id,
+            setting("days-before-auto-settle").id,
+            setting("keep-threads-with-pull-requests").id,
+          ]}
+          title={gt`Auto-settle`}
+        >
           <SettingsRow
             serverScoped
             settingKeys={["sidebarAutoSettleOnMerge"]}
@@ -2331,10 +2349,19 @@ export function ThreadsSettingsPanel() {
               }
             />
           ) : null}
-        </SettingsSection>
+        </FoldedSettingsSection>
       ) : null}
 
-      <SettingsSection id="text-generation" title={gt`Text generation`}>
+      <FoldedSettingsSection
+        id="text-generation"
+        targetIds={[
+          setting("text-generation-model").id,
+          setting("thread-title-instructions").id,
+          setting("response-streaming").id,
+          setting("prompt-suggestions").id,
+        ]}
+        title={gt`Text generation`}
+      >
         <SettingsRow
           serverScoped
           settingKeys={["textGenerationModelSelection"]}
@@ -2503,7 +2530,7 @@ export function ThreadsSettingsPanel() {
             }
           />
         </AdvancedSettings>
-      </SettingsSection>
+      </FoldedSettingsSection>
     </SettingsPageContainer>
   );
 }

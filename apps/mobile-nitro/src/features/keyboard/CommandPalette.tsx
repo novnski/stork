@@ -432,17 +432,8 @@ function OpenCommandPaletteContent() {
       {
         key: "threadRows",
         kind: "action",
-        title: m(msg("Thread rows")),
-        searchTerms: [
-          "customize",
-          "layout",
-          "sidebar",
-          "card",
-          "branch",
-          "worktree",
-          "environment",
-          "row height",
-        ],
+        title: m(msg("Swipe actions")),
+        searchTerms: ["full swipe", "second button", "thread list"],
         run: () => openAppLink({ kind: "settings", screen: { name: "ThreadRows" } }),
       },
       {

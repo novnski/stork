@@ -13,6 +13,7 @@ export function FoldedSettingsSection({
   control,
   headerPlacement = "inside",
   collapsedContent,
+  targetIds,
   children,
 }: {
   readonly id: string;
@@ -21,6 +22,7 @@ export function FoldedSettingsSection({
   readonly control?: ReactNode;
   readonly headerPlacement?: "inside" | "outside";
   /** Shown under the header only while folded. */
+  readonly targetIds?: readonly string[];
   readonly collapsedContent?: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -31,7 +33,12 @@ export function FoldedSettingsSection({
   const [seenSearchTargetId, setSeenSearchTargetId] = useState<string | null>(null);
   if (seenSearchTargetId !== searchTargetId) {
     setSeenSearchTargetId(searchTargetId);
-    if (searchTargetId === id && !open) setOpen(true);
+    if (
+      searchTargetId !== null &&
+      (searchTargetId === id || targetIds?.includes(searchTargetId)) &&
+      !open
+    )
+      setOpen(true);
   }
 
   if (headerPlacement === "outside") {
