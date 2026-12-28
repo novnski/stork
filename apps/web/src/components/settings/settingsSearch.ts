@@ -423,6 +423,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("project grouping combine matching repositories environments sidebar")],
   },
   {
+    id: "sidebar-status-badges",
+    title: msg("Status badges"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar working animation icon text done error pending approval")],
+  },
+  {
     id: "navigation-entries",
     title: msg("Sidebar navigation links"),
     to: "/settings/appearance",

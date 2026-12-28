@@ -14,7 +14,8 @@ import type { EnvironmentMachineKind, ScopedThreadRef } from "@novnski/contracts
 import { isMacPlatform } from "@novnski/shared/keybindings";
 import { threadRecentUse } from "@novnski/shared/paletteSearch";
 import { useRouter, type AnyRouter } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { STATUS_LABELS } from "@novnski/client-runtime/sidebar-status";
+import { T, useGT, useMessages } from "gt-react";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { use, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -356,6 +357,7 @@ function RecentThreadRow(props: {
   const { threadKey, index, view, dispatch } = props;
   const thread = useQuietThreadShell(parseScopedThreadKey(threadKey));
   const gt = useGT();
+  const m = useMessages();
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   if (thread === null || thread.archivedAt !== null) return null;
   const current = index === 0 && !view.open.covered;
@@ -367,13 +369,12 @@ function RecentThreadRow(props: {
     thread,
     resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt),
     threadWokeAt(thread, { now: view.now }),
-    gt,
   );
   const spoken = [
     thread.title,
     project?.title,
     environmentLabel,
-    topStatus?.label,
+    topStatus ? m(STATUS_LABELS[topStatus]) : null,
     current ? gt({ context: "the thread you are on now" })`current` : null,
     gt`${{ position: index + 1 }} of ${{ count: view.open.order.length }}`,
   ]

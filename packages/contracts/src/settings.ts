@@ -426,6 +426,12 @@ export const SidebarWorkingAnimation = Schema.Literals([
 export type SidebarWorkingAnimation = typeof SidebarWorkingAnimation.Type;
 export const DEFAULT_SIDEBAR_WORKING_ANIMATION: SidebarWorkingAnimation = "none";
 
+export const SidebarStatusStyles = Schema.Record(
+  Schema.String,
+  Schema.Struct({ display: SidebarStatusDisplay, animation: SidebarWorkingAnimation }),
+);
+export type SidebarStatusStyles = typeof SidebarStatusStyles.Type;
+
 export const SidebarDoneStyle = Schema.Literals(["badge", "dot", "hidden"]);
 export type SidebarDoneStyle = typeof SidebarDoneStyle.Type;
 export const DEFAULT_SIDEBAR_DONE_STYLE: SidebarDoneStyle = "badge";
@@ -779,6 +785,7 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // When `sidebarRowLayout` last changed here or by an agent; only newer agent sets apply.
   sidebarRowLayoutSetAt: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  sidebarStatusStyles: SidebarStatusStyles.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   sidebarStatusDisplay: SidebarStatusDisplay.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_STATUS_DISPLAY)),
   ),

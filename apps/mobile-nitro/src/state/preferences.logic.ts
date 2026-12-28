@@ -19,6 +19,7 @@ import {
   DEFAULT_ACCENT_COLOR,
   DEFAULT_DARK_SURFACE_STYLE,
   SidebarProjectGroupingMode,
+  SidebarStatusStyles,
   ToolCallVisibility,
 } from "@novnski/contracts/settings";
 import * as Option from "effect/Option";
@@ -281,6 +282,7 @@ const Preferences = Schema.Struct({
   lastThreadProject: Schema.NullOr(ThreadProjectRef),
   navigationTabOrder: Schema.Array(NavigationTabSchema),
   hiddenNavigationTabs: Schema.Array(NavigationTabSchema),
+  sidebarStatusStyles: SidebarStatusStyles,
   threadSwipes: ThreadSwipePreferences,
   threadRowLayout: ThreadRowLayoutSchema,
   /** When `threadRowLayout` last changed here or by an agent; only newer agent sets apply. */
@@ -356,6 +358,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   lastThreadProject: null,
   navigationTabOrder: [],
   hiddenNavigationTabs: [],
+  sidebarStatusStyles: {},
   threadSwipes: DEFAULT_THREAD_SWIPES,
   threadRowLayout: {},
   threadRowLayoutSetAt: "",
@@ -562,6 +565,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
     ),
     navigationTabOrder: decodeNavigationTabs(record.navigationTabOrder),
     hiddenNavigationTabs: decodeNavigationTabs(record.hiddenNavigationTabs),
+    sidebarStatusStyles: fieldOr(
+      SidebarStatusStyles,
+      record.sidebarStatusStyles,
+      DEFAULT_PREFERENCES.sidebarStatusStyles,
+    ),
     threadSwipes: fieldOr(ThreadSwipePreferences, record.threadSwipes, DEFAULT_THREAD_SWIPES),
     threadRowLayout: decodeThreadRowLayout(record.threadRowLayout),
     threadRowLayoutSetAt: stringOr(

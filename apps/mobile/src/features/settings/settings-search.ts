@@ -42,6 +42,8 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`agent activity`,
   ],
   SettingsAppearance: [
+    msg("Status badges"),
+    msg("sidebar working animation icon text done error pending approval"),
     msg("Color scheme"),
     msg({ context: "settings search keyword" })`theme`,
     msg({ context: "settings search keyword" })`dark mode`,

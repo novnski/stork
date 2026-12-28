@@ -1,3 +1,13 @@
+import {
+  sidebarStatusKey,
+  sidebarStatusStyle,
+  showsStatusText,
+  STATUS_LABELS,
+  MOBILE_STATUS_SYMBOLS,
+  type SidebarStatus,
+} from "@novnski/client-runtime/sidebar-status";
+import type { SidebarStatusStyles } from "@novnski/contracts/settings";
+import { statusColor, ThreadStatusBadge } from "./ThreadStatusBadge.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { resolveThreadPreviewText } from "@novnski/client-runtime/work-log/thread-activity";
@@ -63,7 +73,7 @@ import type { EnvironmentMachineKind } from "@novnski/contracts/environment";
 import type { ThreadGroup } from "@novnski/contracts/orchestrationV2";
 import type { SnoozePresetSetting } from "@novnski/contracts/settings";
 import { findSearchTokenRanges, splitSearchText } from "@novnski/shared/paletteSearch";
-import { msg, type Msg } from "gt-i18n";
+import { msg } from "gt-i18n";
 import { sameProjects } from "@novnski/client-runtime/state/project-grouping";
 import { memo, type ReactNode, useRef } from "react";
 import { useNavigation } from "nitro-ui-navigation";
@@ -82,7 +92,7 @@ import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { environmentServerConfigsAtom, useNowAfter } from "../../state/threadList.ts";
-import { environmentThreadShells, warmThread } from "../../state/threads.ts";
+import { environmentThreadShells, threadEnvironment, warmThread } from "../../state/threads.ts";
 import { type MenuEntry, ContextMenu } from "../../ui/ContextMenu.tsx";
 import { Icon, preloadIcons } from "../../ui/Icon.tsx";
 import { MenuOverlay } from "../../ui/MenuButton.tsx";
@@ -241,7 +251,6 @@ const PROVIDER_CLUSTER_LAYOUT = {
   alignItems: "center" as const,
   marginLeft: 8,
 };
-const MARGIN_LEFT_4_LAYOUT = { marginLeft: 4 } as const;
 const COLLAPSED_LAYOUT = { width: 0, height: 0 } as const;
 const ENV_ROW_LAYOUT = {
   flex: 1,
@@ -473,80 +482,6 @@ function rowSnoozeMenu(
 type RowSnoozePresets = ReturnType<typeof rowSnoozeMenu>["presets"];
 const noSnoozePresets: RowSnoozePresets = [];
 
-type StatusEntry = {
-  readonly label: string | Msg;
-  readonly icon: string;
-  readonly color: (theme: Theme) => string;
-};
-
-const CONNECTION_STATUS = { icon: "wifi.slash", color: (theme: Theme) => theme.muted };
-
-const STATUS_BY_STATUS: Partial<Record<ThreadListStatus, StatusEntry>> = {
-  connecting: { ...CONNECTION_STATUS, label: msg({ context: "connection status" })`Connecting` },
-  reconnecting: {
-    ...CONNECTION_STATUS,
-    label: msg({ context: "connection status" })`Reconnecting`,
-  },
-  offline: { ...CONNECTION_STATUS, label: msg({ context: "connection status" })`Offline` },
-  approval: {
-    label: msg({ context: "thread status, waiting for approval" })`Approval`,
-    icon: "exclamationmark.shield.fill",
-    color: (theme) => theme.warningForeground,
-  },
-  input: {
-    label: msg({ context: "thread status, waiting for user input" })`Input`,
-    icon: "questionmark.circle.fill",
-    color: (theme) => theme.input,
-  },
-  action: {
-    label: msg({
-      context: "thread status, the agent waits until the user does something outside the thread",
-    })`Needs you`,
-    icon: "person.crop.circle.badge.exclamationmark.fill",
-    color: (theme) => theme.input,
-  },
-  request: {
-    label: msg({ context: "thread status, a guest request is waiting" })`Request`,
-    icon: "person.fill",
-    color: (theme) => theme.request,
-  },
-  preparing: {
-    label: msg({ context: "thread status, its workspace is being set up" })`Setting up`,
-    icon: "circle.dashed",
-    color: (theme) => theme.working,
-  },
-  working: {
-    label: msg({ context: "thread status" })`Working`,
-    icon: "circle.dashed",
-    color: (theme) => theme.working,
-  },
-  waiting: {
-    label: msg({ context: "thread status" })`Waiting`,
-    icon: "circle.dashed.inset.filled",
-    color: (theme) => theme.muted,
-  },
-  failed: {
-    label: msg({ context: "thread status" })`Failed`,
-    icon: "exclamationmark.circle.fill",
-    color: (theme) => theme.danger,
-  },
-  limited: {
-    label: msg({ context: "thread status, usage limit reached" })`Limited`,
-    icon: "exclamationmark.circle.fill",
-    color: (theme) => theme.warningForeground,
-  },
-};
-const GOAL_STATUS: StatusEntry = {
-  label: msg({ context: "thread status, working toward a goal" })`Goal`,
-  icon: "circle.dashed",
-  color: (theme) => theme.working,
-};
-const DONE_STATUS: StatusEntry = {
-  label: msg({ context: "thread status, turn finished" })`Done`,
-  icon: "checkmark.circle.fill",
-  color: (theme) => theme.done,
-};
-
 const preloadedTones = new WeakSet<ThreadRowTone>();
 
 /** Draws every symbol a row can show in `tone` once, before a row needs one inside its bind. */
@@ -555,12 +490,11 @@ function preloadRowIcons(theme: Theme, tone: ThreadRowTone) {
   preloadedTones.add(tone);
   const attention = tone.status ?? theme.warningForeground;
   preloadIcons([
-    ...[...Object.values(STATUS_BY_STATUS), GOAL_STATUS, DONE_STATUS].map((entry) => ({
-      name: entry.icon,
+    ...(Object.keys(MOBILE_STATUS_SYMBOLS) as SidebarStatus[]).map((key) => ({
+      name: MOBILE_STATUS_SYMBOLS[key],
       size: 13,
-      color: tone.status ?? entry.color(theme),
+      color: tone.status ?? statusColor(key, theme),
     })),
-    { name: "alarm.fill", size: 13, color: tone.status ?? theme.working },
     { name: "alarm", size: 12, color: tone.status === null ? theme.working : tone.muted },
     { name: "exclamationmark.triangle", size: 11, color: attention },
     { name: "tray.and.arrow.up", size: 12, color: tone.muted },
@@ -586,6 +520,8 @@ function threadCardStatus(
   thread: StatusThread,
   wokeAt: string | null,
   { selected, syncing = false, multiSelected }: CardContext,
+  sidebarStatusStyles: SidebarStatusStyles,
+  pending: boolean,
 ) {
   const status = resolveThreadListRowStatus(thread);
   const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
@@ -598,21 +534,25 @@ function threadCardStatus(
     isActive: false,
     isSelected: selected,
   });
+  const key = sidebarStatusKey({
+    status,
+    goal: thread.goal?.status === "active",
+    woke: showsWoke,
+    unread: isUnread && !syncing,
+    pending,
+  });
+  const appearance = sidebarStatusStyle(key, { sidebarStatusStyles });
   return {
     status,
-    showsWoke,
-    entry:
-      status === "working" && thread.goal?.status === "active"
-        ? GOAL_STATUS
-        : // A completion read from rows that are still checking in can be old news.
-          (STATUS_BY_STATUS[status] ?? (isUnread && !syncing ? DONE_STATUS : undefined)),
+    key,
+    appearance,
     /** When the timer after the label started, or null for no timer. */
     timerStartedAt: !busy
       ? null
       : status === "waiting"
         ? (thread.latestRun?.completedAt ?? null)
         : resolveThreadWorkingStartedAt(thread),
-    showsTimer: busy,
+    showsTimer: busy && !pending,
     recede,
     muteTitle:
       status === "ready" &&
@@ -623,7 +563,7 @@ function threadCardStatus(
     // The card dims while its thread is busy.
     fade: busy && !selected,
     // Busy rows already fade, and rows that ask for something stay clear.
-    syncDimmed: syncing && status === "ready",
+    syncDimmed: syncing && status === "ready" && !pending,
   };
 }
 
@@ -631,7 +571,6 @@ function Duration(props: {
   readonly environmentId: EnvironmentId;
   readonly startedAt: string | null;
   readonly color: string;
-  readonly style?: { readonly opacity: number };
 }) {
   const m = useMessages();
   const startedAtMs = Date.parse(props.startedAt ?? "");
@@ -641,7 +580,7 @@ function Duration(props: {
   );
   if (!active) return null;
   return (
-    <Text fontSize={13} fontWeight="bold" color={props.color} style={props.style}>
+    <Text fontSize={13} fontWeight="bold" color={props.color}>
       {formatWorkingDurationLabel(shownMs, m)}
     </Text>
   );
@@ -751,8 +690,8 @@ interface ThreadCardLive {
 
 interface ThreadCardProps {
   readonly previewText?: string | null;
+  readonly card: ReturnType<typeof threadCardStatus>;
   readonly thread: EnvironmentThreadShell;
-  readonly wokeAt: string | null;
   readonly pinned: boolean;
   readonly hasQueuedMessages: boolean;
   readonly timeLabel: string;
@@ -840,8 +779,7 @@ function threadCardError(
  * reads the theme and language once.
  */
 export function threadCardLines(props: ThreadCardProps, theme: Theme, m: MessageResolver) {
-  const { thread, context, live } = props;
-  const card = threadCardStatus(thread, props.wokeAt, context);
+  const { thread, context, live, card } = props;
   const pr = threadPrBadge(thread);
   const outline = props.outline;
   const provider = threadCardProvider(thread, context);
@@ -850,8 +788,6 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
   const hostPressure = live?.hostPressure ?? null;
   const project = context.project;
   const tone = props.tone ?? themeRowStyles(theme).screenTone;
-  const statusColor =
-    tone.status ?? (card.showsWoke ? theme.working : (card.entry?.color(theme) ?? tone.time));
   return (
     <ThreadRowLines
       layout={
@@ -898,43 +834,17 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
         timeLabel: props.timeLabel,
       }}
       status={
-        card.showsWoke || card.entry !== undefined ? (
-          <Pressable
-            isUserInteractionEnabled={card.showsWoke && live !== undefined}
-            onPress={() => {
-              if (card.showsWoke) live?.onAcknowledgeWoke();
-            }}
-            layout={ROW_CENTER_LAYOUT}
-          >
-            <Icon
-              name={card.showsWoke ? "alarm.fill" : card.entry!.icon}
-              size={13}
-              color={statusColor}
-              opacity={fadeOpacity}
-            />
-            <Text
-              fontSize={13}
-              fontWeight="bold"
-              color={statusColor}
-              layout={MARGIN_LEFT_4_LAYOUT}
-              style={fadeStyle}
-            >
-              {card.showsWoke
-                ? m(msg({ context: "thread came back from snooze" })`Woke`)
-                : m(card.entry!.label)}
-            </Text>
-            {card.showsTimer ? (
-              <View layout={MARGIN_LEFT_4_LAYOUT}>
-                <Duration
-                  environmentId={thread.environmentId}
-                  startedAt={card.timerStartedAt}
-                  color={statusColor}
-                  style={fadeStyle}
-                />
-              </View>
-            ) : null}
-          </Pressable>
-        ) : undefined
+        card.key && card.appearance.display !== "hidden"
+          ? renderStatusControl({
+              card,
+              environmentId: thread.environmentId,
+              timeLabel: props.timeLabel,
+              tone,
+              theme,
+              m,
+              onAcknowledgeWoke: live?.onAcknowledgeWoke,
+            })
+          : undefined
       }
       topTrailing={
         props.hasQueuedMessages || props.pinned || hostPressure !== null ? (
@@ -980,52 +890,47 @@ function renderStatusControl(input: {
   readonly tone: ThreadRowTone;
   readonly theme: Theme;
   readonly m: MessageResolver;
-  readonly onAcknowledgeWoke: () => void;
+  readonly onAcknowledgeWoke: (() => void) | undefined;
 }) {
   const { card, theme, tone, m } = input;
-  const hasStatus = card.showsWoke || card.entry !== undefined;
-  const color =
-    tone.status ?? (card.showsWoke ? theme.working : (card.entry?.color(theme) ?? tone.time));
-  const fadeOpacity = card.fade ? FADE_OPACITY : 1;
-  const fadeStyle = card.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE;
-  return (
-    <Pressable
-      isUserInteractionEnabled={card.showsWoke}
-      onPress={() => {
-        if (card.showsWoke) input.onAcknowledgeWoke();
-      }}
-      layout={ROW_CENTER_LAYOUT}
-    >
-      <Icon
-        name={card.showsWoke ? "alarm.fill" : (card.entry?.icon ?? "")}
-        size={hasStatus ? 13 : 0}
-        color={color}
-        opacity={fadeOpacity}
-      />
+  const { key, appearance } = card;
+  if (!key || appearance.display === "hidden")
+    return (
       <Text
         fontSize={13}
-        fontWeight={hasStatus ? "bold" : "regular"}
-        color={color}
-        layout={hasStatus ? MARGIN_LEFT_4_LAYOUT : undefined}
-        style={fadeStyle}
+        color={tone.status ?? tone.time}
+        style={card.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
       >
-        {card.showsWoke
-          ? m(msg({ context: "thread came back from snooze" })`Woke`)
-          : card.entry === undefined
-            ? input.timeLabel
-            : m(card.entry.label)}
+        {input.timeLabel}
       </Text>
-      {card.showsTimer ? (
-        <View layout={MARGIN_LEFT_4_LAYOUT}>
-          <Duration
-            environmentId={input.environmentId}
-            startedAt={card.timerStartedAt}
-            color={color}
-            style={fadeStyle}
-          />
-        </View>
+    );
+  const color = tone.status ?? statusColor(key, theme);
+  const badge = (
+    <ThreadStatusBadge
+      status={key}
+      appearance={appearance}
+      color={color}
+      opacity={card.fade ? FADE_OPACITY : 1}
+    >
+      {card.showsTimer && card.timerStartedAt !== null ? (
+        <Duration
+          environmentId={input.environmentId}
+          startedAt={card.timerStartedAt}
+          color={color}
+        />
       ) : null}
+    </ThreadStatusBadge>
+  );
+  return key === "woke" && input.onAcknowledgeWoke ? (
+    <Pressable
+      onPress={input.onAcknowledgeWoke}
+      accessibilityTitle={m(STATUS_LABELS.woke)}
+      layout={ROW_CENTER_LAYOUT}
+    >
+      {badge}
     </Pressable>
+  ) : (
+    badge
   );
 }
 
@@ -1038,8 +943,7 @@ function defaultThreadCard(
   theme: Theme,
   m: MessageResolver,
 ) {
-  const { thread, context, live } = props;
-  const card = threadCardStatus(thread, props.wokeAt, context);
+  const { thread, context, live, card } = props;
   const cardTitleParts = searchTitleParts(thread.title, context.titleQuery);
   const pr = threadPrBadge(thread);
   const provider = threadCardProvider(thread, context);
@@ -1673,10 +1577,13 @@ function ThreadListRowView(props: ThreadRowData) {
       : rowStyles.sidebarTone;
   preloadRowIcons(theme, tone);
   const inFolder = variant === "folder";
-  const folderCard = inFolder ? threadCardStatus(thread, item.item.wokeAt, context) : null;
-  const syncDimmed =
-    context.syncing === true &&
-    (folderCard?.syncDimmed ?? resolveThreadListRowStatus(thread) === "ready");
+  const styles = useAtomValue(preferencesAtom, (p) => p.sidebarStatusStyles);
+  const pending = useAtomValue(threadEnvironment.pendingSyncAtom(thread.environmentId), (ids) =>
+    ids.has(thread.id),
+  );
+  const card = threadCardStatus(thread, item.item.wokeAt, context, styles, pending);
+  const folderCard = inFolder ? card : null;
+  const syncDimmed = card.syncDimmed;
   const syncStyle = syncDimmed ? OPACITY_SYNC_STYLE : OPACITY_FULL_STYLE;
   const usesCustomLayout =
     variant === "card" &&
@@ -1720,7 +1627,7 @@ function ThreadListRowView(props: ThreadRowData) {
           {threadCardLines(
             {
               thread,
-              wokeAt: item.item.wokeAt,
+              card,
               pinned: item.item.pinned,
               hasQueuedMessages: item.hasQueuedMessages,
               timeLabel: item.timeLabel,
@@ -1743,8 +1650,10 @@ function ThreadListRowView(props: ThreadRowData) {
           {
             thread,
             previewText:
-              showPreviews && !usesCustomLayout ? resolveThreadPreviewText(thread, m) : null,
-            wokeAt: item.item.wokeAt,
+              showPreviews && !usesCustomLayout
+                ? resolveThreadPreviewText(thread, m, showsStatusText(card.appearance.display))
+                : null,
+            card,
             pinned: item.item.pinned,
             hasQueuedMessages: item.hasQueuedMessages,
             timeLabel: item.timeLabel,
@@ -1955,7 +1864,13 @@ function ThreadListRowView(props: ThreadRowData) {
     );
   }
   const row = (
-    <Pressable onPress={openThread} style={background}>
+    <Pressable
+      onPress={openThread}
+      style={background}
+      accessibilityTitle={
+        card.key ? [thread.title, m(STATUS_LABELS[card.key])].join(", ") : thread.title
+      }
+    >
       {rowContent}
     </Pressable>
   );

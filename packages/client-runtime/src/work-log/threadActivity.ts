@@ -631,9 +631,10 @@ type ThreadPreviewShell = Pick<
 export function resolveThreadPreviewText(
   input: ThreadPreviewShell | { readonly source: ThreadPreviewShell },
   resolve: M = mSource,
+  showStatusText = true,
 ): string | null {
   const shell = "source" in input ? input.source : input;
-  if (shell.pendingRuntimeRequest !== null) {
+  if (showStatusText && shell.pendingRuntimeRequest !== null) {
     return shell.pendingRuntimeRequest.kind === "user_input"
       ? resolve(msg("Waiting for your answer"))
       : resolve(msg("Approval needed"));
@@ -651,7 +652,7 @@ export function resolveThreadPreviewText(
     }
   }
   if (shell.activeRunId !== null || shell.status === "running" || shell.status === "starting") {
-    return resolve(msg("Working…"));
+    return showStatusText ? resolve(msg("Working…")) : null;
   }
   if (shell.lastError?.trim()) {
     const err = shell.lastError.replace(/\s+/gu, " ").trim();

@@ -58,9 +58,9 @@ import {
   SIDEBAR_SORTABLE_DRAG_DISABLED,
   SIDEBAR_SORTABLE_DRAG_ENABLED,
   SnoozeWakeLabel,
-  TopStatusIcon,
-  resolveThreadStatusPresentation,
 } from "./SidebarThreadRow";
+import { sidebarStatusKey, STATUS_LABELS } from "@novnski/client-runtime/sidebar-status";
+import { SidebarStatusBadge, useSidebarStatusStyle } from "./SidebarStatusBadge";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
@@ -318,9 +318,8 @@ export function SidebarThreadGroup(props: {
   const headingStatus = localLastVisitedAtById
     ? resolveHeadingStatus(members, localLastVisitedAtById)
     : null;
-  const status = headingStatus
-    ? resolveThreadStatusPresentation(gt, { ...headingStatus, woke: false })
-    : null;
+  const status = headingStatus ? sidebarStatusKey({ ...headingStatus, woke: false }) : null;
+  const appearance = useSidebarStatusStyle(status);
   const pullRequestCount = threadGroupPullRequestCount(members);
   const pullRequestLabel = `${pullRequestCount}${props.outline.partial ? "+" : ""}`;
   const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -440,13 +439,10 @@ export function SidebarThreadGroup(props: {
             menuOpen && "not-any-pointer-coarse:opacity-0",
           )}
         >
-          {status ? (
+          {status && appearance.display !== "hidden" ? (
             <>
-              <TopStatusIcon
-                icon={status.icon}
-                className={status.icon === "waiting" ? "text-info-foreground" : status.className}
-              />
-              <span className="sr-only">{status.label}</span>
+              <SidebarStatusBadge status={status} appearance={appearance} compact />
+              <span className="sr-only">{m(STATUS_LABELS[status])}</span>
             </>
           ) : (
             <>

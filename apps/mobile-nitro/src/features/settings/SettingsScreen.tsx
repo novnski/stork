@@ -234,6 +234,8 @@ function settingsSections(input: {
           title: m(msg("Appearance")),
           terms: [
             msg("Color scheme"),
+            msg("Status badges"),
+            msg("sidebar working animation icon text done error pending approval"),
             msg({ context: "settings search keyword" })`theme`,
             msg({ context: "settings search keyword" })`dark mode`,
             msg({ context: "settings search keyword" })`light mode`,

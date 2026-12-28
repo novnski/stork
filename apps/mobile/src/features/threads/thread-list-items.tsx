@@ -1,4 +1,11 @@
 import {
+  sidebarStatusKey,
+  sidebarStatusStyle,
+  showsStatusText,
+  STATUS_LABELS,
+} from "@novnski/client-runtime/sidebar-status";
+import { ThreadStatusBadge } from "./ThreadStatusBadge";
+import {
   threadGroupRowLayout,
   type ThreadGroupRow,
 } from "@novnski/client-runtime/state/thread-groups";
@@ -91,7 +98,7 @@ import {
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import type { ThreadListProvider } from "../../state/thread-list-environments";
-import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
@@ -158,7 +165,6 @@ import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
   threadHasUnseenCompletion,
   threadListMinute,
-  type ThreadListStatus,
   type ThreadSwipePreferences,
 } from "@novnski/client-runtime/state/thread-list";
 import { threadGroupPinnable } from "@novnski/client-runtime/state/thread-groups";
@@ -190,103 +196,9 @@ import {
   type SidebarRowToken,
 } from "@novnski/client-runtime/thread-row-layout";
 
-interface StatusLabel {
-  // Null when the icon and timer carry the status on their own.
-  readonly label: string | Msg | null;
-  readonly icon: AppSymbolName;
-  readonly className: string;
-  readonly iconTintClassName: string;
-}
-const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListStatus, StatusLabel>> = {
-  connecting: {
-    label: msg({ context: "connection status" })`Connecting`,
-    icon: "wifi.slash",
-    className: "text-foreground-muted",
-    iconTintClassName: "accent-foreground-muted",
-  },
-  reconnecting: {
-    label: msg({ context: "connection status" })`Reconnecting`,
-    icon: "wifi.slash",
-    className: "text-foreground-muted",
-    iconTintClassName: "accent-foreground-muted",
-  },
-  offline: {
-    label: msg({ context: "connection status" })`Offline`,
-    icon: "wifi.slash",
-    className: "text-foreground-muted",
-    iconTintClassName: "accent-foreground-muted",
-  },
-  approval: {
-    label: msg({ context: "thread status, waiting for approval" })`Approval`,
-    icon: "exclamationmark.shield.fill",
-    className: "text-warning-foreground",
-    iconTintClassName: "accent-warning-foreground",
-  },
-  input: {
-    label: msg({ context: "thread status, waiting for user input" })`Input`,
-    icon: "questionmark.circle.fill",
-    className: "text-adaptive-indigo-600-300",
-    iconTintClassName: "accent-adaptive-indigo-600-300",
-  },
-  action: {
-    label: msg({
-      context: "thread status, the agent waits until the user does something outside the thread",
-    })`Needs you`,
-    icon: "person.crop.circle.badge.exclamationmark.fill",
-    className: "text-adaptive-indigo-600-300",
-    iconTintClassName: "accent-adaptive-indigo-600-300",
-  },
-  request: {
-    label: msg({ context: "thread status, a guest request is waiting" })`Request`,
-    icon: "person.fill",
-    className: "text-adaptive-fuchsia-600-300",
-    iconTintClassName: "accent-adaptive-fuchsia-600-300",
-  },
-  preparing: {
-    label: msg({ context: "thread status, its workspace is being set up" })`Setting up`,
-    icon: "circle.dashed",
-    className: "text-adaptive-sky-600-400",
-    iconTintClassName: "accent-adaptive-sky-600-400",
-  },
-  working: {
-    label: msg({ context: "thread status" })`Working`,
-    icon: "circle.dashed",
-    className: "text-adaptive-sky-600-400",
-    iconTintClassName: "accent-adaptive-sky-600-400",
-  },
-  waiting: {
-    label: msg({ context: "thread status" })`Waiting`,
-    icon: "circle.dashed.inset.filled",
-    className: "text-foreground-muted",
-    iconTintClassName: "accent-foreground-muted",
-  },
-  failed: {
-    label: msg({ context: "thread status" })`Failed`,
-    icon: "exclamationmark.circle.fill",
-    className: "text-danger-foreground",
-    iconTintClassName: "accent-danger-foreground",
-  },
-  limited: {
-    label: msg({ context: "thread status, usage limit reached" })`Limited`,
-    icon: "exclamationmark.circle.fill",
-    className: "text-warning-foreground",
-    iconTintClassName: "accent-warning-foreground",
-  },
-};
-// Android's Tabler glyphs fill 20 of their 24 units (the filled alarm only 18); SF Symbols and
-// Nitro's Pierre icons fill the whole box, so Android draws a size up to match them.
-const STATUS_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 20 : 13;
-const WOKE_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 18 : 13;
 /** A row whose environment is checking in, so its content can be out of date. */
 const SYNC_DIMMED_STYLE = { opacity: 0.76 } as const;
 const FADED_CARD_STYLE = { opacity: 0.55 } as const;
-const DONE_STATUS_LABEL: StatusLabel = {
-  label: msg({ context: "thread status, turn finished" })`Done`,
-  icon: "checkmark.circle.fill",
-  className: "text-adaptive-emerald-700-300",
-  iconTintClassName: "accent-adaptive-emerald-700-300",
-};
-
 // DM Sans has no tabular figures, so a ticking timer in it reflows the row every second.
 const TABULAR_DURATION_STYLE = {
   fontFamily: Platform.OS === "ios" ? "System" : "sans-serif",
@@ -297,7 +209,6 @@ const TABULAR_DURATION_STYLE = {
 function ThreadListDuration(props: {
   readonly environmentId: EnvironmentId;
   readonly startedAt: string | null;
-  readonly leadingSpace: boolean;
 }) {
   const messages = useMessages();
   const startedAtMs = Date.parse(props.startedAt ?? "");
@@ -308,102 +219,11 @@ function ThreadListDuration(props: {
   if (!active) return null;
   return (
     <>
-      {props.leadingSpace ? " " : null}
+      {" "}
       <RNText style={TABULAR_DURATION_STYLE}>
         {formatWorkingDurationLabel(shownMs, messages)}
       </RNText>
     </>
-  );
-}
-
-/** The status a row with `status` shows, or undefined when it shows none. */
-export function threadRowStatusLabel(
-  status: ThreadListStatus,
-  options: { readonly goalActive: boolean; readonly unread: boolean },
-): StatusLabel | undefined {
-  const label = STATUS_LABEL_BY_STATUS[status];
-  if (label && status === "working" && options.goalActive) {
-    return { ...label, label: msg({ context: "thread status, working toward a goal" })`Goal` };
-  }
-  return label ?? (options.unread ? DONE_STATUS_LABEL : undefined);
-}
-
-export type ThreadRowStatusValue =
-  | { readonly kind: "woke"; readonly onDismiss: () => void }
-  | {
-      readonly kind: "run";
-      readonly label: StatusLabel;
-      /** When the timer after the label started, or null for no timer. */
-      readonly timerStartedAt: string | null;
-    };
-
-/** A thread row's run status, shared by the thread list and the Thread rows preview. */
-export function ThreadRowStatus(props: {
-  readonly environmentId: EnvironmentId;
-  readonly selected: boolean;
-  readonly value: ThreadRowStatusValue;
-}) {
-  const gt = useGT();
-  const m = useMessages();
-  const { selected, value } = props;
-  if (value.kind === "woke") {
-    return (
-      <Pressable
-        className="-m-2.5 flex-row items-center gap-1 p-2.5"
-        accessibilityRole="button"
-        accessibilityLabel={gt`Dismiss Woke notification`}
-        onPress={value.onDismiss}
-        onLongPress={() => undefined}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-      >
-        <SymbolView
-          name="alarm.fill"
-          size={WOKE_ICON_SIZE}
-          tintColorClassName={
-            selected ? selectedThreadRowColors.iconTintClassName : "accent-adaptive-sky-600-400"
-          }
-          type="monochrome"
-          weight="semibold"
-        />
-        <Text
-          className={cn(
-            "text-xs font-acvila-bold",
-            selected ? selectedThreadRowColors.foregroundClassName : "text-adaptive-sky-600-400",
-          )}
-        >
-          {gt({ context: "thread came back from snooze" })`Woke`}
-        </Text>
-      </Pressable>
-    );
-  }
-  const { label } = value;
-  return (
-    <View className="flex-row items-center gap-1">
-      <SymbolView
-        name={label.icon}
-        size={STATUS_ICON_SIZE}
-        tintColorClassName={
-          selected ? selectedThreadRowColors.iconTintClassName : label.iconTintClassName
-        }
-        type="monochrome"
-        weight="semibold"
-      />
-      <Text
-        className={cn(
-          "text-xs font-acvila-bold",
-          selected ? selectedThreadRowColors.foregroundClassName : label.className,
-        )}
-      >
-        {label.label === null ? null : m(label.label)}
-        {value.timerStartedAt === null ? null : (
-          <ThreadListDuration
-            environmentId={props.environmentId}
-            startedAt={value.timerStartedAt}
-            leadingSpace={label.label !== null}
-          />
-        )}
-      </Text>
-    </View>
   );
 }
 
@@ -1702,15 +1522,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     ids.has(thread.environmentId),
   );
   const syncing = !props.preview && liveSyncing;
-  const statusEntry = threadRowStatusLabel(status, {
-    goalActive: thread.goal?.status === "active",
-    // A completion read from rows that are still checking in can be old news.
-    unread: isUnread && !syncing,
-  });
-  const statusLabel = statusEntry && {
-    ...statusEntry,
-    label: statusEntry.label === null ? null : m(statusEntry.label),
-  };
   const recede = shouldRecedeThreadListRow({
     status,
     isUnread,
@@ -1728,7 +1539,19 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const syncDimmed = syncing && status === "ready" && !pendingSync;
   const isRegeneratingTitle = thread.titleRegeneration != null;
   const pendingLabel = gt({ context: "thread waiting to sync with its environment" })`Pending`;
-  const timeLabel = pendingSync ? pendingLabel : props.timeLabel;
+  const statusKey = sidebarStatusKey({
+    status,
+    goal: thread.goal?.status === "active",
+    unread: isUnread && !syncing,
+    woke: showsWoke,
+    pending: pendingSync,
+  });
+  const styles = useAtomValue(mobilePreferencesAtom, (p) =>
+    AsyncResult.isSuccess(p) ? p.value.sidebarStatusStyles : undefined,
+  );
+  const appearance = sidebarStatusStyle(statusKey, styles ? { sidebarStatusStyles: styles } : {});
+  const timeLabel =
+    pendingSync && showsStatusText(appearance.display) ? pendingLabel : props.timeLabel;
   const { snoozeWakeLabelText } = props;
   const liveHostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
   const hostPressure = props.preview ? null : liveHostPressure;
@@ -1751,8 +1574,9 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       title: thread.title,
       variant,
       woke: !pendingSync && showsWoke,
-      statusLabel: pendingSync ? undefined : (statusLabel?.label ?? undefined),
-      timeLabel,
+      statusLabel:
+        statusKey && !showsWoke && !pendingSync ? m(STATUS_LABELS[statusKey]) : undefined,
+      timeLabel: pendingSync ? pendingLabel : timeLabel,
       snoozeWakeLabel: snoozedRow && !pendingSync ? snoozeWakeLabelText : undefined,
       providerNameLabel,
       hasQueuedMessages: props.hasQueuedMessages === true,
@@ -2445,7 +2269,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   );
   const previewText =
     showPreviews && isDefaultSidebarRowLayout(rowLayout, MOBILE_DEFAULT_STORED_LAYOUT)
-      ? resolveThreadPreviewText(thread, m)
+      ? resolveThreadPreviewText(thread, m, showsStatusText(appearance.display))
       : null;
   const rowItemContent: ThreadRowItemContent = {
     environmentId: thread.environmentId,
@@ -2501,30 +2325,36 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const showsError =
     (rawStatus === "failed" || rawStatus === "limited") && Boolean(thread.runtime?.lastError);
   const hasTopTrailing = Boolean(props.hasQueuedMessages || pinnedRow || hostPressure);
-  const statusNode = pendingSync ? (
-    <Text className={cn("text-xs", rowItemContent.tone.time)}>{pendingLabel}</Text>
-  ) : showsWoke ? (
-    <ThreadRowStatus
-      environmentId={thread.environmentId}
-      selected={selected}
-      value={{ kind: "woke", onDismiss: handleAcknowledgeWoke }}
-    />
-  ) : statusEntry ? (
-    <ThreadRowStatus
-      environmentId={thread.environmentId}
-      selected={selected}
-      value={{
-        kind: "run",
-        label: statusEntry,
-        timerStartedAt:
-          status === "preparing" || status === "working"
-            ? resolveThreadWorkingStartedAt(thread)
-            : status === "waiting"
-              ? (thread.latestRun?.completedAt ?? null)
-              : null,
-      }}
-    />
-  ) : undefined;
+  const timer = pendingSync
+    ? null
+    : status === "preparing" || status === "working"
+      ? resolveThreadWorkingStartedAt(thread)
+      : status === "waiting"
+        ? (thread.latestRun?.completedAt ?? null)
+        : null;
+  const badge =
+    statusKey && appearance.display !== "hidden" ? (
+      <ThreadStatusBadge status={statusKey} appearance={appearance} selected={selected}>
+        {timer !== null ? (
+          <ThreadListDuration environmentId={thread.environmentId} startedAt={timer} />
+        ) : null}
+      </ThreadStatusBadge>
+    ) : undefined;
+  const statusNode =
+    badge && statusKey === "woke" ? (
+      <Pressable
+        className="-m-2.5 p-2.5"
+        accessibilityRole="button"
+        accessibilityLabel={gt`Dismiss Woke notification`}
+        onPress={handleAcknowledgeWoke}
+        onLongPress={() => undefined}
+        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+      >
+        {badge}
+      </Pressable>
+    ) : (
+      badge
+    );
   const replacesProjectIcon =
     selectionMode &&
     !grouped &&

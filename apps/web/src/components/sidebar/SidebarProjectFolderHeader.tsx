@@ -269,19 +269,18 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
 
         <span
           aria-hidden
-          className="shrink-0 group-hover/project-folder:w-12 group-focus-within/project-folder:w-12 pointer-coarse:w-14"
+          className="shrink-0 group-hover/project-folder:w-12 group-has-[:focus-visible]/project-folder:w-12 pointer-coarse:w-14"
         />
         <ChevronRightIcon
           aria-hidden
           className={cn(
-            "size-3.5 shrink-0 text-sidebar-muted-foreground motion-safe:transition-[rotate,opacity] motion-safe:duration-150",
-            !collapsed &&
-              "rotate-90 opacity-0 group-hover/project-folder:opacity-100 group-focus-within/project-folder:opacity-100 pointer-coarse:opacity-100",
+            "size-3.5 shrink-0 text-sidebar-muted-foreground opacity-0 group-hover/project-folder:opacity-100 group-has-[:focus-visible]/project-folder:opacity-100 pointer-coarse:opacity-100 motion-safe:transition-transform motion-safe:duration-150",
+            !collapsed && "rotate-90",
           )}
         />
       </ThreadHoverCardTrigger>
       {/* Trailing actions: `...` (project menu) to the left of `+` (new thread). */}
-      <span className="pointer-events-none absolute inset-y-0 right-8 flex items-center gap-0.5 opacity-0 group-focus-within/project-folder:pointer-events-auto group-focus-within/project-folder:opacity-100 group-hover/project-folder:pointer-events-auto group-hover/project-folder:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100">
+      <span className="pointer-events-none absolute inset-y-0 right-8 flex items-center gap-0.5 opacity-0 group-has-[:focus-visible]/project-folder:pointer-events-auto group-has-[:focus-visible]/project-folder:opacity-100 group-hover/project-folder:pointer-events-auto group-hover/project-folder:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100">
         <SharedTooltipTrigger
           render={
             <Button

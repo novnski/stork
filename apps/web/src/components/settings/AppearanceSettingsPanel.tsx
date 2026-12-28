@@ -24,6 +24,7 @@ import {
 import { useSearchableSetting } from "./settingsSearch";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { TypographySection } from "./TypographySettings";
+import { SidebarStatusSettings } from "./SidebarStatusSettings";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import {
   isProjectGroupingEnabled,
@@ -238,6 +239,7 @@ export function AppearanceSettingsPanel() {
             </Select>
           }
         />
+        <SidebarStatusSettings />
         <AdvancedSettings targetIds={[searchableSetting("navigation-entries").id]}>
           <SidebarNavigationSettings />
         </AdvancedSettings>

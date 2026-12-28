@@ -63,6 +63,7 @@ describe("decodePreferences", () => {
       composerEnterBehavior: "newline",
       projectGroupingMode: "repository_path",
       sidebarThreadGroupTint: true,
+      sidebarStatusStyles: { working: { display: "icon", animation: "orbit" } },
       threadListFilters: { environmentId: null, projectKey: "repo:github.com/novnski/acvila" },
       threadSearchHistory: ["flaky deploy", "sidebar"],
       pullRequestListFilters: {

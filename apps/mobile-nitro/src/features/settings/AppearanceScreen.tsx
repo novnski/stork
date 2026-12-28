@@ -1,3 +1,10 @@
+import { useState } from "react";
+import { ThreadStatusBadge, statusColor } from "../home/ThreadStatusBadge.tsx";
+import {
+  sidebarStatusStyle,
+  sidebarStatusControls,
+  type SidebarStatus,
+} from "@novnski/client-runtime/sidebar-status";
 import { TOOL_CALL_VISIBILITY_HELP } from "@novnski/client-runtime/work-log/thread-feed";
 import { useAtomValue } from "@effect/atom-react";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
@@ -22,7 +29,7 @@ import {
   type ThemePreference,
 } from "../../state/preferences.logic.ts";
 import { useAppearanceTypography } from "../../ui/fonts.ts";
-import { GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedSection, GroupedRow } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
@@ -50,13 +57,13 @@ const TOOL_CALL_VISIBILITY_OPTIONS: ReadonlyArray<{
   { value: "zen", label: msg({ context: "tool call visibility: only final answers" })`Zen` },
 ];
 
-interface FontChoice<Id extends string> {
+interface MenuChoice<Id extends string> {
   readonly id: Id;
   readonly label: string | Msg;
   readonly detail?: string | Msg;
 }
 
-const FONT_CHOICES: ReadonlyArray<FontChoice<MobileFontId>> = [
+const FONT_CHOICES: ReadonlyArray<MenuChoice<MobileFontId>> = [
   {
     id: "system",
     label: msg({ context: "font choice: the device's own system font" })`System`,
@@ -66,7 +73,7 @@ const FONT_CHOICES: ReadonlyArray<FontChoice<MobileFontId>> = [
   { id: "dm-sans", label: msg({ context: "font choice: the DM Sans typeface name" })`DM Sans` },
 ];
 
-const MONO_FONT_CHOICES: ReadonlyArray<FontChoice<MobileMonoFontId>> = [
+const MONO_FONT_CHOICES: ReadonlyArray<MenuChoice<MobileMonoFontId>> = [
   {
     id: "system",
     label: msg({ context: "font choice: the device's own system font" })`System`,
@@ -184,10 +191,10 @@ function FontSizeSliderRow(props: {
   );
 }
 
-function FontMenuRow<Id extends string>(props: {
+function ChoiceMenuRow<Id extends string>(props: {
   readonly icon: string;
   readonly label: string;
-  readonly choices: ReadonlyArray<FontChoice<Id>>;
+  readonly choices: ReadonlyArray<MenuChoice<Id>>;
   readonly selected: Id;
   readonly onSelect: (id: Id) => void;
 }) {
@@ -235,6 +242,14 @@ function FontMenuRow<Id extends string>(props: {
 
 export function AppearanceScreen() {
   const preferences = useAtomValue(preferencesAtom);
+  const [status, setStatus] = useState<SidebarStatus>("working");
+  const appearanceStyle = sidebarStatusStyle(status, preferences);
+  const statusControls = sidebarStatusControls(
+    status,
+    preferences,
+    setStatus,
+    (sidebarStatusStyles) => void savePreferences({ sidebarStatusStyles }),
+  );
   const typography = useAppearanceTypography();
   const theme = useTheme();
   const m = useMessages();
@@ -274,14 +289,14 @@ export function AppearanceScreen() {
           valueLabel={m(msg`${{ size: appearance.baseFontSize }} pt`)}
           onChange={(baseFontSize) => void savePreferences({ baseFontSize })}
         />
-        <FontMenuRow
+        <ChoiceMenuRow
           icon="textformat"
           label={m(msg({ context: "settings row for the app typeface" })`Font`)}
           choices={FONT_CHOICES}
           selected={typography.fontId}
           onSelect={(fontId) => void savePreferences({ fontId })}
         />
-        <FontMenuRow
+        <ChoiceMenuRow
           icon="chevron.left.forwardslash.chevron.right"
           label={m(
             msg({
@@ -294,6 +309,41 @@ export function AppearanceScreen() {
         />
       </GroupedSection>
 
+      <GroupedSection
+        title={m(msg("Status badges"))}
+        footer={m(
+          msg("Choose a status to customize. Select Icon only to show an animation without text."),
+        )}
+      >
+        {statusControls.map((control, index) => (
+          <ChoiceMenuRow
+            key={m(control.title)}
+            icon={
+              index === 0 ? "circle.dashed" : index === 1 ? "checkmark.circle.fill" : "waveform"
+            }
+            label={m(control.title)}
+            choices={control.choices}
+            selected={control.value}
+            onSelect={control.select}
+          />
+        ))}
+        {appearanceStyle.display !== "hidden" ? (
+          <View layout={{ alignItems: "flex-end", padding: 16 }}>
+            <ThreadStatusBadge
+              status={status}
+              appearance={appearanceStyle}
+              color={statusColor(status, theme)}
+            />
+          </View>
+        ) : null}
+        {Object.keys(preferences.sidebarStatusStyles).length > 0 ? (
+          <GroupedRow
+            title={m(msg("Reset status badges"))}
+            tint={theme.primaryText}
+            onPress={() => void savePreferences({ sidebarStatusStyles: {} })}
+          />
+        ) : null}
+      </GroupedSection>
       <GroupedSection key="code" title={m(msg("Code & Diffs"))}>
         <ToggleRow
           title={m(msg("Custom font size"))}
