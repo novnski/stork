@@ -4757,6 +4757,8 @@
   "eb3d2650a8b6632a": "Web search",
   "19b5de43dfdebc14": "Tool",
   "1f04bb13e0cc55da": "Tool",
+  "9544a2196a5527ec": ["Today ", ["time"]],
+  "cd278159c6ea394d": ["Yesterday ", ["time"]],
   "58f82f7100dc158f": ["You stopped after ", ["duration"]],
   "78c7ab410041fdc3": "You stopped this response",
   "5adf4a9b90f2f182": ["Worked for ", ["duration"]],

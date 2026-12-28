@@ -47,6 +47,8 @@ import {
   deriveThreadFeedPresentation,
   failedFeedRunIds,
   feedReplyIsInProgress,
+  conversationGroupStart,
+  hasChatMessageActions,
   isContextCompactionActivityGroup,
   terminalAnswerIds,
   type ThreadFeedEntry,
@@ -263,6 +265,7 @@ const sameEntryRow = (
 ) =>
   left.data.entry === right.data.entry &&
   left.data.showAssistantMeta === right.data.showAssistantMeta &&
+  left.data.groupStart === right.data.groupStart &&
   left.data.compactionActive === right.data.compactionActive &&
   left.data.foldLoadFailed === right.data.foldLoadFailed &&
   left.data.worktreeSetupFold?.snapshot === right.data.worktreeSetupFold?.snapshot &&
@@ -1747,14 +1750,16 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         : null,
     );
 
-    const toRow = (entry: ThreadFeedEntry): ListItem<Rows> => {
+    const toRow = (entry: ThreadFeedEntry, index: number): ListItem<Rows> => {
       const message = entry.type === "message" ? entry.message : null;
       const showAssistantMeta =
         message !== null &&
         message.role === "assistant" &&
-        terminalAnswers.has(message.id) &&
-        !feedReplyIsInProgress(message, { unsettledRunId, runlessWorkActive }) &&
-        !(message.runId !== null && failedRunIds.has(message.runId));
+        (toolCallVisibility === "chat"
+          ? hasChatMessageActions(message)
+          : terminalAnswers.has(message.id) &&
+            !feedReplyIsInProgress(message, { unsettledRunId, runlessWorkActive }) &&
+            !(message.runId !== null && failedRunIds.has(message.runId)));
       const compactionActive =
         entry.type === "activity-group" &&
         isContextCompactionActivityGroup(entry) &&
@@ -1768,6 +1773,8 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
           entry,
           expandedRowIds: expandedIdsForEntry(entry, expandedRows),
           showAssistantMeta,
+          groupStart:
+            toolCallVisibility === "chat" ? conversationGroupStart(presented, index) : null,
           compactionActive,
           foldLoadFailed: isRunFoldLoadFailed(entry, failedAnchorsByRun),
           dimmed: syncingMessages,
@@ -1778,7 +1785,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
 
     const listed: Array<ListItem<Rows>> = [];
     for (let index = 0; index < presented.length; index += 1) {
-      listed.push(toRow(presented[index]!));
+      listed.push(toRow(presented[index]!, index));
       if (index === setupAnchorIndex && (worktreeSetupProps !== null || preparingWorktree)) {
         listed.push({
           type: "worktreeSetup",

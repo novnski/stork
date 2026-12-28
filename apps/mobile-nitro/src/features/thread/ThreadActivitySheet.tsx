@@ -174,14 +174,26 @@ export function ThreadActivitySheet() {
             return (
               <View
                 key={turn.key}
-                layout={{ padding: 14, gap: 8, borderWidth: 1 }}
+                layout={{
+                  paddingHorizontal: 14,
+                  paddingVertical: expanded ? 14 : 0,
+                  gap: 8,
+                  borderWidth: 1,
+                }}
                 style={{
                   background: theme.subtle,
                   cornerRadius: 14,
                   borderColor: theme.border,
                 }}
               >
-                <Pressable onPress={() => toggleTurn(turn.key)} layout={{ gap: 6 }}>
+                <Pressable
+                  onPress={() => toggleTurn(turn.key)}
+                  layout={
+                    expanded
+                      ? { gap: 6 }
+                      : { gap: 4, paddingVertical: 8, minHeight: 44, justifyContent: "center" }
+                  }
+                >
                   <View
                     layout={{
                       flexDirection: "row",

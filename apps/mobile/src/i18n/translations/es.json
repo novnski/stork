@@ -5243,6 +5243,8 @@
   "eb3d2650a8b6632a": "Búsqueda web",
   "19b5de43dfdebc14": "Herramienta",
   "1f04bb13e0cc55da": "Herramienta",
+  "9544a2196a5527ec": ["Hoy ", ["time"]],
+  "cd278159c6ea394d": ["Ayer ", ["time"]],
   "58f82f7100dc158f": ["Lo detuviste tras ", ["duration"]],
   "78c7ab410041fdc3": "Detuviste esta respuesta",
   "5adf4a9b90f2f182": ["Trabajó durante ", ["duration"]],

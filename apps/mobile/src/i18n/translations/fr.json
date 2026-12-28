@@ -5247,6 +5247,8 @@
   "eb3d2650a8b6632a": "Recherche web",
   "19b5de43dfdebc14": "Outil",
   "1f04bb13e0cc55da": "Outil",
+  "9544a2196a5527ec": ["Aujourd’hui ", ["time"]],
+  "cd278159c6ea394d": ["Hier ", ["time"]],
   "58f82f7100dc158f": ["Vous avez arrêté après ", ["duration"]],
   "78c7ab410041fdc3": "Vous avez arrêté cette réponse",
   "5adf4a9b90f2f182": ["A travaillé pendant ", ["duration"]],

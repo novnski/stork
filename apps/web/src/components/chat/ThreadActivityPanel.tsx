@@ -212,8 +212,10 @@ function ActivityTurnCard(props: {
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((value) => !value)}
         className={cn(
-          "flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
-          collapsed ? "rounded-2xl hover:bg-accent/50" : "rounded-t-2xl",
+          "flex w-full cursor-pointer items-center justify-between gap-2 px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+          collapsed
+            ? "min-h-9 rounded-2xl py-1.5 hover:bg-accent/50 pointer-coarse:min-h-11"
+            : "rounded-t-2xl py-3",
         )}
       >
         <ChevronRightIcon
@@ -414,7 +416,13 @@ export function ThreadActivityPanel(props: {
       </div>
 
       <ScrollArea key={activeTab} scrollFade observeContent className="min-h-0 flex-1">
-        <div ref={listContainerRef} className="flex flex-col gap-3 px-4 pt-2 pb-6">
+        <div
+          ref={listContainerRef}
+          className={cn(
+            "flex flex-col px-4 pt-2 pb-6",
+            activeTab === "activity" ? "gap-2" : "gap-3",
+          )}
+        >
           {activeTab === "details" ? (
             details
           ) : activeTab === "activity" ? (

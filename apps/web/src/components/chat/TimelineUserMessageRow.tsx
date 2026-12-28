@@ -94,7 +94,11 @@ import type { ChatMarkdownContextReference } from "../ChatMarkdown";
 import { cn } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
-import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
+import {
+  formatChatTimestampTooltip,
+  formatDayAwareTimestamp,
+  formatShortTimestamp,
+} from "../../timestampFormat";
 import { WorkflowOpeningBlock } from "./WorkflowOpeningBlock";
 import { useTallEnoughToFold } from "./useTallEnoughToFold";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
@@ -1095,16 +1099,23 @@ function UserTimelineRow({
       )}
     >
       <SharedTooltipTrigger
-        render={<p className="text-muted-foreground text-xs tabular-nums" />}
+        render={
+          <time
+            dateTime={row.message.createdAt}
+            className="text-muted-foreground text-xs tabular-nums whitespace-nowrap"
+          />
+        }
         label={formatChatTimestampTooltip(row.message.createdAt, ctx.timestampFormat, m)}
       >
-        {formatDayAwareTimestamp(
-          row.message.createdAt,
-          ctx.timestampFormat,
-          undefined,
-          undefined,
-          m,
-        )}
+        {ctx.chatMode
+          ? formatShortTimestamp(row.message.createdAt, ctx.timestampFormat)
+          : formatDayAwareTimestamp(
+              row.message.createdAt,
+              ctx.timestampFormat,
+              undefined,
+              undefined,
+              m,
+            )}
       </SharedTooltipTrigger>
       <div className={cn("flex items-center gap-0.5", floatActions && "flex-wrap justify-end")}>
         {typeof revertTurnCount === "number" && (

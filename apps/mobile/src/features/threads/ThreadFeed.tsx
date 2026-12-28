@@ -301,6 +301,9 @@ import {
   failedFeedRunIds,
   deriveThreadFeedPresentation,
   feedReplyIsInProgress,
+  conversationGroupStart,
+  conversationGroupLabel,
+  hasChatMessageActions,
   threadFeedRunIsUnsettled,
   isContextCompactionActivityGroup,
   isContextHandoffActivityGroup,
@@ -2327,7 +2330,7 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
             windowsDrivePaths={props.markdownLinkHandlers.windowsDrivePaths}
           />
           <Text className="font-acvila-medium text-xs tabular-nums text-foreground-secondary">
-            {props.formatMessageTime(message.updatedAt)}
+            {props.formatMessageTime(message.createdAt)}
           </Text>
         </View>
       ) : null}
@@ -2376,6 +2379,7 @@ function renderFeedEntry(
     readonly expandedWorkRows: Record<string, boolean>;
     readonly workRowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
     readonly workGroupScrollPositions: Map<string, ThreadWorkGroupScrollPosition>;
+    readonly chatMode: boolean;
     readonly unsettledTurnId: RunId | null;
     readonly runlessWorkActive: boolean;
     readonly compactionLabelsByEntryId: ReadonlyMap<string, { title: string; compacting: string }>;
@@ -2615,6 +2619,9 @@ function renderFeedEntry(
               buttonSize={props.replyActionSize.button}
               iconSize={props.replyActionSize.icon}
             />
+            <Text className="font-acvila-medium text-xs tabular-nums text-foreground-secondary">
+              {props.formatMessageTime(entry.createdAt)}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -2782,12 +2789,13 @@ function renderFeedEntry(
     const hasReviewCommentContext = presentation.text.includes("<review_comment");
     // Android does not reposition children after maxWidth clamps bubbles; definite width prevents wide-block overlap.
     const hasWideBlock = hasWideMarkdownBlock(renderedText, WIDE_MARKDOWN_BLOCK_OPTIONS);
-    const showAssistantMeta =
-      entry.terminalAssistant &&
-      !feedReplyIsInProgress(message, {
-        unsettledRunId: props.unsettledTurnId,
-        runlessWorkActive: props.runlessWorkActive,
-      });
+    const showAssistantMeta = props.chatMode
+      ? !isUser && hasChatMessageActions(message)
+      : entry.terminalAssistant &&
+        !feedReplyIsInProgress(message, {
+          unsettledRunId: props.unsettledTurnId,
+          runlessWorkActive: props.runlessWorkActive,
+        });
     const modelSwitch =
       message.projectedItem?.item.type === "user_message"
         ? message.projectedItem.item.modelSwitch
@@ -4621,6 +4629,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const listAppearanceData = {
     // Rows hold translated text, so a language switch has to invalidate them.
     locale,
+    chatMode: props.toolCallVisibility === "chat",
     syncing: props.syncing,
     setupDetailsOpen,
     disclosureLayout,
@@ -5473,6 +5482,15 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     reflowAnchorRef,
   ]);
 
+  const messageDivider = (index: number) => {
+    if ((props.toolCallVisibility ?? "chat") !== "chat") return null;
+    const at = conversationGroupStart(groupedFeed, index);
+    return at ? (
+      <Text className="py-3 text-center font-sans text-xs text-foreground-muted tabular-nums">
+        {conversationGroupLabel(at, formatMessageTime, m)}
+      </Text>
+    ) : null;
+  };
   const renderItem = (info: { item: GroupedThreadFeedRow; index: number }) => (
     <DisclosureRow
       key={info.item.id}
@@ -5495,6 +5513,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       >
         <ThreadMediaVisibility rowId={info.item.id} setRetainedRowId={setRetainedMediaRowId}>
           {gapControls(info.item.id)}
+          {messageDivider(info.index)}
           {info.item.type === "message" &&
           info.item.message.projectedItem?.item.type === "user_message" &&
           info.item.message.projectedItem.item.freshContext ? (
@@ -5526,6 +5545,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             workRowSizing,
             workGroupScrollPositions,
             unsettledTurnId,
+            chatMode: (props.toolCallVisibility ?? "chat") === "chat",
             runlessWorkActive,
             compactionLabelsByEntryId,
             locale,

@@ -1,3 +1,4 @@
+import { hasChatMessageActions } from "@novnski/client-runtime/work-log/thread-feed";
 import { deriveThreadActivity } from "@novnski/client-runtime/work-log/thread-activity";
 import * as DateTime from "effect/DateTime";
 import { type M, mSource, msg, plural, part } from "gt-react";
@@ -609,14 +610,6 @@ function timelineEntryHistoryOrdinal(entry: TimelineEntry | undefined): number |
   return entry?.historyOrdinal;
 }
 
-export interface ChatTurnActivityBadge {
-  readonly runId: RunId;
-  readonly stepCount: number;
-  readonly viewedImageCount: number;
-  readonly durationLabel: string | null;
-  readonly hasFailure: boolean;
-}
-
 type MessagesTimelineRowContent =
   | {
       kind: "worktree-setup";
@@ -742,8 +735,7 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
-      /** Subtle trace summary shown in conversation-first "chat" mode to jump to Activity. */
-      chatTurnSummary?: ChatTurnActivityBadge | undefined;
+      activityRunId?: RunId | undefined;
     }
   | {
       kind: "assistant-meta";
@@ -753,7 +745,6 @@ type MessagesTimelineRowContent =
       message: ChatMessage;
       showAssistantCopyButton: boolean;
       assistantCopyStreaming: boolean;
-      chatTurnSummary?: ChatTurnActivityBadge | undefined;
     }
   | {
       kind: "event";
@@ -780,6 +771,7 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "sent-message";
+      activityRunId?: RunId | undefined;
       id: string;
       createdAt: string;
       text: string;
@@ -2089,23 +2081,11 @@ export function deriveMessagesTimelineRows(
     activeVisualResponseRunIds,
   );
   const chatMode = input.toolCallVisibility === "chat";
-  const chatTurnSummaryByRunId = new Map<RunId, ChatTurnActivityBadge>();
-  if (chatMode && input.activityItems) {
-    const activity = deriveThreadActivity(input.activityItems, { resolve });
-    for (const [runId, turn] of activity.turnByRunId) {
-      if (!turn.stepCount && !turn.sharedVisuals.length) continue;
-      chatTurnSummaryByRunId.set(runId, {
-        runId,
-        stepCount: turn.stepCount,
-        viewedImageCount: turn.viewedImageCount,
-        durationLabel:
-          turn.durationMs !== null && turn.durationMs >= 1000
-            ? formatDuration(turn.durationMs, resolve)
-            : null,
-        hasFailure: turn.failedCount > 0,
-      });
-    }
-  }
+  const activityTurns =
+    chatMode && input.activityItems
+      ? deriveThreadActivity(input.activityItems, { resolve }).turnByRunId
+      : undefined;
+  const activityRunFor = (id: RunId | null) => (id && activityTurns?.has(id) ? id : undefined);
   const turnGroups =
     input.toolCallVisibility === "zen" || chatMode
       ? null
@@ -2876,6 +2856,7 @@ export function deriveMessagesTimelineRows(
       nextRows.push({
         kind: "sent-message",
         id: timelineEntry.id,
+        activityRunId: activityRunFor(timelineEntry.runId),
         historyEndOrdinal: timelineEntry.historyOrdinal,
         createdAt: timelineEntry.createdAt,
         text: timelineEntry.text,
@@ -2961,21 +2942,15 @@ export function deriveMessagesTimelineRows(
     }
 
     const assistantResponseStillInProgress =
+      !chatMode &&
       timelineEntry.message.role === "assistant" &&
       runIdIsActiveResponse(timelineEntry.message.runId);
-
     const showAssistantMeta =
       timelineEntry.message.role === "assistant" &&
-      terminalAssistantMessageIds.has(timelineEntry.message.id) &&
-      !assistantResponseStillInProgress;
-
-    const chatTurnSummary =
-      chatMode &&
-      timelineEntry.message.role === "assistant" &&
-      showAssistantMeta &&
-      timelineEntry.message.runId != null
-        ? chatTurnSummaryByRunId.get(timelineEntry.message.runId)
-        : undefined;
+      (chatMode
+        ? hasChatMessageActions(timelineEntry.message)
+        : terminalAssistantMessageIds.has(timelineEntry.message.id) &&
+          !assistantResponseStillInProgress);
 
     nextRows.push({
       kind: "message",
@@ -2986,7 +2961,7 @@ export function deriveMessagesTimelineRows(
         ? {}
         : { projectedItem: timelineEntry.projectedItem }),
       showAssistantMeta,
-      ...(chatTurnSummary === undefined ? {} : { chatTurnSummary }),
+      activityRunId: showAssistantMeta ? activityRunFor(timelineEntry.message.runId) : undefined,
       suppressEmptyResponse:
         timelineEntry.message.role === "assistant" &&
         timelineEntry.message.runId != null &&
@@ -3216,9 +3191,13 @@ export function deriveMessagesTimelineRows(
       revertTurnCount: revertTurnCountByUserMessageId.get(steer.message.id),
     });
   }
-  const result = attachTrailingToolGroupsToAssistant(
-    attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
+  const withSummaries = attachCreatedThreadSummaries(
+    nextRows,
+    timelineEntries,
+    collapsedFoldMemberIds,
+    terminalAssistantMessageIds,
   );
+  const result = chatMode ? withSummaries : attachTrailingToolGroupsToAssistant(withSummaries);
   return result.map((row, index) => {
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
       return { ...row, continuesWorkLog: true };
@@ -3265,6 +3244,7 @@ function attachCreatedThreadSummaries(
   rows: MessagesTimelineRow[],
   timelineEntries: ReadonlyArray<TimelineEntry>,
   collapsedFoldMemberIds: ReadonlySet<string>,
+  terminalAssistantMessageIds: ReadonlySet<string>,
 ): MessagesTimelineRow[] {
   const createdByRun = new Map<RunId, Array<Extract<MessagesTimelineRow, { kind: "event" }>>>();
   for (const entry of timelineEntries) {
@@ -3285,7 +3265,12 @@ function attachCreatedThreadSummaries(
 
   const terminalIndexes = new Map<RunId, number>();
   for (const [index, row] of rows.entries()) {
-    if (row.kind === "message" && row.showAssistantMeta && row.message.runId) {
+    if (
+      row.kind === "message" &&
+      row.showAssistantMeta &&
+      row.message.runId &&
+      terminalAssistantMessageIds.has(row.message.id)
+    ) {
       terminalIndexes.set(row.message.runId, index);
     }
   }
@@ -3299,7 +3284,11 @@ function attachCreatedThreadSummaries(
       )
         return [];
     }
-    if (row.kind === "message" && row.showAssistantMeta && row.message.runId) {
+    if (
+      row.kind === "message" &&
+      row.message.runId &&
+      terminalIndexes.get(row.message.runId) === index
+    ) {
       return [
         row,
         ...(createdByRun.get(row.message.runId) ?? []).map((entry) => ({
@@ -3607,8 +3596,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.projectedItem === bm.projectedItem &&
         a.message === bm.message &&
         a.showAssistantCopyButton === bm.showAssistantCopyButton &&
-        a.assistantCopyStreaming === bm.assistantCopyStreaming &&
-        shallow(a.chatTurnSummary, bm.chatTurnSummary)
+        a.assistantCopyStreaming === bm.assistantCopyStreaming
       );
     }
 
@@ -3667,7 +3655,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
 
     case "sent-message": {
       const bs = b as typeof a;
-      return a.createdAt === bs.createdAt && a.text === bs.text;
+      return (
+        a.createdAt === bs.createdAt && a.text === bs.text && a.activityRunId === bs.activityRunId
+      );
     }
 
     case "home-widget": {
@@ -3758,7 +3748,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
         a.continuesSteer === bm.continuesSteer &&
-        shallow(a.chatTurnSummary, bm.chatTurnSummary)
+        a.activityRunId === bm.activityRunId
       );
     }
   }

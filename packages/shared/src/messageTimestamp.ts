@@ -4,6 +4,12 @@
 function buildFormatters(timeZone: string, locale?: string, is24Hour?: boolean) {
   return {
     timeZone,
+    calendar: new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      timeZone,
+    }),
     time: new Intl.DateTimeFormat(locale, {
       hour: "numeric",
       minute: "2-digit",
@@ -32,6 +38,18 @@ function currentFormatters() {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (!formatters || formatters.timeZone !== timeZone) formatters = buildFormatters(timeZone);
   return formatters;
+}
+
+/** Calendar days in the viewer's zone, including days shortened or extended by DST. */
+export function messageDayGap(earlierMs: number, laterMs = Date.now()): number {
+  const { calendar } = currentFormatters();
+  const day = (ms: number) => {
+    const parts = calendar.formatToParts(ms);
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      Number(parts.find((p) => p.type === type)?.value);
+    return Date.UTC(part("year"), part("month") - 1, part("day"));
+  };
+  return (day(laterMs) - day(earlierMs)) / 86_400_000;
 }
 
 /** Time only for today's messages; older ones lead with the day and month. */

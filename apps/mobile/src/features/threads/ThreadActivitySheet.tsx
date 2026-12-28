@@ -173,13 +173,17 @@ export function ThreadActivitySheet(props: {
               return (
                 <View
                   key={turn.key}
-                  className="gap-2 rounded-2xl border border-border-subtle bg-surface-elevated p-3.5"
+                  className={
+                    expanded
+                      ? "gap-2 rounded-2xl border border-border-subtle bg-surface-elevated p-3.5"
+                      : "rounded-2xl border border-border-subtle bg-surface-elevated px-3.5"
+                  }
                 >
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
                     onPress={() => toggleTurn(turn.key)}
-                    className="gap-2"
+                    className={expanded ? "gap-2" : "min-h-11 justify-center gap-1 py-2"}
                   >
                     <View className="flex-row items-center justify-between gap-2">
                       <Text className="font-acvila-semibold text-xs text-foreground">

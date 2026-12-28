@@ -26,6 +26,7 @@ import {
   turnItemDetailRevision,
 } from "@novnski/client-runtime/work-log/item-detail";
 import {
+  conversationGroupLabel,
   formatItemFullDetail,
   threadToolResult,
   formatLiveThoughtPreview,
@@ -183,6 +184,7 @@ export interface TimelineRow {
   /** Expanded work rows among this entry's activities, joined, so a toggle redraws the cell. */
   readonly expandedRowIds: ReadonlyArray<string>;
   readonly showAssistantMeta: boolean;
+  readonly groupStart?: string | null;
   readonly compactionActive: boolean;
   readonly foldLoadFailed?: boolean;
   readonly worktreeSetupFold?: WorktreeSetupCardProps | null;
@@ -990,7 +992,7 @@ const AssistantMessage = memo(function AssistantMessage(props: {
             <ForkButton threadRef={threadRef} projectedItem={message.projectedItem} />
           ) : null}
           <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
-            {formatMessageTime(message.updatedAt)}
+            {formatMessageTime(message.createdAt)}
           </Text>
         </View>
       ) : null}
@@ -2241,9 +2243,16 @@ const UNDIMMED_STYLE = { opacity: 1 } as const;
 
 /** One timeline cell, as apps/mobile's renderFeedEntry draws each entry kind. */
 export const TimelineEntry = memo(function TimelineEntry(props: { readonly row: TimelineRow }) {
+  const theme = useTheme();
+  const m = useMessages();
   // Always wrapped, so a sync that starts or ends does not rebuild the cell.
   return (
     <View style={props.row.dimmed ? SYNC_DIMMED_STYLE : UNDIMMED_STYLE}>
+      {props.row.groupStart ? (
+        <Text fontSize={12} color={theme.muted} textAlign="center" layout={{ paddingVertical: 12 }}>
+          {conversationGroupLabel(props.row.groupStart, formatMessageTimestamp, m)}
+        </Text>
+      ) : null}
       <TimelineEntryContent row={props.row} />
     </View>
   );
@@ -2282,7 +2291,9 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
     case "activity-group":
       return <ActivityGroup row={props.row} entry={entry} />;
     case "sent-message":
-      return <SentMessageEntry itemId={entry.itemId} text={entry.text} />;
+      return (
+        <SentMessageEntry itemId={entry.itemId} text={entry.text} createdAt={entry.createdAt} />
+      );
     case "viewed-images":
       return <ViewedImagesEntry images={entry.images} />;
     case "html-render":
@@ -2294,7 +2305,11 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
   }
 }
 
-function SentMessageEntry(props: { readonly itemId: string; readonly text: string }) {
+function SentMessageEntry(props: {
+  readonly itemId: string;
+  readonly text: string;
+  readonly createdAt: string;
+}) {
   const theme = useTheme();
   const { threadRef, workspaceRoot, canQuote, onQuote } = useActions();
   const m = useMessages();
@@ -2328,6 +2343,9 @@ function SentMessageEntry(props: { readonly itemId: string; readonly text: strin
               <Icon name="text.bubble" size={13} color={theme.iconSubtle} />
             </Pressable>
           ) : null}
+          <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
+            {formatMessageTime(props.createdAt)}
+          </Text>
         </View>
       ) : null}
     </View>

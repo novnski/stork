@@ -1,3 +1,4 @@
+import { messageDayGap } from "@novnski/shared/messageTimestamp";
 import type { ThreadPendingApproval, ThreadPendingUserInput } from "../state/threadRequests.ts";
 import { getProjectionArrayReplacementIndex } from "../state/orchestrationV2Projection.ts";
 import type { ThreadHistoryRow } from "../state/threadHistoryMerge.ts";
@@ -1791,6 +1792,57 @@ export function terminalAnswerIds(feed: ReadonlyArray<ThreadFeedEntry>): Readonl
     }
   }
   return new Set(lastAnswerByResponse.values());
+}
+
+type ConversationRow = { readonly createdAt?: string | null } & (
+  | { readonly kind: string }
+  | { readonly type: string }
+);
+
+function conversationMessageTime(row: ConversationRow | undefined) {
+  if (!row) return null;
+  const kind = "kind" in row ? row.kind : row.type;
+  return kind === "message" || kind === "sent-message" ? (row.createdAt ?? null) : null;
+}
+
+// Compare chat bubbles only. Tool updates during a long turn must not restart the gap.
+export function conversationGroupStart(
+  rows: ReadonlyArray<ConversationRow>,
+  index: number,
+): string | null {
+  const at = conversationMessageTime(rows[index]);
+  if (!at) return null;
+  const currentMs = Date.parse(at);
+  if (!Number.isFinite(currentMs)) return null;
+  for (let i = index - 1; i >= 0; i--) {
+    const previous = conversationMessageTime(rows[i]);
+    if (!previous) continue;
+    const priorMs = Date.parse(previous);
+    if (!Number.isFinite(priorMs)) continue;
+    const gap = currentMs - priorMs;
+    if (gap <= 5 * 60_000) return null;
+    if (gap >= 15 * 60_000) return at;
+    return messageDayGap(priorMs, currentMs) > 0 ? at : null;
+  }
+  return at;
+}
+
+export function conversationGroupLabel(
+  at: string,
+  format: (iso: string, nowMs?: number) => string,
+  resolve: M,
+): string {
+  const ms = Date.parse(at);
+  const gap = messageDayGap(ms);
+  if (gap !== 0 && gap !== 1) return format(at);
+  const time = format(at, ms);
+  return gap === 0 ? resolve(msg`Today ${{ time }}`) : resolve(msg`Yesterday ${{ time }}`);
+}
+
+export function hasChatMessageActions(
+  message: Pick<ThreadFeedMessage, "streaming" | "text">,
+): boolean {
+  return !message.streaming && message.text.trim().length > 0;
 }
 
 /** Whether a reply's response is still being written, so its footer has to wait. */

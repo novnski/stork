@@ -5000,6 +5000,8 @@
   "eb3d2650a8b6632a": "Webbsökning",
   "19b5de43dfdebc14": "Verktyg",
   "1f04bb13e0cc55da": "Verktyg",
+  "9544a2196a5527ec": ["I dag ", ["time"]],
+  "cd278159c6ea394d": ["I går ", ["time"]],
   "58f82f7100dc158f": ["Du stoppade efter ", ["duration"]],
   "78c7ab410041fdc3": "Du stoppade det här svaret",
   "5adf4a9b90f2f182": ["Arbetade i ", ["duration"]],

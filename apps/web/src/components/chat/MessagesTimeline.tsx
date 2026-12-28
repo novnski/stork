@@ -130,7 +130,11 @@ import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
-import { formatConversationTimestamp } from "../../timestampFormat";
+import {
+  conversationGroupStart,
+  conversationGroupLabel,
+} from "@novnski/client-runtime/work-log/thread-feed";
+import { formatDayAwareTimestamp } from "../../timestampFormat";
 import { type TimestampFormat } from "@novnski/contracts/settings";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
@@ -1819,14 +1823,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
           className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
           data-timeline-root="true"
         >
-          {toolCallVisibility === "chat" &&
-          (item.kind === "message" ||
-            item.kind === "sent-message" ||
-            item.kind === "event" ||
-            item.kind === "work") ? (
+          {toolCallVisibility === "chat" ? (
             <ConversationTimestamp
-              at={item.createdAt}
-              previous={rows[index - 1]?.createdAt}
+              at={conversationGroupStart(rows, index)}
               format={timestampFormat}
             />
           ) : null}
@@ -2149,18 +2148,14 @@ function getItemType(item: MessagesTimelineRow) {
     : `message:${item.message.id}`;
 }
 
-function ConversationTimestamp({
-  at,
-  previous,
-  format,
-}: {
-  at: string | null;
-  previous: string | null | undefined;
-  format: TimestampFormat;
-}) {
+function ConversationTimestamp({ at, format }: { at: string | null; format: TimestampFormat }) {
   const m = useMessages();
   if (!at) return null;
-  const label = formatConversationTimestamp(at, previous, format, m);
+  const label = conversationGroupLabel(
+    at,
+    (iso, now) => formatDayAwareTimestamp(iso, format, now, undefined, m),
+    m,
+  );
   return label ? (
     <time
       dateTime={at}
@@ -2212,8 +2207,9 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                   ? "pb-2"
                   : "pb-4",
         (row.kind === "message" && row.message.role === "assistant") ||
-          row.kind === "assistant-meta"
-          ? "group/assistant @container/response"
+          row.kind === "assistant-meta" ||
+          row.kind === "sent-message"
+          ? "group/assistant"
           : null,
       )}
       data-timeline-row-id={row.id}

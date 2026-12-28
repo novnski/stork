@@ -6,18 +6,17 @@ import {
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
 import { shouldPreserveAssistantLineBreaks } from "@novnski/shared/assistantInsights";
-import { MessageId, type TurnItemId } from "@novnski/contracts/baseSchemas";
+import { MessageId, type RunId, type TurnItemId } from "@novnski/contracts/baseSchemas";
 import { canForkProjectedAssistantItem } from "@novnski/client-runtime/state/thread-workflows";
 import {
   agentDelegateWorktrees,
   agentWorkingDirectories,
 } from "@novnski/client-runtime/workspace-basename-lookup";
-import { T, useGT, useMessages, plural, part } from "gt-react";
-import { use, useState } from "react";
+import { T, useGT, useMessages } from "gt-react";
+import { use, useState, type ReactNode } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
 import { ActivityIcon, GitForkIcon, LayoutGridIcon, ReplyIcon } from "@novnski/icons";
-import { type ChatTurnActivityBadge } from "./MessagesTimeline.logic";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
@@ -30,12 +29,20 @@ import { MessageCopyButton } from "./MessageCopyButton";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
-import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
+import {
+  formatChatTimestampTooltip,
+  formatDayAwareTimestamp,
+  formatShortTimestamp,
+} from "../../timestampFormat";
 import { readEnvironmentThreadsWithFamily, readThreadTurnItems } from "../../state/entities";
 import { useV2ItemSupport } from "../../state/v2ItemSupport";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, MessageAuthorHeading } from "./TimelineRowParts";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+function hasWideContent(text: string) {
+  return /(^|\n)(?:\s*(?:```|~~~|\|)|.*\|.*\n\s*:?-{3}|!\[)/u.test(text);
+}
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
@@ -49,7 +56,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const readAloudId = `${ctx.routeThreadKey}:${row.message.id}`;
   const emptyResponse = !row.message.streaming && text.trim().length === 0;
   const messageText = emptyResponse && !row.suppressEmptyResponse ? gt`(empty response)` : text;
-  const wideContent = /(^|\n)(?:\s*(?:```|~~~|\|)|.*\|.*\n\s*:?-{3}|!\[)/u.test(text);
+  const wideContent = hasWideContent(text);
   const useBubbleCard = ctx.chatMode === true && (!emptyResponse || !row.suppressEmptyResponse);
 
   return (
@@ -58,7 +65,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
         className={cn(
           "relative min-w-0",
           !ctx.chatMode && "px-1 py-0.5",
-          useBubbleCard && !wideContent && "w-fit max-w-[min(100%,35rem)]",
+          useBubbleCard && !wideContent && "flex flex-wrap items-end",
         )}
       >
         <MessageAuthorHeading>Acvila</MessageAuthorHeading>
@@ -66,7 +73,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
           data-thread-find-text="true"
           className={cn(
             useBubbleCard &&
-              "chat-response w-fit min-w-0 rounded-3xl border border-border/60 bg-card px-3.5 py-2",
+              "chat-response w-fit shrink-0 min-w-0 rounded-3xl border border-border/60 bg-card px-3.5 py-2",
             useBubbleCard &&
               (wideContent
                 ? "w-full max-w-full"
@@ -142,13 +149,13 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
               useBubbleCard &&
                 !wideContent &&
                 row.projectedItem?.item.status === "completed" &&
-                "chat-response-actions",
+                "max-w-full shrink-0 ps-2 pointer-fine:mb-1.5 pointer-fine:mt-0",
             )}
             projectedItem={row.projectedItem}
             message={row.message}
             showCopyButton={row.showAssistantCopyButton}
             copyStreaming={row.assistantCopyStreaming}
-            chatTurnSummary={row.chatTurnSummary}
+            activityRunId={row.activityRunId}
           />
         ) : null}
       </div>
@@ -183,38 +190,55 @@ export function SentMessageTimelineRow({
   row: Extract<TimelineRow, { kind: "sent-message" }>;
 }) {
   const ctx = use(TimelineRowCtx);
+  const wideContent = hasWideContent(row.text);
 
   return (
     <div
-      className={cn(
-        "min-w-0",
-        ctx.chatMode
-          ? "chat-response w-fit max-w-[min(100%,35rem)] rounded-3xl border border-border/60 bg-card px-3.5 py-2 [overflow-wrap:anywhere]"
-          : "px-1 py-0.5",
-      )}
+      className={cn("relative min-w-0", ctx.chatMode && !wideContent && "flex flex-wrap items-end")}
     >
-      <MessageAuthorHeading>Acvila</MessageAuthorHeading>
-      {/* Sent messages have no message id; citations name their turn item instead. */}
-      <AssistantCitationSource
-        messageId={MessageId.make(row.id)}
-        {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
-        itemKey={row.id}
-        request={ctx.citationRequest}
-        listRef={ctx.listRef}
+      <div
+        className={cn(
+          "min-w-0",
+          ctx.chatMode
+            ? "chat-response w-fit shrink-0 max-w-[min(100%,35rem)] rounded-3xl border border-border/60 bg-card px-3.5 py-2 [overflow-wrap:anywhere]"
+            : "px-1 py-0.5",
+        )}
       >
-        <ChatMarkdown
-          text={row.text}
-          previewMarkdownFences
-          cwd={ctx.markdownCwd}
-          threadRef={ctx.threadRef ?? undefined}
-          lineBreaks={shouldPreserveAssistantLineBreaks(row.text)}
-          skills={ctx.skills}
-          headingLevelOffset={MESSAGE_HEADING_LEVEL}
-          onUseArtifactTemplate={ctx.onUseArtifactTemplate}
-          onRunShellCommand={ctx.onRunShellCommand}
-          onImageExpand={ctx.onImageExpand}
-        />
-      </AssistantCitationSource>
+        <MessageAuthorHeading>Acvila</MessageAuthorHeading>
+        {/* Sent messages have no message id; citations name their turn item instead. */}
+        <AssistantCitationSource
+          messageId={MessageId.make(row.id)}
+          {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
+          itemKey={row.id}
+          request={ctx.citationRequest}
+          listRef={ctx.listRef}
+        >
+          <ChatMarkdown
+            text={row.text}
+            previewMarkdownFences
+            cwd={ctx.markdownCwd}
+            threadRef={ctx.threadRef ?? undefined}
+            lineBreaks={shouldPreserveAssistantLineBreaks(row.text)}
+            skills={ctx.skills}
+            headingLevelOffset={MESSAGE_HEADING_LEVEL}
+            onUseArtifactTemplate={ctx.onUseArtifactTemplate}
+            onRunShellCommand={ctx.onRunShellCommand}
+            onImageExpand={ctx.onImageExpand}
+          />
+        </AssistantCitationSource>
+      </div>
+      {ctx.chatMode && row.text.trim() ? (
+        <MessageActions
+          className={cn(
+            "mt-1",
+            !wideContent && "max-w-full shrink-0 ps-2 pointer-fine:mb-1.5 pointer-fine:mt-0",
+          )}
+          activityRunId={row.activityRunId}
+          timestamp={row.createdAt}
+        >
+          <MessageCopyButton text={row.text} size="icon-sm" variant="ghost" />
+        </MessageActions>
+      ) : null}
     </div>
   );
 }
@@ -282,7 +306,6 @@ export function AssistantMetaTimelineRow({
         message={row.message}
         showCopyButton={row.showAssistantCopyButton}
         copyStreaming={row.assistantCopyStreaming}
-        chatTurnSummary={row.chatTurnSummary}
         alwaysVisible
       />
     </div>
@@ -295,7 +318,7 @@ function AssistantMessageMeta({
   message,
   showCopyButton,
   copyStreaming,
-  chatTurnSummary,
+  activityRunId,
   alwaysVisible = false,
 }: {
   className?: string;
@@ -303,99 +326,104 @@ function AssistantMessageMeta({
   message: ChatMessage;
   showCopyButton: boolean;
   copyStreaming: boolean;
-  chatTurnSummary?: ChatTurnActivityBadge | undefined;
+  activityRunId?: RunId | undefined;
   alwaysVisible?: boolean;
+}) {
+  const ctx = use(TimelineRowCtx);
+  return (
+    <MessageActions
+      className={className}
+      activityRunId={activityRunId}
+      timestamp={message.streaming ? null : ctx.chatMode ? message.createdAt : message.updatedAt}
+      alwaysVisible={alwaysVisible}
+    >
+      {projectedItem && projectedItem.item.status !== "completed" ? (
+        <AssistantStatusBadge status={projectedItem.item.status} />
+      ) : null}
+      <AssistantCopyButton
+        message={message}
+        showCopyButton={showCopyButton}
+        streaming={copyStreaming}
+      />
+      {projectedItem?.item.type === "assistant_message" ? (
+        <AssistantForkButton projectedItem={projectedItem} />
+      ) : null}
+      {!message.streaming && projectedItem ? (
+        <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
+      ) : null}
+      {!copyStreaming && message.text?.trim() && (
+        <ReadAloudButton
+          id={`${ctx.routeThreadKey}:${message.id}`}
+          text={message.text}
+          environmentId={ctx.activeThreadEnvironmentId}
+          windowsDrivePaths={ctx.windowsDrivePaths}
+        />
+      )}
+    </MessageActions>
+  );
+}
+
+function MessageActions({
+  children,
+  activityRunId,
+  timestamp,
+  alwaysVisible = false,
+  className,
+}: {
+  children: ReactNode;
+  activityRunId?: RunId | undefined;
+  timestamp: string | null;
+  alwaysVisible?: boolean;
+  className?: string | undefined;
 }) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
   const m = useMessages();
-  const showTraceChip = chatTurnSummary !== undefined && ctx.onOpenActivity !== undefined;
-
   return (
     <div
+      data-message-actions=""
       className={cn(
-        "flex flex-wrap items-center gap-2 text-xs tabular-nums transition-opacity duration-150",
+        "flex flex-wrap items-center gap-1.5 text-xs tabular-nums transition-opacity duration-150",
         ctx.chatMode &&
-          "pointer-events-none gap-1 pointer-coarse:pointer-events-auto focus-within:pointer-events-auto group-hover/assistant:pointer-events-auto",
+          "pointer-events-none gap-0.5 pointer-coarse:pointer-events-auto focus-within:pointer-events-auto group-hover/assistant:pointer-events-auto",
         alwaysVisible && !ctx.chatMode
           ? "opacity-100"
           : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
         className,
       )}
     >
-      {showTraceChip && chatTurnSummary ? (
-        <button
-          type="button"
-          onClick={() => ctx.onOpenActivity?.(chatTurnSummary.runId, "activity")}
-          className={cn(
-            "inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-2xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
-            chatTurnSummary.hasFailure
-              ? "border-destructive/40 bg-destructive/10 text-destructive hover:border-destructive/60"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground",
-          )}
+      {activityRunId && ctx.onOpenActivity ? (
+        <SharedTooltipTrigger
+          label={gt`Activity`}
+          render={
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost-muted"
+              aria-label={gt`Activity`}
+              onClick={() => ctx.onOpenActivity?.(activityRunId, "activity")}
+            />
+          }
         >
-          <ActivityIcon aria-hidden className="size-3 shrink-0" />
-          <span className="pointer-coarse:sr-only">
-            {gt`${plural(
-              { count: chatTurnSummary.stepCount },
-              {
-                one: part`${{ count: chatTurnSummary.stepCount }} step`,
-                other: part`${{ count: chatTurnSummary.stepCount }} steps`,
-              },
-            )}`}
-            <span className="sr-only">
-              {chatTurnSummary.viewedImageCount > 0
-                ? ` · ${gt`${plural(
-                    { count: chatTurnSummary.viewedImageCount },
-                    {
-                      one: part`${{ count: chatTurnSummary.viewedImageCount }} image`,
-                      other: part`${{ count: chatTurnSummary.viewedImageCount }} images`,
-                    },
-                  )}`}`
-                : ""}
-              {chatTurnSummary.durationLabel ? ` · ${chatTurnSummary.durationLabel}` : ""}
-            </span>
-          </span>
-        </button>
+          <ActivityIcon aria-hidden className="size-3.5" />
+        </SharedTooltipTrigger>
       ) : null}
-      {projectedItem && projectedItem.item.status !== "completed" ? (
-        <AssistantStatusBadge status={projectedItem.item.status} />
+      {children}
+      {timestamp ? (
+        <SharedTooltipTrigger
+          render={
+            <time
+              dateTime={timestamp}
+              className="ms-1 shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums"
+            />
+          }
+          label={formatChatTimestampTooltip(timestamp, ctx.timestampFormat, m)}
+        >
+          {ctx.chatMode
+            ? formatShortTimestamp(timestamp, ctx.timestampFormat)
+            : formatDayAwareTimestamp(timestamp, ctx.timestampFormat, undefined, undefined, m)}
+        </SharedTooltipTrigger>
       ) : null}
-      <div className={cn("flex items-center", ctx.chatMode ? "gap-0.5" : "gap-1.5")}>
-        <AssistantCopyButton
-          message={message}
-          showCopyButton={showCopyButton}
-          streaming={copyStreaming}
-        />
-        {projectedItem?.item.type === "assistant_message" ? (
-          <AssistantForkButton projectedItem={projectedItem} />
-        ) : null}
-        {!message.streaming && projectedItem ? (
-          <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
-        ) : null}
-        {!copyStreaming && message.text?.trim() && (
-          <ReadAloudButton
-            id={`${ctx.routeThreadKey}:${message.id}`}
-            text={message.text}
-            environmentId={ctx.activeThreadEnvironmentId}
-            windowsDrivePaths={ctx.windowsDrivePaths}
-          />
-        )}
-        {!message.streaming && (
-          <SharedTooltipTrigger
-            render={<p className="assistant-time text-muted-foreground text-xs tabular-nums" />}
-            label={formatChatTimestampTooltip(message.updatedAt, ctx.timestampFormat, m)}
-          >
-            {formatDayAwareTimestamp(
-              message.updatedAt,
-              ctx.timestampFormat,
-              undefined,
-              undefined,
-              m,
-            )}
-          </SharedTooltipTrigger>
-        )}
-      </div>
     </div>
   );
 }
