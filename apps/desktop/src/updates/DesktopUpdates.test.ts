@@ -155,6 +155,30 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
+  it.effect("broadcasts download progress at 1% increments for smooth UI rings", () => {
+    const harness = makeHarness();
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+
+        harness.emit("update-available", { version: "1.2.4" });
+        yield* flushCallbacks;
+        const before = harness.sentStates.length;
+
+        harness.emit("download-progress", { percent: 1.2 });
+        harness.emit("download-progress", { percent: 1.8 });
+        harness.emit("download-progress", { percent: 2.1 });
+        harness.emit("download-progress", { percent: 3.0 });
+        yield* flushCallbacks;
+
+        const percents = harness.sentStates.slice(before).map((state) => state.downloadPercent);
+        assert.deepEqual(percents, [1.2, 2.1, 3.0]);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
   it.effect("preserves a queued installer when the feed has no update", () => {
     const harness = makeHarness();
 

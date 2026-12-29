@@ -125,9 +125,9 @@ export function SidebarUpdateCapsule({
     <Popover>
       <div
         className={cn(
-          "relative ml-auto flex h-8 w-8 shrink-0 items-center justify-end rounded-full bg-sidebar-control-surface text-sidebar-foreground transition-[width] duration-200 ease-out motion-reduce:transition-none @min-[5rem]/sidebar-update:w-full",
-          view.tone === "slow" && "ring-1 ring-warning/40 ring-inset",
-          view.tone === "failed" && "ring-1 ring-destructive/40 ring-inset",
+          "relative ml-auto flex h-(--sidebar-footer-control-size,2.25rem) w-(--sidebar-footer-control-size,2.25rem) shrink-0 items-center justify-end rounded-full border border-sidebar-border bg-card text-sidebar-foreground shadow-xs transition-[width,background-color,border-color,box-shadow] duration-250 ease-drawer starting:w-(--sidebar-footer-control-size,2.25rem) motion-reduce:transition-none @min-[5rem]/sidebar-update:w-full",
+          view.tone === "slow" && "border-warning/45 ring-1 ring-warning/30 ring-inset",
+          view.tone === "failed" && "border-destructive/45 ring-1 ring-destructive/30 ring-inset",
         )}
       >
         <PopoverTrigger
@@ -137,11 +137,11 @@ export function SidebarUpdateCapsule({
               aria-label={
                 view.slow ? `${view.label} ${view.slow.status} ${view.slow.elapsed}` : view.label
               }
-              className="absolute inset-0 cursor-pointer rounded-full outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset"
+              className="absolute inset-0 cursor-pointer rounded-full outline-hidden ring-ring transition-[background-color,transform] duration-150 ease-out hover:bg-accent active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none motion-reduce:active:scale-100"
             />
           }
         />
-        <span className="pointer-events-none relative hidden min-w-0 flex-1 truncate pl-3 text-xs transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none @min-[5rem]/sidebar-update:block">
+        <span className="pointer-events-none relative hidden min-w-0 flex-1 truncate pl-3.5 pr-1.5 text-xs tabular-nums transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none @min-[5rem]/sidebar-update:block">
           {compactCountdown !== null ? (
             // The seconds start at zero width. If the label wraps to the clipped second line,
             // the seconds fill the first line.
@@ -162,7 +162,7 @@ export function SidebarUpdateCapsule({
           <button
             type="button"
             className={cn(
-              "relative hidden shrink-0 cursor-pointer pr-3 pl-1.5 text-xs underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none @min-[5rem]/sidebar-update:block",
+              "relative hidden shrink-0 cursor-pointer pr-3.5 pl-1.5 text-xs underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none @min-[5rem]/sidebar-update:block",
               // Reserve 2.25rem for the seconds and their padding.
               restartSeconds !== null &&
                 "max-w-[calc(100%-2.25rem)] truncate @max-[6rem]/sidebar-update:pr-2 @max-[6rem]/sidebar-update:pl-1",
@@ -174,7 +174,7 @@ export function SidebarUpdateCapsule({
         ) : null}
         <span
           className={cn(
-            "pointer-events-none relative grid size-8 shrink-0 place-items-center",
+            "pointer-events-none relative grid aspect-square h-full shrink-0 place-items-center",
             view.action !== null && "@min-[5rem]/sidebar-update:hidden",
             restartSeconds !== null &&
               "rounded-full text-xs font-medium tabular-nums ring-1 ring-current/22 ring-inset",

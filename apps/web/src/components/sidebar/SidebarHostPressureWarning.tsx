@@ -80,7 +80,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
     setDismissals((current) => hideHostPressure(current, strained, choice, Date.now()));
   const canHideUntilClear = canHideHostPressureUntilClear(strained);
   return (
-    <SidebarMenuItem className="ms-auto shrink-0 [[data-sidebar-update]+&]:ms-0 @max-[14.5rem]:[[data-sidebar-update]+&]:-ms-0.5">
+    <SidebarMenuItem className="ms-auto shrink-0 [-webkit-app-region:no-drag] [[data-sidebar-update]+&]:ms-0">
       <Popover>
         <SharedTooltipTrigger
           render={
@@ -88,6 +88,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
               render={
                 <SidebarMenuButton
                   size="icon"
+                  variant="round-warning"
                   type="button"
                   aria-label={fullTitle}
                   data-host-pressure={strained.map((entry) => entry.environmentId).join(" ")}
@@ -97,9 +98,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
           }
           label={fullTitle}
         >
-          <span className="inline-flex text-warning-foreground">
-            <TriangleAlertIcon className="size-4" />
-          </span>
+          <TriangleAlertIcon />
         </SharedTooltipTrigger>
         <PopoverPopup side="top" align="end" padding="compact" width="md">
           {only === null ? (

@@ -48,8 +48,8 @@ export function SidebarNavigationSettings() {
           aria-label={gt`Sidebar footer navigation preview`}
           className="inline-flex w-fit items-center rounded-xl border border-border/75 bg-background/70 p-2"
         >
-          <div className="flex items-center gap-1 rounded-lg border border-border/75 bg-sidebar px-2 py-1.5">
-            <span className="flex size-6 items-center justify-center rounded-md text-foreground/85">
+          <div className="flex items-center gap-1.5 rounded-lg border border-border/75 bg-sidebar px-2 py-1.5">
+            <span className="flex size-7 items-center justify-center rounded-full border border-sidebar-border bg-card text-sidebar-foreground shadow-2xs">
               <SettingsIcon className="size-3.5" aria-hidden />
             </span>
             {OPTIONAL_NAVIGATION_ENTRIES.filter((entry) => !hidden.includes(entry)).map((entry) => {
@@ -57,7 +57,7 @@ export function SidebarNavigationSettings() {
               return (
                 <span
                   key={entry}
-                  className="flex size-6 items-center justify-center rounded-md text-muted-foreground"
+                  className="flex size-7 items-center justify-center rounded-full border border-sidebar-border bg-card text-sidebar-foreground shadow-2xs"
                 >
                   <Icon className="size-3.5" aria-hidden />
                 </span>

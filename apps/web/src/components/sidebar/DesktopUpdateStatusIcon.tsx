@@ -1,8 +1,11 @@
-import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { CheckIcon, CircleArrowUpIcon, DownloadIcon, RotateCwIcon } from "@novnski/icons";
 import type { AnimationEventHandler } from "react";
 
-const DOWNLOAD_PROGRESS_RADIUS = 14;
+import { RefreshIcon } from "~/components/ui/refresh-icon";
+import { cn } from "~/lib/utils";
+import { observeVisibleAnimation } from "~/lib/visibleAnimation";
+
+const DOWNLOAD_PROGRESS_RADIUS = 16.5;
 const DOWNLOAD_PROGRESS_CIRCUMFERENCE = 2 * Math.PI * DOWNLOAD_PROGRESS_RADIUS;
 
 export type DesktopUpdateStatusIconState =
@@ -11,6 +14,7 @@ export type DesktopUpdateStatusIconState =
   | "available"
   | "downloading"
   | "downloaded"
+  | "installing"
   | "everything";
 
 function normalizeDesktopUpdateDownloadPercent(percent: number | null): number {
@@ -40,89 +44,161 @@ export function shouldContinueDesktopUpdateCheckAnimation({
   return isChecking && !prefersReducedMotion;
 }
 
-function DesktopUpdateAvailableIcon() {
-  return (
-    <span className="relative grid size-4 place-items-center">
-      <DownloadIcon className="size-4" />
-      <span
-        aria-hidden="true"
-        className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-current ring-2 ring-sidebar-control-surface"
-      />
-    </span>
-  );
-}
-
-function DesktopUpdateDownloadingIcon({ percent }: { readonly percent: number | null }) {
+function DownloadProgressRing({
+  embedded,
+  percent,
+}: {
+  readonly embedded: boolean;
+  readonly percent: number | null;
+}) {
   const normalizedPercent = normalizeDesktopUpdateDownloadPercent(percent);
-  const progressOffset = DOWNLOAD_PROGRESS_CIRCUMFERENCE * (1 - normalizedPercent / 100);
+  const isConnecting = percent === null || normalizedPercent <= 0;
+  const isVerifying = normalizedPercent >= 100;
+  const progressOffset = isConnecting
+    ? DOWNLOAD_PROGRESS_CIRCUMFERENCE
+    : DOWNLOAD_PROGRESS_CIRCUMFERENCE * (1 - normalizedPercent / 100);
 
   return (
-    <span className="relative grid size-8 place-items-center">
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 size-full -rotate-90"
-        viewBox="0 0 32 32"
-      >
+    <span
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute rounded-full transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none",
+        embedded ? "inset-0.5" : "-inset-px",
+      )}
+    >
+      <svg className="size-full -rotate-90" viewBox="0 0 36 36">
         <circle
-          cx="16"
-          cy="16"
+          cx="18"
+          cy="18"
           r={DOWNLOAD_PROGRESS_RADIUS}
           fill="none"
-          className="stroke-current/22"
-          strokeWidth="1.5"
+          className="stroke-current/15"
+          strokeWidth="2"
         />
         <circle
-          cx="16"
-          cy="16"
+          cx="18"
+          cy="18"
           r={DOWNLOAD_PROGRESS_RADIUS}
           fill="none"
-          stroke="currentColor"
           strokeDasharray={DOWNLOAD_PROGRESS_CIRCUMFERENCE}
           strokeDashoffset={progressOffset}
           strokeLinecap="round"
-          strokeWidth="1.5"
-          className="transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none"
+          strokeWidth="2"
+          className={cn(
+            "transition-[stroke-dashoffset,opacity] duration-300 ease-out motion-reduce:transition-none",
+            isConnecting
+              ? "stroke-update opacity-0"
+              : isVerifying
+                ? "stroke-update/35 opacity-100 motion-reduce:stroke-update"
+                : "stroke-update opacity-100",
+          )}
         />
       </svg>
-      <DownloadIcon className="size-4" />
-    </span>
-  );
-}
-
-function DesktopUpdateDownloadedIcon() {
-  return (
-    <span className="relative grid size-4 place-items-center">
-      <RotateCwIcon className="size-4" />
-      <span className="absolute -right-1 -bottom-1 grid size-2.5 place-items-center rounded-full bg-foreground text-background ring-1 ring-sidebar-control-surface">
-        <CheckIcon className="size-2" />
-      </span>
+      {isConnecting || isVerifying ? (
+        <svg
+          key={isVerifying ? "verifying" : "connecting"}
+          ref={observeVisibleAnimation}
+          className={cn(
+            "absolute inset-0 size-full transition-opacity duration-200 ease-out starting:opacity-0 motion-safe:visible-animate-spin motion-reduce:hidden",
+            isVerifying && "delay-300",
+          )}
+          viewBox="0 0 36 36"
+        >
+          <circle
+            cx="18"
+            cy="18"
+            r={DOWNLOAD_PROGRESS_RADIUS}
+            fill="none"
+            strokeDasharray={`${DOWNLOAD_PROGRESS_CIRCUMFERENCE * 0.28} ${DOWNLOAD_PROGRESS_CIRCUMFERENCE * 0.72}`}
+            strokeLinecap="round"
+            strokeWidth="2"
+            transform="rotate(-90 18 18)"
+            className="stroke-update"
+          />
+        </svg>
+      ) : null}
     </span>
   );
 }
 
 export function DesktopUpdateStatusIcon({
   downloadPercent,
+  embedded = false,
   isCheckAnimating,
   onCheckAnimationIteration,
+  showActionDot: showActionDotProp = true,
   status,
 }: {
   readonly downloadPercent?: number | null;
+  readonly embedded?: boolean;
   readonly isCheckAnimating?: boolean;
   readonly onCheckAnimationIteration?: AnimationEventHandler<SVGSVGElement>;
+  readonly showActionDot?: boolean;
   readonly status: DesktopUpdateStatusIconState;
 }) {
-  if (status === "available") return <DesktopUpdateAvailableIcon />;
-  if (status === "downloading") {
-    return <DesktopUpdateDownloadingIcon percent={downloadPercent ?? null} />;
-  }
-  if (status === "downloaded") return <DesktopUpdateDownloadedIcon />;
-  if (status === "everything") return <CircleArrowUpIcon className="size-4" />;
+  const isDownloading = status === "downloading";
+  const showActionDot = showActionDotProp && (status === "available" || status === "everything");
 
   return (
-    <RefreshIcon
-      className="size-4"
-      refreshing={status === "checking" && isCheckAnimating === true}
-      onAnimationIteration={onCheckAnimationIteration}
-    />
+    <span className="relative grid size-full place-items-center">
+      {isDownloading ? (
+        <DownloadProgressRing embedded={embedded} percent={downloadPercent ?? null} />
+      ) : null}
+      {status === "available" || isDownloading ? (
+        <span
+          key="download"
+          className="relative grid size-4.5 place-items-center transition-[opacity,transform] duration-200 ease-out starting:scale-75 starting:opacity-0 motion-reduce:transition-none"
+        >
+          <DownloadIcon className="size-4.5" />
+        </span>
+      ) : status === "downloaded" || status === "installing" ? (
+        <span
+          key="install"
+          className="relative grid size-4.5 place-items-center transition-[opacity,transform] duration-250 ease-out starting:scale-75 starting:-rotate-45 starting:opacity-0 motion-reduce:transition-none"
+        >
+          <RotateCwIcon
+            ref={status === "installing" ? observeVisibleAnimation : undefined}
+            className={cn(
+              "size-4.5",
+              status === "installing" && "motion-safe:visible-animate-spin",
+            )}
+          />
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute -right-1 -bottom-1 grid size-3 place-items-center rounded-full bg-foreground text-background ring-2 ring-card transition-[opacity,transform] duration-200 ease-out starting:scale-0 starting:opacity-0 motion-reduce:transition-none",
+              status === "installing" ? "scale-0 opacity-0" : "scale-100 opacity-100",
+            )}
+          >
+            <CheckIcon className="size-2" />
+          </span>
+        </span>
+      ) : status === "everything" ? (
+        <span
+          key="everything"
+          className="relative grid size-4.5 place-items-center transition-[opacity,transform] duration-200 ease-out starting:scale-75 starting:opacity-0 motion-reduce:transition-none"
+        >
+          <CircleArrowUpIcon className="size-4.5" />
+        </span>
+      ) : (
+        <span
+          key="check"
+          className="relative grid size-4.5 place-items-center transition-[opacity,transform] duration-200 ease-out starting:scale-75 starting:opacity-0 motion-reduce:transition-none"
+        >
+          <RefreshIcon
+            className="size-4.5"
+            refreshing={status === "checking" && isCheckAnimating === true}
+            onAnimationIteration={onCheckAnimationIteration}
+          />
+        </span>
+      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute right-0 top-0 size-2 rounded-full bg-update ring-2 ring-sidebar transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+          showActionDot ? "scale-100 opacity-100" : "scale-0 opacity-0",
+        )}
+      />
+    </span>
   );
 }

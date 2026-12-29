@@ -6,7 +6,15 @@ import { desktopDownloadPage } from "@novnski/shared/cliRelease";
 import * as Schema from "effect/Schema";
 import { ArrowUpCircleIcon, TriangleAlertIcon } from "@novnski/icons";
 import { getMessages, msg, T, useGT, useMessages } from "gt-react";
-import { type ComponentProps, type ReactNode, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { settlePromise, squashAtomCommandFailure } from "@novnski/client-runtime/state/runtime";
 import { isElectron } from "../../env";
@@ -43,7 +51,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "../ui/popover";
-import { SidebarMenuItem } from "../ui/sidebar";
+import { SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import {
   DesktopUpdateStatusIcon,
@@ -96,17 +104,20 @@ function resolveSidebarUpdatePresentation({
   showsEverything,
   run,
   isDownloading,
+  isInstalling,
   showCheckIcon,
 }: {
   readonly action: ReturnType<typeof resolveDesktopUpdateButtonAction>;
   readonly showsEverything: boolean;
   readonly run: UpdateEverythingRun | null;
   readonly isDownloading: boolean;
+  readonly isInstalling: boolean;
   readonly showCheckIcon: boolean;
 }) {
-  const showUpdateDetails = action !== "none" || showsEverything || run !== null || isDownloading;
-  const iconStatus: DesktopUpdateStatusIconState = showCheckIcon
-    ? "checking"
+  const showUpdateDetails =
+    action !== "none" || showsEverything || run !== null || isDownloading || isInstalling;
+  const iconStatus: DesktopUpdateStatusIconState = isInstalling
+    ? "installing"
     : isDownloading
       ? "downloading"
       : run !== null
@@ -119,12 +130,14 @@ function resolveSidebarUpdatePresentation({
             ? "downloaded"
             : action === "download"
               ? "available"
-              : "idle";
+              : showCheckIcon
+                ? "checking"
+                : "idle";
 
   return {
     iconStatus,
     showUpdateDetails,
-    showUpdateIconState: showUpdateDetails && !showCheckIcon,
+    showUpdateIconState: showUpdateDetails && iconStatus !== "checking",
   } as const;
 }
 
@@ -210,6 +223,7 @@ export async function installLocalUpdate(
 export async function confirmAndInstallLocalUpdate(
   bridge: DesktopBridge,
   state: DesktopUpdateState,
+  options?: { readonly onConfirmed?: () => void },
 ) {
   const version = state.downloadedVersion;
   if (!version) return;
@@ -227,6 +241,7 @@ export async function confirmAndInstallLocalUpdate(
     );
     return;
   }
+  options?.onConfirmed?.();
   await installLocalUpdate(bridge, version);
 }
 
@@ -243,13 +258,16 @@ function ManualUpdateNotice({
   if (dismissed === version) return null;
   const title = gt`Update ${{ version }} available`;
   return (
-    <SidebarMenuItem data-sidebar-update="" className="ms-auto shrink-0">
+    <SidebarMenuItem
+      data-sidebar-update=""
+      className="ms-auto shrink-0 [-webkit-app-region:no-drag]"
+    >
       <Popover>
         <PopoverTrigger
           render={
-            <Button
-              variant="warning-outline"
-              size="icon-sm-pill"
+            <SidebarMenuButton
+              variant="round-warning"
+              size="icon"
               aria-label={gt`Manual update required`}
             />
           }
@@ -286,36 +304,28 @@ function SidebarUpdateControl() {
   const messages = useMessages();
   // The desktop updates this machine, whose policy the primary environment reports.
   const updatesDenial = managedUpdatesDenial(usePrimaryManagedPolicy(), messages);
-  const [isActionPending, setIsActionPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    "check" | "download" | "install" | "everything" | null
+  >(null);
+  const [isConfirmingInstall, setIsConfirmingInstall] = useState(false);
   const [providerCheck, setProviderCheck] = useState<"button" | "dialog" | null>(null);
   const isCheckingProviders = providerCheck === "button";
   const [isConfirmingEverything, setIsConfirmingEverything] = useState(false);
-  const [checkAnimationKey, setCheckAnimationKey] = useState(0);
   const [releaseNotesPopoverHandle] = useState(() => PopoverCreateHandle());
   const suppressReleaseNotesFocusOpen = useRef(false);
   const releaseNotesPopupRef = useRef<HTMLDivElement>(null);
   const releaseNotesTriggerId = useId();
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
-  const updateStatus = state?.enabled ? state.status : undefined;
-  const [isCheckAnimationLatched, setIsCheckAnimationLatched] = useState(
-    () => !prefersReducedMotion && updateStatus === "checking",
-  );
-  const [latchInputs, setLatchInputs] = useState({ prefersReducedMotion, updateStatus });
-  if (
-    latchInputs.prefersReducedMotion !== prefersReducedMotion ||
-    latchInputs.updateStatus !== updateStatus
-  ) {
-    setLatchInputs({ prefersReducedMotion, updateStatus });
-    if (prefersReducedMotion) {
-      setIsCheckAnimationLatched(false);
-    } else if (updateStatus === "checking") {
-      setIsCheckAnimationLatched(true);
-    }
-  }
+  const isCheckingFromButton = pendingAction === "check" || isCheckingProviders;
+  const [isCheckAnimationLatched, setIsCheckAnimationLatched] = useState(false);
 
   const action = state ? resolveDesktopUpdateButtonAction(state) : "none";
-  const isDownloading = state?.status === "downloading";
+  const run = useUpdateEverythingRun();
+  const isRunningEverything = run !== null;
+  const isDownloading =
+    state?.status === "downloading" || (!isRunningEverything && pendingAction === "download");
+  const isInstalling = pendingAction === "install" || run?.phase === "installing";
   const localUpdateVersion =
     state && action !== "none" ? getDesktopUpdateDownloadedVersion(state) : null;
   // A ready installer stays on the version the user confirmed. Only a download refreshes the feed.
@@ -326,18 +336,17 @@ function SidebarUpdateControl() {
   );
   const checkProviderUpdates = useCheckProviderUpdates();
   const providerCheckFailed = useAtomValue(providerUpdateCheckFailedAtom);
-  const runsEverything = everything.hasUpdates && !isDownloading;
+  const runsEverything = everything.hasUpdates && !isDownloading && !isInstalling;
   // A local update alone still confirms through the dialog when it would leave servers behind.
   const confirmsEverything =
     runsEverything ||
     (localUpdateVersion !== null &&
       !isDownloading &&
+      !isInstalling &&
       everything.rows.some((row) => row.skipped !== null));
-  const run = useUpdateEverythingRun();
-  const isRunningEverything = run !== null;
   const showCheckIcon = shouldShowDesktopUpdateCheckIcon({
     isAnimationLatched: isCheckAnimationLatched,
-    isChecking: updateStatus === "checking" || isCheckingProviders,
+    isChecking: isCheckingFromButton,
     prefersReducedMotion,
   });
   const { iconStatus, showUpdateDetails, showUpdateIconState } = resolveSidebarUpdatePresentation({
@@ -345,8 +354,19 @@ function SidebarUpdateControl() {
     showsEverything: runsEverything,
     run,
     isDownloading,
+    isInstalling,
     showCheckIcon,
   });
+  if ((prefersReducedMotion || showUpdateDetails) && isCheckAnimationLatched) {
+    setIsCheckAnimationLatched(false);
+  }
+  const clearCheckLatch = useEffectEvent(() => setIsCheckAnimationLatched(false));
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- clears the check spin latch if the window is hidden and animationiteration pauses
+  useEffect(() => {
+    if (!isCheckAnimationLatched || isCheckingFromButton) return;
+    const timeoutId = window.setTimeout(clearCheckLatch, 1_200);
+    return () => window.clearTimeout(timeoutId);
+  }, [isCheckAnimationLatched, isCheckingFromButton]);
   const idleTooltip =
     !showUpdateDetails && !showCheckIcon
       ? getDesktopUpdateIdleTooltip(state, updatesDenial, messages)
@@ -355,27 +375,35 @@ function SidebarUpdateControl() {
     runsEverything && everything.providerCount === 1
       ? everything.rows.find((row) => row.providers.length)?.providers[0]
       : undefined;
-  const tooltip = runsEverything
-    ? providerName
-      ? `${everything.summary} · ${providerName}`
-      : everything.summary
-    : showUpdateDetails
-      ? state
-        ? getDesktopUpdateButtonTooltip(state, messages)
-        : gt`Update available`
-      : showCheckIcon
-        ? gt`Checking for updates…`
-        : (idleTooltip?.title ?? gt`Check for updates`);
-  const disabled = showCheckIcon
-    ? true
+  const tooltip = isInstalling
+    ? gt`Restarting…`
     : runsEverything
-      ? false
-      : showUpdateDetails
-        ? isDesktopUpdateButtonDisabled(state)
-        : !canCheckForUpdate(state);
-  const isInteractionDisabled = disabled || isActionPending || isRunningEverything;
+      ? providerName
+        ? `${everything.summary} · ${providerName}`
+        : everything.summary
+      : isDownloading && state?.status !== "downloading"
+        ? gt`Downloading update`
+        : showUpdateDetails
+          ? state
+            ? getDesktopUpdateButtonTooltip(state, messages)
+            : gt`Update available`
+          : showCheckIcon
+            ? gt`Checking for updates…`
+            : (idleTooltip?.title ?? gt`Check for updates`);
+  const disabled =
+    iconStatus === "checking" || isDownloading || isInstalling
+      ? true
+      : runsEverything
+        ? false
+        : showUpdateDetails
+          ? isDesktopUpdateButtonDisabled(state)
+          : !canCheckForUpdate(state);
+  const isInteractionDisabled =
+    disabled || pendingAction !== null || isConfirmingInstall || isRunningEverything;
   const showReleaseNotesPopover =
-    !isRunningEverything && shouldUseSidebarUpdateReleaseNotesPopover(showUpdateDetails, state);
+    !isRunningEverything &&
+    !isInstalling &&
+    shouldUseSidebarUpdateReleaseNotesPopover(showUpdateDetails, state);
 
   const [releaseNotesOpen, setReleaseNotesOpen] = useState(false);
   const [releaseNotesTriggerFocusVisible, setReleaseNotesTriggerFocusVisible] = useState(false);
@@ -409,24 +437,30 @@ function SidebarUpdateControl() {
     }
 
     if (!bridge || !state) return;
-    setIsActionPending(true);
 
     if (action === "download") {
+      setPendingAction("download");
       void downloadLocalUpdate(bridge, { notifyDownloaded: true }).finally(() =>
-        setIsActionPending(false),
+        setPendingAction(null),
       );
       return;
     }
 
     if (action === "install") {
       setReleaseNotesOpen(false);
-      void confirmAndInstallLocalUpdate(bridge, state).finally(() => setIsActionPending(false));
+      setIsConfirmingInstall(true);
+      void confirmAndInstallLocalUpdate(bridge, state, {
+        onConfirmed: () => setPendingAction("install"),
+      }).finally(() => {
+        setIsConfirmingInstall(false);
+        setPendingAction(null);
+      });
       return;
     }
 
+    setPendingAction("check");
     if (!prefersReducedMotion) {
       setIsCheckAnimationLatched(true);
-      setCheckAnimationKey((key) => key + 1);
     }
     const appCheck = bridge
       .checkForUpdate()
@@ -454,14 +488,14 @@ function SidebarUpdateControl() {
       });
     setProviderCheck("button");
     const providersChecked = checkProviderUpdates().finally(() => setProviderCheck(null));
-    void Promise.allSettled([appCheck, providersChecked]).then(() => setIsActionPending(false));
+    void Promise.allSettled([appCheck, providersChecked]).then(() => setPendingAction(null));
   };
 
   const runEverything = async () => {
     if (!everything.hasUpdates && localUpdateVersion === null) return;
     const bridge = window.desktopBridge;
     setIsConfirmingEverything(false);
-    setIsActionPending(true);
+    setPendingAction("everything");
     const result = await settlePromise(() =>
       everything.run({
         ...(bridge && action === "download"
@@ -488,13 +522,13 @@ function SidebarUpdateControl() {
         }),
       );
     }
-    setIsActionPending(false);
+    setPendingAction(null);
   };
 
   const handleCheckAnimationIteration = () => {
     setIsCheckAnimationLatched(
       shouldContinueDesktopUpdateCheckAnimation({
-        isChecking: updateStatus === "checking" || isCheckingProviders,
+        isChecking: isCheckingFromButton,
         prefersReducedMotion,
       }),
     );
@@ -536,10 +570,11 @@ function SidebarUpdateControl() {
   if (canRetryUpdateCheck || showUpdateDetails || showCheckIcon) {
     const statusIcon = (
       <DesktopUpdateStatusIcon
-        key={showCheckIcon ? checkAnimationKey : iconStatus}
-        downloadPercent={state?.downloadPercent ?? null}
+        downloadPercent={state?.status === "downloading" ? state.downloadPercent : null}
+        embedded={isRunningEverything}
         isCheckAnimating={showCheckIcon && !prefersReducedMotion}
         onCheckAnimationIteration={handleCheckAnimationIteration}
+        showActionDot={!isRunningEverything}
         status={iconStatus}
       />
     );
@@ -554,7 +589,7 @@ function SidebarUpdateControl() {
       control = (
         <SidebarMenuItem
           data-sidebar-update=""
-          className="@container/sidebar-update ms-auto flex min-w-8 flex-1"
+          className="@container/sidebar-update ms-auto flex min-w-(--sidebar-footer-control-size,2.25rem) flex-1 [-webkit-app-region:no-drag]"
         >
           <SidebarUpdateCapsule
             run={run}
@@ -584,27 +619,32 @@ function SidebarUpdateControl() {
         </SidebarMenuItem>
       );
     } else {
+      const isBusy =
+        isDownloading ||
+        isInstalling ||
+        isConfirmingInstall ||
+        iconStatus === "checking" ||
+        pendingAction !== null;
       const updateButton = (
         <button
           type="button"
+          data-sidebar-footer-control=""
           aria-label={
             idleTooltip?.detail ? gt`${{ tooltip }}: ${{ detail: idleTooltip.detail }}` : tooltip
           }
           aria-disabled={isInteractionDisabled || undefined}
           className={cn(
-            "inline-flex size-8 items-center justify-center rounded-full outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset",
-            isInteractionDisabled ? "cursor-not-allowed" : "cursor-pointer",
-            showUpdateIconState
-              ? cn(
-                  "bg-sidebar-control-surface text-sidebar-foreground",
-                  !isInteractionDisabled && "hover:bg-sidebar-row-hover",
-                )
-              : cn(
-                  "text-(--sidebar-icon-color)",
-                  !isInteractionDisabled &&
-                    "hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
-                ),
-            disabled && !showUpdateIconState && "opacity-60",
+            "relative inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-card text-sidebar-foreground shadow-xs outline-hidden ring-ring transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out starting:scale-90 starting:opacity-0 focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none not-pointer-fine:size-11",
+            iconStatus === "downloading"
+              ? "border-transparent"
+              : iconStatus === "downloaded" || iconStatus === "installing"
+                ? "border-update/40"
+                : "border-sidebar-border",
+            isInteractionDisabled
+              ? isBusy
+                ? "cursor-default"
+                : "cursor-not-allowed opacity-64"
+              : "cursor-pointer hover:bg-accent active:scale-[0.96] active:bg-accent/80 motion-reduce:active:scale-100",
           )}
           onClick={handleAction}
           onBlur={() => {
@@ -637,7 +677,7 @@ function SidebarUpdateControl() {
       control = (
         <SidebarMenuItem
           data-sidebar-update=""
-          className="ms-auto shrink-0 [[data-sidebar-update]+&]:ms-0"
+          className="ms-auto shrink-0 [-webkit-app-region:no-drag] [[data-sidebar-update]+&]:ms-0"
         >
           <Popover
             handle={releaseNotesPopoverHandle}
@@ -664,7 +704,8 @@ function SidebarUpdateControl() {
                           "aria-haspopup": undefined,
                         }
                       : {})}
-                    closeDelay={150}
+                    delay={200}
+                    closeDelay={180}
                     handle={releaseNotesPopoverHandle}
                     id={releaseNotesTriggerId}
                     openOnHover={showReleaseNotesPopover}
@@ -676,7 +717,7 @@ function SidebarUpdateControl() {
                 <TooltipPopup
                   align="center"
                   side="top"
-                  variant={showUpdateDetails ? "glass" : "default"}
+                  variant={showUpdateIconState ? "glass" : "default"}
                 >
                   {idleTooltip?.detail ? (
                     <div className="text-left">
@@ -684,7 +725,7 @@ function SidebarUpdateControl() {
                       <div className="text-muted-foreground">{idleTooltip.detail}</div>
                     </div>
                   ) : (
-                    <span className="whitespace-pre-line">{tooltip}</span>
+                    <span className="whitespace-pre-line tabular-nums">{tooltip}</span>
                   )}
                 </TooltipPopup>
               ) : null}
@@ -706,7 +747,15 @@ function SidebarUpdateControl() {
                 side="top"
                 tooltipStyle
               >
-                <SidebarUpdateReleaseNotes shell={window.desktopBridge} state={state} />
+                <SidebarUpdateReleaseNotes
+                  embedded={false}
+                  shell={window.desktopBridge}
+                  state={
+                    isDownloading && state.status !== "downloading"
+                      ? { ...state, status: "downloading", downloadPercent: null }
+                      : state
+                  }
+                />
               </PopoverPopup>
             ) : null}
           </Popover>

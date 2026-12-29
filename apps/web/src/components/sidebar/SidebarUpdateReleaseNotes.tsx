@@ -86,7 +86,9 @@ export function SidebarUpdateReleaseNotes({
       )}
     >
       <div className={cn("shrink-0", !embedded && "px-1")}>
-        <div className="text-sm leading-5 font-medium">{getDesktopUpdateCardTitle(state, m)}</div>
+        <div className="text-sm leading-5 font-medium tabular-nums">
+          {getDesktopUpdateCardTitle(state, m)}
+        </div>
         {version ? (
           <div className="mt-0.5 text-xs leading-4 text-muted-foreground">
             {releasedAt ? `${version} · ${formatReleaseAge(releasedAt, m)}` : version}

@@ -869,10 +869,28 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
+const sidebarMenuVariants = cva("flex w-full min-w-0", {
+  defaultVariants: {
+    variant: "default",
+  },
+  variants: {
+    variant: {
+      default: "flex-col gap-1",
+      // Stay circular and inside the footer across 5–6 icons and touch sizes down to 13rem.
+      footer:
+        "flex-row items-center gap-2 px-1 pb-0.5 [--sidebar-footer-control-size:2.25rem] not-pointer-fine:[--sidebar-footer-control-size:2.75rem] @max-[19.5rem]:has-[>:nth-child(6)]:not-pointer-fine:gap-1 @max-[19.5rem]:has-[>:nth-child(6)]:not-pointer-fine:px-0 @max-[19.5rem]:has-[>:nth-child(6)]:not-pointer-fine:[--sidebar-footer-control-size:2.25rem] @max-[17.5rem]:has-[>:nth-child(5)]:not-pointer-fine:gap-1 @max-[17.5rem]:has-[>:nth-child(5)]:not-pointer-fine:px-0 @max-[17.5rem]:has-[>:nth-child(5)]:not-pointer-fine:[--sidebar-footer-control-size:2.25rem] @max-[17rem]:has-[>:nth-child(6)]:gap-1 @max-[17rem]:has-[>:nth-child(6)]:px-0 @max-[15.5rem]:has-[>:nth-child(5)]:gap-1 @max-[15.5rem]:has-[>:nth-child(5)]:px-0 @max-[15.5rem]:has-[>:nth-child(5)]:[--sidebar-footer-control-size:2rem] @max-[14rem]:has-[>:nth-child(6)]:gap-0.5 @max-[14rem]:has-[>:nth-child(6)]:px-0 @max-[14rem]:has-[>:nth-child(6)]:[--sidebar-footer-control-size:1.875rem] [&_[data-sidebar-footer-control]]:size-(--sidebar-footer-control-size) [&_[data-size=icon]]:size-(--sidebar-footer-control-size)",
+    },
+  },
+});
+
+function SidebarMenu({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<"ul"> & VariantProps<typeof sidebarMenuVariants>) {
   return (
     <ul
-      className={cn("flex w-full min-w-0 flex-col gap-1", className)}
+      className={cn(sidebarMenuVariants({ variant }), className)}
       data-sidebar="menu"
       data-slot="sidebar-menu"
       {...props}
@@ -910,7 +928,11 @@ const sidebarMenuButtonVariants = cva(
         default: "font-medium text-sidebar-muted-foreground/80",
         outline: "bg-sidebar-control-surface ring-1 ring-sidebar-border",
         round:
-          "size-9 rounded-full border border-sidebar-border bg-card text-sidebar-foreground [&>svg]:text-current not-pointer-fine:size-11",
+          "relative size-9 overflow-visible rounded-full border border-sidebar-border bg-card text-sidebar-foreground shadow-xs transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out hover:bg-accent active:scale-[0.96] active:bg-accent/80 motion-reduce:transition-none motion-reduce:active:scale-100 [&>svg:not([class*='size-'])]:size-4.5 [&>svg]:text-current not-pointer-fine:size-11",
+        "round-warning":
+          "relative size-9 overflow-visible rounded-full border border-warning/35 bg-warning-surface text-warning-foreground shadow-xs transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out hover:border-warning/45 hover:bg-warning/16 hover:text-warning-foreground active:scale-[0.96] active:bg-warning/20 active:text-warning-foreground motion-reduce:transition-none motion-reduce:active:scale-100 [&>svg:not([class*='size-'])]:size-4.5 [&>svg]:text-current hover:[&>svg]:text-current active:[&>svg]:text-current not-pointer-fine:size-11",
+        "round-pill":
+          "h-9 rounded-full border border-sidebar-border bg-card px-3.5 text-sm font-medium text-sidebar-foreground shadow-xs transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out hover:bg-accent active:scale-[0.98] active:bg-accent/80 motion-reduce:transition-none motion-reduce:active:scale-100 [&>svg:not([class*='size-'])]:size-4.5 [&>svg]:text-current not-pointer-fine:h-11",
         scope:
           "h-9 w-auto min-w-0 max-w-full shrink gap-1.5 rounded-full px-2 text-sm font-medium text-sidebar-foreground group-data-[searching=true]/sidebar-tools:size-9 group-data-[searching=true]/sidebar-tools:px-0 not-pointer-fine:h-11",
       },

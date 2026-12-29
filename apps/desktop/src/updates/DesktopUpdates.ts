@@ -100,7 +100,7 @@ const UpdateInfo = Schema.Struct({
 });
 
 const DownloadProgressInfo = Schema.Struct({
-  percent: Schema.Number,
+  percent: Schema.Finite,
 });
 export const DESKTOP_UPDATE_INSTALL_RECORD_FILE = "desktop-update-install.json";
 const DesktopUpdateInstallRecord = Schema.fromJsonString(
@@ -370,9 +370,7 @@ function shouldBroadcastDownloadProgress(
     return true;
   }
 
-  const previousStep = Math.floor(currentPercent / 10);
-  const nextStep = Math.floor(nextPercent / 10);
-  return nextStep !== previousStep || nextPercent === 100;
+  return Math.floor(currentPercent) !== Math.floor(nextPercent);
 }
 
 function getAutoUpdateDisabledReason(args: {

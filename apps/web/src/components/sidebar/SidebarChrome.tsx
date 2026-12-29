@@ -172,11 +172,10 @@ function SidebarUtilityItem({
   onClick: () => void;
 }) {
   return (
-    // Shrinks only when the footer row runs out of room.
-    <SidebarMenuItem className="min-w-0 *:max-w-full">
+    <SidebarMenuItem className="shrink-0 [-webkit-app-region:no-drag]">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon" variant="round">
             {icon}
           </SidebarMenuButton>
         }
@@ -232,11 +231,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   };
 
   return (
-    // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+    <SidebarMenu variant="footer">
       {isOnUtilityPage ? (
-        <SidebarMenuItem className="min-w-0 flex-1">
-          <SidebarMenuButton onClick={handleBackClick}>
+        <SidebarMenuItem className="min-w-0 flex-1 [-webkit-app-region:no-drag]">
+          <SidebarMenuButton onClick={handleBackClick} variant="round-pill">
             <ArrowLeftIcon />
             <span>
               <T>Back</T>
@@ -252,7 +250,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
                 {hasMcpFailures ? (
                   <span
                     aria-hidden
-                    className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+                    className="absolute right-0 top-0 size-2 rounded-full bg-warning ring-2 ring-sidebar"
                   />
                 ) : null}
               </>

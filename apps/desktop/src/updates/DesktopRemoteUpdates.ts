@@ -122,10 +122,22 @@ export const listen: Effect.Effect<
   yield* Effect.scoped(
     Effect.gen(function* () {
       const { latest, changes } = yield* updates.subscribe;
+      let lastReported = latest;
       yield* publishReport(latest);
       yield* Stream.runForEach(changes, (state) =>
         Effect.gen(function* () {
-          yield* publishReport(state);
+          // Remote hosts collapse downloading ticks to one stage, so skip percent-only churn.
+          const progressOnly =
+            lastReported.status === "downloading" &&
+            state.status === "downloading" &&
+            lastReported.availableVersion === state.availableVersion &&
+            lastReported.downloadedVersion === state.downloadedVersion &&
+            lastReported.message === state.message &&
+            lastReported.errorContext === state.errorContext;
+          if (!progressOnly) {
+            lastReported = state;
+            yield* publishReport(state);
+          }
           const prepared = yield* Ref.get(preparedUpdateRef);
           if (
             Option.isSome(prepared) &&

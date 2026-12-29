@@ -207,6 +207,90 @@ describe("SidebarUpdatePill install", () => {
   });
 });
 
+describe("SidebarUpdatePill smoothness and flicker guards", () => {
+  it("does not flash an update button during a background check when up to date", async () => {
+    setup({
+      ...nightlyUpdate([]),
+      status: "checking",
+      availableVersion: null,
+    });
+    await using screen = await render(<SidebarUpdatePill />);
+    await expect.element(screen.getByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("keeps the Update everything control intact when opening the dialog triggers an app check", async () => {
+    const upToDate: DesktopUpdateState = {
+      ...nightlyUpdate([]),
+      status: "up-to-date",
+      availableVersion: null,
+    };
+    const checkForUpdate = vi.fn(async () => {
+      mocks.update = { ...upToDate, status: "checking" };
+      mocks.notify();
+      return { checked: true, state: upToDate };
+    });
+    using _bridge = stubGlobal("desktopBridge", { checkForUpdate });
+    setup(upToDate, { hasUpdates: true });
+    await using screen = await render(<SidebarUpdatePill />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Update everything" }));
+    await expect.element(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+    // Modal AlertDialog marks background chrome aria-hidden; inspect the underlying button directly.
+    expect(screen.container.querySelector('button[aria-label="Update everything"]')).not.toBeNull();
+    expect(screen.container.querySelector('button[aria-label="Checking for updates…"]')).toBeNull();
+  });
+
+  it("enters the downloading state immediately on click before the pre-check finishes", async () => {
+    const available = nightlyUpdate([]);
+    const deferred = Promise.withResolvers<{
+      accepted: boolean;
+      completed: boolean;
+      state: DesktopUpdateState;
+    }>();
+    const downloadUpdate = vi.fn(() => deferred.promise);
+    using _bridge = stubGlobal("desktopBridge", { downloadUpdate });
+    setup(available);
+    await using screen = await render(<SidebarUpdatePill />);
+
+    const button = screen.getByRole("button", { name: /ready to download/ });
+    await userEvent.click(button);
+
+    await expect.element(screen.getByRole("button", { name: "Downloading update" })).toBeVisible();
+    expect(downloadUpdate).toHaveBeenCalledOnce();
+
+    deferred.resolve({
+      accepted: false,
+      completed: false,
+      state: available,
+    });
+  });
+
+  it("immediately enables a newly discovered update after retrying from an error state", async () => {
+    const failedCheck: DesktopUpdateState = {
+      ...nightlyUpdate([]),
+      status: "error",
+      availableVersion: null,
+      errorContext: "check",
+      message: "Temporary error",
+      canRetry: true,
+    };
+    const found = nightlyUpdate([]);
+    const checkForUpdate = vi.fn(async () => {
+      mocks.update = found;
+      mocks.notify();
+      return { checked: true, state: found };
+    });
+    using _bridge = stubGlobal("desktopBridge", { checkForUpdate });
+    setup(failedCheck);
+    await using screen = await render(<SidebarUpdatePill />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Check for updates/ }));
+    const downloadButton = screen.getByRole("button", { name: /ready to download/ });
+    await expect.element(downloadButton).toBeVisible();
+    await expect.element(downloadButton).not.toHaveAttribute("aria-disabled", "true");
+  });
+});
+
 describe("SidebarChromeFooter at the narrowest sidebar", () => {
   it.each([
     ["one update button", "up-to-date", 5],
