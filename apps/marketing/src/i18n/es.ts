@@ -75,9 +75,6 @@ export const es: Messages = {
       "Descarga la app oficial de escritorio de Acvila para macOS, Windows o Linux, o consigue las apps para iOS y Android. Las compilaciones oficiales se publican en GitHub Releases.",
     breadcrumb: "Descargar",
     heading: "Descargar Acvila",
-    channelLabel: "Canal de versiones",
-    stable: "Estable",
-    nightly: "Nightly",
     intelNote: "¿Tienes un Mac con Intel? {link}.",
     intelLink: "Descarga la versión x64",
     linuxNote:
@@ -88,7 +85,6 @@ export const es: Messages = {
     tryOnce: "O pruébalo sin instalar nada:",
     allBuilds: "Todas las compilaciones están en la {link}",
     releasesPage: "página de versiones de GitHub",
-    builtAgo: "Compilada {age}",
     releasesFallback: "Versiones",
   },
 };

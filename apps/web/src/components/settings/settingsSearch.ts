@@ -1,4 +1,3 @@
-import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
@@ -61,7 +60,6 @@ export interface SettingsSearchItem {
   readonly desktopOnly?: boolean;
   readonly macOnly?: boolean;
   readonly windowsOnly?: boolean;
-  readonly releaseChannelOnly?: boolean;
   readonly secretProvidersOnly?: boolean;
   readonly cloudOnly?: boolean;
   readonly environmentOnly?: boolean;
@@ -1079,13 +1077,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("about check for updates download install upgrade release")],
   },
   {
-    id: "update-track",
-    title: msg("Update track"),
-    to: "/settings/about",
-    searchTerms: [msg("release channel stable latest nightly prerelease")],
-    releaseChannelOnly: true,
-  },
-  {
     id: "cli-command",
     title: msg("acvila command"),
     to: "/settings/about",
@@ -1906,7 +1897,7 @@ export function filterAvailableSettingsSearchItems(
   );
 }
 
-/** The settings that exist on this platform and app channel. */
+/** The settings that exist on this platform. */
 export function settingsForThisPlatform(
   items: ReadonlyArray<SettingsSearchItem>,
 ): ReadonlyArray<SettingsSearchItem> {
@@ -1914,7 +1905,6 @@ export function settingsForThisPlatform(
   return items.filter(
     (item) =>
       (isElectron || item.desktopOnly !== true) &&
-      (!item.releaseChannelOnly || isElectron || HOSTED_APP_CHANNEL !== null) &&
       (!item.macOnly || isMacPlatform(platform)) &&
       (!item.windowsOnly || isWindowsPlatform(platform)),
   );

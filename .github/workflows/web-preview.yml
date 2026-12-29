@@ -3,7 +3,7 @@ name: Web Preview
 # Label a PR `preview:web` to get a hosted-web preview deployment on Vercel for
 # that push and every subsequent push. The deployment is a plain (non-prod,
 # non-aliased) deploy into the existing hosted-web Vercel project, so the
-# latest/nightly channel aliases are never touched.
+# latest channel alias is never touched.
 #
 # The build intentionally omits the Acvila Connect cloud config (Clerk keys, relay
 # URL): previews boot as the hosted-static app with manual pairing only. Pair a

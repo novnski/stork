@@ -7,7 +7,6 @@ describe("normalizeDesktopUpdateReleaseNotes", () => {
     const result = normalizeDesktopUpdateReleaseNotes(
       "- Warn on Node < 24\n- Allow files > 1 MB\n- <b>Fix</b> flags",
       "1.2.3",
-      "latest",
     );
     expect(result.releaseNotes).toEqual([
       {
@@ -35,15 +34,15 @@ describe("normalizeDesktopUpdateReleaseNotes", () => {
         "- @human made their first contribution in #8435",
         "**Full Changelog**: https://github.com/novnski/acvila/compare/old...new",
       ].join("\n"),
-      "0.0.36-nightly.20260828.1213",
-      "nightly",
+      "1.2.4",
+      "2026-08-28T00:00:00.000Z",
     );
 
     expect(result).toEqual({
       releaseNotes: [
         {
-          version: "0.0.36-nightly.20260828.1213",
-          releasedAt: "2026-08-28",
+          version: "1.2.4",
+          releasedAt: "2026-08-28T00:00:00.000Z",
           items: [
             "fix(opencode): handle child approvals, stops, and model catalogs by @human in #8480",
             "fix(web): keep long task drawers usable on small screens by @human in #8313",
@@ -67,7 +66,6 @@ describe("normalizeDesktopUpdateReleaseNotes", () => {
         "<h2>New Contributors</h2><ul><li>@human made their first contribution</li></ul>" +
         "<h2>Full Changelog</h2>",
       "1.2.3",
-      "latest",
     );
 
     expect(result).toEqual({
@@ -91,7 +89,6 @@ describe("normalizeDesktopUpdateReleaseNotes", () => {
         "</details>",
       ].join("\n"),
       "1.2.4",
-      "latest",
       "2026-10-29T10:00:00.000Z",
     );
 

@@ -383,10 +383,7 @@ function bootstrapTitlePlugin(): Plugin {
       development = !config.isProduction;
     },
     transformIndexHtml(html) {
-      const stageLabel = resolveWebAppStageLabel({
-        hostedAppChannel: configuredHostedAppChannel,
-        development,
-      });
+      const stageLabel = resolveWebAppStageLabel({ development });
       const title = formatAppDisplayName({ baseName: "Acvila", stageLabel });
       return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
     },

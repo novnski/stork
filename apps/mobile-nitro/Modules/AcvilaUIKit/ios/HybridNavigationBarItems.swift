@@ -1039,8 +1039,8 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
   }
 }
 
-/// apps/mobile's CompactBrandTitle: the Relay mark (18 pt tall), "Acvila" in 21 pt medium, and the
-/// build's stage badge, wrapped for iOS 26 UINavigationItem.titleView AutoLayout + scroll-edge fade.
+/// apps/mobile's CompactBrandTitle: the Relay mark (18 pt tall), "Acvila" in 21 pt medium, and an
+/// optional build stage badge, wrapped for iOS 26 UINavigationItem.titleView AutoLayout + scroll-edge fade.
 private final class BrandTitleView: UIView {
   private let stack = UIStackView()
 
@@ -1094,33 +1094,35 @@ private final class BrandTitleView: UIView {
     suffix.setContentHuggingPriority(.required, for: .horizontal)
     suffix.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-    let badge = UILabel()
-    badge.attributedText = NSAttributedString(
-      string: Self.stageLabel.uppercased(),
-      attributes: [
-        .font: UIFont.systemFont(ofSize: 9, weight: .bold),
-        .foregroundColor: UIColor.secondaryLabel,
-        .kern: 0.9,
-      ])
-    badge.setContentHuggingPriority(.required, for: .horizontal)
-    badge.setContentCompressionResistancePriority(.required, for: .horizontal)
-    let pill = UIView()
-    pill.backgroundColor = .tertiarySystemFill
-    pill.layer.cornerCurve = .continuous
-    pill.layer.cornerRadius = 8
-    pill.translatesAutoresizingMaskIntoConstraints = false
-    badge.translatesAutoresizingMaskIntoConstraints = false
-    pill.addSubview(badge)
-    NSLayoutConstraint.activate([
-      badge.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: 6),
-      badge.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -6),
-      badge.topAnchor.constraint(equalTo: pill.topAnchor, constant: 2),
-      badge.bottomAnchor.constraint(equalTo: pill.bottomAnchor, constant: -2),
-    ])
-
     stack.addArrangedSubview(mark)
     stack.addArrangedSubview(suffix)
-    stack.addArrangedSubview(pill)
+
+    if let stageLabel = Self.stageLabel {
+      let badge = UILabel()
+      badge.attributedText = NSAttributedString(
+        string: stageLabel.uppercased(),
+        attributes: [
+          .font: UIFont.systemFont(ofSize: 9, weight: .bold),
+          .foregroundColor: UIColor.secondaryLabel,
+          .kern: 0.9,
+        ])
+      badge.setContentHuggingPriority(.required, for: .horizontal)
+      badge.setContentCompressionResistancePriority(.required, for: .horizontal)
+      let pill = UIView()
+      pill.backgroundColor = .tertiarySystemFill
+      pill.layer.cornerCurve = .continuous
+      pill.layer.cornerRadius = 8
+      pill.translatesAutoresizingMaskIntoConstraints = false
+      badge.translatesAutoresizingMaskIntoConstraints = false
+      pill.addSubview(badge)
+      NSLayoutConstraint.activate([
+        badge.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: 6),
+        badge.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -6),
+        badge.topAnchor.constraint(equalTo: pill.topAnchor, constant: 2),
+        badge.bottomAnchor.constraint(equalTo: pill.bottomAnchor, constant: -2),
+      ])
+      stack.addArrangedSubview(pill)
+    }
 
     NSLayoutConstraint.activate([
       stack.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -1141,12 +1143,12 @@ private final class BrandTitleView: UIView {
 
   required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-  /// apps/mobile's resolveMobileStageLabel: "Dev" for development builds.
-  private static var stageLabel: String {
+  /// apps/mobile's resolveMobileStageLabel: "Dev" for development builds, nil for release.
+  private static var stageLabel: String? {
     #if DEBUG
     return "Dev"
     #else
-    return "Beta"
+    return nil
     #endif
   }
 }

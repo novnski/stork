@@ -22,7 +22,6 @@ import { type ReleaseChannel, releaseResourceAttributes } from "@novnski/shared/
 import packageJson from "../package.json" with { type: "json" };
 
 // Official release workflows set this telemetry channel; other builds report dev.
-// Unlike __ACVILA_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
 declare const __ACVILA_TELEMETRY_CHANNEL__: ReleaseChannel | undefined;
 export const telemetryChannel: ReleaseChannel =
   typeof __ACVILA_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __ACVILA_TELEMETRY_CHANNEL__;

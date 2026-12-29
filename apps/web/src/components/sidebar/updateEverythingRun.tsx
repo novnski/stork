@@ -228,8 +228,6 @@ const SavedResult = Schema.Struct({
   updatedProviders: Schema.Number,
   failures: Schema.Array(Schema.String),
   handedOff: Schema.optional(Schema.Array(HandedOffServer)),
-  // Restored track switches retry through their planner, not the capsule.
-  trackSwitch: Schema.optionalKey(Schema.Boolean),
 });
 const decodeSavedResult = Schema.decodeUnknownOption(Schema.fromJsonString(SavedResult));
 
@@ -264,7 +262,6 @@ export function saveUpdateEverythingResult(result: UpdateEverythingResult): void
         updatedProviders: result.updatedProviders,
         failures: result.failures,
         handedOff,
-        ...(run?.trackSwitch ? { trackSwitch: true } : {}),
       } satisfies typeof SavedResult.Type),
     );
   } catch {}
@@ -306,14 +303,9 @@ export function showUpdateEverythingResult(result: UpdateEverythingResult, m: M)
   );
 }
 
-function followHandedOffServers(
-  servers: ReadonlyArray<HandedOffServer>,
-  trackSwitch: boolean,
-  m: M,
-): void {
+function followHandedOffServers(servers: ReadonlyArray<HandedOffServer>, m: M): void {
   if (servers.length === 0) return;
   setUpdateEverythingRun(() => ({
-    ...(trackSwitch ? { trackSwitch: true } : {}),
     localVersion: null,
     phase: "updating",
     restartAt: null,
@@ -435,7 +427,7 @@ export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
       { ...saved, restarting: handedOff.map((server) => server.label) },
       m,
     );
-    followHandedOffServers(handedOff, saved.trackSwitch === true, m);
+    followHandedOffServers(handedOff, m);
   }
 
   let notifiedNotAppliedVersion: string | null = null;

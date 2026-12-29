@@ -249,7 +249,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           "scripts": { "build:desktop": "node build.cjs" }
         }`;
         yield* fs.writeFileString(path.join(root, "package.json"), packageJson);
-        const version = "0.0.43-nightly.20260920.2018";
+        const version = "0.0.43-preview.20260920.2018";
         const matchingPath = "packages/contracts/package.json";
         const originals = releasePackageFiles.map((relativePath, index) => ({
           relativePath,
@@ -365,6 +365,33 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  it.effect("omits electron-builder publish config for personal Mac releases", () =>
+    Effect.gen(function* () {
+      const personal = yield* createBuildConfig(
+        "mac",
+        "dir",
+        "0.1.18",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+
+      assert.isNull(personal.publish);
+    }).pipe(
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromEnv({
+            env: {
+              ACVILA_DESKTOP_PERSONAL_RELEASE: "true",
+              ACVILA_DESKTOP_UPDATE_REPOSITORY: "novnski/stork",
+            },
+          }),
+        ),
+      ),
+    ),
+  );
+
   it.effect("packages every platform with Node inspector flags off and run-as-Node left on", () =>
     Effect.gen(function* () {
       const fuses = (platform: "mac" | "linux" | "win", target: string, signed: boolean) =>
@@ -393,19 +420,21 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
-  it.effect("names updatable AppImages without a version and apart per channel", () =>
+  it.effect("names updatable AppImages without a version", () =>
     Effect.gen(function* () {
-      const appImageName = (version: string) =>
-        createBuildConfig("linux", "AppImage", version, false, false, undefined, undefined).pipe(
-          Effect.map((config) => (config.appImage as { artifactName: string }).artifactName),
-        );
-
-      const stable = yield* appImageName("0.0.37");
-      const nightly = yield* appImageName("0.0.38-nightly.20261026.3740");
+      const config = yield* createBuildConfig(
+        "linux",
+        "AppImage",
+        "0.0.37",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      const stable = (config.appImage as { artifactName: string }).artifactName;
 
       assert.notInclude(stable, "${version}");
-      assert.notInclude(nightly, "${version}");
-      assert.notEqual(stable, nightly);
+      assert.equal(stable, "Acvila-${arch}.${ext}");
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Release Acvila Mac"
+  short_description: "Pack and publish a signed personal Apple Silicon update to GitHub"
+  default_prompt: "Use $release-mac to pack a signed Apple Silicon Mac update and publish it as a GitHub Release on novnski/stork."

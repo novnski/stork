@@ -22,11 +22,7 @@ import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import * as HttpClient from "effect/http/HttpClient";
 
-import {
-  CLI_RELEASE_BASE_URL_ENV,
-  cliReleaseChannelOf,
-  crossesReleaseTrack,
-} from "@novnski/shared/cliRelease";
+import { CLI_RELEASE_BASE_URL_ENV, cliReleaseChannelOf } from "@novnski/shared/cliRelease";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -34,7 +30,6 @@ import { resolveMirrorVersion, resolveNewestVersion } from "../cli/update.ts";
 import * as ServerConfig from "../config.ts";
 import * as DesktopAppUpdate from "../desktopUpdate/DesktopAppUpdate.ts";
 import * as DesktopUpdateMarker from "../desktopUpdate/DesktopUpdateMarker.ts";
-import { databaseMigrationHead } from "../persistence/databaseMigrationHead.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { managedUpdateMirror, managedUpdateRefusal } from "../policy/managedUpdates.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -131,26 +126,6 @@ export const pruneRuntimes = Effect.fn("cloud.server_self_update.prune")(functio
   return removed;
 });
 
-/** The client checks this when planning; the host checks again because its database may have
- * moved on since (another client updated it). Stable and Nightly each build their own commits,
- * so crossing tracks needs the target release to know every migration this database holds. */
-export function trackSwitchBlockReason(input: {
-  readonly serverVersion: string;
-  readonly targetVersion: string;
-  readonly targetDatabaseMigration: number | undefined;
-  /** Read only for a crossing; undefined when the database cannot be read. */
-  readonly databaseMigration: () => number | undefined;
-}): string | null {
-  if (!crossesReleaseTrack(input.serverVersion, input.targetVersion)) return null;
-  const databaseMigration = input.databaseMigration();
-  if (input.targetDatabaseMigration === undefined || databaseMigration === undefined) {
-    return `Cannot confirm this database works with acvila@${input.targetVersion}. Switch tracks from Settings → About → Update track, which checks it first.`;
-  }
-  return input.targetDatabaseMigration < databaseMigration
-    ? `This database has changes acvila@${input.targetVersion} does not support yet; it stays on this release.`
-    : null;
-}
-
 export const make = Effect.fn("cloud.server_self_update.make")(function* () {
   const serverConfig = yield* ServerConfig.ServerConfig;
   const desktopAppUpdate = yield* DesktopAppUpdate.DesktopAppUpdate;
@@ -180,31 +155,17 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
       ? new ServerSelfUpdateError({ reason })
       : new ServerSelfUpdateError({ reason, cause });
 
-  const crossesTrackUnsafely = (input: ServerSelfUpdateInput) =>
-    trackSwitchBlockReason({
-      serverVersion: packageJson.version,
-      targetVersion: input.targetVersion,
-      targetDatabaseMigration: input.targetDatabaseMigration,
-      databaseMigration: () => databaseMigrationHead(serverConfig.dbPath),
-    });
-
   const update: ServerSelfUpdate["Service"]["update"] = Effect.fn(
     "cloud.server_self_update.update",
   )(function* (input, reportProgress = () => Effect.void, onHandoffAccepted = () => Effect.void) {
-    const policyRefusal = managedUpdateRefusal(
-      policy.document,
-      capability === "boot-service" ? cliReleaseChannelOf(input.targetVersion.trim()) : undefined,
-    );
+    const policyRefusal = managedUpdateRefusal(policy.document);
     if (policyRefusal !== undefined) {
       return yield* failWith(policyRefusal);
     }
     if (capability === "desktop-managed") {
-      const unsafeCrossing = input.channel === undefined ? null : crossesTrackUnsafely(input);
-      if (unsafeCrossing !== null) return yield* failWith(unsafeCrossing);
       if (desktopAppUpdate.available) {
         return yield* desktopAppUpdate.run(reportProgress, {
           targetVersion: input.targetVersion,
-          ...(input.channel === undefined ? {} : { channel: input.channel }),
         });
       }
       return yield* failWith(
@@ -219,8 +180,6 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
       );
     }
 
-    const unsafeCrossing = crossesTrackUnsafely(input);
-    if (unsafeCrossing !== null) return yield* failWith(unsafeCrossing);
     const targetVersion = input.targetVersion.trim();
     if (!isExactServiceVersion(targetVersion)) {
       return yield* failWith(`'${targetVersion}' is not an exact acvila version.`);
@@ -311,13 +270,12 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
     }).pipe(Effect.onError(() => (stageOnly ? Effect.void : Ref.set(installing, false))));
   });
 
-  const channel = cliReleaseChannelOf(packageJson.version);
   if (
     capability === "boot-service" &&
     launcher.protocol !== undefined &&
     serverConfig.devUrl === undefined &&
-    channel !== "preview" &&
-    managedUpdateRefusal(policy.document, channel) === undefined
+    cliReleaseChannelOf(packageJson.version) !== "preview" &&
+    managedUpdateRefusal(policy.document) === undefined
   ) {
     let staged: string | undefined;
     // A refused runtime is deleted, so staging it again would download it every hour.
@@ -326,8 +284,8 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
       if ((yield* readAlwaysOn(secrets)) !== true) return;
       if (yield* Ref.get(installing)) return;
       const targetVersion = yield* mirror === undefined
-        ? resolveNewestVersion(channel)
-        : resolveMirrorVersion(mirror, channel);
+        ? resolveNewestVersion("stable")
+        : resolveMirrorVersion(mirror);
       if (
         !isExactServiceVersion(targetVersion) ||
         targetVersion === refused ||
@@ -343,7 +301,7 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
       );
       staged = targetVersion;
       yield* Effect.logInfo("Server update ready to install.", { targetVersion });
-      // A long-running nightly service can see many releases between restarts.
+      // A long-running service can see many releases between restarts.
       if (!(yield* Ref.get(installing))) {
         yield* pruneRuntimes({ baseDir: serverConfig.baseDir, managed: true, staged });
       }

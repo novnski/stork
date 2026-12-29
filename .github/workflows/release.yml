@@ -6,9 +6,6 @@ on:
       - "v*.*.*"
       - "!v*-nightly.*"
       - "!v*-preview.*"
-  schedule:
-    # Avoid minute zero, when GitHub scheduled jobs are busiest.
-    - cron: "8,38 * * * *"
   workflow_dispatch:
     inputs:
       channel:
@@ -19,20 +16,17 @@ on:
         options:
           - preview
           - stable
-          - nightly
       version:
-        description: "Stable version override (for example 1.2.3). Defaults to the version the latest nightly previewed."
+        description: "Stable version (for example 1.2.3). Required when dispatching stable."
         required: false
         type: string
 
-# Serialize nightlies (scheduled and manual). A retry can still run after a
-# newer release, so publishers recheck the version. Stable tag releases get their
-# own group so a nightly never blocks them. Running publishers are never
-# canceled, and queue: max keeps every pending run instead of the default
-# newest-wins single slot, so a queued stable tag can never be silently
-# dropped. Automatic nightlies recheck the release gap after leaving the queue.
+# Serialize preview dispatches separately from stable releases so a preview
+# never blocks a stable tag or dispatch. Running publishers are never canceled,
+# and queue: max keeps every pending run instead of the default newest-wins
+# single slot, so a queued stable tag can never be silently dropped.
 concurrency:
-  group: release-${{ (github.event_name == 'schedule' || inputs.channel == 'nightly' || inputs.channel == 'preview') && 'nightly' || 'stable' }}
+  group: release-${{ inputs.channel == 'preview' && 'preview' || 'stable' }}
   cancel-in-progress: false
   queue: max
 
@@ -44,22 +38,15 @@ permissions:
   id-token: none
 
 jobs:
-  # Picks the commit every later job builds. Nightlies and tag pushes build the
-  # triggering commit. Manual stable releases build the commit of the latest
-  # published nightly, so stable only ever ships a build that nightly users
-  # have already run. Scheduled runs also decide here whether a nightly is due.
-  # The PAUSE_NIGHTLY repository variable skips scheduled runs only; every later
-  # job needs this one, so a skip here skips the whole run. `update_feed` runs
-  # without it and checks the variable itself.
+  # Verifies that the triggering commit is eligible for the selected channel and
+  # exports the resolved ref for every downstream job.
   resolve_commit:
     name: Resolve release commit
-    if: github.repository == 'novnski/acvila' && (github.event_name != 'schedule' || vars.PAUSE_NIGHTLY != 'true')
+    if: github.repository == 'novnski/acvila'
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 5
     outputs:
       ref: ${{ steps.resolve.outputs.ref }}
-      nightly_version: ${{ steps.resolve.outputs.nightly_version }}
-      has_changes: ${{ steps.resolve.outputs.has_changes }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -75,41 +62,20 @@ jobs:
           # Every call here is a read; retry GitHub's transient 5xx and dropped connections.
           retries: 3
           script: |
-            const {
-              assertCommitOnDefaultBranch,
-              assertReleaseSource,
-              shouldReleaseNightly,
-              resolveLatestNightlyCommit,
-            } = require('./.github/scripts/check-nightly-release.cjs');
+            const { assertReleaseSource } = require('./.github/scripts/check-nightly-release.cjs');
 
             const dispatchChannel = process.env.DISPATCH_CHANNEL || 'preview';
-            const releaseChannel = context.eventName === 'schedule'
-              ? 'nightly'
-              : context.eventName === 'workflow_dispatch'
-                ? dispatchChannel
-                : 'stable';
+            const releaseChannel = context.eventName === 'workflow_dispatch'
+              ? dispatchChannel
+              : 'stable';
 
             await assertReleaseSource({ github, context, releaseChannel });
-
-            if (context.eventName === 'schedule') {
-              core.setOutput('has_changes', await shouldReleaseNightly({ github, context, core }));
-              core.setOutput('ref', context.sha);
-            } else if (context.eventName === 'workflow_dispatch' && dispatchChannel === 'stable') {
-              const { tag, sha, version } = await resolveLatestNightlyCommit({ github, context, core });
-              await assertCommitOnDefaultBranch({ github, context, sha });
-              core.notice(`Stable release builds ${sha}, the commit shipped by ${tag}.`);
-              core.setOutput('ref', sha);
-              core.setOutput('nightly_version', version);
-            } else {
-              core.setOutput('ref', context.sha);
-            }
+            core.setOutput('ref', context.sha);
 
   preflight:
     name: Preflight
     needs: [resolve_commit]
-    if: |
-      needs.resolve_commit.result == 'success' &&
-      (github.event_name != 'schedule' || needs.resolve_commit.outputs.has_changes == 'true')
+    if: needs.resolve_commit.result == 'success'
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 10
     outputs:
@@ -147,38 +113,23 @@ jobs:
         env:
           DISPATCH_CHANNEL: ${{ github.event.inputs.channel }}
           DISPATCH_VERSION: ${{ github.event.inputs.version }}
-          NIGHTLY_VERSION: ${{ needs.resolve_commit.outputs.nightly_version }}
-          NIGHTLY_DATE: ${{ github.run_started_at }}
-          NIGHTLY_SHA: ${{ needs.resolve_commit.outputs.ref }}
-          NIGHTLY_RUN_NUMBER: ${{ github.run_number }}
+          PREVIEW_DATE: ${{ github.run_started_at }}
+          PREVIEW_SHA: ${{ needs.resolve_commit.outputs.ref }}
+          PREVIEW_RUN_NUMBER: ${{ github.run_number }}
         run: |
-          if [[ "${GITHUB_EVENT_NAME}" == "schedule" || ( "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${DISPATCH_CHANNEL:-preview}" == "nightly" ) ]]; then
-            nightly_date="$(date -u -d "$NIGHTLY_DATE" +%Y%m%d)"
-
-            node scripts/resolve-nightly-release.ts \
-              --date "$nightly_date" \
-              --run-number "$NIGHTLY_RUN_NUMBER" \
-              --sha "$NIGHTLY_SHA" \
-              --github-output
-
-            echo "release_channel=nightly" >> "$GITHUB_OUTPUT"
-            echo "cli_dist_tag=nightly" >> "$GITHUB_OUTPUT"
-            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
-            echo "make_latest=false" >> "$GITHUB_OUTPUT"
-          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${DISPATCH_CHANNEL:-preview}" == "preview" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${DISPATCH_CHANNEL:-preview}" == "preview" ]]; then
             # Manual-only test train: exercises the release flow up to a draft
             # release for a commit end users must never receive. Never scheduled.
-            # Same versioning as nightly under its own prerelease identifier.
-            # A preview release stays a draft (see "Publish prerelease"), its
-            # desktop builds carry no update feed, no updater manifest is
-            # attached, and npm gets nothing, so no install can be offered one.
-            nightly_date="$(date -u -d "$NIGHTLY_DATE" +%Y%m%d)"
+            # A preview release stays a draft, its desktop builds carry no
+            # update feed, no updater manifest is attached, and npm gets
+            # nothing, so no install can be offered one.
+            preview_date="$(date -u -d "$PREVIEW_DATE" +%Y%m%d)"
 
             node scripts/resolve-nightly-release.ts \
               --channel preview \
-              --date "$nightly_date" \
-              --run-number "$NIGHTLY_RUN_NUMBER" \
-              --sha "$NIGHTLY_SHA" \
+              --date "$preview_date" \
+              --run-number "$PREVIEW_RUN_NUMBER" \
+              --sha "$PREVIEW_SHA" \
               --github-output
 
             echo "release_channel=preview" >> "$GITHUB_OUTPUT"
@@ -186,9 +137,9 @@ jobs:
             echo "make_latest=false" >> "$GITHUB_OUTPUT"
           else
             if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-              raw="${DISPATCH_VERSION:-$NIGHTLY_VERSION}"
+              raw="${DISPATCH_VERSION:-}"
               if [[ -z "$raw" ]]; then
-                echo "workflow_dispatch stable releases need a version input or a published nightly." >&2
+                echo "workflow_dispatch stable releases require a version input." >&2
                 exit 1
               fi
             else
@@ -214,17 +165,6 @@ jobs:
               echo "make_latest=false" >> "$GITHUB_OUTPUT"
             fi
           fi
-
-      - name: Check nightly order
-        if: steps.release_meta.outputs.release_channel == 'nightly'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        env:
-          RELEASE_TAG: ${{ steps.release_meta.outputs.tag }}
-        with:
-          retries: 3
-          script: |
-            const { assertNightlyOrder } = require('./.github/scripts/check-nightly-release.cjs');
-            await assertNightlyOrder({ github, context, tag: process.env.RELEASE_TAG });
 
       - id: previous_tag
         name: Resolve previous release tag
@@ -426,15 +366,13 @@ jobs:
     # Consumes only the release commit, not preflight's resolved version, so it
     # runs alongside preflight instead of after it. The condition mirrors preflight's.
     needs: [resolve_commit]
-    if: |
-      needs.resolve_commit.result == 'success' &&
-      (github.event_name != 'schedule' || needs.resolve_commit.outputs.has_changes == 'true')
+    if: needs.resolve_commit.result == 'success'
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 5
     # Previews build any branch, but production admits only main and v* tags.
     # The empty name runs previews with no environment, so their Clerk and relay
-    # ids come from .env.example. Everything else matches nightly: the tracing
-    # read below needs only repository-level Cloudflare credentials.
+    # ids come from .env.example; the tracing read below needs only
+    # repository-level Cloudflare credentials.
     environment:
       name: ${{ inputs.channel != 'preview' && 'production' || '' }}
     outputs:
@@ -624,8 +562,8 @@ jobs:
       # and apps/desktop/dist-electron the Electron main. build:desktop:bundle
       # skips the Linux browser secret helper, which this artifact does not
       # carry; each Linux package job compiles its own per arch.
-      # The release channel is already stable, nightly, or preview. Builds in
-      # other repositories report "dev" telemetry.
+      # The release channel is already stable or preview. Builds in other
+      # repositories report "dev" telemetry.
       - name: Build JS bundle
         env:
           ACVILA_TELEMETRY_CHANNEL: ${{ github.repository == 'novnski/acvila' && needs.preflight.outputs.release_channel || 'dev' }}
@@ -830,12 +768,12 @@ jobs:
       resource_key: win32-arm64
       cli_archive: true
 
-  # The Nitro UI Android app rides along on nightlies for beta testers. It must never
-  # hold up a nightly, so a failed build just leaves its APK out.
+  # The Nitro UI Android app rides along on stable releases for beta testers. It must never
+  # hold up a release, so a failed build just leaves its APK out.
   nitro_android:
     name: Nitro Android APK
     needs: [preflight]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.preflight.outputs.release_channel == 'nightly' }}
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.preflight.outputs.release_channel == 'stable' }}
     runs-on: blacksmith-32vcpu-ubuntu-2404
     timeout-minutes: 45
     continue-on-error: true
@@ -851,7 +789,7 @@ jobs:
           KEYSTORE: ${{ secrets.NITRO_ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE" ]; then
-            echo "::warning::NITRO_ANDROID_KEYSTORE_BASE64 is not set, so this nightly ships no Nitro Android APK."
+            echo "::warning::NITRO_ANDROID_KEYSTORE_BASE64 is not set, so this release ships no Nitro Android APK."
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -940,39 +878,10 @@ jobs:
             !/.repos/
           sparse-checkout-cone-mode: false
 
-      - name: Check nightly order
-        if: needs.preflight.outputs.release_channel == 'nightly'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        env:
-          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-        with:
-          retries: 3
-          script: |
-            const { assertNightlyOrder } = require('./.github/scripts/check-nightly-release.cjs');
-            await assertNightlyOrder({ github, context, tag: process.env.RELEASE_TAG });
-
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=@novnski/scripts...
-
-      # Overlaps the artifact downloads. The wait below ends it before any
-      # workspace script runs, so the Play key lives only in this process.
-      # `exec` lets the runner's stop signals reach node directly.
-      - id: android_apk
-        name: Download nightly Android APK
-        if: needs.preflight.outputs.release_channel == 'nightly'
-        background: true
-        continue-on-error: true
-        timeout-minutes: 5
-        env:
-          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          PACKAGE_NAME: com.novnski.acvila
-          APK_OUTPUT_DIR: ${{ runner.temp }}/android-apk
-        run: |
-          if [ -n "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
-            exec node .github/scripts/mirror-play-apk.cjs
-          fi
 
       - name: Download all desktop artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -990,7 +899,7 @@ jobs:
 
       - id: nitro_android_apk
         name: Download Nitro Android APK
-        if: needs.preflight.outputs.release_channel == 'nightly' && needs.nitro_android.result == 'success'
+        if: needs.preflight.outputs.release_channel == 'stable' && needs.nitro_android.result == 'success'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -1013,14 +922,10 @@ jobs:
           sha256sum "${archives[@]}" > SHA256SUMS
           cat SHA256SUMS
 
-      # Always runs, even after a failed step, and keeps that failure.
-      - name: Wait for nightly Android APK
-        wait: android_apk
-
       # The desktop build omits the publish config for preview versions, so
       # electron-builder emits no updater manifests for them. Refuse to publish
-      # if one shows up anyway: a `latest*.yml` or `nightly*.yml` on a preview
-      # release is what would let a stable or nightly install update onto it.
+      # if one shows up anyway: a `latest*.yml` on a preview release is what
+      # would let a stable install update onto it.
       - name: Refuse updater metadata on preview releases
         if: needs.preflight.outputs.release_channel == 'preview'
         shell: bash
@@ -1034,10 +939,10 @@ jobs:
             exit 1
           fi
 
-      # electron-updater reads one manifest per platform and channel and picks
-      # the file entry whose name carries the running arch. Require every
-      # platform's two build jobs to have produced matching metadata before
-      # merging it, so a successful release can never strand one architecture.
+      # electron-updater reads one manifest per platform and picks the file
+      # entry whose name carries the running arch. Require every platform's two
+      # build jobs to have produced matching metadata before merging it, so a
+      # successful release can never strand one architecture.
       - name: Merge desktop updater manifests
         if: needs.preflight.outputs.release_channel != 'preview'
         run: node scripts/merge-release-update-manifests.ts release-assets
@@ -1060,13 +965,6 @@ jobs:
               echo 'release-assets/*.yml'
             fi
             echo 'release-assets/*.tar.gz'
-            # A failed or timed-out fetch can leave partial bytes, so list the APK
-            # only when this attempt's fetch succeeded and Play had one ready.
-            if [[ "${{ steps.android_apk.outcome }}" == "success" ]]; then
-              for apk in "$RUNNER_TEMP"/android-apk/*.apk; do
-                [[ -f "$apk" ]] && echo "$apk"
-              done
-            fi
             if [[ "${{ steps.nitro_android_apk.outcome }}" == "success" ]]; then
               for apk in "$RUNNER_TEMP"/nitro-android-apk/*.apk; do
                 [[ -f "$apk" ]] && echo "$apk"
@@ -1110,7 +1008,7 @@ jobs:
           > [!WARNING]
           > **This is a preview build. Do not install it unless you know exactly why you are here.**
           >
-          > Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, are never offered as updates, and are not supported. If you want Acvila, install the [latest release](https://github.com/novnski/acvila/releases/latest) or a nightly instead.
+          > Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, are never offered as updates, and are not supported. If you want Acvila, install the [latest release](https://github.com/novnski/acvila/releases/latest) instead.
 
           Built from `${{ needs.preflight.outputs.ref }}`.
           EOF
@@ -1126,7 +1024,7 @@ jobs:
           body_path: ${{ hashFiles('release-notes.md') != '' && 'release-notes.md' || '' }}
           previous_tag: ${{ needs.preflight.outputs.previous_tag }}
           prerelease: ${{ needs.preflight.outputs.is_prerelease }}
-          draft: ${{ needs.preflight.outputs.is_prerelease }}
+          draft: ${{ needs.preflight.outputs.release_channel == 'preview' }}
           make_latest: ${{ needs.preflight.outputs.make_latest }}
           files: ${{ steps.release_files.outputs.files }}
           fail_on_unmatched_files: true
@@ -1142,90 +1040,11 @@ jobs:
           generate_release_notes: ${{ needs.preflight.outputs.release_channel != 'preview' }}
           body_path: ${{ needs.preflight.outputs.release_channel == 'preview' && 'release-notes.md' || '' }}
           prerelease: ${{ needs.preflight.outputs.is_prerelease }}
-          draft: ${{ needs.preflight.outputs.is_prerelease }}
+          draft: ${{ needs.preflight.outputs.release_channel == 'preview' }}
           make_latest: ${{ needs.preflight.outputs.make_latest }}
           files: ${{ steps.release_files.outputs.files }}
           fail_on_unmatched_files: true
           token: ${{ github.token }}
-
-      # The action keeps a stable release a draft until its assets finish uploading, but publishes a
-      # prerelease first. Desktop clients update connected servers from the CLI archives as soon as
-      # they see the release, so a prerelease also goes public only once every asset is attached.
-      # Previews stay drafts, because a draft has no git tag. releases.atom lists the 10 newest tags,
-      # a day's `preview` tags can sort above its `nightly` ones, and older updaters find nightlies only there.
-      - name: Publish prerelease
-        if: needs.preflight.outputs.is_prerelease == 'true' && needs.preflight.outputs.release_channel != 'preview'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-        run: gh release edit "$RELEASE_TAG" --draft=false
-
-  # Repair the public pointer even on scheduled ticks that skip publication.
-  # GitHub controls the order of releases.atom, which older installs still read.
-  update_feed:
-    name: Check the update feed
-    needs: [preflight, release]
-    if: ${{ !cancelled() && github.repository == 'novnski/acvila' && ((github.event_name == 'schedule' && vars.PAUSE_NIGHTLY != 'true') || needs.preflight.outputs.release_channel == 'nightly') }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          sparse-checkout: .github/scripts
-
-      - id: feed
-        name: Read the update feed
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        with:
-          retries: 3
-          script: |
-            const { readNightlyUpdateFeed } = require('./.github/scripts/check-nightly-release.cjs');
-            const { tag, pointerTag, feedNightly, feedTags } = await readNightlyUpdateFeed({ github, context });
-            if (!tag) return;
-            core.info(`Newest nightly: ${tag}. Pointer: ${pointerTag}. Feed: ${feedTags?.join(', ')}.`);
-            core.setOutput('tag', tag);
-            core.setOutput('pointer_stale', pointerTag !== tag);
-            if (!feedTags) {
-              core.warning('Could not read releases.atom.');
-            } else if (feedNightly !== tag) {
-              core.warning(`Older updaters see ${feedNightly ?? 'no nightly'} first in releases.atom. Expected ${tag}. See docs/operations/03_release.md#update-feed.`);
-            }
-
-      - name: Point the update feed at the newest nightly
-        if: steps.feed.outputs.pointer_stale == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ steps.feed.outputs.tag }}
-        run: |
-          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" --jq '{tag_name, name, body}' > nightly.json
-          gh release view update-feed > /dev/null 2>&1 ||
-            gh release create update-feed --prerelease --latest=false --title "Update feed" \
-              --notes "The desktop updater reads this release to find the newest nightly. Do not delete it. See docs/operations/03_release.md."
-          gh release upload update-feed nightly.json --clobber
-
-      # Every run, because the pointer can be current while the release's flags are wrong. A draft's
-      # files are not public, and a release marked "latest" is the one stable installs update to.
-      - name: Keep the update feed release public and never latest
-        if: steps.feed.outputs.tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release edit update-feed --draft=false --prerelease --latest=false
-
-      - name: Verify the public nightly pointer after repair
-        if: steps.feed.outputs.pointer_stale == 'true'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        env:
-          RELEASE_TAG: ${{ steps.feed.outputs.tag }}
-        with:
-          script: |
-            const { readNightlyPointer } = require('./.github/scripts/check-nightly-release.cjs');
-            await readNightlyPointer({ context, expectedTag: process.env.RELEASE_TAG });
 
   # The `acvila` npm package is a launcher that downloads this version's CLI
   # archive from the GitHub Release, so it publishes only once that release
@@ -1244,28 +1063,16 @@ jobs:
       contents: read
       id-token: write
     steps:
-      # Only the nightly check and what setup-ci-deps reads to install Node and npm.
+      # Only what setup-ci-deps reads to install Node and npm.
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ needs.preflight.outputs.ref }}
           sparse-checkout: |
             /.github/actions/setup-ci-deps/
-            /.github/scripts/check-nightly-release.cjs
             /package.json
             /pnpm-workspace.yaml
           sparse-checkout-cone-mode: false
-
-      - name: Check nightly order
-        if: needs.preflight.outputs.release_channel == 'nightly'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        env:
-          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-        with:
-          retries: 3
-          script: |
-            const { assertNightlyOrder } = require('./.github/scripts/check-nightly-release.cjs');
-            await assertNightlyOrder({ github, context, tag: process.env.RELEASE_TAG });
 
       - name: Setup Node.js
         uses: ./.github/actions/setup-ci-deps
@@ -1394,11 +1201,7 @@ jobs:
           fi
 
           router_url="${ACVILA_WEB_ROUTER_URL:-}"
-          if [[ "${{ needs.preflight.outputs.release_channel }}" == "stable" ]]; then
-            channel_name="latest"
-          else
-            channel_name="nightly"
-          fi
+          channel_name="latest"
 
           echo "Building hosted web app for $channel_name channel."
           deployment_output="$(
@@ -1443,31 +1246,18 @@ jobs:
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       ACVILA_WEB_ROUTER_URL: ${{ vars.ACVILA_WEB_ROUTER_URL }}
       ACVILA_WEB_LATEST_DOMAIN: ${{ vars.ACVILA_WEB_LATEST_DOMAIN }}
-      ACVILA_WEB_NIGHTLY_DOMAIN: ${{ vars.ACVILA_WEB_NIGHTLY_DOMAIN }}
       VERCEL_TEAM_SLUG: ${{ vars.VERCEL_TEAM_SLUG }}
     steps:
-      # Only the nightly check and what setup-ci-deps reads to install vp and Node.
+      # Only what setup-ci-deps reads to install vp and Node.
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ needs.preflight.outputs.ref }}
           sparse-checkout: |
             /.github/actions/setup-ci-deps/
-            /.github/scripts/check-nightly-release.cjs
             /package.json
             /pnpm-workspace.yaml
           sparse-checkout-cone-mode: false
-
-      - name: Check nightly order
-        if: needs.preflight.outputs.release_channel == 'nightly'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        env:
-          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-        with:
-          retries: 3
-          script: |
-            const { assertNightlyOrder } = require('./.github/scripts/check-nightly-release.cjs');
-            await assertNightlyOrder({ github, context, tag: process.env.RELEASE_TAG });
 
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
@@ -1485,19 +1275,10 @@ jobs:
           fi
 
           router_url="${ACVILA_WEB_ROUTER_URL:-}"
-          latest_domain="${ACVILA_WEB_LATEST_DOMAIN:-}"
-          nightly_domain="${ACVILA_WEB_NIGHTLY_DOMAIN:-}"
+          channel_domain="${ACVILA_WEB_LATEST_DOMAIN:-}"
           router_domain="${router_url#http://}"
           router_domain="${router_domain#https://}"
           router_domain="${router_domain%%/*}"
-
-          if [[ "${{ needs.preflight.outputs.release_channel }}" == "stable" ]]; then
-            channel_domain="$latest_domain"
-            channel_name="latest"
-          else
-            channel_domain="$nightly_domain"
-            channel_name="nightly"
-          fi
 
           vercel_scope_args=(--scope "${VERCEL_TEAM_SLUG:-$VERCEL_ORG_ID}")
 
@@ -1506,7 +1287,7 @@ jobs:
             --token "$VERCEL_TOKEN" \
             "${vercel_scope_args[@]}"
 
-          if [[ "$channel_name" == "latest" && -n "$router_domain" && "$router_domain" != "$channel_domain" ]]; then
+          if [[ -n "$router_domain" && "$router_domain" != "$channel_domain" ]]; then
             echo "Aliasing $DEPLOYMENT_URL to router domain $router_domain."
             vp dlx vercel@53.1.1 alias set "$DEPLOYMENT_URL" "$router_domain" \
               --token "$VERCEL_TOKEN" \
@@ -1519,7 +1300,7 @@ jobs:
   build_marketing:
     name: Build marketing site
     needs: [preflight]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.preflight.outputs.release_channel == 'nightly' }}
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.preflight.outputs.release_channel == 'stable' }}
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 10
     outputs:
@@ -1589,7 +1370,7 @@ jobs:
   deploy_marketing:
     name: Deploy marketing site
     needs: [preflight, build_marketing, release]
-    if: ${{ !failure() && !cancelled() && needs.preflight.result == 'success' && needs.build_marketing.result == 'success' && needs.release.result == 'success' && needs.preflight.outputs.release_channel == 'nightly' }}
+    if: ${{ !failure() && !cancelled() && needs.preflight.result == 'success' && needs.build_marketing.result == 'success' && needs.release.result == 'success' && needs.preflight.outputs.release_channel == 'stable' }}
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 10
     env:
@@ -1607,17 +1388,6 @@ jobs:
             /*
             !/.repos/
           sparse-checkout-cone-mode: false
-
-      - name: Check nightly order
-        if: needs.preflight.outputs.release_channel == 'nightly'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        env:
-          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-        with:
-          retries: 3
-          script: |
-            const { assertNightlyOrder } = require('./.github/scripts/check-nightly-release.cjs');
-            await assertNightlyOrder({ github, context, tag: process.env.RELEASE_TAG });
 
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
@@ -1738,54 +1508,10 @@ jobs:
             !/.repos/
           sparse-checkout-cone-mode: false
 
-      - name: Check nightly order
-        if: needs.preflight.outputs.release_channel == 'nightly'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        env:
-          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-        with:
-          retries: 3
-          script: |
-            const { assertNightlyOrder } = require('./.github/scripts/check-nightly-release.cjs');
-            await assertNightlyOrder({ github, context, tag: process.env.RELEASE_TAG });
-
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=@novnski/scripts...
-
-      - name: Read published release notes
-        if: needs.preflight.outputs.is_prerelease == 'true'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
-          RELEASE_CHANNEL: ${{ needs.preflight.outputs.release_channel }}
-        run: |
-          if [ "$RELEASE_CHANNEL" = 'nightly' ]; then
-            if ! gh release view "$RELEASE_TAG" --json body --jq '.body // ""' > "$RUNNER_TEMP/discord-release-notes.md"; then
-              : > "$RUNNER_TEMP/discord-release-notes.md"
-              echo '::warning::Could not read published release notes; announcing without a changelog.'
-            fi
-          else
-            : > "$RUNNER_TEMP/discord-release-notes.md"
-          fi
-
-      - name: Announce prerelease on Discord
-        if: needs.preflight.outputs.is_prerelease == 'true'
-        continue-on-error: true
-        env:
-          DISCORD_MENTION_ROLE_ID: ${{ secrets.DISCORD_RELEASE_NIGHTLY_ROLE_ID }}
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
-        run: |
-          node scripts/notify-discord-release.ts prerelease \
-            --role-id "$DISCORD_MENTION_ROLE_ID" \
-            --release-name "${{ needs.preflight.outputs.release_name }}" \
-            --release-version "${{ needs.preflight.outputs.version }}" \
-            --tag "${{ needs.preflight.outputs.tag }}" \
-            --release-url "https://github.com/${{ github.repository }}/releases/tag/${{ needs.preflight.outputs.tag }}" \
-            --release-notes-file "$RUNNER_TEMP/discord-release-notes.md"
 
       - name: Announce latest release on Discord
         if: needs.preflight.outputs.make_latest == 'true'

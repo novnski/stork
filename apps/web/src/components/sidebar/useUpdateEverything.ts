@@ -1,7 +1,7 @@
 import { getMessages, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { connectionErrorText } from "@novnski/client-runtime/connection";
-import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@novnski/shared/cliRelease";
+import { cliReleaseChannelOf } from "@novnski/shared/cliRelease";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 
@@ -21,9 +21,7 @@ import {
 import { useProviderUpdates } from "../ProviderUpdatesAction";
 import { canUpdateServer, type ServerUpdateOutcome, useServerUpdate } from "../ServerUpdateAction";
 import {
-  type ChannelSwitchRelease,
   closeFinishedUpdateRun,
-  collectChannelSwitchTargets,
   collectRestartingMachines,
   collectServerUpdateTargets,
   collectUpdateEverythingResult,
@@ -47,7 +45,7 @@ import {
 const UPDATE_RESTART_DELAY_MS = 5_000;
 
 /** Servers this desktop app runs; they update with it. */
-export function isHostedByThisApp(
+function isHostedByThisApp(
   environment: ReturnType<typeof useEnvironments>["environments"][number],
 ) {
   return (
@@ -62,15 +60,10 @@ export type ReportLocalUpdateError = (title: string, description: string) => voi
 const noRegistryLookupAtom = Atom.make(AsyncResult.initial<null>());
 
 /**
- * `channelSwitch` makes the run move the fleet to that release's track instead of updating it.
  * `lookUpNewest` asks the registry for the newest release while the confirm dialog is open, so
  * servers get the build this app's download will resolve, not the one its last check found.
  */
-export function useUpdateEverything(
-  localUpdateVersion: string | null,
-  channelSwitch?: ChannelSwitchRelease,
-  lookUpNewest = false,
-) {
+export function useUpdateEverything(localUpdateVersion: string | null, lookUpNewest = false) {
   const { environments } = useEnvironments();
   const resolve = useMessages();
   const environmentIds = environmentIdsKey(environments.map(({ environmentId }) => environmentId));
@@ -95,22 +88,20 @@ export function useUpdateEverything(
       localUpdateVersion !== null &&
       cliReleaseChannelOf(APP_VERSION) !== "preview" &&
       machines.every((machine) => machine.serverConfig?.managedPolicy === undefined)
-      ? npmReleaseAtom(desktopUpdateChannelOf(APP_VERSION))
+      ? npmReleaseAtom("latest")
       : noRegistryLookupAtom,
   );
   const targetVersion = resolveFleetTargetVersion(
     localUpdateVersion ?? APP_VERSION,
     AsyncResult.isSuccess(registry) ? (registry.value?.version ?? null) : null,
   );
-  const { targets: servers, skipped } = channelSwitch
-    ? collectChannelSwitchTargets(machines, channelSwitch, resolve)
-    : collectServerUpdateTargets(machines, targetVersion, resolve);
-  // Track-only hosts save a setting and restart nothing, so they are neither listed nor counted.
-  const moving = servers.filter((server) => server.trackOnly !== true);
-  const restarts = collectRestartingMachines(machines, moving, localUpdateVersion !== null);
-  const providerUpdates = useProviderUpdates();
-  // A track switch moves app and servers only; provider updates stay a separate choice.
-  const providers = channelSwitch ? { machines: [], updateAll: async () => [] } : providerUpdates;
+  const { targets: servers, skipped } = collectServerUpdateTargets(
+    machines,
+    targetVersion,
+    resolve,
+  );
+  const restarts = collectRestartingMachines(machines, servers, localUpdateVersion !== null);
+  const providers = useProviderUpdates();
   const updateServer = useServerUpdate();
   const stageServerUpdate = useAtomCommand(serverEnvironment.stageServerUpdate, {
     reportFailure: false,
@@ -120,7 +111,7 @@ export function useUpdateEverything(
     {
       localVersion: localUpdateVersion,
       localMachines: machines.filter((machine) => machine.hostedByThisApp),
-      servers: moving,
+      servers,
       skipped,
       providerMachines: providers.machines,
     },
@@ -134,11 +125,9 @@ export function useUpdateEverything(
     restarts,
     run: async ({
       downloadLocal,
-      resolveInstallVersion,
       installLocal,
     }: {
       downloadLocal?: (reportError: ReportLocalUpdateError) => Promise<string | null>;
-      resolveInstallVersion?: (reportError: ReportLocalUpdateError) => Promise<string | null>;
       installLocal?: (reportError: ReportLocalUpdateError, version: string) => Promise<boolean>;
     }) => {
       const localFailures: Array<string> = [];
@@ -176,7 +165,6 @@ export function useUpdateEverything(
       }
       const localVersion = installLocal ? localUpdateVersion : null;
       setUpdateEverythingRun(() => ({
-        ...(channelSwitch ? { trackSwitch: true } : {}),
         localVersion,
         phase: "updating",
         restartAt: null,
@@ -286,14 +274,12 @@ export function useUpdateEverything(
           (await waitForUpdateRestart(UPDATE_RESTART_DELAY_MS))
         ) {
           setUpdateEverythingRun((run) => run && { ...run, phase: "installing", restartAt: null });
-          const version = resolveInstallVersion
-            ? await resolveInstallVersion(reportLocalError)
-            : outcome.localVersion;
-          if (version !== null) {
-            saveUpdateEverythingResult({ ...result(finishedServers), localVersion: version });
-            if (await installLocal(reportLocalError, version)) return;
-            clearSavedUpdateEverythingResult();
-          }
+          saveUpdateEverythingResult({
+            ...result(finishedServers),
+            localVersion: outcome.localVersion,
+          });
+          if (await installLocal(reportLocalError, outcome.localVersion)) return;
+          clearSavedUpdateEverythingResult();
         }
         setUpdateEverythingRun(
           (run) =>

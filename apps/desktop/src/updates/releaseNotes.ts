@@ -1,6 +1,4 @@
-import type { DesktopUpdateChannel, DesktopUpdateReleaseNote } from "@novnski/contracts/ipc";
-
-import { desktopUpdateChannelOf } from "@novnski/shared/cliRelease";
+import type { DesktopUpdateReleaseNote } from "@novnski/contracts/ipc";
 
 interface ElectronReleaseNoteInfo {
   readonly version: string;
@@ -160,13 +158,8 @@ function extractReleaseNoteItems(note: string | null | undefined): ExtractedRele
   return { items: items.toReversed(), totalItems };
 }
 
-// The update feed dates only the offered version; prerelease versions carry their UTC build day.
-const PRERELEASE_BUILD_DAY = /-(?:nightly|preview)\.(\d{4})(\d{2})(\d{2})\.\d+$/;
-
 function resolveReleasedAt(version: string, offeredVersion: string, releaseDate?: string) {
-  if (version === offeredVersion && releaseDate) return releaseDate;
-  const day = PRERELEASE_BUILD_DAY.exec(version);
-  return day ? `${day[1]}-${day[2]}-${day[3]}` : undefined;
+  return version === offeredVersion && releaseDate ? releaseDate : undefined;
 }
 
 interface NormalizedDesktopUpdateReleaseNotes {
@@ -190,20 +183,17 @@ export function releaseNotesOfOfferedVersion(info: {
   return namesVersion.test(info.releaseName) ? info.releaseNotes : undefined;
 }
 
-/** fullChangelog includes all greater semvers, so preview cuts sort above nightlies of the same base version. */
 export function normalizeDesktopUpdateReleaseNotes(
   releaseNotes: unknown,
   fallbackVersion: string,
-  channel: DesktopUpdateChannel,
   releaseDate?: string,
 ): NormalizedDesktopUpdateReleaseNotes {
-  const rawNotes = (
+  const rawNotes =
     typeof releaseNotes === "string"
       ? [{ version: fallbackVersion, note: releaseNotes }]
       : Array.isArray(releaseNotes)
         ? releaseNotes.filter(isElectronReleaseNoteInfo)
-        : []
-  ).filter((entry) => desktopUpdateChannelOf(entry.version) === channel);
+        : [];
 
   const normalizedNotes = rawNotes.flatMap((entry) => {
     const note = extractReleaseNoteItems(entry.note);

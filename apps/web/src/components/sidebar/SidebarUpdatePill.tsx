@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@novnski/client-runtime/errors";
 import { managedUpdatesDenial } from "@novnski/client-runtime/contract-labels";
 import type { DesktopBridge, DesktopUpdateState } from "@novnski/contracts/ipc";
-import { desktopDownloadPage } from "@novnski/shared/cliRelease";
 import * as Schema from "effect/Schema";
 import { ArrowUpCircleIcon, TriangleAlertIcon } from "@novnski/icons";
 import { getMessages, msg, T, useGT, useMessages } from "gt-react";
@@ -34,6 +33,7 @@ import {
   getDesktopUpdateDownloadedVersion,
   getDesktopUpdateIdleTooltip,
   getDesktopUpdateInstallConfirmationMessage,
+  getDesktopUpdateReleaseHistoryUrl,
   installDesktopUpdate,
   isDesktopUpdateButtonDisabled,
   manualUpdateGuidance,
@@ -195,7 +195,7 @@ export async function downloadLocalUpdate(
   }
 }
 
-export async function installLocalUpdate(
+async function installLocalUpdate(
   bridge: DesktopBridge,
   expectedVersion: string,
   reportError: ReportLocalUpdateError = toastUpdateError,
@@ -245,13 +245,7 @@ export async function confirmAndInstallLocalUpdate(
   await installLocalUpdate(bridge, version);
 }
 
-function ManualUpdateNotice({
-  version,
-  channel,
-}: {
-  version: string;
-  channel: DesktopUpdateState["channel"];
-}) {
+function ManualUpdateNotice({ version }: { version: string }) {
   const gt = useGT();
   const messages = useMessages();
   const [dismissed, dismiss] = useLocalStorage("acvila:dismissed-manual-update", "", Schema.String);
@@ -283,7 +277,9 @@ function ManualUpdateNotice({
             </Button>
             <Button
               size="sm"
-              onClick={() => void ensureLocalApi().shell.openExternal(desktopDownloadPage(channel))}
+              onClick={() =>
+                void ensureLocalApi().shell.openExternal(getDesktopUpdateReleaseHistoryUrl())
+              }
             >
               <T>Open downloads</T>
             </Button>
@@ -331,7 +327,6 @@ function SidebarUpdateControl() {
   // A ready installer stays on the version the user confirmed. Only a download refreshes the feed.
   const everything = useUpdateEverything(
     localUpdateVersion,
-    undefined,
     isConfirmingEverything && action === "download",
   );
   const checkProviderUpdates = useCheckProviderUpdates();
@@ -766,9 +761,7 @@ function SidebarUpdateControl() {
 
   return (
     <>
-      {manualVersion && state && !run ? (
-        <ManualUpdateNotice version={manualVersion} channel={state.channel} />
-      ) : null}
+      {manualVersion && !run ? <ManualUpdateNotice version={manualVersion} /> : null}
       {control}
       {confirmDialog}
     </>

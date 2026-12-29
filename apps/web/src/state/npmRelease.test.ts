@@ -24,7 +24,7 @@ vi.mock("./primaryEnvironment", () => ({
   primaryEnvironmentIdAtom: Atom.make<EnvironmentId | null>(null),
 }));
 
-const version = "0.0.46-nightly.20261012.3021";
+const version = "0.0.46";
 const first = EnvironmentId.make("first");
 const second = EnvironmentId.make("second");
 const decodeServerConfig = Schema.decodeUnknownSync(ServerConfig);
@@ -80,7 +80,7 @@ it.effect(
         ),
       );
       const registry = AtomRegistry.make();
-      const release = npmReleaseAtom("nightly");
+      const release = npmReleaseAtom("latest");
       NodeAssert.ok(
         Atom.isWritable<EnvironmentId | null, EnvironmentId | null>(primaryEnvironmentIdAtom),
         "Expected the mocked primary environment atom to be writable.",

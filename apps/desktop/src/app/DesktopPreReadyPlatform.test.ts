@@ -134,7 +134,7 @@ describe("DesktopPreReadyPlatform", () => {
         assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.novnski.Acvila/open-url %U");
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "ACVILA_HOME='/home/alice/.acvila-desktop'");
-        assert.include(identity.desktopEntry ?? "", "Name=Acvila (Beta)");
+        assert.include(identity.desktopEntry ?? "", "Name=Acvila\n");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/acvila;");
         assert.include(
           identity.desktopEntry ?? "",
@@ -195,7 +195,7 @@ describe("DesktopPreReadyPlatform", () => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     getSwitchValueMock.mockReturnValue("");
     const execPath = process.execPath;
-    process.execPath = "/opt/Acvila (Beta)/acvila";
+    process.execPath = "/opt/Acvila Apps/acvila";
     readlinkSyncMock.mockReturnValue(process.execPath);
 
     return Effect.scoped(

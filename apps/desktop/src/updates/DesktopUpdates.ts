@@ -4,10 +4,8 @@ import {
   DESKTOP_UPDATE_IN_PROGRESS_TTL_MS,
 } from "@novnski/contracts/desktopBootstrap";
 import {
-  DesktopUpdateChannelSchema,
   type DesktopRuntimeInfo,
   type DesktopUpdateActionResult,
-  type DesktopUpdateChannel,
   type DesktopUpdateCheckResult,
   type DesktopUpdateState,
 } from "@novnski/contracts/ipc";
@@ -25,7 +23,6 @@ import * as Option from "effect/Option";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
-import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
@@ -45,15 +42,14 @@ import * as ElectronUpdater from "../electron/ElectronUpdater.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { m, onLocaleChange } from "../i18n/messages.ts";
 import * as IpcChannels from "../ipc/channels.ts";
-import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopSshEnvironment from "../ssh/DesktopSshEnvironment.ts";
 import * as DesktopUpdatePolicy from "./DesktopUpdatePolicy.ts";
 import {
   normalizeDesktopUpdateReleaseNotes,
   releaseNotesOfOfferedVersion,
 } from "./releaseNotes.ts";
-import { desktopUpdateChannelOf } from "@novnski/shared/cliRelease";
-import { compareSemverVersions } from "@novnski/shared/semver";
+import { cliReleaseChannelOf } from "@novnski/shared/cliRelease";
+import { compareSemverVersions, parseSemver } from "@novnski/shared/semver";
 import {
   createInitialDesktopUpdateState,
   reduceDesktopUpdateStateOnCheckFailure,
@@ -69,8 +65,6 @@ import {
   resolveNotAppliedInstallVersion,
 } from "./updateMachine.ts";
 
-const CHANNEL_CHANGE_RETRY_DELAY = Duration.seconds(1);
-const CHANNEL_CHANGE_RETRIES = 30;
 const AUTO_UPDATE_STARTUP_DELAY = "15 seconds";
 const AUTO_UPDATE_POLL_INTERVAL = "1 hour";
 const AUTO_UPDATE_RETRY_DELAY = "2 minutes";
@@ -81,7 +75,7 @@ const UPDATE_CHECK_WAIT = Duration.seconds(90);
 // an old-version launch in that window is not a failed install.
 const INSTALL_APPLY_GRACE_MS = 5 * 60_000;
 
-type UpdateAction = "check" | "download" | "install" | "install-recovery" | "channel";
+type UpdateAction = "check" | "download" | "install" | "install-recovery";
 
 interface DesktopPreparedUpdateInstallResult extends DesktopUpdateActionResult {
   readonly failed: boolean;
@@ -126,30 +120,6 @@ const decodeDownloadProgressInfo = Schema.decodeUnknownEffect(DownloadProgressIn
 
 const currentIsoTimestamp = DateTime.now.pipe(Effect.map(DateTime.formatIso));
 
-export class DesktopUpdateActionInProgressError extends Schema.TaggedError<DesktopUpdateActionInProgressError>()(
-  "DesktopUpdateActionInProgressError",
-  {
-    action: Schema.Literals(["check", "download", "install", "channel"]),
-    requestedChannel: DesktopUpdateChannelSchema,
-  },
-) {
-  override get message(): string {
-    return `Cannot change the desktop update channel to ${this.requestedChannel} while an update ${this.action} action is in progress.`;
-  }
-}
-
-export class DesktopUpdateChannelPersistenceError extends Schema.TaggedError<DesktopUpdateChannelPersistenceError>()(
-  "DesktopUpdateChannelPersistenceError",
-  {
-    channel: DesktopUpdateChannelSchema,
-    cause: Schema.instanceOf(DesktopAppSettings.DesktopSettingsWriteError),
-  },
-) {
-  override get message(): string {
-    return `Failed to persist the ${this.channel} desktop update channel.`;
-  }
-}
-
 export class DesktopUpdatePollerError extends Schema.TaggedError<DesktopUpdatePollerError>()(
   "DesktopUpdatePollerError",
   {
@@ -177,7 +147,7 @@ export class DesktopUpdateEventHandlingError extends Schema.TaggedError<DesktopU
 export class DesktopUpdaterReportedError extends Schema.TaggedError<DesktopUpdaterReportedError>()(
   "DesktopUpdaterReportedError",
   {
-    operation: Schema.Literals(["check", "download", "install", "channel", "background"]),
+    operation: Schema.Literals(["check", "download", "install", "background"]),
     cause: Schema.Defect(),
   },
 ) {
@@ -198,25 +168,6 @@ export class DesktopUpdateUnexpectedActionError extends Schema.TaggedError<Deskt
   }
 }
 
-export class DesktopUpdateChannelManagedError extends Schema.TaggedError<DesktopUpdateChannelManagedError>()(
-  "DesktopUpdateChannelManagedError",
-  {
-    channel: DesktopUpdateChannelSchema,
-    policyMessage: Schema.String,
-  },
-) {
-  override get message(): string {
-    return `${this.policyMessage} The ${this.channel} channel is not available.`;
-  }
-}
-
-export const DesktopUpdateSetChannelError = Schema.Union([
-  DesktopUpdateActionInProgressError,
-  DesktopUpdateChannelPersistenceError,
-  DesktopUpdateChannelManagedError,
-]);
-export type DesktopUpdateSetChannelError = typeof DesktopUpdateSetChannelError.Type;
-
 export class DesktopUpdates extends Context.Service<
   DesktopUpdates,
   {
@@ -234,16 +185,7 @@ export class DesktopUpdates extends Context.Service<
     readonly emitState: Effect.Effect<void>;
     readonly disabledReason: Effect.Effect<Option.Option<string>>;
     readonly configure: Effect.Effect<void, never, Scope.Scope>;
-    /** `minimumVersion` is a track switch's checked release; nothing older is offered after. */
-    readonly setChannel: (
-      channel: DesktopUpdateChannel,
-      options?: { readonly minimumVersion?: string | undefined },
-    ) => Effect.Effect<DesktopUpdateState, DesktopUpdateSetChannelError>;
-    /** `allowDowngrade` is for a guarded track switch, which checked that older release. */
-    readonly check: (
-      reason: string,
-      options?: { readonly allowDowngrade?: boolean },
-    ) => Effect.Effect<DesktopUpdateCheckResult>;
+    readonly check: (reason: string) => Effect.Effect<DesktopUpdateCheckResult>;
     readonly download: Effect.Effect<DesktopUpdateActionResult>;
     readonly install: Effect.Effect<DesktopUpdateActionResult>;
     readonly installPrepared: (
@@ -332,14 +274,13 @@ function parseAppUpdateYml(raw: string): Effect.Effect<Option.Option<AppUpdateYm
 }
 
 function createBaseUpdateState(
-  channel: DesktopUpdateChannel,
   disabledReason: Option.Option<string>,
   manualInstall: boolean,
   environment: DesktopEnvironment.DesktopEnvironment["Service"],
 ): DesktopUpdateState {
   const canCheck = Option.isNone(disabledReason);
   return {
-    ...createInitialDesktopUpdateState(environment.appVersion, environment.runtimeInfo, channel),
+    ...createInitialDesktopUpdateState(environment.appVersion, environment.runtimeInfo, "latest"),
     enabled: canCheck && !manualInstall,
     status: canCheck ? "idle" : "disabled",
     message: Option.getOrNull(disabledReason),
@@ -407,13 +348,6 @@ function getAutoUpdateDisabledReason(args: {
   return null;
 }
 
-const trackLabel = (channel: DesktopUpdateChannel) =>
-  channel === "nightly" ? "Nightly" : "Stable";
-
-// Clients localize `trackMismatch`; this English text serves older renderers and remote reports.
-const trackMismatchMessage = (build: DesktopUpdateChannel, saved: DesktopUpdateChannel) =>
-  `This ${trackLabel(build)} build can't update from the ${trackLabel(saved)} track on its own. Switch the update track back to ${trackLabel(build)}, or use Review beside Update track to retry the switch to ${trackLabel(saved)}.`;
-
 function isArm64HostRunningIntelBuild(runtimeInfo: DesktopRuntimeInfo): boolean {
   return runtimeInfo.hostArch === "arm64" && runtimeInfo.appArch === "x64";
 }
@@ -431,7 +365,6 @@ export const make = Effect.gen(function* () {
   const electronWindow = yield* ElectronWindow.ElectronWindow;
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const fileSystem = yield* FileSystem.FileSystem;
-  const desktopSettings = yield* DesktopAppSettings.DesktopAppSettings;
   const policy = yield* DesktopUpdatePolicy.DesktopUpdatePolicy;
   // Any user can set the mock flag, so it never replaces an administrator's update source.
   const mockUpdates = config.mockUpdates && policy.message === null;
@@ -447,16 +380,8 @@ export const make = Effect.gen(function* () {
   const notAppliedVersionRef = yield* Ref.make(Option.none<string>());
   let previousInstallTarget: string | undefined;
   const downloadedFileRef = yield* Ref.make(Option.none<string>());
-  // The release a track switch's database check cleared. A build crosses to another track only
-  // through such a switch, and never below that release: version order alone cannot tell whether
-  // a Stable knows a Nightly's migrations.
-  const releaseFloorRef = yield* Ref.make(Option.none<string>());
   const updateStateRef = yield* Ref.make<DesktopUpdateState>(
-    createInitialDesktopUpdateState(
-      environment.appVersion,
-      environment.runtimeInfo,
-      environment.defaultDesktopSettings.updateChannel,
-    ),
+    createInitialDesktopUpdateState(environment.appVersion, environment.runtimeInfo, "latest"),
   );
 
   const stateChanges = yield* PubSub.sliding<DesktopUpdateState>(16);
@@ -560,50 +485,10 @@ export const make = Effect.gen(function* () {
     );
   });
 
-  // Without nightly, an install on that channel stays put until its user picks stable: moving it
-  // silently would be a downgrade nobody asked for, and checking nightly would break the policy.
-  const channelBlockedReason = (channel: DesktopUpdateChannel): Option.Option<string> =>
-    channel === "nightly" && !policy.allowNightly
-      ? Option.some(
-          `${policy.message ?? "Nightly updates are turned off on this machine."} Switch to the stable channel to keep getting updates.`,
-        )
-      : Option.none();
-
-  const offerable = (version: string, state: DesktopUpdateState) =>
-    Ref.get(releaseFloorRef).pipe(
-      Effect.map((floor) => {
-        if (desktopUpdateChannelOf(version) !== state.channel) return false;
-        if (Option.isSome(floor) && compareSemverVersions(version, floor.value) < 0) return false;
-        // Manual checks follow the saved track without a reinstall or a downgrade.
-        if (manualInstall) return compareSemverVersions(version, environment.appVersion) > 0;
-        return (
-          Option.isSome(floor) || desktopUpdateChannelOf(environment.appVersion) === state.channel
-        );
-      }),
-    );
-
-  // An automatic install on another track needs a release floor from a guarded switch.
-  // A track the policy blocks is never named as the one to switch to.
-  const noOfferState = (state: DesktopUpdateState, checkedAt: string) =>
-    Effect.map(Ref.get(releaseFloorRef), (floor) => {
-      const buildChannel = desktopUpdateChannelOf(environment.appVersion);
-      if (manualInstall || Option.isSome(floor) || buildChannel === state.channel) {
-        return reduceDesktopUpdateStateOnNoUpdate(state, checkedAt);
-      }
-      const blocked = channelBlockedReason(buildChannel);
-      if (Option.isSome(blocked)) {
-        return reduceDesktopUpdateStateOnCheckFailure(state, blocked.value, checkedAt);
-      }
-      return reduceDesktopUpdateStateOnCheckFailure(
-        state,
-        trackMismatchMessage(buildChannel, state.channel),
-        checkedAt,
-        { buildChannel },
-      );
-    });
-
-  const resolveStateDisabledReason = (channel: DesktopUpdateChannel) =>
-    resolveDisabledReason.pipe(Effect.map(Option.orElse(() => channelBlockedReason(channel))));
+  const offerable = (version: string) =>
+    cliReleaseChannelOf(version) === "stable" &&
+    (parseSemver(version)?.prerelease.length ?? 0) === 0 &&
+    compareSemverVersions(version, environment.appVersion) > 0;
 
   const activeUpdateAction = Ref.get(activeUpdateActionRef);
 
@@ -611,12 +496,6 @@ export const make = Effect.gen(function* () {
     Ref.modify(activeUpdateActionRef, (activeAction) =>
       Option.isSome(activeAction) ? [false, activeAction] : [true, Option.some(action)],
     );
-
-  const tryStartChannelChange = Ref.modify(activeUpdateActionRef, (activeAction) =>
-    Option.isSome(activeAction)
-      ? [activeAction, activeAction]
-      : [Option.none<UpdateAction>(), Option.some<UpdateAction>("channel")],
-  );
 
   const finishUpdateAction = (action: UpdateAction): Effect.Effect<void> =>
     Ref.modify(activeUpdateActionRef, (activeAction) => {
@@ -645,48 +524,12 @@ export const make = Effect.gen(function* () {
     return admission;
   });
 
-  const applyAutoUpdaterChannel = Effect.fn("desktop.updates.applyAutoUpdaterChannel")(function* (
-    channel: DesktopUpdateChannel,
-  ) {
-    yield* Effect.annotateCurrentSpan({ channel });
-    const allowsPrerelease = channel === "nightly";
-    yield* electronUpdater.setChannel(channel);
-    yield* electronUpdater.setAllowPrerelease(allowsPrerelease);
-    // An older build can lack migrations this one ran. Only a guarded track switch's own check
-    // may offer one.
-    yield* electronUpdater.setAllowDowngrade(false);
-    yield* electronUpdater.setFullChangelog(allowsPrerelease);
-    yield* logUpdaterInfo("using update channel", {
-      channel,
-      allowPrerelease: allowsPrerelease,
-      fullChangelog: allowsPrerelease,
-    });
-  });
-
-  // The flag is shared updater state, so callers flip it only while holding a reservation.
-  const runUpdaterCheck = Effect.fn("desktop.updates.runUpdaterCheck")(function* (
-    allowDowngrade: boolean,
-  ) {
-    const restoreDowngrade = yield* electronUpdater.allowDowngrade;
-    if (allowDowngrade && !manualInstall) yield* electronUpdater.setAllowDowngrade(true);
-    return yield* electronUpdater
-      .checkForUpdates(manualInstall)
-      .pipe(
-        Effect.ensuring(electronUpdater.setAllowDowngrade(restoreDowngrade).pipe(Effect.ignore)),
-      );
-  });
-
-  const checkForUpdates = Effect.fn("desktop.updates.checkForUpdates")(function* (
-    reason: string,
-    actionReservation: "acquire" | "held" = "acquire",
-    allowDowngrade = false,
-  ) {
+  const checkForUpdates = Effect.fn("desktop.updates.checkForUpdates")(function* (reason: string) {
     yield* Effect.annotateCurrentSpan({ reason });
     if (yield* Ref.get(desktopState.quitting)) return false;
     if (!(yield* Ref.get(updaterConfiguredRef))) return false;
 
     const state = yield* Ref.get(updateStateRef);
-    // A configured updater is disabled only by a channel the managed policy blocks.
     if (state.status === "disabled") return false;
     if (state.status === "downloading") {
       yield* logUpdaterInfo("skipping update check while update is active", {
@@ -696,19 +539,19 @@ export const make = Effect.gen(function* () {
       return false;
     }
 
-    if (actionReservation === "acquire" && !(yield* tryStartUpdateAction("check"))) {
+    if (!(yield* tryStartUpdateAction("check"))) {
       yield* logUpdaterInfo("skipping update check while another update action runs", { reason });
       return false;
     }
 
-    const check = Effect.gen(function* () {
+    return yield* Effect.gen(function* () {
       // An offer stays on screen while re-checking, so finding it again changes nothing.
       if (!isOffered(state)) {
         yield* setState(reduceDesktopUpdateStateOnCheckStart(state, yield* currentIsoTimestamp));
       }
       yield* logUpdaterInfo("checking for updates", { reason });
 
-      return yield* runUpdaterCheck(allowDowngrade).pipe(
+      return yield* electronUpdater.checkForUpdates(manualInstall).pipe(
         Effect.andThen(Ref.set(lastCheckFailedRef, false)),
         Effect.as(true),
         Effect.catchTags({
@@ -732,14 +575,10 @@ export const make = Effect.gen(function* () {
           }),
         }),
       );
-    });
-
-    return yield* actionReservation === "held"
-      ? check
-      : check.pipe(
-          Effect.onInterrupt(() => setState(state)),
-          Effect.ensuring(finishUpdateAction("check")),
-        );
+    }).pipe(
+      Effect.onInterrupt(() => setState(state)),
+      Effect.ensuring(finishUpdateAction("check")),
+    );
   });
 
   const failDownload = Effect.fn("desktop.updates.failDownload")(function* (message: string) {
@@ -825,15 +664,12 @@ export const make = Effect.gen(function* () {
       return { accepted: false, completed: false };
     }
 
-    const offered = yield* Ref.get(updateStateRef);
-    let state = offered;
+    let state = yield* Ref.get(updateStateRef);
     return yield* Effect.gen(function* () {
       if (source === "explicit") {
         // electron-updater downloads what its last check found, which can be hours old.
         yield* logUpdaterInfo("checking for updates", { reason: "download" });
-        const checked = yield* runUpdaterCheck(
-          offered.channel !== desktopUpdateChannelOf(environment.appVersion),
-        ).pipe(
+        const checked = yield* electronUpdater.checkForUpdates(manualInstall).pipe(
           Effect.as(true),
           // A failed check keeps electron-updater's earlier result, so the known offer still downloads.
           Effect.catchTags({
@@ -1044,15 +880,10 @@ export const make = Effect.gen(function* () {
       ),
     );
 
-  const baseUpdateState = (channel: DesktopUpdateChannel, disabledReason: Option.Option<string>) =>
+  const baseUpdateState = (disabledReason: Option.Option<string>) =>
     Ref.get(notAppliedVersionRef).pipe(
       Effect.map((notAppliedVersion) => ({
-        ...createBaseUpdateState(channel, disabledReason, manualInstall, environment),
-        // Callers fall back to the channel's reason only when nothing else turns updates off.
-        ...(Option.isSome(disabledReason) &&
-        disabledReason.value === Option.getOrUndefined(channelBlockedReason(channel))
-          ? { channelBlockedByPolicy: true as const }
-          : {}),
+        ...createBaseUpdateState(disabledReason, manualInstall, environment),
         ...Option.match(notAppliedVersion, {
           onNone: () => ({}),
           onSome: (version) => ({ notAppliedVersion: version }),
@@ -1394,13 +1225,13 @@ export const make = Effect.gen(function* () {
       Effect.flatMap(
         Effect.fn("desktop.updates.applyUpdateAvailable")(function* (info) {
           const state = yield* Ref.get(updateStateRef);
-          if (!(yield* offerable(info.version, state))) {
-            yield* logUpdaterInfo("ignoring update outside the selected channel or its floor", {
+          if (!offerable(info.version)) {
+            yield* logUpdaterInfo("ignoring update that is not a newer stable release", {
               version: info.version,
-              channel: state.channel,
+              currentVersion: environment.appVersion,
             });
             const checkedAt = yield* currentIsoTimestamp;
-            yield* setState(yield* noOfferState(state, checkedAt));
+            yield* setState(reduceDesktopUpdateStateOnNoUpdate(state, checkedAt));
             yield* Ref.set(lastLoggedDownloadMilestoneRef, -1);
             return;
           }
@@ -1410,7 +1241,7 @@ export const make = Effect.gen(function* () {
             state.downloadedVersion !== null &&
             compareSemverVersions(info.version, state.downloadedVersion) < 0
           ) {
-            yield* setState(yield* noOfferState(state, yield* currentIsoTimestamp));
+            yield* setState(reduceDesktopUpdateStateOnNoUpdate(state, yield* currentIsoTimestamp));
             return;
           }
 
@@ -1426,7 +1257,6 @@ export const make = Effect.gen(function* () {
             // A mirror's notes come from the offered version's own manifest, not a GitHub feed entry.
             policy.feedUrl !== undefined ? info.releaseNotes : releaseNotesOfOfferedVersion(info),
             info.version,
-            state.channel,
             info.releaseDate,
           );
           yield* setState(
@@ -1463,7 +1293,7 @@ export const make = Effect.gen(function* () {
   const handleUpdateNotAvailable = Effect.gen(function* () {
     const checkedAt = yield* currentIsoTimestamp;
     const state = yield* Ref.get(updateStateRef);
-    yield* setState(yield* noOfferState(state, checkedAt));
+    yield* setState(reduceDesktopUpdateStateOnNoUpdate(state, checkedAt));
     yield* Ref.set(lastLoggedDownloadMilestoneRef, -1);
     yield* logUpdaterInfo("no updates available");
   }).pipe(Effect.withSpan("desktop.updates.handleUpdateNotAvailable"));
@@ -1491,7 +1321,7 @@ export const make = Effect.gen(function* () {
 
     if (Option.isNone(activeAction)) {
       const checkedAt = yield* currentIsoTimestamp;
-      yield* updateState(({ trackMismatch: _trackMismatch, ...current }) => ({
+      yield* updateState((current) => ({
         ...current,
         status: "error",
         message: error.message,
@@ -1569,11 +1399,10 @@ export const make = Effect.gen(function* () {
       Effect.flatMap(
         Effect.fn("desktop.updates.applyUpdateDownloaded")(function* (info) {
           const state = yield* Ref.get(updateStateRef);
-          // A download can finish after its track switch moved on; never offer that build.
-          if (!(yield* offerable(info.version, state))) {
-            yield* logUpdaterInfo("ignoring download outside the selected channel or its floor", {
+          if (!offerable(info.version)) {
+            yield* logUpdaterInfo("ignoring download that is not a newer stable release", {
               version: info.version,
-              channel: state.channel,
+              currentVersion: environment.appVersion,
             });
             // Its progress events left the updater "downloading", which would block every check.
             if (state.status === "downloading") {
@@ -1618,9 +1447,7 @@ export const make = Effect.gen(function* () {
       }),
     ),
     emitState,
-    disabledReason: Ref.get(updateStateRef).pipe(
-      Effect.flatMap((state) => resolveStateDisabledReason(state.channel)),
-    ),
+    disabledReason: resolveDisabledReason,
     configure: Effect.gen(function* () {
       const context = yield* Effect.context<never>();
       // Runs synchronously up to the first await, so a check's outcome is applied before the
@@ -1666,19 +1493,12 @@ export const make = Effect.gen(function* () {
         } as ElectronUpdater.ElectronUpdaterFeedUrl);
       }
 
-      const settings = yield* desktopSettings.get;
       const disabledReason = yield* resolveDisabledReason;
-      // A blocked nightly channel still lets the user switch back to stable, so it stays updatable.
       yield* Ref.set(
         desktopState.canInstallUpdates,
         !manualInstall && Option.isNone(disabledReason),
       );
-      yield* setState(
-        yield* baseUpdateState(
-          settings.updateChannel,
-          Option.orElse(disabledReason, () => channelBlockedReason(settings.updateChannel)),
-        ),
-      );
+      yield* setState(yield* baseUpdateState(disabledReason));
       if (Option.isSome(disabledReason)) {
         // The menu loads the saved language after the updater publishes its initial state.
         const refreshMessage = Effect.gen(function* () {
@@ -1696,7 +1516,10 @@ export const make = Effect.gen(function* () {
 
       yield* electronUpdater.setAutoDownload(false);
       yield* electronUpdater.setAutoInstallOnAppQuit(false);
-      yield* applyAutoUpdaterChannel(settings.updateChannel);
+      yield* electronUpdater.setChannel("latest");
+      yield* electronUpdater.setAllowPrerelease(false);
+      yield* electronUpdater.setAllowDowngrade(false);
+      yield* electronUpdater.setFullChangelog(false);
       yield* electronUpdater.setDisableDifferentialDownload(
         isArm64HostRunningIntelBuild(environment.runtimeInfo),
       );
@@ -1735,77 +1558,7 @@ export const make = Effect.gen(function* () {
 
       yield* startUpdatePollers;
     }).pipe(Effect.withSpan("desktop.updates.configure")),
-    setChannel: Effect.fn("desktop.updates.setChannel")(function* (
-      nextChannel: DesktopUpdateChannel,
-      options?: { readonly minimumVersion?: string | undefined },
-    ) {
-      yield* Effect.annotateCurrentSpan({ channel: nextChannel });
-      if (Option.isSome(channelBlockedReason(nextChannel))) {
-        return yield* new DesktopUpdateChannelManagedError({
-          channel: nextChannel,
-          policyMessage: policy.message ?? "Your administrator manages Acvila updates.",
-        });
-      }
-      // A background check holds the updater only briefly, so wait it out instead of refusing.
-      const activeAction = yield* tryStartChannelChange.pipe(
-        Effect.repeat({
-          while: (active) => Option.isSome(active) && active.value === "check",
-          schedule: Schedule.spaced(CHANNEL_CHANGE_RETRY_DELAY),
-          times: CHANNEL_CHANGE_RETRIES,
-        }),
-      );
-      if (Option.isSome(activeAction)) {
-        return yield* new DesktopUpdateActionInProgressError({
-          action: activeAction.value === "install-recovery" ? "install" : activeAction.value,
-          requestedChannel: nextChannel,
-        });
-      }
-
-      return yield* Effect.gen(function* () {
-        const previousFloor = yield* Ref.getAndSet(
-          releaseFloorRef,
-          Option.fromNullishOr(options?.minimumVersion),
-        );
-        const state = yield* Ref.get(updateStateRef);
-        const retained = state.downloadedVersion ?? state.availableVersion;
-        // A build from another track re-checks, so retrying a track switch finds an older release.
-        // So does a retained offer below the new floor, which must not install.
-        if (
-          nextChannel === state.channel &&
-          nextChannel === desktopUpdateChannelOf(environment.appVersion) &&
-          (retained === null || (yield* offerable(retained, state)))
-        ) {
-          return state;
-        }
-
-        yield* desktopSettings.setUpdateChannel(nextChannel).pipe(
-          Effect.onError(() => Ref.set(releaseFloorRef, previousFloor)),
-          Effect.mapError(
-            (cause) => new DesktopUpdateChannelPersistenceError({ channel: nextChannel, cause }),
-          ),
-        );
-
-        const disabledReason = yield* resolveDisabledReason;
-        yield* setState(yield* baseUpdateState(nextChannel, disabledReason));
-
-        if (Option.isSome(disabledReason) || !(yield* Ref.get(updaterConfiguredRef))) {
-          return yield* Ref.get(updateStateRef);
-        }
-
-        yield* applyAutoUpdaterChannel(nextChannel);
-        // Only leaving the running build's track can need an older release.
-        yield* checkForUpdates(
-          "channel-change",
-          "held",
-          nextChannel !== desktopUpdateChannelOf(environment.appVersion),
-        );
-        return yield* Ref.get(updateStateRef);
-      }).pipe(Effect.ensuring(finishUpdateAction("channel")));
-    }),
-    check: Effect.fn("desktop.updates.check")(function* (
-      reason: string,
-      options?: { readonly allowDowngrade?: boolean },
-    ) {
+    check: Effect.fn("desktop.updates.check")(function* (reason: string) {
       yield* Effect.annotateCurrentSpan({ reason });
       if (!(yield* Ref.get(updaterConfiguredRef))) {
         return {
@@ -1813,7 +1566,7 @@ export const make = Effect.gen(function* () {
           state: yield* Ref.get(updateStateRef),
         };
       }
-      const checked = yield* checkForUpdates(reason, "acquire", options?.allowDowngrade === true);
+      const checked = yield* checkForUpdates(reason);
       return {
         checked,
         state: yield* Ref.get(updateStateRef),

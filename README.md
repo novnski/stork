@@ -74,7 +74,7 @@ Build or install the mobile app from [Releases](https://github.com/novnski/acvil
 
 Acvila needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
 
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install Acvila](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
+[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install Acvila](./docs/user/install.md) covers AppImage, WSL, and NixOS.
 
 ## "Wait, what are you selling me?"
 

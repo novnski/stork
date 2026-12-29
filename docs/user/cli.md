@@ -21,7 +21,7 @@ See [Install Acvila](./install.md#command-line) for installation (`curl -fsSL ht
 | Command                   | Description                                                                                                                                         |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `acvila service`          | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
-| `acvila update [version]` | Update `acvila` and the service (`--channel nightly`, `--allow-downgrade`, `--yes`).                                                                |
+| `acvila update [version]` | Update `acvila` and the service (`--allow-downgrade`, `--yes`).                                                                                     |
 | `acvila install`          | Install this version as the `acvila` command. To install the background service, run `acvila service install`.                                      |
 | `acvila uninstall`        | Remove the launcher, background service, and downloaded versions (keeps `~/.acvila/userdata` and `service.env`).                                    |
 

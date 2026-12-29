@@ -71,9 +71,6 @@ export const zh: Messages = {
       "下载 Acvila 官方桌面应用（macOS、Windows 或 Linux），或获取 iOS 和 Android 应用。官方构建版本发布在 GitHub Releases 上。",
     breadcrumb: "下载",
     heading: "下载 Acvila",
-    channelLabel: "发布通道",
-    stable: "稳定版",
-    nightly: "Nightly 版",
     intelNote: "使用 Intel 芯片的 Mac？{link}。",
     intelLink: "下载 x64 版本",
     linuxNote:
@@ -84,7 +81,6 @@ export const zh: Messages = {
     tryOnce: "或者无需安装，直接试用一次：",
     allBuilds: "所有版本都在 {link}",
     releasesPage: "GitHub 发布页面",
-    builtAgo: "{age}构建",
     releasesFallback: "发布页面",
   },
 };

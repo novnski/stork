@@ -2,7 +2,7 @@ import { routes, type VercelConfig } from "@vercel/config/v1";
 
 export const config: VercelConfig = {
   buildCommand:
-    'vp run --filter @novnski/web build && node ../../scripts/apply-web-brand-assets.ts --channel "${VITE_HOSTED_APP_CHANNEL:-latest}"',
+    "vp run --filter @novnski/web build && node ../../scripts/apply-web-brand-assets.ts --channel latest",
   git: {
     deploymentEnabled: false,
   },

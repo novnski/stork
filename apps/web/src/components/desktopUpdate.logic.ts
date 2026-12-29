@@ -1,14 +1,11 @@
-import { desktopTrackMismatchText } from "@novnski/client-runtime/state/server";
 import type {
   DesktopBridge,
   DesktopUpdateActionResult,
   DesktopUpdateState,
 } from "@novnski/contracts/ipc";
-import { desktopUpdateChannelOf } from "@novnski/shared/cliRelease";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../i18n/messages";
-import { channelSwitchLabel } from "./sidebar/updateEverything.logic";
 
 export type DesktopUpdateButtonAction = "download" | "install" | "none";
 
@@ -169,27 +166,12 @@ export function getDesktopUpdateButtonTooltip(
         msg`Update ${{ version: state.downloadedVersion }} downloaded. Click to restart and install.`,
       );
     }
-    if (state.trackMismatch !== undefined) {
-      return resolve(
-        desktopTrackMismatchText({
-          buildChannel: state.trackMismatch.buildChannel,
-          savedChannel: state.channel,
-        }),
-      );
-    }
     return state.message ?? resolve(msg("Update failed"));
   }
   if (state.status === "manual") return resolve(msg("Manual update required"));
   const disabledReason = getDesktopUpdateDisabledReason(state, undefined, resolve);
   if (disabledReason) {
     return disabledReason;
-  }
-  // Automatic installs need a reviewed switch. Manual notices already follow the saved track.
-  const buildChannel = desktopUpdateChannelOf(state.currentVersion);
-  if (state.enabled && state.status === "up-to-date" && buildChannel !== state.channel) {
-    return resolve(
-      msg`This ${{ build: channelSwitchLabel(buildChannel, resolve) }} build ignores ${{ track: channelSwitchLabel(state.channel, resolve) }} releases. Review the update track in Settings to finish the switch.`,
-    );
   }
   return resolve(msg("Up to date"));
 }

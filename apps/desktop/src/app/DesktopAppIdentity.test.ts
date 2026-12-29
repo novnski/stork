@@ -138,9 +138,22 @@ describe("DesktopAppIdentity", () => {
     ),
   );
 
-  it.effect.each([{ stage: "Beta", environment: {} }])(
+  it.effect.each([
+    {
+      stage: "Stable",
+      expectedName: "Acvila",
+      expectedApplicationName: "Acvila",
+      environment: {},
+    },
+    {
+      stage: "Dev",
+      expectedName: "Acvila Dev",
+      expectedApplicationName: "Acvila (Dev)",
+      environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
+    },
+  ])(
     "uses a valid native User-Agent product name for $stage",
-    ({ stage, environment }) => {
+    ({ expectedName, expectedApplicationName, environment }) => {
       const calls: ElectronAppCalls = {
         setAboutPanelOptions: [],
         setName: [],
@@ -153,9 +166,9 @@ describe("DesktopAppIdentity", () => {
 
           const runtimeName = calls.setName[0];
           assert.isDefined(runtimeName);
-          assert.equal(runtimeName, `Acvila ${stage}`);
+          assert.equal(runtimeName, expectedName);
           assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
-          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, `Acvila (${stage})`);
+          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, expectedApplicationName);
         }),
         { calls, environment },
       );

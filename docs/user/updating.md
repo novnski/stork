@@ -4,20 +4,13 @@ Acvila clients and servers can run on different machines and must share a compat
 
 ## Update everything at once
 
-On a machine that is always on (up about 22 hours a day for two of the last three days), the desktop app and the Acvila background service download updates for their current track in advance. On other machines, such as laptops and new installs, updates download when you choose to update. Preparing an update leaves the app and server running. Choose when to install it, since restarting can interrupt work. Nightly builds can download several times a day. The desktop app also waits for you when Windows or NetworkManager marks the connection as metered.
+On a machine that is always on (up about 22 hours a day for two of the last three days), the desktop app and the Acvila background service download updates in advance. On other machines, such as laptops and new installs, updates download when you choose to update. Preparing an update leaves the app and server running. Choose when to install it, since restarting can interrupt work. The desktop app also waits for you when Windows or NetworkManager marks the connection as metered.
 
 Click the **Update** button at the bottom of the sidebar (web or desktop) to update outdated providers, behind servers, and the desktop app in one step.
 
 - Hover to preview what will update; click while running to view per-machine progress or retry failures.
 - Confirmation dialogs show which machines are skipped (offline or manual-only) and how many active threads will pause/resume.
 - Choose **Later** on the desktop restart countdown to restart when ready.
-
-## Switch between Stable and Nightly
-
-In the desktop app, change **Settings → About → Update track** to switch connected machines together.
-
-- Moving a background service to an older Stable release requires running `acvila update --channel stable --allow-downgrade` on that host.
-- A switch is blocked if the machine's database has schema changes the target track doesn't support yet. macOS desktop apps must switch on that Mac.
 
 ## Continue threads after restarts
 
@@ -58,5 +51,5 @@ Turn on **Automatically update provider CLIs** in **Settings → Providers → A
   1. Stop the service: `systemctl --user stop acvila`.
   2. Copy the database file that the message names, with any `-wal` and `-shm` files beside it. For the default Acvila home: `mkdir -m 700 ~/acvila-backup && cp ~/.acvila/userdata/statev2.sqlite* ~/acvila-backup/`. Versions before 0.1.0 use `state.sqlite` instead of `statev2.sqlite`.
   3. Run the command from the message (`acvila update --yes --base-dir <Acvila home>`). It returns right away and the service finishes the upgrade; follow "Upgrading database (N of M)" in `userdata/logs/boot-service.log` in that Acvila home. If the upgrade is interrupted, finished steps are kept and only the interrupted one starts over. Later updates can run from the app again, however long the database upgrade takes.
-- **macOS Alpha → Beta**: Open `/Applications/Acvila (Beta).app` manually and re-pin it to the Dock.
+- **macOS rename (`Acvila (Beta).app` → `Acvila.app`)**: Open `/Applications/Acvila.app` manually once after updating and re-pin it to the Dock.
 - **Desktop won't start?** If the recovery window reports an incompatible migration history, use the build that last wrote to the database or install a compatible update. Select **Update** if available or **Copy details** for a bug report.

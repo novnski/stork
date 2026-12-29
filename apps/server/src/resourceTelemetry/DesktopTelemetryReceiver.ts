@@ -4,7 +4,6 @@ import * as NodeNet from "node:net";
 import * as NodeTls from "node:tls";
 
 import * as NodeStream from "@effect/platform-node/NodeStream";
-import type { DesktopUpdateChannel } from "@novnski/contracts/ipc";
 import {
   DesktopHostTelemetryMessage,
   DesktopTelemetryControlMessage,
@@ -159,9 +158,7 @@ export interface DesktopTelemetryReceiverHealth {
   readonly lastError: Option.Option<string>;
 }
 
-/** Only an explicit track switch changes the desktop's saved channel. */
 export interface DesktopUpdateTarget {
-  readonly channel?: DesktopUpdateChannel;
   readonly targetVersion: string;
 }
 

@@ -82,13 +82,6 @@ export function managedUpdatesMessage(organization: string, resolve: M = mSource
 }
 
 /** @public */
-export function managedNightlyDeniedMessage(organization: string, resolve: M = mSource): string {
-  return resolve(
-    msg`${{ organization }} manages Acvila updates. Only stable releases can be installed.`,
-  );
-}
-
-/** @public */
 export function managedUpdatesDenial(
   summary: ManagedPolicySummary | undefined,
   resolve: M = mSource,

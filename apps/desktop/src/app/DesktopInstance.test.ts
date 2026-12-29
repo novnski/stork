@@ -65,7 +65,6 @@ const layerDesktopInstance = (
 ) => {
   const branding = DesktopEnvironment.resolveDesktopAppBranding({
     isDevelopment,
-    appVersion: "0.1.15",
   });
   const environment = DesktopEnvironment.DesktopEnvironment.of({
     stateDir,
@@ -357,48 +356,52 @@ describe("DesktopInstance", () => {
       currentMainOrFirst: Effect.succeedSome(mainWindow),
       reveal: () => Effect.void,
     } as unknown as ElectronWindow.ElectronWindow["Service"];
-    const nightly = {
-      stageLabel: "Nightly",
-      execPath: NodePath.join(instanceStateDir, "Acvila (Nightly)"),
+    const legacyBeta = {
+      stageLabel: "Beta",
+      execPath: NodePath.join(instanceStateDir, "Acvila (Beta)"),
     };
 
     return Effect.gen(function* () {
       const instance = yield* DesktopInstance.DesktopInstance;
       assert.deepEqual(requestSingleInstanceLockMock.mock.calls, [
-        [{ stageLabel: "Beta", execPath: "/opt/Acvila-Beta.AppImage" }],
+        [{ stageLabel: "Stable", execPath: "/opt/Acvila.AppImage" }],
       ]);
       yield* instance.configure({ relaunch });
 
       // Clerk OAuth callbacks on the app scheme never trigger a channel-switch prompt.
       listeners.get("second-instance")!(
         {},
-        ["nightly", "acvila://app/?__clerk_oauth_attempt=abc"],
+        ["beta", "acvila://app/?__clerk_oauth_attempt=abc"],
         "/tmp",
-        nightly,
+        legacyBeta,
       );
       yield* Effect.yieldNow;
       assert.equal(messages.length, 0);
 
       // Cancel keeps the running channel open.
-      listeners.get("second-instance")!({}, ["nightly"], "/tmp", nightly);
+      listeners.get("second-instance")!({}, ["beta"], "/tmp", legacyBeta);
       yield* Effect.yieldNow;
       assert.equal(relaunch.mock.calls.length, 0);
 
       // A missing launcher keeps this channel running and lets the user retry.
-      listeners.get("second-instance")!({}, ["nightly"], "/tmp", nightly);
+      listeners.get("second-instance")!({}, ["beta"], "/tmp", legacyBeta);
       yield* Effect.promise(() => errorShown.promise);
       yield* Effect.yieldNow;
       assert.equal(relaunch.mock.calls.length, 0);
-      NodeFS.writeFileSync(nightly.execPath, "", { mode: 0o755 });
+      NodeFS.writeFileSync(legacyBeta.execPath, "", { mode: 0o755 });
 
       // Confirm relaunches into the requested channel and keeps the guard set while shutting down.
-      listeners.get("second-instance")!({}, ["nightly"], "/tmp", nightly);
-      assert.equal(yield* Effect.promise(() => relaunched.promise), nightly.execPath);
-      listeners.get("second-instance")!({}, ["nightly"], "/tmp", nightly);
+      listeners.get("second-instance")!({}, ["beta"], "/tmp", legacyBeta);
+      assert.equal(yield* Effect.promise(() => relaunched.promise), legacyBeta.execPath);
+      listeners.get("second-instance")!({}, ["beta"], "/tmp", legacyBeta);
       yield* Effect.yieldNow;
       assert.equal(messages.length, 3);
       const [prompt, owner] = messages[0]!;
-      assert.deepInclude(prompt, { defaultId: 1, cancelId: 1 });
+      assert.deepInclude(prompt, {
+        defaultId: 1,
+        cancelId: 1,
+        message: "Switch to Acvila (Beta)?",
+      });
       assert.equal(owner, mainWindow);
     }).pipe(
       Effect.scoped,
@@ -414,7 +417,7 @@ describe("DesktopInstance", () => {
           NodePathLayer.layer,
         ),
       ),
-      Effect.provideService(HostProcess.Environment, { APPIMAGE: "/opt/Acvila-Beta.AppImage" }),
+      Effect.provideService(HostProcess.Environment, { APPIMAGE: "/opt/Acvila.AppImage" }),
       Effect.provideService(ElectronApp.ElectronApp, electronApp),
       Effect.provideService(ElectronDialog.ElectronDialog, electronDialog),
       Effect.provideService(ElectronWindow.ElectronWindow, electronWindow),

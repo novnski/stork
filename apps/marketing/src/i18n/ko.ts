@@ -72,9 +72,6 @@ export const ko: Messages = {
       "macOS, Windows, Linux용 공식 Acvila 데스크톱 앱을 다운로드하거나 iOS 및 Android 앱을 받으세요. 공식 빌드는 GitHub Releases에서 배포됩니다.",
     breadcrumb: "다운로드",
     heading: "Acvila 다운로드",
-    channelLabel: "릴리스 채널",
-    stable: "안정판",
-    nightly: "Nightly",
     intelNote: "Intel Mac을 쓰시나요? {link}.",
     intelLink: "x64 빌드 다운로드",
     linuxNote:
@@ -85,7 +82,6 @@ export const ko: Messages = {
     tryOnce: "설치 없이 한 번 실행해 보려면:",
     allBuilds: "모든 빌드: {link}",
     releasesPage: "GitHub 릴리스 페이지",
-    builtAgo: "{age} 빌드됨",
     releasesFallback: "릴리스",
   },
 };

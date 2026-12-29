@@ -44,7 +44,6 @@ import {
   TelemetryTier,
   decodeSparseServerSettings,
 } from "./settings.ts";
-import { DesktopUpdateChannelSchema } from "./ipc.ts";
 
 const KeybindingsMalformedConfigIssue = Schema.Struct({
   kind: Schema.Literal("keybindings.malformed-config"),
@@ -1763,7 +1762,7 @@ export type ServerStartupStatus = typeof ServerStartupStatus.Type;
 export const ServerNpmReleaseInput = Schema.Struct({
   spec: Schema.String.check(
     Schema.isMaxLength(64),
-    Schema.isPattern(/^(?:latest|nightly|\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/),
+    Schema.isPattern(/^(?:latest|\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/),
   ),
 });
 export type ServerNpmReleaseInput = typeof ServerNpmReleaseInput.Type;
@@ -1786,10 +1785,6 @@ export class ServerNpmReleaseError extends Schema.TaggedError<ServerNpmReleaseEr
 export const ServerSelfUpdateInput = Schema.Struct({
   /** Exact npm version, never a dist-tag, so server and client agree on the request. */
   targetVersion: TrimmedNonEmptyString,
-  /** Desktop-managed hosts move their app to this update track first. Sent only for a track switch. */
-  channel: Schema.optionalKey(DesktopUpdateChannelSchema),
-  /** The target release's highest migration; the host refuses to leave Nightly without it. */
-  targetDatabaseMigration: Schema.optionalKey(Schema.Int),
   stageOnly: Schema.optionalKey(Schema.Boolean),
 });
 export type ServerSelfUpdateInput = typeof ServerSelfUpdateInput.Type;
@@ -1826,13 +1821,6 @@ export class ServerSelfUpdateError extends Schema.TaggedError<ServerSelfUpdateEr
   "ServerSelfUpdateError",
   {
     reason: TrimmedNonEmptyString,
-    /** Set when the host's desktop app refused only because its build and saved tracks differ. */
-    trackMismatch: Schema.optionalKey(
-      Schema.Struct({
-        buildChannel: DesktopUpdateChannelSchema,
-        savedChannel: DesktopUpdateChannelSchema,
-      }),
-    ),
     cause: Schema.optional(Schema.Defect()),
   },
 ) {

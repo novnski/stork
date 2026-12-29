@@ -18,7 +18,7 @@ Install the `acvila` CLI first ([Command line](./install.md#command-line)), then
 | Remove service, launcher, and downloads | `acvila uninstall` (keeps `~/.acvila/userdata` and `service.env`) |
 
 - Pairing codes are never written to logs; run `acvila pair` or `acvila up` on the host to connect a device.
-- `acvila update` asks before restarting (pass `--yes` in scripts). Pin a version with `acvila update 0.0.42`, switch tracks with `--channel nightly`, or downgrade with `--allow-downgrade`.
+- `acvila update` asks before restarting (pass `--yes` in scripts). Pin a version with `acvila update 0.0.42`, or downgrade with `--allow-downgrade`.
 
 ## Local network access
 

@@ -1,6 +1,7 @@
 package com.margelo.nitro.app.acvilauikit
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -333,27 +334,30 @@ private constructor(
         ViewGroup.LayoutParams.WRAP_CONTENT,
       ).apply { marginStart = dp(context, 5.25f) },
     )
-    val badge = TextView(context).apply {
-      text = "BETA"
-      setTextColor(palette.headerMuted)
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
-      typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-      letterSpacing = 0.1f
-      maxLines = 1
-      setPadding(dp(context, 5.25f), dp(context, 1.75f), dp(context, 5.25f), dp(context, 1.75f))
-      background = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(context, 99f).toFloat()
-        setColor(palette.subtleBg)
+    val isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    if (isDebug) {
+      val badge = TextView(context).apply {
+        text = "DEV"
+        setTextColor(palette.headerMuted)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        letterSpacing = 0.1f
+        maxLines = 1
+        setPadding(dp(context, 5.25f), dp(context, 1.75f), dp(context, 5.25f), dp(context, 1.75f))
+        background = GradientDrawable().apply {
+          shape = GradientDrawable.RECTANGLE
+          cornerRadius = dp(context, 99f).toFloat()
+          setColor(palette.subtleBg)
+        }
       }
+      row.addView(
+        badge,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.WRAP_CONTENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { marginStart = dp(context, 5.25f) },
+      )
     }
-    row.addView(
-      badge,
-      LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-      ).apply { marginStart = dp(context, 5.25f) },
-    )
     return row
   }
 

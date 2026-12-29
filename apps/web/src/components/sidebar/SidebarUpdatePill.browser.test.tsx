@@ -67,16 +67,16 @@ vi.mock("./useUpdateEverything", async () => {
   };
 });
 
-function nightlyUpdate(releaseNotes: DesktopUpdateState["releaseNotes"]): DesktopUpdateState {
+function availableUpdate(releaseNotes: DesktopUpdateState["releaseNotes"]): DesktopUpdateState {
   return {
     enabled: true,
     status: "available",
-    channel: "nightly",
-    currentVersion: "0.0.50-nightly.1",
+    channel: "latest",
+    currentVersion: "0.0.50",
     hostArch: "arm64",
     appArch: "arm64",
     runningUnderArm64Translation: false,
-    availableVersion: "0.0.50-nightly.2",
+    availableVersion: "0.0.51",
     downloadedVersion: null,
     releaseNotes,
     omittedReleaseCount: 0,
@@ -109,7 +109,7 @@ function setup(
 describe("SidebarUpdatePill update everything", () => {
   it("checks this app too when it has no update on offer", async () => {
     const upToDate: DesktopUpdateState = {
-      ...nightlyUpdate([]),
+      ...availableUpdate([]),
       status: "up-to-date",
       availableVersion: null,
     };
@@ -148,7 +148,7 @@ describe("SidebarUpdatePill update everything", () => {
 
   it("still surfaces the update button for remote or provider updates when desktop updates are disabled", async () => {
     const disabled: DesktopUpdateState = {
-      ...nightlyUpdate([]),
+      ...availableUpdate([]),
       enabled: false,
       status: "disabled",
       availableVersion: null,
@@ -172,11 +172,11 @@ describe("SidebarUpdatePill install", () => {
   it("closes the release notes when a screen reader opens the install dialog", async () => {
     using _bridge = stubGlobal("desktopBridge", { getLocalEnvironmentBootstraps: () => [] });
     setup({
-      ...nightlyUpdate([
-        { version: "0.0.50-nightly.2", items: ["Faster sidebar scrolling."], totalItems: 1 },
+      ...availableUpdate([
+        { version: "0.0.51", items: ["Faster sidebar scrolling."], totalItems: 1 },
       ]),
       status: "downloaded",
-      downloadedVersion: "0.0.50-nightly.2",
+      downloadedVersion: "0.0.51",
     });
     await using screen = await render(
       <>
@@ -210,7 +210,7 @@ describe("SidebarUpdatePill install", () => {
 describe("SidebarUpdatePill smoothness and flicker guards", () => {
   it("does not flash an update button during a background check when up to date", async () => {
     setup({
-      ...nightlyUpdate([]),
+      ...availableUpdate([]),
       status: "checking",
       availableVersion: null,
     });
@@ -220,7 +220,7 @@ describe("SidebarUpdatePill smoothness and flicker guards", () => {
 
   it("keeps the Update everything control intact when opening the dialog triggers an app check", async () => {
     const upToDate: DesktopUpdateState = {
-      ...nightlyUpdate([]),
+      ...availableUpdate([]),
       status: "up-to-date",
       availableVersion: null,
     };
@@ -241,7 +241,7 @@ describe("SidebarUpdatePill smoothness and flicker guards", () => {
   });
 
   it("enters the downloading state immediately on click before the pre-check finishes", async () => {
-    const available = nightlyUpdate([]);
+    const available = availableUpdate([]);
     const deferred = Promise.withResolvers<{
       accepted: boolean;
       completed: boolean;
@@ -267,14 +267,14 @@ describe("SidebarUpdatePill smoothness and flicker guards", () => {
 
   it("immediately enables a newly discovered update after retrying from an error state", async () => {
     const failedCheck: DesktopUpdateState = {
-      ...nightlyUpdate([]),
+      ...availableUpdate([]),
       status: "error",
       availableVersion: null,
       errorContext: "check",
       message: "Temporary error",
       canRetry: true,
     };
-    const found = nightlyUpdate([]);
+    const found = availableUpdate([]);
     const checkForUpdate = vi.fn(async () => {
       mocks.update = found;
       mocks.notify();
@@ -297,7 +297,7 @@ describe("SidebarChromeFooter at the narrowest sidebar", () => {
     ["the manual update notice and Update everything", "manual", 6],
   ] as const)("keeps every button inside with %s", async (_, status, count) => {
     await page.viewport(1280, 800);
-    setup({ ...nightlyUpdate([]), status }, { hasUpdates: true });
+    setup({ ...availableUpdate([]), status }, { hasUpdates: true });
     await using screen = await render(
       <SidebarProvider style={{ "--sidebar-width": "13rem" } as CSSProperties}>
         <Sidebar>

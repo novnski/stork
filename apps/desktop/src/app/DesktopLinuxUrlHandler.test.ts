@@ -38,7 +38,7 @@ const makeEnvironment = (path: Path.Path, overrides: Record<string, unknown> = {
     platform: "linux",
     isPackaged: true,
     isDevelopment: false,
-    displayName: "Acvila (Alpha)",
+    displayName: "Acvila",
     linuxDesktopEntryName: "com.novnski.Acvila.desktop",
     linuxApplicationsDir: "/home/alice/.local/share/applications",
     desktopLauncherPath: Option.none(),
@@ -213,7 +213,7 @@ describe("DesktopLinuxUrlHandler", () => {
     for (const dir of ["/home/alice/Applications", '/home/al ice/My "100%" $Apps\\x']) {
       const previous = dir + "/" + from;
       const previousEntry = DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-        displayName: "Acvila (Beta)",
+        displayName: "Acvila",
         execTarget: previous,
         scheme: "acvila",
       });
@@ -290,7 +290,7 @@ describe("DesktopLinuxUrlHandler", () => {
       assert.include(
         recorded.files[0]?.content,
         DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-          displayName: "Acvila (Alpha)",
+          displayName: "Acvila",
           execTarget: process.execPath,
           scheme: "acvila",
           iconPath: "/home/alice/.local/share/icons/com.novnski.Acvila.desktop.png",
@@ -304,7 +304,7 @@ describe("DesktopLinuxUrlHandler", () => {
     const execPath = process.execPath;
 
     return Effect.gen(function* () {
-      process.execPath = "/opt/Acvila (Beta)/acvila";
+      process.execPath = "/opt/Acvila Apps/acvila";
       yield* runRegister(recorded, { environment: { appImagePath: Option.none() } });
 
       // xdg-open's generic path takes the first Exec word without unquoting it.

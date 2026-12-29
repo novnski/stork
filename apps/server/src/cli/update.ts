@@ -119,9 +119,8 @@ export const resolveNewestVersion = Effect.fn("cli.update.resolve_newest")(funct
   const githubToken = resolveGithubToken(explicitGithubToken, environment);
   // GitHub includes every asset and release note. Try a short first page for frequent
   // background checks, then restart at page one at full size to avoid skipping releases.
-  const recentCount = channel === "nightly" ? 5 : 20;
   for (let page = channel === "preview" ? 1 : 0; page <= RELEASE_INDEX_MAX_PAGES; page += 1) {
-    const url = page === 0 ? cliReleaseIndexPageUrl(1, recentCount) : cliReleaseIndexPageUrl(page);
+    const url = page === 0 ? cliReleaseIndexPageUrl(1, 20) : cliReleaseIndexPageUrl(page);
     const request = HttpClientRequest.get(url).pipe(
       HttpClientRequest.setHeader("Accept", "application/vnd.github+json"),
     );
@@ -179,10 +178,10 @@ export const resolveNewestVersion = Effect.fn("cli.update.resolve_newest")(funct
   return yield* new CliUpdateError({ reason: `No published ${channel} release was found.` });
 });
 
-/** The version an update mirror's feed file for this platform offers on `channel`. */
+/** The version an update mirror's feed file for this platform offers. */
 export const resolveMirrorVersion = Effect.fn("cli.update.resolve_mirror")(function* (
   mirror: { readonly organization: string; readonly feedUrl: string },
-  channel: CliReleaseChannel,
+  channel: CliReleaseChannel = "stable",
 ) {
   if (channel === "preview") {
     return yield* new CliUpdateError({
@@ -190,11 +189,7 @@ export const resolveMirrorVersion = Effect.fn("cli.update.resolve_mirror")(funct
     });
   }
   const httpClient = yield* HttpClient.HttpClient;
-  const fileName = updateFeedFileName(
-    channel === "nightly" ? "nightly" : "latest",
-    yield* HostProcess.Platform,
-    yield* HostProcess.Architecture,
-  );
+  const fileName = updateFeedFileName(yield* HostProcess.Platform, yield* HostProcess.Architecture);
   const url = releaseAssetUrl(mirror.feedUrl, fileName);
   // Not the URL, whose query can hold the mirror's access token.
   const unreadable = new CliUpdateError({
@@ -213,7 +208,7 @@ export const resolveMirrorVersion = Effect.fn("cli.update.resolve_mirror")(funct
   const { version } = yield* Schema.decodeEffect(
     fromYaml(Schema.Struct({ version: Schema.String })),
   )(body).pipe(Effect.mapError(() => unreadable));
-  if (!isExactServiceVersion(version) || cliReleaseChannelOf(version) !== channel) {
+  if (!isExactServiceVersion(version) || !/^\d+\.\d+\.\d+$/.test(version)) {
     return yield* unreadable;
   }
   return version;
@@ -483,10 +478,7 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
 
   const currentVersion = packageJson.version;
   const channel = input.channel ?? cliReleaseChannelOf(currentVersion);
-  const refusal = managedUpdateRefusal(
-    policy.document,
-    input.requestedVersion === undefined ? channel : cliReleaseChannelOf(input.requestedVersion),
-  );
+  const refusal = managedUpdateRefusal(policy.document);
   if (refusal !== undefined) {
     return yield* new CliUpdateError({ reason: refusal });
   }

@@ -31,11 +31,7 @@ const latestAnnouncement = {
   releaseUrl: new URL("https://github.com/novnski/acvila/releases/tag/v1.2.3"),
   timestamp: "2026-05-01T01:41:00.000Z",
 } as const;
-const nightlyAnnouncement = { ...latestAnnouncement, target: "prerelease" } as const;
 const webhookUrl = new URL("https://discord.com/api/webhooks/123456/test-secret-token");
-const intro = "A new Acvila prerelease is available for nightly testers.";
-const notes = `## What's Changed\n* Fix remote reconnection by @contributor in https://github.com/novnski/acvila/pull/10\n* Improve thread search in https://github.com/novnski/acvila/pull/11\n\n**Full Changelog**: https://github.com/novnski/acvila/compare/v1.2.2...v1.2.3`;
-const formattedNotes = `## What's Changed\n* [Fix remote reconnection](https://github.com/novnski/acvila/pull/10) by [@contributor](https://github.com/contributor)\n* [Improve thread search](https://github.com/novnski/acvila/pull/11)\n\n[Full Changelog](https://github.com/novnski/acvila/compare/v1.2.2...v1.2.3)`;
 const runCli = Command.runWith(notifyDiscordReleaseCommand, { version: "0.0.0" });
 const configLayer = ConfigProvider.layer(
   ConfigProvider.fromEnv({ env: { DISCORD_WEBHOOK_URL: webhookUrl.href } }),
@@ -53,8 +49,6 @@ const PayloadSchema = Schema.fromJsonString(
   }),
 );
 const decodePayload = Schema.decodeUnknownSync(PayloadSchema);
-const payloadDescription = (payloads: ReturnType<typeof buildDiscordReleaseAnnouncement>) =>
-  payloads.flatMap((payload) => payload.embeds.map((embed) => embed.description)).join("");
 const captureClient = (requests: string[], status = 204) =>
   Layer.succeed(
     HttpClient.HttpClient,
@@ -67,113 +61,42 @@ const captureClient = (requests: string[], status = 204) =>
     }),
   );
 
-function assertDiscordLimits(payloads: ReturnType<typeof buildDiscordReleaseAnnouncement>) {
-  for (const payload of payloads) {
-    assert.ok(payload.content.length <= 2000);
-    assert.equal(payload.embeds.length, 1);
-    let total = 0;
-    for (const embed of payload.embeds) {
-      assert.ok(embed.title.length <= 256);
-      assert.ok(embed.description.length <= 4096);
-      assert.ok(embed.footer.text.length <= 2048);
-      total += embed.title.length + embed.description.length + embed.footer.text.length;
-    }
-    assert.ok(total <= 6000);
-  }
-}
-
-it("keeps stable announcements short even when a long changelog is provided", () => {
-  assert.deepStrictEqual(
-    buildDiscordReleaseAnnouncement({ ...latestAnnouncement, releaseNotes: notes.repeat(200) }),
-    [
-      {
-        content: "-# <@&222222222222222222>",
-        allowed_mentions: { parse: [], roles: [latestAnnouncement.roleId] },
-        embeds: [
-          {
-            title: latestAnnouncement.releaseName,
-            url: latestAnnouncement.releaseUrl.href,
-            description: `[View full release notes on GitHub](${latestAnnouncement.releaseUrl.href})`,
-            color: 0x2ecc71,
-            footer: { text: "v1.2.3" },
-            timestamp: latestAnnouncement.timestamp,
-          },
-        ],
-      },
-    ],
-  );
+it("builds a concise latest release announcement linking to GitHub", () => {
+  assert.deepStrictEqual(buildDiscordReleaseAnnouncement(latestAnnouncement), [
+    {
+      content: "-# <@&222222222222222222>",
+      allowed_mentions: { parse: [], roles: [latestAnnouncement.roleId] },
+      embeds: [
+        {
+          title: latestAnnouncement.releaseName,
+          url: latestAnnouncement.releaseUrl.href,
+          description: `[View full release notes on GitHub](${latestAnnouncement.releaseUrl.href})`,
+          color: 0x2ecc71,
+          footer: { text: "v1.2.3" },
+          timestamp: latestAnnouncement.timestamp,
+        },
+      ],
+    },
+  ]);
 });
 
-it("splits long notes at line boundaries without dropping changes or the comparison link", () => {
-  const longNotes =
-    Array.from(
-      { length: 150 },
-      (_, i) => `* Change ${i} in https://github.com/novnski/acvila/pull/${i}\n`,
-    ).join("") + notes;
-  const payloads = buildDiscordReleaseAnnouncement({
-    ...nightlyAnnouncement,
-    releaseNotes: longNotes,
-  });
-  assert.ok(payloads.length > 2);
-  const formattedChanges = Array.from(
-    { length: 150 },
-    (_, i) => `* [Change ${i}](https://github.com/novnski/acvila/pull/${i})\n`,
-  ).join("");
-  assert.equal(payloadDescription(payloads), `${intro}\n\n${formattedChanges}${formattedNotes}`);
-  assertDiscordLimits(payloads);
-  for (const [index, payload] of payloads.entries()) {
-    assert.deepStrictEqual(payload.allowed_mentions, {
-      parse: [],
-      roles: index === 0 ? [latestAnnouncement.roleId] : [],
-    });
-    if (index > 0) {
-      assert.equal(payload.content, "");
-      assert.equal(
-        payload.embeds[0]?.title,
-        `Changelog continued (${index + 1}/${payloads.length})`,
-      );
-    }
-    if (index < payloads.length - 1) assert.ok(payload.embeds[0]?.description.endsWith("\n"));
-    assert.equal(payload.embeds[0]?.url, nightlyAnnouncement.releaseUrl.href);
-  }
-});
-
-it("links bare pull request numbers in generated summaries without rewriting existing links", () => {
-  const pull = "https://github.com/novnski/acvila/pull";
-  const summary = `#1 first\n- Fix (#2) and #3, see [#4](${pull}/4) and [notes](https://example.com/#5); org/repo#6`;
-  const payloads = buildDiscordReleaseAnnouncement({
-    ...nightlyAnnouncement,
-    releaseNotes: `${summary}\n<details>\n* hidden\n</details>`,
-  });
-  assert.equal(
-    payloadDescription(payloads),
-    `${intro}\n\n[#1](${pull}/1) first\n- Fix ([#2](${pull}/2)) and [#3](${pull}/3), see [#4](${pull}/4) and [notes](https://example.com/#5); org/repo#6\n\n[Full changelog](${nightlyAnnouncement.releaseUrl.href})`,
-  );
-});
-
-it("suppresses everyone, here, user, and role mentions on every message", () => {
-  const mentions = `@everyone @here <@123> <@!123> <@&456> <@&${nightlyAnnouncement.roleId}>`;
+it("suppresses everyone, here, user, and role mentions in titles and versions", () => {
+  const mentions = `@everyone @here <@123> <@!123> <@&456> <@&${latestAnnouncement.roleId}>`;
   const inert = mentions.replaceAll("@", "@\u200b");
   const payloads = buildDiscordReleaseAnnouncement({
-    ...nightlyAnnouncement,
+    ...latestAnnouncement,
     releaseName: mentions,
-    releaseNotes: `${mentions}\n`.repeat(100) + notes,
+    version: mentions,
   });
-  assert.ok(payloads.length > 1);
-  assert.equal(
-    payloadDescription(payloads),
-    `${intro}\n\n${`${inert}\n`.repeat(100)}${formattedNotes}`,
-  );
-  for (const [index, payload] of payloads.entries()) {
-    assert.deepStrictEqual(payload.allowed_mentions, {
-      parse: [],
-      roles: index === 0 ? [latestAnnouncement.roleId] : [],
-    });
-    if (index === 0) assert.equal(payload.embeds[0]?.title, inert);
-    assert.ok(!payload.content.includes("@everyone"));
-    assert.ok(!payload.content.includes("@here"));
-    assert.equal(payload.content.match(/<@&\d+>/g)?.length ?? 0, index === 0 ? 1 : 0);
-  }
+  assert.equal(payloads.length, 1);
+  assert.equal(payloads[0]?.embeds[0]?.title, inert);
+  assert.equal(payloads[0]?.embeds[0]?.footer.text, `v${inert}`);
+  assert.deepStrictEqual(payloads[0]?.allowed_mentions, {
+    parse: [],
+    roles: [latestAnnouncement.roleId],
+  });
+  assert.ok(!payloads[0]?.content.includes("@everyone"));
+  assert.ok(!payloads[0]?.content.includes("@here"));
 });
 
 it.effect("retains safe request context without leaking the webhook URL or nested cause", () =>
@@ -231,7 +154,7 @@ function workflowRun(workflow: string, stepName: string) {
 }
 
 it.layer(NodeServices.layer)("Discord release CLI and workflow", (it) => {
-  it.effect("passes the published nightly body from the workflow to ordered sends", () =>
+  it.effect("announces latest stable releases from the workflow", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -240,36 +163,13 @@ it.layer(NodeServices.layer)("Discord release CLI and workflow", (it) => {
       const workflow = yield* fs.readFileString(
         yield* path.fromFileUrl(new URL("../.github/workflows/release.yml", import.meta.url)),
       );
-      const publishedNotes =
-        Array.from({ length: 50 }, () => notes).join("\n\n") +
-        '\n* Literal $(touch "$RUNNER_TEMP/executed") and `touch "$RUNNER_TEMP/executed"`';
-      const read = workflowRun(workflow, "Read published release notes");
-      const shellEnv = {
-        RUNNER_TEMP: temp,
-        RELEASE_TAG: nightlyAnnouncement.tag,
-        RELEASE_CHANNEL: "nightly",
-        FIXTURE_NOTES: publishedNotes,
-      };
-      const readStatus = yield* spawner.exitCode(
-        ChildProcess.make(
-          "bash",
-          [
-            "-e",
-            "-c",
-            `gh() { [ "$*" = 'release view v1.2.3 --json body --jq .body // ""' ] || return 1; printf '%s' "$FIXTURE_NOTES"; }\n${read}`,
-          ],
-          { env: shellEnv },
-        ),
-      );
-      assert.equal(readStatus, 0);
-      assert.equal(yield* fs.readFileString(`${temp}/discord-release-notes.md`), publishedNotes);
       const replacements: Record<string, string> = {
         "needs.preflight.outputs.release_name": latestAnnouncement.releaseName,
         "needs.preflight.outputs.version": latestAnnouncement.version,
         "needs.preflight.outputs.tag": latestAnnouncement.tag,
         "github.repository": "novnski/acvila",
       };
-      const announce = workflowRun(workflow, "Announce prerelease on Discord").replace(
+      const announce = workflowRun(workflow, "Announce latest release on Discord").replace(
         /\$\{\{ (.*?) \}\}/g,
         (_, key: string) => {
           assert.ok(replacements[key], `Unexpected expression: ${key}`);
@@ -288,59 +188,16 @@ it.layer(NodeServices.layer)("Discord release CLI and workflow", (it) => {
       const requests: string[] = [];
       yield* runCli(args).pipe(Effect.provide([configLayer, captureClient(requests)]));
       const payloads = requests.map((request) => decodePayload(request));
-      assert.ok(payloads.length > 2);
+      assert.equal(payloads.length, 1);
+      assert.equal(payloads[0]?.embeds[0]?.title, latestAnnouncement.releaseName);
       assert.equal(
-        payloads.flatMap((payload) => payload.embeds.map((embed) => embed.description)).join(""),
-        `${intro}\n\n${Array.from({ length: 50 }, () => formattedNotes).join("\n\n")}\n* Literal $(touch "$RUNNER_TEMP/executed") and \`touch "$RUNNER_TEMP/executed"\``,
+        payloads[0]?.embeds[0]?.description,
+        `[View full release notes on GitHub](${latestAnnouncement.releaseUrl.href})`,
       );
-      for (const [index, payload] of payloads.entries())
-        assert.deepStrictEqual(payload.allowed_mentions, {
-          parse: [],
-          roles: index === 0 ? [latestAnnouncement.roleId] : [],
-        });
-      assert.equal(yield* fs.exists(`${temp}/executed`), false);
-      assert.equal(
-        yield* spawner.exitCode(
-          ChildProcess.make("bash", ["-e", "-c", `gh() { return 99; }\n${read}`], {
-            env: { ...shellEnv, RELEASE_CHANNEL: "stable" },
-          }),
-        ),
-        0,
-      );
-      assert.equal(yield* fs.readFileString(`${temp}/discord-release-notes.md`), "");
-      assert.equal(
-        yield* spawner.exitCode(
-          ChildProcess.make(
-            "bash",
-            ["-e", "-c", `gh() { printf '%s' 'partial changelog'; return 42; }\n${read}`],
-            { env: shellEnv },
-          ),
-        ),
-        0,
-      );
-      assert.equal(yield* fs.readFileString(`${temp}/discord-release-notes.md`), "");
-      const fallbackRequests: string[] = [];
-      yield* runCli(args).pipe(Effect.provide([configLayer, captureClient(fallbackRequests)]));
-      assert.equal(fallbackRequests.length, 1);
-      const fallback = decodePayload(fallbackRequests[0]!);
-      assert.equal(fallback.embeds[0]?.description, intro);
-      assert.equal(fallback.content, `-# <@&${latestAnnouncement.roleId}>`);
-      assert.deepStrictEqual(fallback.allowed_mentions, {
+      assert.deepStrictEqual(payloads[0]?.allowed_mentions, {
         parse: [],
         roles: [latestAnnouncement.roleId],
       });
-      assert.ok(
-        workflow
-          .split("      - name: Announce prerelease on Discord\n")[1]
-          ?.startsWith("        if: needs.preflight.outputs.is_prerelease == 'true'\n"),
-      );
-      assert.ok(workflow.includes("GH_REPO: ${{ github.repository }}"));
-      assert.ok(workflow.includes("RELEASE_TAG: ${{ needs.preflight.outputs.tag }}"));
-      assert.ok(
-        !workflowRun(workflow, "Announce latest release on Discord").includes(
-          "--release-notes-file",
-        ),
-      );
       assert.ok(
         workflow
           .slice(workflow.indexOf("  announce_discord:"))

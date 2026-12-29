@@ -97,11 +97,10 @@ export const resolveNightlyTargetVersion = (version: string) => {
   return Effect.succeed(`${major}.${minor}.${Number(patch) + 1}`);
 };
 
-export const PrereleaseChannel = Schema.Literals(["nightly", "preview"]);
+export const PrereleaseChannel = Schema.Literals(["preview"]);
 export type PrereleaseChannel = typeof PrereleaseChannel.Type;
 
 const CHANNEL_RELEASE_LABELS: Record<PrereleaseChannel, string> = {
-  nightly: "Nightly",
   preview: "Preview (maintainer test build, do not install)",
 };
 
@@ -110,7 +109,7 @@ export const resolveNightlyReleaseMetadata = (
   date: string,
   runNumber: number,
   sha: string,
-  channel: PrereleaseChannel = "nightly",
+  channel: PrereleaseChannel = "preview",
 ) => {
   const shortSha = sha.slice(0, 12);
   const version = `${baseVersion}-${channel}.${date}.${runNumber}`;
@@ -198,7 +197,7 @@ const command = Command.make(
   {
     date: Flag.String("date").pipe(
       Flag.withSchema(DateSchema),
-      Flag.withDescription("Nightly build date in YYYYMMDD."),
+      Flag.withDescription("Prerelease build date in YYYYMMDD."),
     ),
     runNumber: Flag.String("run-number").pipe(
       Flag.withSchema(RunNumberSchema),
@@ -206,11 +205,11 @@ const command = Command.make(
     ),
     sha: Flag.String("sha").pipe(
       Flag.withSchema(ShaSchema),
-      Flag.withDescription("Commit sha for the nightly build."),
+      Flag.withDescription("Commit sha for the prerelease build."),
     ),
     channel: Flag.Literals("channel", PrereleaseChannel.literals).pipe(
       Flag.withDescription("Prerelease channel whose identifier the version carries."),
-      Flag.withDefault("nightly" as const),
+      Flag.withDefault("preview" as const),
     ),
     githubOutput: Flag.Boolean("github-output").pipe(
       Flag.withDescription("Write values to GITHUB_OUTPUT instead of stdout."),
@@ -228,7 +227,7 @@ const command = Command.make(
       ),
       Effect.flatMap((metadata) => writeNightlyReleaseOutput(metadata, githubOutput)),
     ),
-).pipe(Command.withDescription("Resolve nightly release version metadata."));
+).pipe(Command.withDescription("Resolve prerelease version metadata."));
 
 if (import.meta.main) {
   Command.run(command, { version: "0.0.0" }).pipe(

@@ -6,8 +6,6 @@ export interface HostedPairingRequest {
   readonly label: string;
 }
 
-export type HostedAppChannel = "latest" | "nightly";
-
 export function configuredHostedAppUrl(): string | undefined {
   return import.meta.env.VITE_HOSTED_APP_URL?.trim() || undefined;
 }
@@ -16,9 +14,8 @@ function configuredBackendUrl(): string {
   return import.meta.env.VITE_HTTP_URL?.trim() || import.meta.env.VITE_WS_URL?.trim() || "";
 }
 
-function configuredHostedAppChannel(): HostedAppChannel | null {
-  const channel = import.meta.env.VITE_HOSTED_APP_CHANNEL?.trim().toLowerCase();
-  return channel === "latest" || channel === "nightly" ? channel : null;
+function hasConfiguredHostedAppChannel(): boolean {
+  return import.meta.env.VITE_HOSTED_APP_CHANNEL?.trim().toLowerCase() === "latest";
 }
 
 function originFromUrl(value: string): string | null {
@@ -34,7 +31,7 @@ export function isHostedStaticApp(url?: URL): boolean {
     return false;
   }
 
-  if (configuredHostedAppChannel()) {
+  if (hasConfiguredHostedAppChannel()) {
     return true;
   }
 
@@ -65,12 +62,4 @@ export function readHostedPairingRequest(url: URL = new URL(window.location.href
 
 export function hasHostedPairingRequest(url: URL = new URL(window.location.href)): boolean {
   return readHostedPairingRequest(url) !== null;
-}
-
-export function buildHostedChannelSelectionUrl(input: {
-  readonly channel: HostedAppChannel;
-}): string {
-  const url = new URL("/__acvila/channel", configuredHostedAppUrl() ?? window.location.origin);
-  url.searchParams.set("channel", input.channel);
-  return url.toString();
 }

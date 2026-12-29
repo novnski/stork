@@ -9,6 +9,7 @@ import * as Console from "effect/Console";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/cli/Command";
@@ -28,6 +29,7 @@ const decodeManifest = Schema.decodeEffect(
 );
 const encodeManifest = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const repository = "novnski/stork";
+const LEGACY_INSTALLED_APP = "/Applications/Acvila (Beta).app";
 const decodeFeed = Schema.decodeEffect(
   fromYaml(
     Schema.Struct({
@@ -73,7 +75,7 @@ const run = Effect.fn("personalRelease.run")(function* (
 });
 
 export const releasePersonalMac = Effect.fn("personalRelease.publish")(function* (input: {
-  readonly installed: string;
+  readonly installed: Option.Option<string>;
   readonly notes: string;
 }) {
   if ((yield* HostProcess.Platform) !== "darwin" || (yield* HostProcess.Architecture) !== "arm64") {
@@ -109,7 +111,20 @@ export const releasePersonalMac = Effect.fn("personalRelease.publish")(function*
         ]),
       )
       .pipe(Effect.map((s) => s.trim()));
-  const installed = path.resolve(input.installed);
+  const defaultInstalled = `/Applications/${desktop.productName}.app`;
+  let installed = defaultInstalled;
+  if (Option.isSome(input.installed)) {
+    installed = path.resolve(input.installed.value);
+  } else if (
+    !(yield* fs.exists(defaultInstalled)) &&
+    defaultInstalled !== LEGACY_INSTALLED_APP &&
+    (yield* fs.exists(LEGACY_INSTALLED_APP))
+  ) {
+    yield* Console.log(
+      `Reading signing identity and version from legacy bundle ${LEGACY_INSTALLED_APP} (${defaultInstalled} not found).`,
+    );
+    installed = LEGACY_INSTALLED_APP;
+  }
   const installedVersion = yield* readVersion(installed);
   const previous = (yield* fs.exists(manifest))
     ? (yield* decodeManifest(yield* fs.readFileString(manifest))).version
@@ -175,6 +190,7 @@ export const releasePersonalMac = Effect.fn("personalRelease.publish")(function*
     ],
     {
       ACVILA_DESKTOP_PERSONAL_RELEASE: "true",
+      ACVILA_DESKTOP_UPDATE_REPOSITORY: repository,
       ACVILA_DESKTOP_LOCAL_IDENTITY: identity,
       ACVILA_DESKTOP_SIGNED: "false",
       ACVILA_DESKTOP_SKIP_BUILD: "false",
@@ -234,7 +250,10 @@ const command = Command.make(
   "release-personal-mac",
   {
     installed: Flag.String("installed").pipe(
-      Flag.withDefault(`/Applications/${desktop.productName}.app`),
+      Flag.withDescription(
+        `Path to the installed app bundle (defaults to /Applications/${desktop.productName}.app, falling back to ${LEGACY_INSTALLED_APP}).`,
+      ),
+      Flag.optional,
     ),
     notes: Flag.String("notes").pipe(
       Flag.withDescription("Release notes shown in the sidebar."),

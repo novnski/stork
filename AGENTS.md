@@ -48,7 +48,7 @@ Of note: Most Acvila contributions will come from Acvila itself, often controlle
 ## The three ways to hurt yourself
 
 1. **Killing by pattern.** Never `pkill -f`, `pgrep | kill`, or `kill` a PID you found by matching a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs several other dev servers at once. Kill only a PID you captured at spawn, or the owner of your port from `ss -H -ltnp` after confirming `/proc/<pid>/cwd` is your worktree.
-2. **Writing to the live install.** `~/.acvila/userdata` is the developer's real Acvila database, in use while you work. Reading or copying from it is fine. Never start a server against it, never open it read-write, never clean it up.
+2. **Writing to the live install.** `~/.acvila/userdata` is the developer's real Acvila database, and `/Applications/Acvila.app` is the running desktop app. Reading or copying `~/.acvila/userdata` is fine; never start a server against it, open it read-write, or clean it up. Never replace, overwrite, or reinstall `/Applications/Acvila.app` unless the developer explicitly asks you to—test changes in a dev server (`vp run dev`), and ship desktop updates through the release flow instead.
 3. **Baking in origins.** Never set `VITE_HTTP_URL` or `VITE_WS_URL` for dev. Dev is single-origin and Vite proxies `/api`, `/ws`, `/oauth`, and `/.well-known`. Setting them bakes localhost into the bundle and silently breaks every remote browser.
 
 ## Hit every surface
@@ -96,6 +96,12 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
 - UI changes need before/after images; motion or timing needs a short video. Upload PR evidence to GitHub—never commit PR-only screenshots or assets.
 - One request is one PR. Split only when asked. Outside contributions follow [CONTRIBUTING.md](CONTRIBUTING.md#one-problem).
 - When babysitting: call `watch_pull_request` and end your turn. Do not poll or sleep. Verify each bot finding against the source, fix real ones, dismiss false positives with a written reason. Stay quiet when nothing is new; stop when bots are green on the latest commit.
+
+## Releases
+
+- Never cut or publish a release, pack a desktop build, or replace `/Applications/Acvila.app` locally during routine code changes unless the developer explicitly asks you to.
+- When asked to trigger, pack, or publish a personal Apple Silicon Mac update for `novnski/stork`, use the `release-mac` skill ([.agents/skills/release-mac/SKILL.md](.agents/skills/release-mac/SKILL.md)) and [03_release.md](docs/operations/03_release.md): package with `vp run release:mac --notes "..."`, upload both generated files unchanged to a draft GitHub Release tagged `vX.Y.Z`, verify both assets, and publish as `Latest`.
+- Do not dispatch `.github/workflows/release.yml` or push a bare `vX.Y.Z` tag expecting GitHub Actions to build on `novnski/stork`—that workflow only runs on `novnski/acvila`.
 
 ## Documentation
 

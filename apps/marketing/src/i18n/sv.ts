@@ -74,9 +74,6 @@ export const sv: Messages = {
       "Ladda ned den officiella skrivbordsappen Acvila för macOS, Windows eller Linux, eller hämta apparna för iOS och Android. Officiella versioner publiceras på GitHub Releases.",
     breadcrumb: "Ladda ned",
     heading: "Ladda ned Acvila",
-    channelLabel: "Releasekanal",
-    stable: "Stable",
-    nightly: "Nightly",
     intelNote: "Har du en Mac med Intel? {link}.",
     intelLink: "Ladda ned x64-bygget",
     linuxNote:
@@ -87,7 +84,6 @@ export const sv: Messages = {
     tryOnce: "Eller testa en gång utan att installera:",
     allBuilds: "Alla byggen finns på {link}",
     releasesPage: "releasesidan på GitHub",
-    builtAgo: "Byggd {age}",
     releasesFallback: "Releaser",
   },
 };

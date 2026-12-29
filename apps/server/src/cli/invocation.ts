@@ -159,8 +159,7 @@ export const resolveServerInstallation = Effect.gen(function* () {
 
 /** The original package spec is unavailable at startup; infer its channel from the version. */
 function suggestedPackageSpec(version: string): string {
-  const channel = /^[^-+]+-(nightly|preview)\./.exec(version)?.[1];
-  return channel === undefined ? "acvila" : `acvila@${channel}`;
+  return /^[^-+]+-preview\./.test(version) ? "acvila@preview" : "acvila";
 }
 
 function formatCliCommand(input: {

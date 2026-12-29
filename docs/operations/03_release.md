@@ -2,7 +2,7 @@
 
 ## Personal Apple Silicon releases
 
-For a Mac using a locally signed Acvila (Beta) build, run `vp run release:mac --notes "What changed"` from the checkout you want to ship. This packages the working tree, including local changes. Use a clean checkout to ship only committed work. The command reads the latest stable release of [novnski/stork](https://github.com/novnski/stork/releases) with `gh` and increments the highest patch version across GitHub, the source, the installed app and the last local build. It signs with the installed app's Apple Development identity and verifies the signature again after extracting the ZIP.
+For a Mac using a locally signed Acvila build, run `vp run release:mac --notes "What changed"` from the checkout you want to ship. This packages the working tree, including local changes. Use a clean checkout to ship only committed work. When `--installed` is omitted, the command reads `/Applications/Acvila.app` (and automatically falls back to legacy `/Applications/Acvila (Beta).app` during the rename transition). It reads the latest stable release of [novnski/stork](https://github.com/novnski/stork/releases) with `gh` and increments the highest patch version across GitHub, the source, the installed app and the last local build. It signs with the installed app's Apple Development identity and verifies the signature again after extracting the ZIP.
 
 The command writes the ZIP and `latest-mac.yml` to `$ACVILA_HOME/updates/mac-arm64` (default `~/.acvila/updates/mac-arm64`). It does not publish or notarize the build. Attach both files unchanged to a draft release tagged `vX.Y.Z` matching the generated version on `novnski/stork`. Publish it as the latest stable release once both files are present. These personal builds require a compatible signing identity and are not notarized for general distribution.
 
@@ -10,14 +10,12 @@ An app still using the local feed picks up the first GitHub-enabled build from t
 
 ## Publishing to GitHub
 
-Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
+Unified release workflow: `.github/workflows/release.yml`. Releases are stable-only (`stable`, plus `preview` for maintainer test builds).
 
 ## Channels and triggers
 
-- **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the commit from the **highest published nightly version** using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`.
-- **Nightly (scheduled every 30 min when new commits exist and >=6 h elapsed, or manual `channel=nightly` on `main`):** Publishes a GitHub prerelease, `nightly` desktop updater channel, `nightly` npm dist-tag, hosted `nightly` web alias, and marketing site. Does not bump versions on `main`.
-  - Pause/resume automatic nightlies: `gh variable set PAUSE_NIGHTLY -b true -R novnski/acvila` / `gh variable delete PAUSE_NIGHTLY -R novnski/acvila`.
-- **Preview (`channel=preview`, any branch—default dispatch channel):** Exercises build, signing, notarization, and smoke tests into a **draft** GitHub release and skips npm, web, AUR, and announcements. **Never publish a preview draft or push a test tag**—there is no dry-run tag path (any non-nightly `v*` tag publishes stable), and published preview tags hide nightlies from the update feed. Rebase onto `main` before dispatching `preview`.
+- **Stable (`channel=stable` on `main` with an explicit `version`, or pushing a `vX.Y.Z` tag):** Publishes a GitHub release, desktop updater manifests, `latest` npm dist-tag, `acvila-bin` AUR package, hosted `latest` web alias, and marketing site. Manual dispatch requires `version` (for example `1.2.3`) and builds `main`'s current commit; pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`.
+- **Preview (`channel=preview`, any branch—default dispatch channel):** Exercises build, signing, notarization, and smoke tests into a **draft** GitHub release and skips npm, web, AUR, and announcements. **Never publish a preview draft or push a test tag**—there is no dry-run tag path (any `v*.*.*` tag outside `!v*-preview.*` / `!v*-nightly.*` publishes stable). Rebase onto `main` before dispatching `preview`.
 - **PR macOS previews:** Applying the `preview:mac` label triggers a two-workflow split (`desktop-macos-preview.yml` builds the untrusted JS bundle; `desktop-macos-preview-publish.yml` checks author trust against `main`'s `.github/VOUCHED.td`, packages/signs using `main`, and publishes to rolling `desktop-preview`). One-shot per commit; label is removed automatically.
 
 ## Critical release invariants
@@ -27,15 +25,6 @@ Unified release workflow: `.github/workflows/release.yml`. Beta is a product lab
 - **Smoke fixture:** `scripts/fixtures/desktop-launch` is intentionally an old SQLite snapshot to verify forward migrations on packaged builds—never regenerate it on schema changes.
 - **Managed policy fixtures:** `apps/server/src/policy/fixtures/v*.json` are frozen policy snapshots from shipped releases—never edit or delete their keys on schema changes. On each stable release, copy `apps/server/src/policy/fixtures/current.json` to `vX.Y.Z.json` and freeze any new Windows Group Policy names in `apps/server/src/policy/policyTemplates.test.ts`.
 - **Web & marketing deployments:** Vercel Git auto-deployments stay disabled (`apps/{web,marketing}/vercel.ts`). When configured via repository variables, releases build with `--skip-domain` and alias only after publication.
-
-## Update feed
-
-The desktop updater takes the higher version from GitHub's `releases.atom` and the `update-feed` release's `nightly.json`. It can also scan the GitHub API if Atom has no nightly. **Never delete the `update-feed` release.**
-
-- **Retrying a release.** Once a higher nightly ships, start a fresh run on `main`. Retrying an older run can use an old workflow that predates the rollback check.
-- **Pointer failure.** Each nightly and unpaused scheduled run checks `nightly.json` against the highest published nightly version and verifies repairs at the public download URL. Check the download and the GitHub release assets if verification fails. The next scheduled run retries the repair.
-- **Atom warning.** Older installs rely on the first nightly among GitHub's ten most recent tags. GitHub can lag just after publication. If the warning persists, inspect the tags in the job log. Only remove confirmed stray tags. Converting a release to a draft leaves its tag in place.
-- **To pull a bad nightly:** delete its release and tag, run `gh release delete-asset update-feed nightly.json` (so installs fall back until the next tick rewrites it), and move npm's `nightly` dist-tag back with `npm dist-tag add acvila@<last-good> nightly`.
 
 ## Acvila Connect relay deployment
 
@@ -50,7 +39,7 @@ Labeling a same-repo PR `relay:preview` deploys stage `pr-<number>` (cleaned up 
 ## Mobile releases
 
 - **iOS TestFlight / App Store:** Merges to `main` publish compatible OTAs and build TestFlight prereleases (`testflight` profile at `3.0.0`). To cut an App Store build, dispatch **Mobile EAS Production** (`mode=build`, `profile=production`, `platform=ios`, explicit version). Before shipping `3.0.0` to the App Store, advance `build.testflight.env.ACVILA_MOBILE_VERSION` in `apps/mobile/eas.json` to the next unreleased major.
-- **Android APK mirror:** `.github/workflows/mobile-android-apk.yml` polls Google Play Alpha hourly and mirrors new Play-signed universal APKs to `android-beta-<build-number>` prereleases (`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`). Nightlies attach the latest internal-testing APK when available.
+- **Android APK mirror:** `.github/workflows/mobile-android-apk.yml` polls Google Play Alpha hourly and mirrors new Play-signed universal APKs to `android-beta-<build-number>` prereleases (`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`). Stable releases also attach the Nitro Android APK when built.
 
 ## Windows payload topology and update validation
 
@@ -74,7 +63,7 @@ Set secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_
 
 ## Ongoing stable release checklist
 
-1. Verify the latest nightly (desktop launch, `npm view acvila@<version> version`, remote server update + DB migration smoke test).
-2. Dispatch **Release** on `main` with `channel=stable` (leave `version` blank unless overriding the nightly's base version).
-3. Confirm `Resolve release commit` matches the verified nightly, then verify `release` → `publish_cli` → `deploy_web` all succeed.
-4. Smoke-test the published artifacts.
+1. Confirm `main` CI is green (and run a `channel=preview` draft dispatch if packaging or release scripts changed).
+2. Dispatch **Release** on `main` with `channel=stable` and `version=X.Y.Z` (or push a `vX.Y.Z` tag).
+3. Verify `release` → `publish_cli` → `deploy_web` and `finalize` all succeed.
+4. Smoke-test the published artifacts (desktop launch, `npm view acvila@<version> version`, remote server update + DB migration).

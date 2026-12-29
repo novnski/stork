@@ -36,17 +36,12 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as TestClock from "effect/testing/TestClock";
 import { vi } from "vite-plus/test";
 
-import { errorDisplayMessage, errorI18nMessage } from "../../src/errors/translatable.ts";
 import { EnvironmentRpcSubscriptionObserver } from "../../src/rpc/client.ts";
 import { bumpMcpGatewayRevision } from "../../src/state/mcpGatewayRevision.ts";
 import { runAtomCommand } from "../../src/state/runtime.ts";
 import { refreshUsage } from "../../src/state/usage.ts";
 import * as EnvironmentServers from "../../src/state/environmentServers.ts";
-import {
-  createServerEnvironmentAtoms,
-  serverUpdateFailureText,
-  serverUpdateStateAtom,
-} from "../../src/state/server.ts";
+import { createServerEnvironmentAtoms, serverUpdateStateAtom } from "../../src/state/server.ts";
 import { createEnvironmentSessionAtoms } from "../../src/state/session.ts";
 import { makeDefaultServerConfig, type FakeHostOptions } from "../FakeHost.ts";
 import { Client, Host, doStep, expectStep } from "./Actors.ts";
@@ -93,13 +88,7 @@ type ServerAtomOptions = Omit<
   "initialConfigValueAtom"
 > &
   EnvironmentServers.ServerConfigSubscriptionOptions;
-type UpdateLossMode =
-  | "cancel"
-  | "no_progress"
-  | "server_error"
-  | "interrupt"
-  | "socket"
-  | "track_mismatch";
+type UpdateLossMode = "cancel" | "no_progress" | "server_error" | "interrupt" | "socket";
 
 type ServerQueryKey =
   | "liveHostResources"
@@ -685,7 +674,6 @@ export const Server = {
       | {
           readonly mode: "loss";
           readonly loss: UpdateLossMode;
-          readonly trackMismatch?: ServerSelfUpdateError;
           readonly awaitInstalling?: boolean;
         }
       | {
@@ -744,15 +732,6 @@ export const Server = {
               }),
             );
           } else {
-            if (options.trackMismatch !== undefined) {
-              const err = encodeUpdateError(options.trackMismatch);
-              h.setRpcHandler(WS_METHODS.serverUpdateServer, ({ socket, request }) =>
-                Effect.sync(() => {
-                  requested = true;
-                  socket.sendExitFail(request.id, err);
-                }),
-              );
-            }
             h.setRpcHandler(
               WS_METHODS.serverUpdateServerWithProgress,
               ({ socket, request, interrupted }) =>
@@ -773,10 +752,7 @@ export const Server = {
                   yield* Deferred.await(releasePostProgress);
                   if (options.loss === "interrupt") return socket.sendExitInterrupt(request.id);
                   if (options.loss === "socket") return yield* dropSocketsSafe(h, { code: 1006 });
-                  const err =
-                    options.loss === "track_mismatch"
-                      ? options.trackMismatch!
-                      : new ServerSelfUpdateError({ reason: "Archive verification failed." });
+                  const err = new ServerSelfUpdateError({ reason: "Archive verification failed." });
                   socket.sendExitFail(request.id, encodeUpdateError(err));
                 }),
             );
@@ -950,7 +926,6 @@ export const Server = {
     options?: {
       readonly assertNotObserving?: boolean;
       readonly allowInterruptIdle?: boolean;
-      readonly trackMismatchMessage?: string;
       readonly exactState?: Record<string, unknown>;
     },
   ): StoryStep {
@@ -975,18 +950,6 @@ export const Server = {
           return expect(failedState).toEqual({ status: "idle" });
         }
         expect(failedState).toMatchObject({ status: "failed" });
-        if (
-          options?.trackMismatchMessage !== undefined &&
-          AsyncResult.isFailure(failure) &&
-          failedState.status === "failed"
-        ) {
-          const cause = Cause.squash(failure.cause);
-          const marked = errorI18nMessage(cause);
-          expect(marked).toHaveLength(2);
-          expect(failedState.i18nMessage).toEqual(marked);
-          expect(errorDisplayMessage(cause)).toBe(options.trackMismatchMessage);
-          expect(serverUpdateFailureText(failedState)).toBe(options.trackMismatchMessage);
-        }
       }),
     );
   },

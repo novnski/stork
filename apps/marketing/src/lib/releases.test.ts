@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { createLatestReleaseLoader, fetchLatestRelease, withChannel } from "./releases";
+import { fetchLatestRelease } from "./releases";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -13,23 +13,10 @@ describe("fetchLatestRelease", () => {
       Response.json({ message: "API rate limit exceeded" }, { status: 403 }),
     );
 
-    await expect(fetchLatestRelease("stable")).rejects.toThrow("403");
-  });
-});
-
-describe("withChannel", () => {
-  it("carries the nightly channel onto a localized language link", () => {
-    expect(withChannel("/fr/download", "nightly")).toBe("/fr/download?channel=nightly");
-    expect(withChannel("/download", "nightly")).toBe("/download?channel=nightly");
+    await expect(fetchLatestRelease()).rejects.toThrow("403");
   });
 
-  it("drops the channel when switching back to stable", () => {
-    expect(withChannel("/fr/download?channel=nightly", "stable")).toBe("/fr/download");
-  });
-});
-
-describe("createLatestReleaseLoader", () => {
-  it("ignores an older load's failure once a newer load for the same channel resolved", async () => {
+  it("fetches and caches the latest stable release", async () => {
     const release = {
       tag_name: "v0.1.13",
       html_url: "https://github.com/novnski/acvila/releases/tag/v0.1.13",
@@ -38,18 +25,19 @@ describe("createLatestReleaseLoader", () => {
         { name: "Acvila-0.1.13-x64.exe", browser_download_url: "https://example.com/x64.exe" },
       ],
     };
-    const responses = [Promise.withResolvers<Response>(), Promise.withResolvers<Response>()];
-    let call = 0;
-    vi.stubGlobal("sessionStorage", { getItem: () => null, setItem: () => {} });
-    vi.stubGlobal("fetch", () => responses[call++]!.promise);
+    const store = new Map<string, string>();
+    const fetchMock = vi.fn(async () => Response.json(release));
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    });
+    vi.stubGlobal("fetch", fetchMock);
 
-    const loadLatestRelease = createLatestReleaseLoader();
-    const first = loadLatestRelease("stable");
-    const second = loadLatestRelease("stable");
-    responses[1]!.resolve(Response.json(release));
-    await expect(second).resolves.toEqual(release);
-    responses[0]!.resolve(new Response("", { status: 503 }));
-
-    await expect(first).resolves.toBeUndefined();
+    await expect(fetchLatestRelease()).resolves.toEqual(release);
+    await expect(fetchLatestRelease()).resolves.toEqual(release);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.github.com/repos/novnski/acvila/releases/latest",
+    );
   });
 });

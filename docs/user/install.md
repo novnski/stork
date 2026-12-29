@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/novnski/acvila/main/scripts/install
 irm https://raw.githubusercontent.com/novnski/acvila/main/scripts/install.ps1 | iex
 ```
 
-Set `ACVILA_CHANNEL=nightly` for nightly builds or `ACVILA_VERSION=<ver>` to pin a version. To try once without installing, run `npx acvila@latest` (requires Node.js; always runs the latest stable release).
+Set `ACVILA_VERSION=<ver>` to pin a version. To try once without installing, run `npx acvila@latest` (requires Node.js; always runs the latest stable release).
 
 | Task                          | Command                                                                     |
 | ----------------------------- | --------------------------------------------------------------------------- |
@@ -53,7 +53,7 @@ Choose your installer on [GitHub Releases](https://github.com/novnski/acvila/rel
 | macOS                   | `brew install --cask acvila`                                     |
 | Windows                 | `winget install Novnski.Acvila` or `scoop install extras/acvila` |
 | Debian / Ubuntu         | `sudo apt install ./Acvila-*.deb`                                |
-| Arch Linux              | `yay -S acvila-bin` (or `yay -S acvila-nightly-bin`)             |
+| Arch Linux              | `yay -S acvila-bin`                                              |
 | Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#acvila`     |
 
 If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
@@ -77,7 +77,7 @@ Select a WSL distro in **Settings → Sharing & access** to run agents and proje
 
 Install mobile builds from [GitHub Releases](https://github.com/novnski/acvila/releases) or build from source (`apps/mobile` / `apps/mobile-nitro`). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
 
-- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/novnski/acvila/releases?q=android-beta-).
+- Optional Android beta APKs are under [Android beta releases](https://github.com/novnski/acvila/releases?q=android-beta-).
 - If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.
 
 ## Providers

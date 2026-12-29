@@ -77,9 +77,6 @@ export const fr: Messages = {
       "Téléchargez l'app de bureau officielle Acvila pour macOS, Windows ou Linux, ou les apps iOS et Android. Les versions officielles sont publiées sur GitHub Releases.",
     breadcrumb: "Télécharger",
     heading: "Télécharger Acvila",
-    channelLabel: "Canal de publication",
-    stable: "Stable",
-    nightly: "Nightly",
     intelNote: "Sur un Mac Intel ? {link}.",
     intelLink: "Téléchargez la version x64",
     linuxNote:
@@ -90,7 +87,6 @@ export const fr: Messages = {
     tryOnce: "Ou essayez-le sans rien installer :",
     allBuilds: "Toutes les versions sont sur la {link}",
     releasesPage: "page des releases GitHub",
-    builtAgo: "Compilé {age}",
     releasesFallback: "Versions",
   },
 };

@@ -50,15 +50,8 @@ interface UpdateEverythingDialogProps {
   readonly rows: ReadonlyArray<UpdateEverythingRow>;
   readonly restarts: ReadonlyArray<RestartingMachine>;
   readonly onConfirm: () => void;
-  /** Overrides the "Update N machines?" title, for an update-track switch. */
-  readonly title?: string;
-  readonly confirmLabel?: string;
   readonly notes?: ReadonlyArray<string>;
   readonly releaseNotes?: ReactNode;
-  /** Shown in place of running-thread counts; disables the confirm button. */
-  readonly disabledReason?: string | null;
-  /** The confirmed work is starting; it cannot be cancelled from here. */
-  readonly busy?: boolean;
   /** Machines are still looking for provider updates, so more rows can appear. */
   readonly checking?: boolean;
 }
@@ -104,12 +97,8 @@ function UpdateEverythingDialogContent({
   restarts,
   onConfirm,
   cancelRef,
-  title,
-  confirmLabel,
   notes = [],
   releaseNotes = null,
-  disabledReason = null,
-  busy = false,
   checking = false,
 }: UpdateEverythingDialogContentProps) {
   const gt = useGT();
@@ -134,7 +123,7 @@ function UpdateEverythingDialogContent({
   const restarting = new Set(restarts.map((machine) => machine.environmentId));
   const updating = rows.filter((row) => row.app !== null || row.providers.length > 0);
   const skipped = rows.filter((row) => row.skipped !== null);
-  const hasNothingToUpdate = title === undefined && updating.length === 0;
+  const hasNothingToUpdate = updating.length === 0;
   const hasBody =
     notes.length > 0 || updating.length > 0 || skipped.length > 0 || releaseNotes !== null;
 
@@ -142,20 +131,19 @@ function UpdateEverythingDialogContent({
     <>
       <AlertDialogHeader className="shrink-0">
         <AlertDialogTitle>
-          {title ??
-            (updating.length === 0
-              ? checking
-                ? gt`Checking for updates…`
-                : skipped.length > 0
-                  ? gt`Nothing to update`
-                  : gt`Up to date`
-              : gt`${plural(
-                  { count: updating.length },
-                  {
-                    one: part`Update ${{ count: updating.length }} machine?`,
-                    other: part`Update ${{ count: updating.length }} machines?`,
-                  },
-                )}`)}
+          {updating.length === 0
+            ? checking
+              ? gt`Checking for updates…`
+              : skipped.length > 0
+                ? gt`Nothing to update`
+                : gt`Up to date`
+            : gt`${plural(
+                { count: updating.length },
+                {
+                  one: part`Update ${{ count: updating.length }} machine?`,
+                  other: part`Update ${{ count: updating.length }} machines?`,
+                },
+              )}`}
         </AlertDialogTitle>
         {!hasNothingToUpdate ? (
           <AlertDialogDescription>
@@ -290,11 +278,7 @@ function UpdateEverythingDialogContent({
         </ScrollArea>
       ) : null}
       <AlertDialogFooter>
-        {disabledReason !== null ? (
-          <p className="self-center text-sm max-sm:order-1 max-sm:text-center sm:flex-1">
-            {disabledReason}
-          </p>
-        ) : running > 0 ? (
+        {running > 0 ? (
           <p className="self-center text-muted-foreground text-sm max-sm:order-1 max-sm:text-center sm:flex-1">
             {stopped === 0
               ? gt`${plural(
@@ -327,14 +311,11 @@ function UpdateEverythingDialogContent({
                   )}`}`}
           </p>
         ) : null}
-        <AlertDialogClose ref={cancelRef} render={<Button variant="outline" disabled={busy} />}>
+        <AlertDialogClose ref={cancelRef} render={<Button variant="outline" />}>
           <T>Cancel</T>
         </AlertDialogClose>
-        <Button
-          disabled={disabledReason !== null || busy || hasNothingToUpdate}
-          onClick={onConfirm}
-        >
-          {confirmLabel ?? gt({ context: "verb, confirms the update" })`Update`}
+        <Button disabled={hasNothingToUpdate} onClick={onConfirm}>
+          {gt({ context: "verb, confirms the update" })`Update`}
         </Button>
       </AlertDialogFooter>
     </>

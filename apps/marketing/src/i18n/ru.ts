@@ -71,9 +71,6 @@ export const ru: Messages = {
       "Скачайте официальное десктопное приложение Acvila для macOS, Windows или Linux либо приложения для iOS и Android. Официальные сборки публикуются в GitHub Releases.",
     breadcrumb: "Скачать",
     heading: "Скачать Acvila",
-    channelLabel: "Канал релизов",
-    stable: "Стабильный",
-    nightly: "Nightly",
     intelNote: "Mac на Intel? {link}.",
     intelLink: "Скачайте сборку x64",
     linuxNote:
@@ -84,7 +81,6 @@ export const ru: Messages = {
     tryOnce: "Или попробуйте без установки:",
     allBuilds: "Все сборки на {link}",
     releasesPage: "странице релизов GitHub",
-    builtAgo: "Собрано {age}",
     releasesFallback: "Релизы",
   },
 };

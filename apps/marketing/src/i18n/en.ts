@@ -71,9 +71,6 @@ export const en = {
       "Download the official Acvila desktop app for macOS, Windows, or Linux, or get the iOS and Android apps. Official builds are published on GitHub Releases.",
     breadcrumb: "Download",
     heading: "Download Acvila",
-    channelLabel: "Release channel",
-    stable: "Stable",
-    nightly: "Nightly",
     intelNote: "On an Intel Mac? {link}.",
     intelLink: "Download the x64 build",
     linuxNote:
@@ -84,7 +81,6 @@ export const en = {
     tryOnce: "Or try it once without installing:",
     allBuilds: "All builds are on the {link}",
     releasesPage: "GitHub releases page",
-    builtAgo: "Built {age}",
     releasesFallback: "Releases",
   },
 };

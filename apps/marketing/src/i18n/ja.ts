@@ -75,9 +75,6 @@ export const ja: Messages = {
       "公式の Acvila デスクトップアプリ（macOS、Windows、Linux）や、iOS・Android アプリをダウンロードできます。公式ビルドは GitHub Releases で公開されています。",
     breadcrumb: "ダウンロード",
     heading: "Acvila をダウンロード",
-    channelLabel: "リリースチャンネル",
-    stable: "安定版",
-    nightly: "Nightly",
     intelNote: "Intel Mac をお使いですか？　{link}。",
     intelLink: "x64 版をダウンロード",
     linuxNote:
@@ -88,7 +85,6 @@ export const ja: Messages = {
     tryOnce: "インストールせずに試すなら：",
     allBuilds: "すべてのビルド：{link}",
     releasesPage: "GitHub のリリースページ",
-    builtAgo: "{age}にビルド",
     releasesFallback: "リリース",
   },
 };

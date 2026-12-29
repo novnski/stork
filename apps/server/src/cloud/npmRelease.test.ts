@@ -15,7 +15,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as ProcessRunner from "../processRunner.ts";
 import * as NpmRelease from "./npmRelease.ts";
 
-const version = "0.1.5-nightly.20261030.1";
+const version = "0.1.5";
 const output = (stdout: string, code = 0): ProcessRunner.ProcessRunOutput => ({
   stdout,
   stderr: "",
@@ -54,17 +54,24 @@ const makeService = Effect.fnUntraced(function* (
 
 it.effect.each([
   {
+    name: "exact version",
     spec: version,
     stdout: JSON.stringify({ version, acvila: { databaseMigration: 42 } }),
     migration: 42,
   },
   {
-    spec: "nightly",
+    name: "latest array manifest",
+    spec: "latest",
     stdout: JSON.stringify([{ version, acvila: { databaseMigration: 42 } }]),
     migration: 42,
   },
-  { spec: "latest", stdout: JSON.stringify(version), migration: undefined },
-])("reads $spec through npm and retains migration compatibility metadata", (fixture) =>
+  {
+    name: "latest bare version",
+    spec: "latest",
+    stdout: JSON.stringify(version),
+    migration: undefined,
+  },
+])("reads $name through npm and retains migration compatibility metadata", (fixture) =>
   Effect.gen(function* () {
     const calls: ProcessRunner.ProcessRunInput[] = [];
     const service = yield* makeService((input) => {
@@ -131,7 +138,7 @@ it.effect("falls back to public npm only when npm is not installed", () =>
       () => Effect.die("npm is not installed"),
       HttpClient.make((request) => {
         urls.push(request.url);
-        const response = request.url.endsWith("/nightly")
+        const response = request.url.endsWith(`/${version}`)
           ? new Response(JSON.stringify({ version, acvila: { databaseMigration: 42 } }))
           : request.url.endsWith("/latest")
             ? new Response(new ReadableStream())
@@ -140,13 +147,13 @@ it.effect("falls back to public npm only when npm is not installed", () =>
       }),
       false,
     );
-    expect(yield* service.get({ spec: "nightly" })).toEqual({ version, databaseMigration: 42 });
+    expect(yield* service.get({ spec: version })).toEqual({ version, databaseMigration: 42 });
     expect(yield* service.get({ spec: "9.9.9" })).toBeNull();
     const stalled = yield* service.get({ spec: "latest" }).pipe(Effect.result, Effect.forkChild);
     yield* TestClock.adjust("15 seconds");
     expect(Result.isFailure(yield* Fiber.join(stalled))).toBe(true);
     expect(urls).toEqual([
-      "https://registry.npmjs.org/acvila/nightly",
+      `https://registry.npmjs.org/acvila/${version}`,
       "https://registry.npmjs.org/acvila/9.9.9",
       "https://registry.npmjs.org/acvila/latest",
     ]);
@@ -169,7 +176,7 @@ it.effect("retries a failed lookup instead of caching the failure", () =>
   }),
 );
 
-it.effect.each(["--registry=https://example.com"])(
+it.effect.each(["--registry=https://example.com", "nightly"])(
   "rejects invalid release specs before spawning npm: %s",
   (spec) =>
     Effect.gen(function* () {

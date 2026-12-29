@@ -9,9 +9,6 @@ pkgrel="${PKGREL:-1}"
 if [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   pkgname='acvila-bin'
   asset_prefix='Acvila'
-elif [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$ ]]; then
-  pkgname='acvila-nightly-bin'
-  asset_prefix='Acvila-Nightly'
 else
   echo "Release $tag does not publish an AUR package."
   exit 0

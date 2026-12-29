@@ -5,10 +5,8 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Config from "effect/Config";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
-import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
@@ -21,7 +19,7 @@ import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
-export type DiscordReleaseTarget = "prerelease" | "latest";
+export type DiscordReleaseTarget = "latest";
 
 export interface DiscordReleaseAnnouncementOptions {
   readonly target: DiscordReleaseTarget;
@@ -31,7 +29,6 @@ export interface DiscordReleaseAnnouncementOptions {
   readonly tag: string;
   readonly releaseUrl: URL;
   readonly timestamp: string;
-  readonly releaseNotes?: string;
 }
 
 interface DiscordWebhookPayload {
@@ -50,7 +47,7 @@ interface DiscordWebhookPayload {
   }>;
 }
 
-const DISCORD_RELEASE_TARGETS = ["prerelease", "latest"] as const;
+const DISCORD_RELEASE_TARGETS = ["latest"] as const;
 const DiscordRoleIdSchema = Schema.String.check(Schema.isPattern(/^\d+$/));
 const DiscordWebhookUrl = Config.Redacted("DISCORD_WEBHOOK_URL").pipe(
   Effect.flatMap((value) =>
@@ -71,7 +68,7 @@ export class DiscordReleaseWebhookConfigurationError extends Schema.TaggedError<
 }
 
 const discordReleaseErrorContext = {
-  target: Schema.Literals(["prerelease", "latest"]),
+  target: Schema.Literals(["latest"]),
   releaseName: Schema.String,
   version: Schema.String,
   tag: Schema.String,
@@ -109,7 +106,6 @@ export class DiscordReleaseWebhookResponseError extends Schema.TaggedError<Disco
 }
 
 const targetColors = {
-  prerelease: 0x5865f2,
   latest: 0x2ecc71,
 } as const satisfies Record<DiscordReleaseTarget, number>;
 
@@ -133,57 +129,6 @@ function summarizePayload(payload: DiscordWebhookPayload) {
 const suppressMentions = (text: string) =>
   text.replace(/@(everyone|here)\b|<@[!&]?\d+>/g, (mention) => mention.replace("@", "@\u200b"));
 
-const escapeLinkLabel = (text: string) => text.replace(/[\\[\]]/g, "\\$&");
-
-/** GitHub links `(#123)` on the release page; Discord needs the link written out. */
-function linkPullRequestNumbers(notes: string, releaseUrl: URL) {
-  const repositoryUrl = releaseUrl.href.split("/releases/")[0];
-  // Existing inline links match whole and stay as written; only bare references get linked.
-  return notes.replace(
-    /\[[^\]]*\]\([^)]*\)|(^|[\s(])#(\d+)\b/g,
-    (match, prefix: string, number: string | undefined) =>
-      number === undefined ? match : `${prefix}[#${number}](${repositoryUrl}/pull/${number})`,
-  );
-}
-
-function formatReleaseNotes(notes: string) {
-  return notes
-    .replace(
-      /^([*-] )(.+?)(?: by @([\w-]+(?:\[bot\])?))? in (https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+)[ \t]*\r?$/gm,
-      (
-        _entry,
-        bullet: string,
-        title: string,
-        author: string | undefined,
-        pullRequestUrl: string,
-      ) => {
-        const change = `${bullet}[${escapeLinkLabel(title)}](${pullRequestUrl})`;
-        if (!author) return change;
-        const profile = author.endsWith("[bot]") ? `apps/${author.slice(0, -5)}` : author;
-        return `${change} by [@${escapeLinkLabel(author)}](https://github.com/${profile})`;
-      },
-    )
-    .replace(
-      /^(?:\*\*)?Full Changelog(?:\*\*)?: (https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/compare\/\S+)[ \t]*\r?$/gm,
-      "[Full Changelog]($1)",
-    );
-}
-
-function splitDescription(text: string, limit: number) {
-  const chunks: string[] = [];
-  while (text.length > limit) {
-    const newline = text.lastIndexOf("\n", limit - 1);
-    const space = text.lastIndexOf(" ", limit - 1);
-    let end = newline > 0 ? newline + 1 : space > 0 ? space + 1 : limit;
-    const lastCodeUnit = text.charCodeAt(end - 1);
-    if (lastCodeUnit >= 0xd800 && lastCodeUnit <= 0xdbff) end -= 1;
-    chunks.push(text.slice(0, end));
-    text = text.slice(end);
-  }
-  chunks.push(text);
-  return chunks;
-}
-
 export const buildDiscordReleaseAnnouncement = (
   options: DiscordReleaseAnnouncementOptions,
 ): ReadonlyArray<DiscordWebhookPayload> => {
@@ -200,43 +145,25 @@ export const buildDiscordReleaseAnnouncement = (
     throw new RangeError("Discord release footer exceeds 2048 characters.");
   }
 
-  const intro =
-    options.target === "prerelease"
-      ? "A new Acvila prerelease is available for nightly testers."
-      : `[View full release notes on GitHub](${options.releaseUrl.href})`;
-  // Generated summaries fold the full list under <details>, which Discord cannot render.
-  const [summary = "", folded] = (options.releaseNotes ?? "").split(/^<details>/m);
-  const notes =
-    options.target === "prerelease"
-      ? suppressMentions(
-          folded === undefined
-            ? formatReleaseNotes(summary.trim())
-            : `${linkPullRequestNumbers(summary.trim(), options.releaseUrl)}\n\n[Full changelog](${options.releaseUrl.href})`,
-        )
-      : "";
-  const description = notes ? `${intro}\n\n${notes}` : intro;
-  // Separate embeds avoid URL deduplication; reserve title and footer space within Discord's 6000-character limit.
-  const limit = Math.min(4096, 6000 - 256 - footerText.length);
-  const descriptions = splitDescription(description, limit);
-
-  return descriptions.map((description, index) => ({
-    content: index === 0 ? content : "",
-    allowed_mentions: {
-      parse: [],
-      roles: index === 0 ? [options.roleId] : [],
-    },
-    embeds: [
-      {
-        title:
-          index === 0 ? releaseName : `Changelog continued (${index + 1}/${descriptions.length})`,
-        url: options.releaseUrl.href,
-        description,
-        color: targetColors[options.target],
-        footer: { text: footerText },
-        timestamp: options.timestamp,
+  return [
+    {
+      content,
+      allowed_mentions: {
+        parse: [],
+        roles: [options.roleId],
       },
-    ],
-  }));
+      embeds: [
+        {
+          title: releaseName,
+          url: options.releaseUrl.href,
+          description: `[View full release notes on GitHub](${options.releaseUrl.href})`,
+          color: targetColors[options.target],
+          footer: { text: footerText },
+          timestamp: options.timestamp,
+        },
+      ],
+    },
+  ];
 };
 
 export const postDiscordWebhook = Effect.fn("postDiscordWebhook")(function* (
@@ -329,7 +256,7 @@ export const notifyDiscordReleaseCommand = Command.make(
   "notify-discord-release",
   {
     target: Argument.Literals("target", DISCORD_RELEASE_TARGETS).pipe(
-      Argument.withDescription("Discord announcement target: prerelease or latest."),
+      Argument.withDescription("Discord announcement target: latest."),
     ),
     roleId: Flag.String("role-id").pipe(
       Flag.withSchema(DiscordRoleIdSchema),
@@ -351,12 +278,8 @@ export const notifyDiscordReleaseCommand = Command.make(
       Flag.withSchema(Schema.URLFromString),
       Flag.withDescription("Public GitHub release URL."),
     ),
-    releaseNotesFile: Flag.String("release-notes-file").pipe(
-      Flag.optional,
-      Flag.withDescription("File containing the published GitHub release notes."),
-    ),
   },
-  ({ target, roleId, releaseName, releaseVersion, tag, releaseUrl, releaseNotesFile }) =>
+  ({ target, roleId, releaseName, releaseVersion, tag, releaseUrl }) =>
     Effect.gen(function* () {
       yield* Effect.logInfo("discord release announcement starting").pipe(
         Effect.annotateLogs({
@@ -371,11 +294,6 @@ export const notifyDiscordReleaseCommand = Command.make(
       );
 
       const webhookUrl = yield* DiscordWebhookUrl;
-      const fs = yield* FileSystem.FileSystem;
-      const releaseNotes =
-        target === "prerelease" && Option.isSome(releaseNotesFile)
-          ? yield* fs.readFileString(releaseNotesFile.value)
-          : "";
       const timestamp = DateTime.formatIso(yield* DateTime.now);
       const announcement = {
         target,
@@ -385,7 +303,6 @@ export const notifyDiscordReleaseCommand = Command.make(
         tag,
         releaseUrl,
         timestamp,
-        releaseNotes,
       } satisfies DiscordReleaseAnnouncementOptions;
       const payloads = yield* Effect.sync(() => buildDiscordReleaseAnnouncement(announcement));
 
