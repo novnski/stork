@@ -2,12 +2,12 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { composerRequiresModifier } from "@novnski/client-runtime/composer-shortcut-context";
 import { useAtomValue } from "@effect/atom-react";
 import { mSource, useMessages } from "gt-react";
-import { SettingsIcon } from "@novnski/icons";
 
 import { useClientSettings } from "../hooks/useSettings";
 import { shortcutContextForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { ITEM_ICON_CLASS, type CommandPaletteActionItem } from "./CommandPalette.logic";
+import { SETTINGS_SECTION_ICONS } from "./settings/settingsSectionIcons";
 import {
   settingsForThisPlatform,
   SETTINGS_NAV_LABELS,
@@ -34,36 +34,39 @@ export function useCommandPaletteSettingsItems(
     composerRequiresModifier(settings.sendShortcut, ""),
   );
   if (!searching) return NO_SETTINGS_ITEMS;
-  return settingsForThisPlatform(availableSettingsSearchItems).map((item) => ({
-    kind: "action",
-    value: `setting:${item.id}`,
-    // Matches the English and the displayed language, like the settings search.
-    searchTerms: [
-      item.title,
-      SETTINGS_SECTION_LABELS[item.to],
-      SETTINGS_NAV_LABELS[item.to],
-      ...(item.searchTerms ?? []),
-    ].flatMap((term) => [messages(term), mSource(term)]),
-    title: messages(item.title),
-    // The group is already headed "Settings"; the row names only its section.
-    description: messages(SETTINGS_SECTION_LABELS[item.to]),
-    ...(item.secondary ? { secondary: true } : {}),
-    ...(item.keybindingCommand
-      ? {
-          shortcutCommand: item.keybindingCommand,
-          shortcutContext: shortcutContextForCommand(keybindings, item.keybindingCommand, {
-            context: { composerRequiresModifier: requiresModifier },
-          }),
-        }
-      : {}),
-    icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
-    run: async () => {
-      await navigate({
-        to: item.to,
-        hash: item.targetId ?? item.id,
-        replace: pathname === item.to,
-        hashScrollIntoView: false,
-      });
-    },
-  }));
+  return settingsForThisPlatform(availableSettingsSearchItems).map((item) => {
+    const SectionIcon = SETTINGS_SECTION_ICONS[item.to];
+    return {
+      kind: "action",
+      value: `setting:${item.id}`,
+      // Matches the English and the displayed language, like the settings search.
+      searchTerms: [
+        item.title,
+        SETTINGS_SECTION_LABELS[item.to],
+        SETTINGS_NAV_LABELS[item.to],
+        ...(item.searchTerms ?? []),
+      ].flatMap((term) => [messages(term), mSource(term)]),
+      title: messages(item.title),
+      // The group is already headed "Settings"; the row names only its section.
+      description: messages(SETTINGS_SECTION_LABELS[item.to]),
+      ...(item.secondary ? { secondary: true } : {}),
+      ...(item.keybindingCommand
+        ? {
+            shortcutCommand: item.keybindingCommand,
+            shortcutContext: shortcutContextForCommand(keybindings, item.keybindingCommand, {
+              context: { composerRequiresModifier: requiresModifier },
+            }),
+          }
+        : {}),
+      icon: <SectionIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({
+          to: item.to,
+          hash: item.targetId ?? item.id,
+          replace: pathname === item.to,
+          hashScrollIntoView: false,
+        });
+      },
+    };
+  });
 }

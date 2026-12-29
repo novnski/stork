@@ -1,30 +1,6 @@
-import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
-import {
-  CircleAlertIcon,
-  ArchiveIcon,
-  FlaskConicalIcon,
-  BotIcon,
-  PlugIcon,
-  CalendarClockIcon,
-  FolderTreeIcon,
-  GitBranchIcon,
-  GlobeIcon,
-  InfoIcon,
-  MessageSquareTextIcon,
-  MessagesSquareIcon,
-  PanelsTopLeftIcon,
-  KeyboardIcon,
-  KeyRoundIcon,
-  MicIcon,
-  PaletteIcon,
-  SearchIcon,
-  ServerIcon,
-  Settings2Icon,
-  ShieldCheckIcon,
-  WrenchIcon,
-  XIcon,
-} from "@novnski/icons";
+import { CircleAlertIcon, SearchIcon, XIcon } from "@novnski/icons";
 import { resolveEventKeys } from "@novnski/shared/keybindings";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
@@ -60,33 +36,8 @@ import {
   useHasSecretProvidersEnvironment,
 } from "./useAvailableSettingsSearchItems";
 import { handleSettingsSectionKeyDown } from "./settingsSectionNavigation";
+import { SETTINGS_SECTION_ICONS } from "./settingsSectionIcons";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
-
-const SETTINGS_SECTION_ICONS: Readonly<
-  Record<SettingsPath, ComponentType<{ className?: string }>>
-> = {
-  "/settings/general": Settings2Icon,
-  "/settings/diagnostics": WrenchIcon,
-  "/settings/voice": MicIcon,
-  "/settings/appearance": PaletteIcon,
-  "/settings/chat": MessageSquareTextIcon,
-  "/settings/projects": PanelsTopLeftIcon,
-  "/settings/keybindings": KeyboardIcon,
-  "/settings/providers": BotIcon,
-  "/settings/tools": PlugIcon,
-  "/settings/threads": MessagesSquareIcon,
-  "/settings/browser": GlobeIcon,
-  "/settings/scheduled-tasks": CalendarClockIcon,
-  "/settings/source-control": GitBranchIcon,
-  "/settings/worktrees": FolderTreeIcon,
-  "/settings/connections": ServerIcon,
-  "/settings/access": ShieldCheckIcon,
-  "/settings/secrets": KeyRoundIcon,
-  "/settings/maintenance": WrenchIcon,
-  "/settings/labs": FlaskConicalIcon,
-  "/settings/about": InfoIcon,
-  "/settings/archived": ArchiveIcon,
-};
 
 // Detail pages without a nav entry highlight the page that links to them.
 const SETTINGS_DETAIL_PAGE_PARENTS: Readonly<Record<string, SettingsPath>> = {

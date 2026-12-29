@@ -66,6 +66,16 @@ const SKIPPED: ReadonlySet<ThreadActionMenuId> = new Set([
   "copy-thread",
 ]);
 
+// Low-frequency thread actions stay searchable when typing without cluttering the Actions tab.
+const SEARCH_ONLY: ReadonlySet<ThreadActionMenuId> = new Set([
+  "auto-settle",
+  "copy",
+  "mark-unread",
+  "regenerate-title",
+  "turn-into-project",
+  "delete",
+]);
+
 const SEARCH_TERMS: Partial<Record<ThreadActionMenuId, ReadonlyArray<string>>> = {
   popout: ["popout", "pop out", "detach", "window", "new window", "main window"],
 };
@@ -82,11 +92,14 @@ export function useCommandPaletteThreadActions(input: {
 
   const toPaletteItem = (
     item: ContextMenuItem<ThreadActionMenuId>,
+    inheritedIcon?: (typeof ICONS)[keyof typeof ICONS],
   ): CommandPaletteActionItem | CommandPaletteSubmenuItem | null => {
     if (SKIPPED.has(item.id)) return null;
-    const Icon = item.icon ? ICONS[item.icon] : undefined;
+    const Icon = (item.icon ? ICONS[item.icon] : undefined) ?? inheritedIcon;
     const shared = {
       value: `thread-action:${item.id}`,
+      paletteCategory: "thread" as const,
+      ...(SEARCH_ONLY.has(item.id) ? { searchOnly: true } : {}),
       searchTerms: [...(SEARCH_TERMS[item.id] ?? [])],
       title: item.label,
       icon: Icon ? <Icon className={ITEM_ICON_CLASS} /> : null,
@@ -95,9 +108,9 @@ export function useCommandPaletteThreadActions(input: {
       ...(item.disabled ? { disabled: true } : {}),
     };
     if (item.children) {
-      // Palette search lists children directly, so they inherit the parent's disabled state.
+      // Palette search lists children directly, so they inherit the parent's disabled state and icon.
       const children = item.children.flatMap(
-        (child) => toPaletteItem(item.disabled ? { ...child, disabled: true } : child) ?? [],
+        (child) => toPaletteItem(item.disabled ? { ...child, disabled: true } : child, Icon) ?? [],
       );
       if (children.length === 0) return null;
       return {

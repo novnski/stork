@@ -16,10 +16,10 @@ describe("commandPaletteItems & hardwareKeyboardCommands & triageTarget", () => 
     { key: "thread:1", kind: "thread", title: "Fix voice input", searchTerms: [], run: noop },
   ];
 
-  it("filters actions-only with > prefix and hides projects on empty query", () => {
+  it("filters actions-only with > prefix and orders recent chats before actions on empty query", () => {
     expect(filterCommandPaletteItems(items, "", []).map((item) => item.key)).toEqual([
-      "settings",
       "thread:1",
+      "settings",
     ]);
     expect(filterCommandPaletteItems(items, ">set", []).map((item) => item.key)).toEqual([
       "settings",

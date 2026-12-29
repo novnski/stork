@@ -5,12 +5,14 @@ import type { Thread } from "../types";
 import { makeThreadFixture } from "../test-fixtures";
 import {
   buildProjectActionItems,
+  buildScopedRootGroups,
   buildThreadActionItems,
   filterCommandPaletteGroups,
   reduceCommandPaletteUiState,
   resolveAddProjectEntry,
   createCommandPaletteSearchState,
   reduceCommandPaletteSearchState,
+  type CommandPaletteActionItem,
   type CommandPaletteUiState,
 } from "./CommandPalette.logic";
 
@@ -413,5 +415,94 @@ describe("command palette search return", () => {
     state = reduceCommandPaletteSearchState(state, { type: "back" });
     expect(state.query).toBe(">new thread");
     expect(state.views).toHaveLength(0);
+  });
+});
+
+describe("buildScopedRootGroups", () => {
+  const makeAction = (
+    value: string,
+    overrides: Partial<CommandPaletteActionItem> = {},
+  ): CommandPaletteActionItem => ({
+    kind: "action",
+    value,
+    title: value,
+    searchTerms: [value],
+    icon: null,
+    run: async () => undefined,
+    ...overrides,
+  });
+
+  const actionItems: CommandPaletteActionItem[] = [
+    makeAction("new-chat", { paletteCategory: "chat-create" }),
+    makeAction("go-to-file", { paletteCategory: "core" }),
+    makeAction("search-project", { paletteCategory: "core" }),
+    makeAction("add-project", { paletteCategory: "workspace" }),
+    makeAction("toggle-diff", { paletteCategory: "thread" }),
+    makeAction("disabled-thread-action", { paletteCategory: "thread", disabled: true }),
+    makeAction("triage", { paletteCategory: "workspace", searchOnly: true }),
+    makeAction("open-settings", { paletteCategory: "setting" }),
+  ];
+  const recentThreads = [1, 2, 3, 4].map((index) => makeAction(`thread:${index}`));
+  const olderPriorityThread = makeAction("thread:older-priority");
+  const settingsSections = [makeAction("settings:providers"), makeAction("settings:keybindings")];
+  const priorityThreadItems = [recentThreads[1]!, olderPriorityThread];
+
+  const base = {
+    actionItems,
+    recentThreadItems: recentThreads,
+    priorityThreadItems,
+    settingsSectionItems: settingsSections,
+    activeProjectTitle: "Acvila",
+  };
+
+  it("scopes empty-query tabs cleanly while keeping searchOnly items searchable", () => {
+    expect(
+      buildScopedRootGroups({ ...base, scope: "all" }).map((group) => ({
+        value: group.value,
+        items: group.items.map((item) => item.value),
+      })),
+    ).toEqual([
+      { value: "recent-threads", items: ["thread:1", "thread:2", "thread:3"] },
+      { value: "actions", items: ["new-chat", "go-to-file", "search-project"] },
+    ]);
+
+    expect(
+      buildScopedRootGroups({ ...base, scope: "chats" }).map((group) => ({
+        value: group.value,
+        items: group.items.map((item) => item.value),
+      })),
+    ).toEqual([
+      { value: "priority-threads", items: ["thread:2", "thread:older-priority"] },
+      { value: "recent-threads", items: ["thread:1", "thread:3", "thread:4"] },
+      { value: "new-chat", items: ["new-chat"] },
+    ]);
+
+    expect(
+      buildScopedRootGroups({ ...base, scope: "actions" }).map((group) => ({
+        label: group.label,
+        items: group.items.map((item) => item.value),
+      })),
+    ).toEqual([
+      { label: "Workspace", items: ["new-chat", "go-to-file", "search-project", "add-project"] },
+      { label: "This chat · \u2068Acvila\u2069", items: ["toggle-diff"] },
+    ]);
+
+    expect(
+      buildScopedRootGroups({ ...base, scope: "settings" }).map((group) => ({
+        value: group.value,
+        items: group.items.map((item) => item.value),
+      })),
+    ).toEqual([
+      { value: "settings-sections", items: ["settings:providers", "settings:keybindings"] },
+    ]);
+
+    const matched = filterCommandPaletteGroups({
+      activeGroups: [{ value: "actions", label: "Actions", items: actionItems }],
+      query: "triage",
+      isInSubmenu: false,
+      projectSearchItems: [],
+      threadSearchItems: [],
+    });
+    expect(matched.flatMap((group) => group.items.map((item) => item.value))).toEqual(["triage"]);
   });
 });

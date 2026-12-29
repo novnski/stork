@@ -9,6 +9,7 @@ function item(
   title: string,
   kind: CommandPaletteItem["kind"],
   searchTerms: string[] = [],
+  extra: Partial<Pick<CommandPaletteItem, "category" | "searchOnly" | "secondary">> = {},
 ): CommandPaletteItem {
   return {
     key,
@@ -16,16 +17,21 @@ function item(
     kind,
     searchTerms,
     ...(kind === "thread" ? { threadSearch: { title, activityAt: NOW } } : {}),
+    ...extra,
     run: () => {},
   };
 }
 
 const items = [
-  item("new", "New thread in…", "action", ["project", "create"]),
-  item("settings", "Open settings", "action", ["preferences"]),
+  item("new", "New chat in…", "action", ["project", "create"], { category: "chat-create" }),
+  item("triage", "Triage an issue", "action", ["bug"], { category: "action", searchOnly: true }),
+  item("files", "Go to file", "action", ["browse"], { category: "thread-action" }),
+  item("settings", "Settings", "action", ["preferences"], { category: "setting" }),
+  item("appearance", "Appearance", "action", ["theme"], { category: "setting" }),
   item("project", "Mobile app", "project", ["/workspaces/mobile", "new thread"]),
   item("siva:one", "Keyboard shortcuts", "thread"),
   item("mac:one", "Mobile app layout", "thread"),
+  item("mac:open", "Current chat", "thread", [], { secondary: true }),
 ];
 const keys = (results: ReadonlyArray<{ readonly key: string }>) =>
   results.map((entry) => entry.key);
@@ -43,5 +49,26 @@ describe("filterCommandPaletteItems", () => {
       "mac:one",
     ]);
     expect(keys(filterCommandPaletteItems(items, "keyboard short", [], NOW))).toEqual(["siva:one"]);
+    expect(keys(filterCommandPaletteItems(items, "triage", [], NOW))).toEqual(["triage"]);
+  });
+
+  it("scopes empty-query tabs cleanly and omits active thread and searchOnly items", () => {
+    expect(keys(filterCommandPaletteItems(items, "", [], NOW, undefined, null, "all"))).toEqual([
+      "siva:one",
+      "mac:one",
+      "new",
+      "settings",
+    ]);
+    expect(keys(filterCommandPaletteItems(items, "", [], NOW, undefined, null, "chats"))).toEqual([
+      "siva:one",
+      "mac:one",
+      "new",
+    ]);
+    expect(keys(filterCommandPaletteItems(items, "", [], NOW, undefined, null, "actions"))).toEqual(
+      ["new", "files"],
+    );
+    expect(
+      keys(filterCommandPaletteItems(items, "", [], NOW, undefined, null, "settings")),
+    ).toEqual(["settings", "appearance"]);
   });
 });

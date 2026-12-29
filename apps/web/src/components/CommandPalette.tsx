@@ -1,3 +1,7 @@
+import {
+  nextCommandPaletteScope,
+  type CommandPaletteScope,
+} from "@novnski/client-runtime/state/command-palette";
 import { thrownErrorMessage } from "@novnski/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -65,20 +69,25 @@ import {
   ArrowLeftIcon,
   BotIcon,
   BugIcon,
+  CalendarClockIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
   CornerLeftUpIcon,
-  FileSearchIcon,
+  FileCode2Icon,
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  FolderSearchIcon,
+  KeyboardIcon,
+  MessageCircleIcon,
   MessageSquareDashedIcon,
   LinkIcon,
-  MessageSquareIcon,
   PaletteIcon,
   RotateCcwIcon,
+  ServerIcon,
   SettingsIcon,
+  ShieldCheckIcon,
   MonitorIcon,
   PinIcon,
   PinOffIcon,
@@ -87,6 +96,7 @@ import {
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
+  XIcon,
 } from "@novnski/icons";
 import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
@@ -220,6 +230,7 @@ import {
   browseInputEndPaddingClass,
   buildBrowseGroups,
   buildRootGroups,
+  buildScopedRootGroups,
   buildLinkedThreadActionItems,
   buildCommandPaletteRows,
   enumerateCommandPaletteItems,
@@ -252,6 +263,8 @@ import {
 } from "./CommandPalette.logic";
 import { resolveEnvironmentOptionLabel } from "./BranchToolbar.logic";
 import { CommandPaletteContent, type PendingInputSelection } from "./CommandPaletteContent";
+import { CommandPaletteQuickSettings } from "./CommandPaletteQuickSettings";
+import { CommandPaletteScopeBar } from "./CommandPaletteScopeBar";
 import {
   selectCommandPaletteClientSettings,
   useEnvironmentLookups,
@@ -295,8 +308,17 @@ import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
-import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
-import { CommandDialog, CommandDialogPopup, CommandFooterAction } from "./ui/command";
+import {
+  resolveShortcutCommand,
+  shortcutLabelForCommand,
+  threadJumpIndexFromCommand,
+} from "../keybindings";
+import {
+  CommandDialog,
+  CommandDialogPopup,
+  CommandFooterAction,
+  CommandShortcut,
+} from "./ui/command";
 import { Button } from "./ui/button";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { suggestAppAccessForRemote } from "./sourceControlAppAccessToast";
@@ -337,7 +359,7 @@ function openIntentView(
     case "change-theme":
       return {
         addonIcon: <PaletteIcon className={ADDON_ICON_CLASS} />,
-        groups: [{ value: "themes", label: resolve(msg("Change theme")), items: [] }],
+        groups: [{ value: "themes", label: resolve(msg("Theme")), items: [] }],
       };
     case "search":
     case "change-workspace-folder":
@@ -438,7 +460,7 @@ function CommandPaletteDialog(props: {
             ? gt`Search project contents`
             : gt`Command palette`
       }
-      className={cn("overflow-hidden", props.mode === "content" && "h-105")}
+      className={cn("overflow-hidden", props.mode === "content" && "h-[min(34rem,80vh)]")}
       data-command-palette="true"
       data-palette-mode={props.mode}
       data-testid="command-palette"
@@ -527,6 +549,10 @@ function OpenCommandPaletteDialog(props: {
       ? { query: "", views: [{ view, parentQuery: "" }] }
       : createCommandPaletteSearchState(initialSearch.query);
   });
+  const [scope, setScope] = useState<CommandPaletteScope>("all");
+  const [queryResetGeneration, setQueryResetGeneration] = useState(0);
+  const cardFeedSidebarEnabled = useClientSettings((settings) => settings.cardFeedSidebarEnabled);
+  const broadcastMode = useClientSettings((settings) => settings.broadcastMode);
   const { query, views: viewStack } = searchState;
   const viewGeneration = useRef(0);
   const setQuery = (query: string) => dispatchSearch({ type: "query", query });
@@ -549,7 +575,6 @@ function OpenCommandPaletteDialog(props: {
     if (value === "action:open-thread-pull-requests") preloadThreadPullRequestsPanel();
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
-  const cardFeedSidebarEnabled = useClientSettings((settings) => settings.cardFeedSidebarEnabled);
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
     reportFailure: false,
   });
@@ -1193,6 +1218,7 @@ function OpenCommandPaletteDialog(props: {
 
   const {
     threadItems: allThreadItems,
+    priorityThreadValues,
     threadMessageItems,
     leadingMessageValue,
     now: searchNow,
@@ -1209,14 +1235,17 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadValue = activeThread
     ? `thread:${activeThread.environmentId}:${activeThread.id}`
     : null;
-  const recentThreadItems = allThreadItems
+  const nonActiveThreadsByRecency = allThreadItems
     .filter((item) => item.value !== activeThreadValue)
     .toSorted(
       (left, right) =>
         (right.threadSearch ? threadRecentUse(right.threadSearch) : 0) -
         (left.threadSearch ? threadRecentUse(left.threadSearch) : 0),
-    )
-    .slice(0, RECENT_THREAD_LIMIT);
+    );
+  const priorityThreadItems = nonActiveThreadsByRecency.filter((item) =>
+    priorityThreadValues.has(item.value),
+  );
+  const recentThreadItems = nonActiveThreadsByRecency.slice(0, RECENT_THREAD_LIMIT);
 
   const pushPaletteView = useStableCallback((view: CommandPaletteView): void => {
     viewGeneration.current += 1;
@@ -1615,27 +1644,29 @@ function OpenCommandPaletteDialog(props: {
   const threadTarget = activeThread
     ? { description: activeThread.title, descriptionBelow: true }
     : {};
+  const activeProjectTitle =
+    projectPickerEntries.find((entry) => entry.isPreferred)?.group.displayName ??
+    currentProject?.title ??
+    null;
 
   if (projects.length > 0) {
-    const activeProjectTitle =
-      projectPickerEntries.find((entry) => entry.isPreferred)?.group.displayName ??
-      currentProject?.title ??
-      null;
-
     if (activeProjectTitle) {
       actionItems.push({
         kind: "action",
         value: "action:new-thread",
-        searchTerms: ["new thread", "chat", "create", "draft"],
+        paletteCategory: "chat-create",
+        searchTerms: ["new chat", "new thread", "chat", "create", "draft"],
         title: (
           <T>
-            New thread in{" "}
+            New chat in{" "}
             <span className="font-semibold">
-              <Var>{activeProjectTitle}</Var>
+              <bdi>
+                <Var>{activeProjectTitle}</Var>
+              </bdi>
             </span>
           </T>
         ),
-        searchTitle: gt`New thread in ${{ project: activeProjectTitle }}`,
+        searchTitle: gt`New chat in ${{ project: activeProjectTitle }}`,
         icon: <SquarePenIcon className={ITEM_ICON_CLASS} />,
         shortcutCommand: "chat.newLocal",
         run: async () => {
@@ -1652,20 +1683,58 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "submenu",
       value: "action:new-thread-in",
-      searchTerms: ["new thread", "project", "pick", "choose", "select"],
-      title: gt`New thread in...`,
-      icon: <SquarePenIcon className={ITEM_ICON_CLASS} />,
+      paletteCategory: "chat-create",
+      searchTerms: ["new chat", "new thread", "project", "pick", "choose", "select"],
+      title: gt`New chat in…`,
+      icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
       addonIcon: <SquarePenIcon className={ADDON_ICON_CLASS} />,
       groups: [{ value: NEW_THREAD_IN_GROUP, label: gt`Projects`, items: projectThreadItems }],
     });
   }
 
+  actionItems.push({
+    kind: "action",
+    value: "action:open-file-picker",
+    paletteCategory: "core",
+    searchTerms: ["go to file", "open file", "file picker", "find file", "quick open"],
+    title: gt`Go to file`,
+    icon: <FileCode2Icon className={ITEM_ICON_CLASS} />,
+    keepOpen: true,
+    shortcutCommand: "filePicker.toggle",
+    run: async () => {
+      openChildSearch("files", { query, linkedThreadSearch });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:search-project-contents",
+    paletteCategory: "core",
+    searchTerms: [
+      "search in project",
+      "search project contents",
+      "search project",
+      "find in files",
+      "grep",
+      "content search",
+      "text search",
+    ],
+    title: gt`Search in project`,
+    icon: <FolderSearchIcon className={ITEM_ICON_CLASS} />,
+    keepOpen: true,
+    shortcutCommand: "projectSearch.toggle",
+    run: async () => {
+      openChildSearch("content", { query, linkedThreadSearch });
+    },
+  });
+
   if (scratchTargetEnvironmentId !== null) {
     actionItems.push({
       kind: "action",
       value: "action:new-thread-without-project",
-      searchTerms: ["new thread", "no project", "without project", "none", "chat"],
-      title: gt`New thread without a project`,
+      paletteCategory: "chat-create",
+      searchTerms: ["new chat", "new thread", "no project", "without project", "none", "chat"],
+      title: gt`New chat without a project`,
       icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "chat.newWithoutProject",
       run: () => startScratchThread(scratchTargetEnvironmentId),
@@ -1676,6 +1745,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:triage",
+      paletteCategory: "workspace",
+      searchOnly: true,
       searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
       title: gt`Triage an issue`,
       description: gt`An agent investigates a Acvila problem and helps file an issue`,
@@ -1690,6 +1761,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "submenu",
       value: "action:custom-frontend",
+      paletteCategory: "workspace",
+      searchOnly: !isRunningCustomFrontend(),
       searchTerms: ["custom frontend", "development server", "build folder", "fork", "bundled"],
       title: gt`Custom frontend`,
       icon: <AppWindowIcon className={ITEM_ICON_CLASS} />,
@@ -1726,9 +1799,10 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "find-current-thread",
+      paletteCategory: "thread",
       ...threadTarget,
-      title: gt`Find in current thread`,
-      searchTerms: ["find", "search", "messages", "plans"],
+      title: gt`Find in chat`,
+      searchTerms: ["find", "find in current thread", "search", "messages", "plans"],
       icon: <TextSearchIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "chat.find",
       run: async () => {
@@ -1741,6 +1815,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "find-in-browser-page",
+      paletteCategory: "thread",
       title: gt`Find on page in browser`,
       searchTerms: ["find", "search", "browser", "preview", "page"],
       icon: <TextSearchIcon className={ITEM_ICON_CLASS} />,
@@ -1752,7 +1827,9 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  if (portForwardItem) actionItems.push(portForwardItem);
+  if (portForwardItem) {
+    actionItems.push({ ...portForwardItem, paletteCategory: "workspace" });
+  }
 
   const promptLinkTarget = paletteRouteTarget
     ? paletteRouteTarget.kind === "server"
@@ -1780,6 +1857,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:copy-prompt-link",
+      paletteCategory: "thread",
+      searchOnly: true,
       searchTerms: ["copy", "share", "prompt", "link"],
       title: gt`Copy prompt link`,
       icon: <LinkIcon className={ITEM_ICON_CLASS} />,
@@ -1789,6 +1868,8 @@ function OpenCommandPaletteDialog(props: {
       actionItems.push({
         kind: "action",
         value: "action:copy-prompt-link-with-context",
+        paletteCategory: "thread",
+        searchOnly: true,
         searchTerms: ["copy", "share", "prompt", "link", "repository", "model"],
         title: gt`Copy prompt link with repo and model`,
         icon: <LinkIcon className={ITEM_ICON_CLASS} />,
@@ -1812,6 +1893,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:copy-thread-reference",
+      paletteCategory: activeThread ? "thread" : "workspace",
       descriptionBelow: true,
       searchTerms: [...activeThreadReferenceCopyTarget.paletteSearchTerms],
       title: activeThreadReferenceCopyTarget.paletteTitle,
@@ -1830,6 +1912,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:copy-thread-link",
+      paletteCategory: "thread",
+      searchOnly: true,
       descriptionBelow: true,
       searchTerms: [...target.paletteSearchTerms],
       title: target.paletteTitle,
@@ -1847,9 +1931,10 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:link-pull-request",
+      paletteCategory: "thread",
       ...threadTarget,
       searchTerms: ["link", "pull request", "pr", "merge request", "mr", "attach", "stack"],
-      title: gt`Link pull request to thread`,
+      title: gt`Link pull request`,
       icon: <PullRequestGlyph.link className={ITEM_ICON_CLASS} />,
       run: async () => {
         openLinkPullRequestDialog(threadRef);
@@ -1858,6 +1943,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:open-thread-pull-requests",
+      paletteCategory: "thread",
       ...threadTarget,
       searchTerms: ["pull requests", "merge requests", "issues", "linked", "stack", "prs", "mrs"],
       title: gt`Show linked items`,
@@ -1880,6 +1966,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:open-thread-subagents",
+      paletteCategory: "thread",
       ...threadTarget,
       searchTerms: ["subagents", "agents", "lineage", "delegated", "children", "panel"],
       title: gt`Show subagents`,
@@ -1896,6 +1983,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:share-thread-with-guest",
+      paletteCategory: "thread",
       ...threadTarget,
       searchTerms: ["share", "guest", "invite", "link", "teammate"],
       title: gt`Share with guest`,
@@ -1911,6 +1999,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:restart-agent-session",
+      paletteCategory: "thread",
       ...threadTarget,
       searchTerms: ["restart", "reset", "reload", "agent", "session", "skills", "plugins", "mcp"],
       title: gt`Restart agent session`,
@@ -1946,36 +2035,11 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push(...currentThreadActionItems);
 
-  actionItems.push({
-    kind: "action",
-    value: "action:open-file-picker",
-    searchTerms: ["go to file", "open file", "file picker", "find file", "quick open"],
-    title: gt`Go to file`,
-    icon: <FileSearchIcon className={ITEM_ICON_CLASS} />,
-    keepOpen: true,
-    shortcutCommand: "filePicker.toggle",
-    run: async () => {
-      openChildSearch("files", { query, linkedThreadSearch });
-    },
-  });
-
-  actionItems.push({
-    kind: "action",
-    value: "action:search-project-contents",
-    searchTerms: ["search project", "find in files", "grep", "content search", "text search"],
-    title: gt`Search project contents`,
-    icon: <TextSearchIcon className={ITEM_ICON_CLASS} />,
-    keepOpen: true,
-    shortcutCommand: "projectSearch.toggle",
-    run: async () => {
-      openChildSearch("content", { query, linkedThreadSearch });
-    },
-  });
-
   if (newProjectEnvironmentOptions.length > 0) {
     actionItems.push({
       kind: "action",
       value: "action:new-project",
+      paletteCategory: "workspace",
       searchTerms: ["new project", "create project", "empty", "repository", "repo", "git init"],
       title: gt`New project`,
       icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
@@ -1989,6 +2053,7 @@ function OpenCommandPaletteDialog(props: {
   const addProjectAction: CommandPaletteActionItem = {
     kind: "action",
     value: "action:add-project",
+    paletteCategory: projects.length === 0 ? "core" : "workspace",
     searchTerms: [
       "add project",
       "folder",
@@ -2021,6 +2086,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:add-project:wsl-folder",
+      paletteCategory: "workspace",
+      searchOnly: true,
       searchTerms: ["add project", "open", "wsl", "linux", "folder", "directory"],
       title: gt`Open WSL folder`,
       description: wslAddProjectEnvironmentOption.label,
@@ -2037,30 +2104,15 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push(changeThemeItem);
   actionItems.push(changeAppearanceItem);
-
   actionItems.push(themeEditorItem);
-
-  actionItems.push({
-    kind: "action",
-    value: "action:toggle-boring-sidebar",
-    title: cardFeedSidebarEnabled ? gt`Switch to chat sidebar` : gt`Switch to card feed sidebar`,
-    searchTerms: [
-      "toggle card feed sidebar",
-      "toggle boring sidebar",
-      "flat list",
-      "group by project",
-      "project folders",
-      gt`Card feed sidebar (flat list)`,
-    ],
-    icon: <FolderIcon className={ITEM_ICON_CLASS} />,
-    run: () => updateClientSettings({ cardFeedSidebarEnabled: !cardFeedSidebarEnabled }),
-  });
 
   if (environments.some((environment) => environment.serverConfig !== null)) {
     actionItems.push({
       kind: "action",
       value: "action:pull-requests",
+      paletteCategory: "workspace",
       searchTerms: [
+        "open pull requests",
         ...new Set(
           sourceControlClients.definitions.flatMap((definition) => {
             const shortLabel = definition.changeRequest.shortLabel.toLowerCase();
@@ -2076,7 +2128,7 @@ function OpenCommandPaletteDialog(props: {
         "merge",
         "branch",
       ],
-      title: gt`Open pull requests`,
+      title: gt`Pull requests`,
       icon: <PullRequestGlyph.pullRequest className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
@@ -2092,8 +2144,9 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:issues",
-      searchTerms: ["issues", "issue", "bugs", "tracker", "github", "triage"],
-      title: gt`Open issues`,
+      paletteCategory: "workspace",
+      searchTerms: ["open issues", "issues", "issue", "bugs", "tracker", "github", "triage"],
+      title: gt`Issues`,
       icon: <IssueGlyph.issue className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/issues", search: readIssueListPreferences() });
@@ -2104,7 +2157,9 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push({
     kind: "action",
     value: "action:use-in-another-app",
+    paletteCategory: "workspace",
     searchTerms: [
+      "use acvila in another app",
       "mcp",
       "connector",
       "another app",
@@ -2117,7 +2172,7 @@ function OpenCommandPaletteDialog(props: {
       "openclaw",
       "hermes",
     ],
-    title: gt`Use Acvila in another app (MCP)`,
+    title: gt`Connect another app (MCP)`,
     icon: <PlugIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       openUseInAnotherApp(
@@ -2133,8 +2188,17 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:workflows",
-      searchTerms: ["workflows", "workflow", "runs", "automation", "definitions", "schedule"],
-      title: gt`Open workflows`,
+      paletteCategory: "workspace",
+      searchTerms: [
+        "open workflows",
+        "workflows",
+        "workflow",
+        "runs",
+        "automation",
+        "definitions",
+        "schedule",
+      ],
+      title: gt`Workflows`,
       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/workflows" });
@@ -2145,8 +2209,19 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push({
     kind: "action",
     value: "action:usage",
-    searchTerms: ["usage", "use", "tokens", "cost", "spend", "limits", "stats", "analytics"],
-    title: gt`Open usage`,
+    paletteCategory: "workspace",
+    searchTerms: [
+      "open usage",
+      "usage",
+      "use",
+      "tokens",
+      "cost",
+      "spend",
+      "limits",
+      "stats",
+      "analytics",
+    ],
+    title: gt`Usage`,
     icon: <ChartNoAxesColumnIcon className={ITEM_ICON_CLASS} />,
     shortcutCommand: "usage.open",
     run: async () => {
@@ -2156,10 +2231,12 @@ function OpenCommandPaletteDialog(props: {
 
   for (const direction of [1, -1] as const) {
     const title =
-      direction === 1 ? gt`Focus Next Workspace Area` : gt`Focus Previous Workspace Area`;
+      direction === 1 ? gt`Focus next workspace area` : gt`Focus previous workspace area`;
     actionItems.push({
       kind: "action",
       value: `action:workspace-focus:${direction}`,
+      paletteCategory: "workspace",
+      searchOnly: true,
       title,
       searchTerms: [title, "accessibility", "navigation", "focus", "F6"],
       icon: <MonitorIcon className={ITEM_ICON_CLASS} />,
@@ -2170,16 +2247,60 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  actionItems.push({
-    kind: "action",
-    value: "action:settings",
-    searchTerms: ["settings", "preferences", "configuration", "keybindings"],
-    title: gt`Open settings`,
-    icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
-    run: async () => {
-      await navigate({ to: "/settings" });
+  actionItems.push(
+    {
+      kind: "action",
+      value: "action:toggle-broadcast-mode",
+      paletteCategory: "setting",
+      searchOnly: true,
+      checked: broadcastMode,
+      searchTerms: ["broadcast mode", "hide secrets", "privacy", "screen share", "stream"],
+      title: gt`Broadcast mode`,
+      description: gt`Hide secrets on screen`,
+      icon: <ShieldCheckIcon className={ITEM_ICON_CLASS} />,
+      ...(broadcastMode
+        ? {
+            titleTrailingContent: (
+              <CheckIcon className="ms-auto size-4 shrink-0 text-muted-foreground/70" />
+            ),
+          }
+        : {}),
+      run: async () => {
+        void updateClientSettings({ broadcastMode: !broadcastMode });
+      },
     },
-  });
+    {
+      kind: "action",
+      value: "action:toggle-boring-sidebar",
+      paletteCategory: "setting",
+      searchOnly: true,
+      title: cardFeedSidebarEnabled ? gt`Switch to chat sidebar` : gt`Switch to card feed sidebar`,
+      searchTerms: [
+        "toggle card feed sidebar",
+        "toggle boring sidebar",
+        "flat list",
+        "group by project",
+        "project folders",
+        gt`Card feed sidebar (flat list)`,
+      ],
+      icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        void updateClientSettings({ cardFeedSidebarEnabled: !cardFeedSidebarEnabled });
+      },
+    },
+    {
+      kind: "action",
+      value: "action:settings",
+      paletteCategory: "setting",
+      searchOnly: true,
+      searchTerms: ["open settings", "settings", "preferences", "configuration", "keybindings"],
+      title: gt`Settings`,
+      icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/settings", replace: pathname === "/settings" });
+      },
+    },
+  );
 
   // Every group, so an archived project's thread still opens its own settings.
   const currentProjectGroup =
@@ -2196,6 +2317,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:project-pin",
+      paletteCategory: "workspace",
+      searchOnly: true,
       searchTerms: ["pin", "unpin", "project", "favorite"],
       title: currentProjectGroup.pinned ? gt`Unpin project` : gt`Pin project`,
       description: currentProjectGroup.displayName,
@@ -2213,6 +2336,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:project-settings",
+      paletteCategory: "setting",
+      searchOnly: true,
       searchTerms: [
         "project",
         "settings",
@@ -2239,7 +2364,115 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  const settingsSectionItems: CommandPaletteActionItem[] = [
+    {
+      kind: "action",
+      value: "settings-jump:providers",
+      searchTerms: ["providers", "models", "agents"],
+      title: gt`Providers & models`,
+      description: gt`Agents`,
+      icon: <BotIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/settings/providers", replace: pathname === "/settings/providers" });
+      },
+    },
+    {
+      kind: "action",
+      value: "settings-jump:tools",
+      searchTerms: ["mcp", "tools", "connectors"],
+      title: gt`MCP & tools`,
+      description: gt`Agents`,
+      icon: <PlugIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/settings/tools", replace: pathname === "/settings/tools" });
+      },
+    },
+    {
+      kind: "action",
+      value: "settings-jump:keybindings",
+      searchTerms: ["keybindings", "shortcuts"],
+      title: gt`Keybindings`,
+      description: gt`General`,
+      icon: <KeyboardIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({
+          to: "/settings/keybindings",
+          replace: pathname === "/settings/keybindings",
+        });
+      },
+    },
+    ...(contextualProjectGroup
+      ? [
+          {
+            kind: "action" as const,
+            value: "settings-jump:project",
+            searchTerms: ["project", "settings", contextualProjectGroup.displayName],
+            title: gt`Project settings`,
+            description: contextualProjectGroup.displayName,
+            icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+            run: async () => {
+              const targetPath = `/projects/${encodeURIComponent(contextualProjectGroup.projectKey)}`;
+              await navigate({
+                to: "/projects/$projectKey",
+                params: { projectKey: contextualProjectGroup.projectKey },
+                replace: pathname === targetPath,
+              });
+            },
+          },
+        ]
+      : []),
+    {
+      kind: "action",
+      value: "settings-jump:connections",
+      searchTerms: ["environments", "connections", "remote"],
+      title: gt`Environments`,
+      description: gt`Connections`,
+      icon: <ServerIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({
+          to: "/settings/connections",
+          replace: pathname === "/settings/connections",
+        });
+      },
+    },
+    {
+      kind: "action",
+      value: "settings-jump:scheduled-tasks",
+      searchTerms: ["automations", "scheduled tasks"],
+      title: gt`Automations`,
+      description: gt`Scheduled tasks`,
+      icon: <CalendarClockIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({
+          to: "/settings/scheduled-tasks",
+          replace: pathname === "/settings/scheduled-tasks",
+        });
+      },
+    },
+    {
+      kind: "action",
+      value: "settings-jump:all",
+      searchTerms: ["settings", "all settings", "preferences"],
+      title: gt`All settings`,
+      icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/settings", replace: pathname === "/settings" });
+      },
+    },
+  ];
+
   const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  const scopedRootGroups = buildScopedRootGroups(
+    {
+      scope,
+      actionItems,
+      recentThreadItems,
+      priorityThreadItems,
+      settingsSectionItems,
+      activeProjectTitle,
+    },
+    messages,
+  );
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
@@ -2269,7 +2502,7 @@ function OpenCommandPaletteDialog(props: {
                 ? changeThemeItem.groups
                 : currentView?.groups[0]?.value === "appearance"
                   ? changeAppearanceItem.groups
-                  : (currentView?.groups ?? rootGroups);
+                  : (currentView?.groups ?? scopedRootGroups);
 
   const isLinkedThreadSearch =
     linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
@@ -2282,7 +2515,7 @@ function OpenCommandPaletteDialog(props: {
         ? {
             allOptions: {
               rootGroups,
-              nestedItems: buildNestedSearchItems(actionItems, deferredQuery),
+              nestedItems: isActionsOnly ? [] : buildNestedSearchItems(actionItems, deferredQuery),
             },
           }
         : {}),
@@ -2301,7 +2534,7 @@ function OpenCommandPaletteDialog(props: {
                   hidingAnywhere,
                 ),
                 query: linkedThreadSearch.query,
-                icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+                icon: <MessageCircleIcon className={ITEM_ICON_CLASS} />,
                 runThread: async (thread) => {
                   await navigate({
                     to: "/$environmentId/$threadId",
@@ -3239,6 +3472,17 @@ function OpenCommandPaletteDialog(props: {
     return resolvedPath.length > 0 ? resolvedPath : undefined;
   })();
 
+  const showScopeBar =
+    !isSubmenu && !isBrowsing && workspaceFolder === null && !isLinkedThreadSearch;
+  const isSearchingRoot = showScopeBar && query.trim().length > 0;
+  function selectPaletteScope(nextScope: CommandPaletteScope): void {
+    setScope(nextScope);
+    if (query.length > 0) setQuery("");
+    highlightClearedRef.current = false;
+    highlightItem(null);
+    void resultListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }
+
   function isPrimaryModifierPressed(event: KeyboardEvent<HTMLInputElement>): boolean {
     return useMetaForMod ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
   }
@@ -3354,6 +3598,22 @@ function OpenCommandPaletteDialog(props: {
     if (event.shiftKey && (event.key === "Home" || event.key === "End")) {
       // Base UI's list navigation would cancel these; they extend the text selection.
       (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+      return;
+    }
+
+    if (
+      event.key === "Tab" &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      showScopeBar &&
+      !isSearchingRoot &&
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229
+    ) {
+      (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+      event.preventDefault();
+      selectPaletteScope(nextCommandPaletteScope(scope, event.shiftKey ? -1 : 1));
       return;
     }
 
@@ -3613,6 +3873,20 @@ function OpenCommandPaletteDialog(props: {
     await submitBrowseFolder(pickedPath, closeProjectView, "picked");
   };
 
+  const showQuickSettingsInAll = showScopeBar && !isSearchingRoot && scope === "all";
+  const showQuickSettingsInSettings = showScopeBar && !isSearchingRoot && scope === "settings";
+  const quickSettingsCard =
+    showQuickSettingsInAll || showQuickSettingsInSettings ? (
+      <CommandPaletteQuickSettings
+        variant={showQuickSettingsInSettings ? "full" : "compact"}
+        onOpenAllThemes={() => pushPaletteView(changeThemeItem)}
+        onOpenSettings={() => {
+          setOpen(false);
+          void navigate({ to: "/settings" });
+        }}
+      />
+    ) : null;
+
   const submitButtonId = useId();
   const browseSubmitLabel =
     isCloneDestinationStep && !canCloneProject
@@ -3622,6 +3896,8 @@ function OpenCommandPaletteDialog(props: {
         : workspaceFolder !== null
           ? gt`This connection cannot change threads.`
           : gt`This connection cannot add projects.`;
+  const hasSubmitAccessory =
+    newProjectFlow !== null || addProjectCloneFlow?.step === "repository" || isBrowsing;
   const inputAccessory =
     newProjectFlow !== null ? (
       <CommandPaletteSubmitButton
@@ -3678,6 +3954,33 @@ function OpenCommandPaletteDialog(props: {
           }
         }}
       />
+    ) : query.length > 0 ? (
+      <button
+        type="button"
+        aria-label={gt`Clear search`}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          setQuery("");
+          setQueryResetGeneration((generation) => generation + 1);
+          highlightClearedRef.current = false;
+          highlightItem(null);
+        }}
+        className="absolute inset-e-3.5 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-foreground/[0.08] text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.14] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <XIcon className="size-3" aria-hidden />
+      </button>
+    ) : showScopeBar ? (
+      (() => {
+        const toggleShortcut = shortcutLabelForCommand(keybindings, "commandPalette.toggle");
+        return toggleShortcut ? (
+          <CommandShortcut
+            aria-hidden
+            className="pointer-events-none absolute inset-e-3.5 top-1/2 -translate-y-1/2 max-sm:hidden"
+          >
+            {toggleShortcut}
+          </CommandShortcut>
+        ) : null;
+      })()
     ) : null;
 
   const footerActionLabel =
@@ -3690,8 +3993,13 @@ function OpenCommandPaletteDialog(props: {
       : addProjectCloneFlow?.step === "repository"
         ? (remoteProjectButtonLabel ?? gt`Continue`)
         : !canSubmitBrowsePath || hasHighlightedBrowseItem
-          ? gt`Select`
+          ? showScopeBar
+            ? gt({ context: "command palette footer action" })`Open`
+            : gt`Select`
           : undefined;
+
+  const activeBranch = activeThread?.branch ?? null;
+  const hasActiveContext = Boolean(activeProjectTitle || activeBranch);
 
   const footerTrailing = canOpenProjectFromFileManager ? (
     <CommandFooterAction
@@ -3711,15 +4019,30 @@ function OpenCommandPaletteDialog(props: {
     <span className="text-muted-foreground text-xs">
       <T>Searching messages…</T>
     </span>
+  ) : showScopeBar && hasActiveContext ? (
+    <span className="min-w-0 max-w-44 truncate text-muted-foreground/80 text-xs max-sm:hidden">
+      {activeProjectTitle ? <bdi>{activeProjectTitle}</bdi> : null}
+      {activeProjectTitle && activeBranch ? <span aria-hidden> · </span> : null}
+      {activeBranch ? <bdi dir="ltr">{activeBranch}</bdi> : null}
+    </span>
   ) : null;
 
   return (
     <CommandPaletteContent
-      key={`${viewStack.length}-${browseGeneration}-${isBrowsing}-${newProjectFlow ? "new-project" : (addProjectCloneFlow?.step ?? "none")}`}
+      key={`${viewStack.length}-${browseGeneration}-${isBrowsing}-${showScopeBar ? scope : "root"}-${queryResetGeneration}-${newProjectFlow ? "new-project" : (addProjectCloneFlow?.step ?? "none")}`}
       aria-label={gt`Command palette`}
       autoHighlight={autoHighlightsFirstRow ? "always" : false}
       footerActionLabel={footerActionLabel}
       footerTrailing={footerTrailing}
+      headerSlot={
+        showScopeBar && !isSearchingRoot ? (
+          <CommandPaletteScopeBar
+            scope={scope}
+            priorityChatCount={priorityThreadItems.length}
+            onSelectScope={selectPaletteScope}
+          />
+        ) : undefined
+      }
       inputAccessory={inputAccessory}
       inputProps={{
         className:
@@ -3732,9 +4055,9 @@ function OpenCommandPaletteDialog(props: {
                     willCreateProjectPath,
                     hasHighlightedBrowseItem,
                   })
-                : undefined,
+                : "*:data-[slot=autocomplete-input]:pr-14!",
         placeholder: inputPlaceholder,
-        "aria-describedby": inputAccessory ? submitButtonId : undefined,
+        "aria-describedby": hasSubmitAccessory ? submitButtonId : undefined,
         ...(isBrowsing ? { dir: "ltr" } : {}),
         ...(isSubmenu
           ? {
@@ -3814,6 +4137,8 @@ function OpenCommandPaletteDialog(props: {
         <CommandPaletteVirtualizedResults
           rows={resultRows.rows}
           listRef={resultListRef}
+          listHeader={showQuickSettingsInSettings ? quickSettingsCard : null}
+          listFooter={showQuickSettingsInAll ? quickSettingsCard : null}
           highlight={highlight}
           pendingItemValue={pendingBrowseItemValue}
           isActionsOnly={isActionsOnly}

@@ -70,6 +70,7 @@ import { environmentPresentations } from "../../state/environments.ts";
 import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
 import { readNewThreadProject } from "../../state/newThreadProject.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
+import type { ThemePreference } from "../../state/preferences.logic.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { useThreadSearch } from "../../state/threadList.ts";
@@ -81,17 +82,24 @@ import {
 } from "../../state/threads.ts";
 import { launchingChatsAtom, withLaunchingThreads } from "../../state/threadOutbox.ts";
 import { Icon } from "../../ui/Icon.tsx";
+import { ChipRow } from "../../ui/MenuChips.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
+import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { useCanMoveThreadWorkspace } from "../thread/useThreadWorkspace.ts";
 import { startTriage } from "../triage/useStartTriage.ts";
 import {
+  COMMAND_PALETTE_SCOPES,
+  COMMAND_PALETTE_SCOPE_LABELS,
+  MOBILE_COMMAND_PALETTE_SECTION_LABELS,
   type CommandPaletteItem,
   type CommandPaletteResult,
+  type CommandPaletteScope,
   filterCommandPaletteItems,
+  mobileCommandPaletteSectionKind,
   nextPaletteIndex,
 } from "./commandPaletteItems.ts";
 import { type HardwareKeyboardCommand, threadJumpIndex } from "./hardwareKeyboardCommands.ts";
@@ -111,6 +119,7 @@ export const commandPaletteOpenAtom = Atom.make(false).pipe(
 );
 
 const queryAtom = Atom.make("").pipe(Atom.keepAlive);
+const scopeAtom = Atom.make<CommandPaletteScope>("all").pipe(Atom.keepAlive);
 const openedAtAtom = Atom.make(0).pipe(Atom.keepAlive);
 const selectionAtom = Atom.make<string | null>(null).pipe(Atom.keepAlive);
 
@@ -124,6 +133,8 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   threadRows: "text.alignleft",
   environments: "desktopcomputer",
   scheduledTasks: "clock",
+  tools: "wrench",
+  homeWidgets: "square.grid.2x2",
   usage: "chart.bar.xaxis",
   archive: "archivebox",
   triage: "stethoscope",
@@ -156,6 +167,10 @@ type PaletteListRow = {
     readonly index: number;
     readonly selected: boolean;
     readonly detail: string | null;
+  };
+  quickAppearance: {
+    readonly heading: string;
+    readonly selected: ThemePreference;
   };
   /** `footer` is the note under results that more may still arrive. */
   status: { readonly text: string; readonly footer: boolean };
@@ -250,8 +265,51 @@ function PaletteRowView(props: PaletteListRow["item"]) {
 const renderers: ListRenderers<PaletteListRow> = {
   section: ({ item }) => <PaletteSectionHeader title={item.data.title} />,
   item: ({ item }) => <PaletteRowView {...item.data} />,
+  quickAppearance: ({ item }) => <PaletteQuickAppearanceRow {...item.data} />,
   status: ({ item }) => <PaletteStatusRow {...item.data} />,
 };
+
+function PaletteQuickAppearanceRow(props: PaletteListRow["quickAppearance"]) {
+  const theme = useTheme();
+  const m = useMessages();
+  return (
+    <View layout={{ paddingLeft: 16, paddingRight: 16, paddingTop: 10, paddingBottom: 6, gap: 6 }}>
+      <Text fontSize={13} color={theme.muted} layout={{ paddingLeft: 4 }}>
+        {props.heading}
+      </Text>
+      <View
+        layout={{ padding: 12, gap: 8 }}
+        style={{
+          background: theme.groupedCard,
+          cornerRadius: 16,
+          cornerCurve: "continuous",
+        }}
+      >
+        <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Icon name="paintbrush" size={16} color={theme.iconMuted} />
+          <Text fontSize={14} fontWeight="medium" color={theme.foreground}>
+            {m(msg("Appearance"))}
+          </Text>
+        </View>
+        <SegmentedControl
+          compact
+          options={[
+            {
+              value: "auto" as const,
+              label: m(msg({ context: "appearance follows the system" })`System`),
+            },
+            { value: "light" as const, label: m(msg({ context: "light appearance" })`Light`) },
+            { value: "dark" as const, label: m(msg({ context: "dark appearance" })`Dark`) },
+          ]}
+          selected={props.selected}
+          onSelect={(next) => {
+            void savePreferences({ theme: next });
+          }}
+        />
+      </View>
+    </View>
+  );
+}
 
 function PaletteSectionHeader(props: { readonly title: string }) {
   const theme = useTheme();
@@ -302,6 +360,7 @@ function OpenCommandPaletteContent() {
   const insets = useSafeArea("left", "right");
   const bottomInset = useBottomInset();
   const query = useAtomValue(queryAtom);
+  const scope = useAtomValue(scopeAtom);
   const now = useAtomValue(openedAtAtom);
   const activeRoute = useAtomValue(activeNavigationRouteAtom);
   const presentationById = useAtomValue(environmentPresentations.presentationsAtom);
@@ -310,6 +369,7 @@ function OpenCommandPaletteContent() {
   const projects = useAtomValue(environmentProjects.projectsAtom);
   const threads = useAtomValue(paletteThreadShellsAtom);
   const draft = useAtomValue(newChatDraftAtom);
+  const themePreference = useAtomValue(preferencesAtom, (prefs) => prefs.theme);
   const boringSidebarEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.boringSidebarEnabled);
 
   const selection = useAtomValue(selectionAtom);
@@ -404,13 +464,15 @@ function OpenCommandPaletteContent() {
       {
         key: "newTask",
         kind: "action",
-        title: m(msg("New thread in…")),
-        searchTerms: ["new task", "chat", "create", "project"],
+        category: "chat-create",
+        title: m(msg("New chat in…")),
+        searchTerms: ["new thread", "new task", "chat", "create", "project"],
         run: () => runCommand("newTask"),
       },
       {
         key: "addProject",
         kind: "action",
+        category: "action",
         title: m(msg("Add project")),
         searchTerms: ["folder", "clone", "repository", "git"],
         run: () => openTabDetail("Chats", "AddProject"),
@@ -418,65 +480,92 @@ function OpenCommandPaletteContent() {
       {
         key: "settings",
         kind: "action",
-        title: m(msg("Open settings")),
-        searchTerms: ["preferences", "configuration"],
+        category: "setting",
+        title: m(msg("Settings")),
+        searchTerms: ["open settings", "preferences", "configuration"],
         run: () => openAppLink({ kind: "settings", screen: { name: "Settings" } }),
       },
       {
         key: "appearance",
         kind: "action",
+        category: "setting",
         title: m(msg("Appearance")),
         searchTerms: ["theme", "colors", "dark", "light"],
         run: () => openAppLink({ kind: "settings", screen: { name: "Appearance" } }),
       },
       {
-        key: "threadRows",
-        kind: "action",
-        title: m(msg("Swipe actions")),
-        searchTerms: ["full swipe", "second button", "thread list"],
-        run: () => openAppLink({ kind: "settings", screen: { name: "ThreadRows" } }),
-      },
-      {
         key: "environments",
         kind: "action",
+        category: "setting",
         title: m(msg("Manage environments")),
         searchTerms: ["connections", "server", "remote"],
         run: () => openAppLink({ kind: "settings", screen: { name: "Environments" } }),
       },
       {
-        key: "scheduledTasks",
-        kind: "action",
-        title: m(msg("Scheduled tasks")),
-        searchTerms: ["schedule", "automations", "recurring"],
-        run: () => openAppLink({ kind: "settings", screen: { name: "ScheduledTasks" } }),
-      },
-      {
         key: "tools",
         kind: "action",
+        category: "setting",
         title: m(msg("MCP servers")),
         searchTerms: ["tools", "mcp", "sign in", "oauth"],
         run: () => openAppLink({ kind: "settings", screen: { name: "Tools" } }),
       },
       {
-        key: "homeWidgets",
+        key: "scheduledTasks",
         kind: "action",
-        title: m(msg("Home Screen widgets")),
-        searchTerms: ["widget"],
-        run: () => openAppLink({ kind: "settings", screen: { name: "HomeWidgets" } }),
+        category: "setting",
+        title: m(msg("Scheduled tasks")),
+        searchTerms: ["schedule", "automations", "recurring"],
+        run: () => openAppLink({ kind: "settings", screen: { name: "ScheduledTasks" } }),
       },
       {
         key: "usage",
         kind: "action",
+        category: "setting",
         title: m(msg({ context: "command, opens usage settings" })`Usage`),
         searchTerms: ["limits", "accounts", "quota"],
         run: () => openAppLink({ kind: "usage" }),
       },
       {
+        key: "threadRows",
+        kind: "action",
+        category: "setting",
+        title: m(msg("Swipe actions")),
+        searchTerms: ["full swipe", "second button", "thread list"],
+        run: () => openAppLink({ kind: "settings", screen: { name: "ThreadRows" } }),
+      },
+      {
+        key: "homeWidgets",
+        kind: "action",
+        category: "setting",
+        title: m(msg("Home Screen widgets")),
+        searchTerms: ["widget"],
+        run: () => openAppLink({ kind: "settings", screen: { name: "HomeWidgets" } }),
+      },
+      {
         key: "archive",
         kind: "action",
+        category: "setting",
         title: m(msg("Archived threads")),
         searchTerms: ["restore", "history"],
         run: () => openAppLink({ kind: "settings", screen: { name: "Archive" } }),
+      },
+      {
+        key: "toggleBoringSidebar",
+        kind: "action",
+        category: "setting",
+        searchOnly: true,
+        title: boringSidebarEnabled
+          ? m(msg("Switch to card feed sidebar"))
+          : m(msg("Switch to chat sidebar")),
+        searchTerms: [
+          "toggle card feed sidebar",
+          "toggle boring sidebar",
+          "flat list",
+          "group by project",
+          "project folders",
+          m(msg("Card feed sidebar (flat list)")),
+        ],
+        run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
       },
     ];
 
@@ -484,6 +573,7 @@ function OpenCommandPaletteContent() {
       actions.push({
         key: "toggleInspector",
         kind: "action",
+        category: "action",
         title: m(msg("Toggle inspector")),
         searchTerms: ["inspector", "pane", "sidebar", "right", "files", "git", "panel"],
         run: () => runCommand("toggleInspector"),
@@ -493,34 +583,20 @@ function OpenCommandPaletteContent() {
       actions.push({
         key: "toggleSidebar",
         kind: "action",
+        category: "action",
         title: m(msg("Toggle sidebar")),
         searchTerms: ["sidebar", "pane", "left", "split", "list"],
         run: () => runCommand("toggleSidebar"),
       });
     }
 
-    actions.push({
-      key: "toggleBoringSidebar",
-      kind: "action",
-      title: boringSidebarEnabled
-        ? m(msg("Switch to card feed sidebar"))
-        : m(msg("Switch to chat sidebar")),
-      searchTerms: [
-        "toggle card feed sidebar",
-        "toggle boring sidebar",
-        "flat list",
-        "group by project",
-        "project folders",
-        m(msg("Card feed sidebar (flat list)")),
-      ],
-      run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
-    });
-
     if (canTriage && triageEnvironmentId !== null) {
       const label = labelByEnvironmentId.get(triageEnvironmentId);
       actions.push({
         key: "triage",
         kind: "action",
+        category: "action",
+        searchOnly: true,
         title: m(msg("Triage an issue")),
         detail: label ? m(msg`On ${{ environment: label }}`) : m(msg("On this machine")),
         searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
@@ -539,8 +615,9 @@ function OpenCommandPaletteContent() {
       actions.unshift({
         key: "newThread",
         kind: "action",
-        title: m(msg`New thread in ${{ project: activeProject.title }}`),
-        searchTerms: ["new task", "chat", "create"],
+        category: "chat-create",
+        title: m(msg`New chat in ${{ project: activeProject.title }}`),
+        searchTerms: ["new thread", "new task", "chat", "create"],
         run: () => {
           const project = readNewThreadProject(activeProject);
           beginNewChat();
@@ -552,16 +629,28 @@ function OpenCommandPaletteContent() {
 
     if (activeThreadRef) {
       const threadActions = [
-        ["agents", m(msg("Agents")), ["agents", "subagents", "workers"]],
-        ["files", m(msg("Go to file")), ["open", "files", "browse", "search"]],
-        ["terminal", m(msg("Open terminal")), ["shell", "console"]],
-        ["review", m(msg("Review changes")), ["diff", "git", "pull request", "merge request"]],
-        ["copyThreadReference", m(msg("Copy PR link or thread")), ["mr", "reference", "clipboard"]],
+        ["files", m(msg("Go to file")), ["open", "files", "browse", "search"], false],
+        [
+          "review",
+          m(msg("Review changes")),
+          ["diff", "git", "pull request", "merge request"],
+          false,
+        ],
+        ["terminal", m(msg("Open terminal")), ["shell", "console"], false],
+        ["agents", m(msg("Agents")), ["agents", "subagents", "workers"], false],
+        [
+          "copyThreadReference",
+          m(msg("Copy PR link or thread")),
+          ["mr", "reference", "clipboard"],
+          true,
+        ],
       ] as const;
       actions.push(
-        ...threadActions.map(([command, title, searchTerms]) => ({
+        ...threadActions.map(([command, title, searchTerms, searchOnly]) => ({
           key: command,
           kind: "action" as const,
+          category: "thread-action" as const,
+          ...(searchOnly ? { searchOnly: true } : {}),
           title,
           searchTerms,
           run: () => runCommand(command),
@@ -571,6 +660,7 @@ function OpenCommandPaletteContent() {
         actions.push({
           key: "shareWithGuest",
           kind: "action",
+          category: "thread-action",
           title: m(msg("Share with guest")),
           searchTerms: ["share", "guest", "invite", "link", "teammate"],
           run: () => openTabDetail("Chats", "ThreadGuestShare", activeThreadRef),
@@ -585,6 +675,7 @@ function OpenCommandPaletteContent() {
         actions.push({
           key: "moveWorkspace",
           kind: "action",
+          category: "thread-action",
           title: m(msg("Move to project…")),
           searchTerms: ["move", "project", "workspace", "folder"],
           run: () =>
@@ -703,18 +794,20 @@ function OpenCommandPaletteContent() {
     [messageOrder.keys, messageOrder.shown],
   );
 
-  const results = useMemo(() => {
-    const ranked = filterCommandPaletteItems(
-      items,
-      query,
-      messageMatchKeys,
-      now,
-      search.query === query.trim() ? contentMatchByKey : undefined,
-      leadKey,
-    );
-    const activeKey = activeThread ? scopedKey(activeThread.environmentId, activeThread.id) : null;
-    return query.trim() ? ranked : ranked.filter((item) => item.key !== activeKey);
-  }, [activeThread, contentMatchByKey, items, messageMatchKeys, leadKey, now, query, search.query]);
+  const isQueryEmpty = query.trim().length === 0;
+  const results = useMemo(
+    () =>
+      filterCommandPaletteItems(
+        items,
+        query,
+        messageMatchKeys,
+        now,
+        search.query === query.trim() ? contentMatchByKey : undefined,
+        leadKey,
+        scope,
+      ),
+    [contentMatchByKey, items, messageMatchKeys, leadKey, now, query, scope, search.query],
+  );
 
   const selectedIndex = Math.max(
     0,
@@ -802,6 +895,8 @@ function OpenCommandPaletteContent() {
           section: (left, right) => left.data.title === right.data.title,
           status: (left, right) =>
             left.data.text === right.data.text && left.data.footer === right.data.footer,
+          quickAppearance: (left, right) =>
+            left.data.heading === right.data.heading && left.data.selected === right.data.selected,
           item: (left, right) =>
             left.data.item.key === right.data.item.key &&
             left.data.item.title === right.data.item.title &&
@@ -816,8 +911,20 @@ function OpenCommandPaletteContent() {
     const rows: Array<
       | { readonly type: "section"; readonly key: string; readonly data: PaletteListRow["section"] }
       | { readonly type: "item"; readonly key: string; readonly data: PaletteListRow["item"] }
+      | {
+          readonly type: "quickAppearance";
+          readonly key: string;
+          readonly data: PaletteListRow["quickAppearance"];
+        }
       | { readonly type: "status"; readonly key: string; readonly data: PaletteListRow["status"] }
     > = [];
+    if (isQueryEmpty && scope === "settings") {
+      rows.push({
+        type: "quickAppearance",
+        key: "quick-appearance:settings",
+        data: { heading: m(msg("Quick controls")), selected: themePreference },
+      });
+    }
     if (results.length === 0) {
       rows.push({
         type: "status",
@@ -832,8 +939,19 @@ function OpenCommandPaletteContent() {
         },
       });
     } else {
+      let lastSectionKind: ReturnType<typeof mobileCommandPaletteSectionKind> | null = null;
       results.forEach((item, index) => {
-        if (item.fromMessages && !item.leads && !results[index - 1]?.fromMessages) {
+        if (isQueryEmpty) {
+          const sectionKind = mobileCommandPaletteSectionKind(item, scope);
+          if (sectionKind !== lastSectionKind) {
+            rows.push({
+              type: "section",
+              key: `section:${scope}:${sectionKind}`,
+              data: { title: m(MOBILE_COMMAND_PALETTE_SECTION_LABELS[sectionKind]) },
+            });
+            lastSectionKind = sectionKind;
+          }
+        } else if (item.fromMessages && !item.leads && !results[index - 1]?.fromMessages) {
           rows.push({
             type: "section",
             key: `section:messages:${item.key}`,
@@ -857,7 +975,13 @@ function OpenCommandPaletteContent() {
           },
         });
       });
-      if (search.isPending && !query.startsWith(">")) {
+      if (isQueryEmpty && scope === "all") {
+        rows.push({
+          type: "quickAppearance",
+          key: "quick-appearance:all",
+          data: { heading: m(msg("Quick settings")), selected: themePreference },
+        });
+      } else if (search.isPending && !query.startsWith(">")) {
         rows.push({
           type: "status",
           key: "searching-messages",
@@ -866,7 +990,18 @@ function OpenCommandPaletteContent() {
       }
     }
     return rows;
-  }, [contentMatchByKey, m, query, results, search.failed, search.isPending, selectedIndex]);
+  }, [
+    contentMatchByKey,
+    isQueryEmpty,
+    m,
+    query,
+    results,
+    scope,
+    search.failed,
+    search.isPending,
+    selectedIndex,
+    themePreference,
+  ]);
 
   useEffect(() => {
     dataSource.replaceData(listItems);
@@ -890,7 +1025,7 @@ function OpenCommandPaletteContent() {
             gap: 6,
             // Clears the sheet's grabber: the palette has no title bar, like apps/mobile's.
             marginTop: 18,
-            marginBottom: 10,
+            marginBottom: isQueryEmpty ? 6 : 10,
             paddingLeft: 23,
             paddingRight: 22,
             minHeight: 38,
@@ -900,7 +1035,7 @@ function OpenCommandPaletteContent() {
           <TextInput
             ref={inputRef}
             defaultValue={query}
-            placeholder={m(msg("Search commands, projects, and threads…"))}
+            placeholder={m(msg("Search chats, actions, settings…"))}
             onTextChanged={(change) => {
               appAtomRegistry.set(queryAtom, change.text);
               appAtomRegistry.set(selectionAtom, null);
@@ -908,7 +1043,46 @@ function OpenCommandPaletteContent() {
             layout={{ flex: 1, height: 34 }}
           />
         </View>
+        {isQueryEmpty ? (
+          <View layout={{ paddingBottom: 8 }}>
+            <ChipRow inset={18}>
+              {COMMAND_PALETTE_SCOPES.map((candidate) => {
+                const selected = scope === candidate;
+                return (
+                  <Pressable
+                    key={candidate}
+                    onPress={() => {
+                      appAtomRegistry.set(scopeAtom, candidate);
+                      appAtomRegistry.set(selectionAtom, null);
+                    }}
+                    layout={{
+                      paddingLeft: 12,
+                      paddingRight: 12,
+                      paddingTop: 5,
+                      paddingBottom: 5,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                    style={{
+                      background: selected ? theme.primary : theme.subtle,
+                      cornerRadius: 999,
+                    }}
+                  >
+                    <Text
+                      fontSize={13}
+                      fontWeight="medium"
+                      color={selected ? theme.primaryForeground : theme.muted}
+                    >
+                      {m(COMMAND_PALETTE_SCOPE_LABELS[candidate])}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ChipRow>
+          </View>
+        ) : null}
         <List
+          key={isQueryEmpty ? scope : "search"}
           dataSource={dataSource}
           renderers={renderers}
           estimatedItemSize={ROW_MIN_HEIGHT}
@@ -965,6 +1139,7 @@ export function handleCommandPaletteKey(command: HardwareKeyboardCommand): boole
 export function openCommandPalette(): void {
   if (appAtomRegistry.get(commandPaletteOpenAtom)) return;
   appAtomRegistry.set(queryAtom, "");
+  appAtomRegistry.set(scopeAtom, "all");
   appAtomRegistry.set(selectionAtom, null);
   appAtomRegistry.set(openedAtAtom, Date.now());
   appAtomRegistry.set(commandPaletteOpenAtom, true);

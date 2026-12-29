@@ -4,7 +4,14 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import type { ResolvedKeybindingsConfig } from "@novnski/contracts/keybindings";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { ChevronRightIcon } from "@novnski/icons";
-import { type ComponentProps, Fragment, memo, type RefObject, useState } from "react";
+import {
+  type ComponentProps,
+  Fragment,
+  memo,
+  type ReactElement,
+  type RefObject,
+  useState,
+} from "react";
 import { T } from "gt-react";
 import { createStore, useStore } from "zustand";
 import { cn } from "~/lib/utils";
@@ -128,6 +135,8 @@ interface CommandPaletteVirtualizedResultsProps extends Omit<
   highlight: PaletteHighlight;
   rows: ReadonlyArray<CommandPaletteRow>;
   listRef: RefObject<LegendListRef | null>;
+  listHeader?: ReactElement | null;
+  listFooter?: ReactElement | null;
   onHoverItem?: (value: string) => void;
 }
 
@@ -156,7 +165,7 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
     pendingItemValue: props.pendingItemValue,
   };
 
-  if (props.rows.length === 0) {
+  if (props.rows.length === 0 && !props.listHeader && !props.listFooter) {
     return <CommandPaletteEmptyState {...props} />;
   }
 
@@ -170,6 +179,11 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
         itemsAreEqual={commandPaletteRowsAreEqual}
         getItemType={(row) => row.kind}
         extraData={rowInputs}
+        ListHeaderComponent={props.listHeader ?? null}
+        ListFooterComponent={props.listFooter ?? null}
+        ListEmptyComponent={
+          props.rows.length === 0 ? <CommandPaletteEmptyState {...props} /> : undefined
+        }
         renderItem={({ item: row }) =>
           row.kind === "label" ? (
             <div className={row.first ? undefined : "pt-1.5"}>
@@ -195,7 +209,7 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
         onScroll={updateScrollFade}
         onReady={updateScrollFade}
         // Legend counts style padding (not class padding) in its size, end state and row positions.
-        style={{ paddingTop: 8, paddingBottom: 8 }}
+        style={{ paddingTop: 6, paddingBottom: 8 }}
         contentContainerClassName="px-2"
         className={cn(
           "min-h-0 scroll-py-6 overflow-x-hidden overscroll-y-contain [&::-webkit-scrollbar-track]:my-2",

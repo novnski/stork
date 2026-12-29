@@ -1,11 +1,14 @@
 import { scopedThreadKey, scopeThreadRef } from "@novnski/client-runtime/environment";
 import { findForMessageMatch, openThreadFindOnQuery } from "./chat/threadFindStore";
 import {
+  filterSearchableThreads,
   leadFor,
   nextShownOrder,
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
 } from "@novnski/client-runtime/state/thread-search";
+import { effectiveSnoozed, threadWokeAt } from "@novnski/client-runtime/state/thread-settled";
+import { resolveThreadActivityTimestamp } from "@novnski/client-runtime/state/thread-sort";
 import {
   foldSearchQuery,
   isMessageWordMatch,
@@ -14,90 +17,32 @@ import {
   rankMessageMatches,
 } from "@novnski/shared/paletteSearch";
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
-import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
-import * as Atom from "effect/reactivity/Atom";
-import { MessageSquareIcon } from "@novnski/icons";
-import { createContext, use, useState } from "react";
-import { useGT, useMessages } from "gt-react";
+import { MessageCircleIcon } from "@novnski/icons";
+import { createContext, Fragment, type ReactNode, use, useState } from "react";
+import { T, useGT, useMessages } from "gt-react";
 
-import {
-  applyProviderInstanceSettings,
-  deriveProviderInstanceEntries,
-  type ProviderInstanceEntry,
-} from "../providerInstances";
 import { readThreadShell, usePaletteThreadShells } from "../state/entities";
 import { useEnvironments } from "../state/environments";
-import { environmentPresentations } from "../state/presentation";
-import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { useThreadSearch } from "../state/queries";
-import { primaryServerProvidersAtom } from "../state/server";
 import { threadEnvironment } from "../state/threads";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useAtomCommand } from "../state/use-atom-command";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { formatRelativeTimeLabel } from "@novnski/client-runtime/relative-time";
+import { useUiStateStore } from "../uiStateStore";
 import type { SidebarThreadSummary } from "../types";
 import { buildThreadActionItems, ITEM_ICON_CLASS } from "./CommandPalette.logic";
 import { useEnvironmentLookups, useProjectLookups } from "./CommandPaletteLookups";
-import { ThreadCommandSubtitle } from "./ThreadCommandSubtitle";
+import { ProjectFavicon } from "./ProjectFavicon";
+import { resolveThreadLastVisitedAt } from "./Sidebar.logic";
 import {
-  ThreadRowLeadingStatus,
-  ThreadRowTrailingStatus,
-  ThreadSearchPullRequestNumber,
-} from "./ThreadStatusIndicators";
+  RelativeTimeLabel,
+  resolveSidebarThreadStatus,
+  ThreadTopStatusLabel,
+} from "./sidebar/SidebarThreadRow";
+import { ThreadRowTrailingStatus, ThreadSearchPullRequestNumber } from "./ThreadStatusIndicators";
 import { threadOpens } from "~/state/threadOpens";
-
-type PaletteProviderEntry = Pick<
-  ProviderInstanceEntry,
-  "driverKind" | "displayName" | "acpRegistryAgentId" | "acpRegistryIconUrl"
->;
-
-function sameProviderEntries(
-  left: ReadonlyMap<string, PaletteProviderEntry>,
-  right: ReadonlyMap<string, PaletteProviderEntry>,
-): boolean {
-  if (left.size !== right.size) return false;
-  for (const [key, entry] of left) {
-    const other = right.get(key);
-    if (
-      other === undefined ||
-      other.driverKind !== entry.driverKind ||
-      other.displayName !== entry.displayName ||
-      other.acpRegistryAgentId !== entry.acpRegistryAgentId ||
-      other.acpRegistryIconUrl !== entry.acpRegistryIconUrl
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-// Only what a thread row shows of its provider, so a status push that leaves those alone
-// does not rebuild every row.
-const providerEntryByEnvironmentAndInstanceIdAtom = Atom.make((get) => {
-  const primaryEnvironmentId = get(primaryEnvironmentIdAtom);
-  const providersByEnvironment = get(environmentPresentations.providersByEnvironmentAtom);
-  const entries = new Map<string, PaletteProviderEntry>();
-  for (const [environmentId, presentation] of get(environmentPresentations.presentationsAtom)) {
-    const derived = deriveProviderInstanceEntries(
-      providersByEnvironment.get(environmentId) ??
-        (environmentId === primaryEnvironmentId ? get(primaryServerProvidersAtom) : []),
-    );
-    const serverConfig = presentation.serverConfig;
-    for (const entry of serverConfig
-      ? applyProviderInstanceSettings(derived, serverConfig.settings, null)
-      : derived) {
-      entries.set(`${environmentId}:${entry.instanceId}`, {
-        driverKind: entry.driverKind,
-        displayName: entry.displayName,
-        acpRegistryAgentId: entry.acpRegistryAgentId,
-        acpRegistryIconUrl: entry.acpRegistryIconUrl,
-      });
-    }
-  }
-  return entries;
-}).pipe(Atom.withEquality(sameProviderEntries), Atom.withLabel("command-palette:provider-entries"));
 
 /**
  * The query thread rows match a pull request number against. A context, so typing re-renders
@@ -113,6 +58,81 @@ function PaletteThreadPullRequestNumber({ thread }: { thread: SidebarThreadSumma
       settled={thread.settledOverride === "settled"}
     />
   );
+}
+
+function PaletteThreadStatus(props: {
+  readonly thread: SidebarThreadSummary;
+  readonly nowIso: string;
+}) {
+  const threadKey = scopedThreadKey(scopeThreadRef(props.thread.environmentId, props.thread.id));
+  const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
+  const lastVisitedAt = resolveThreadLastVisitedAt(props.thread.lastVisitedAt, localLastVisitedAt);
+  const { status, topStatus } = resolveSidebarThreadStatus(
+    props.thread,
+    lastVisitedAt,
+    threadWokeAt(props.thread, { now: props.nowIso }),
+  );
+  const activityTimestamp = resolveThreadActivityTimestamp(props.thread) ?? props.thread.createdAt;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-muted-foreground/75">
+      <PaletteThreadPullRequestNumber thread={props.thread} />
+      <ThreadRowTrailingStatus thread={props.thread} />
+      {topStatus ? (
+        <ThreadTopStatusLabel
+          topStatus={topStatus}
+          status={status}
+          thread={props.thread}
+          fallbackTime={<RelativeTimeLabel timestamp={activityTimestamp} />}
+        />
+      ) : (
+        <RelativeTimeLabel timestamp={activityTimestamp} />
+      )}
+    </span>
+  );
+}
+
+function isPriorityPaletteThread(
+  thread: SidebarThreadSummary,
+  localLastVisitedAt: string | undefined,
+  nowIso: string,
+): boolean {
+  if (
+    thread.settledOverride === "settled" ||
+    thread.archivedAt !== null ||
+    effectiveSnoozed(thread, { now: nowIso })
+  ) {
+    return false;
+  }
+  const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
+  const { topStatus } = resolveSidebarThreadStatus(
+    thread,
+    lastVisitedAt,
+    threadWokeAt(thread, { now: nowIso }),
+  );
+  return topStatus !== null && topStatus !== "done" && topStatus !== "pending";
+}
+
+function usePriorityThreadValues(input: {
+  readonly activeThread: PaletteActiveThread | null;
+  readonly nowIso: string;
+}): ReadonlySet<string> {
+  const threads = usePaletteThreadShells();
+  const threadLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const values = new Set<string>();
+  for (const thread of filterSearchableThreads(threads)) {
+    if (
+      input.activeThread !== null &&
+      thread.environmentId === input.activeThread.environmentId &&
+      thread.id === input.activeThread.id
+    ) {
+      continue;
+    }
+    const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+    if (isPriorityPaletteThread(thread, threadLastVisitedAtById[key], input.nowIso)) {
+      values.add(`thread:${thread.environmentId}:${thread.id}`);
+    }
+  }
+  return values;
 }
 
 function useConnectedThreadSearch(query: string) {
@@ -149,21 +169,21 @@ type PaletteActiveThread = {
  */
 function useThreadActionItems(input: {
   readonly activeThread: PaletteActiveThread | null;
+  readonly nowIso: string;
   readonly runThread: (thread: SidebarThreadSummary) => Promise<void>;
 }) {
-  const { activeThread, runThread } = input;
+  const { activeThread, nowIso, runThread } = input;
   const messages = useMessages();
   const gt = useGT();
   const threads = usePaletteThreadShells();
   const { projectEnvironmentLocationById } = useEnvironmentLookups();
-  const providerEntryByEnvironmentAndInstanceId = useAtomValue(
-    providerEntryByEnvironmentAndInstanceIdAtom,
-  );
   const { projectByKey, projectIconFallbacksByKey } = useProjectLookups();
+  const hasMultipleEnvironments = projectEnvironmentLocationById.size > 1;
+
   return buildThreadActionItems(
     {
       threads,
-      ...(projectEnvironmentLocationById.size > 1
+      ...(hasMultipleEnvironments
         ? {
             environmentLabelOf: (thread: (typeof threads)[number]) =>
               projectEnvironmentLocationById.get(thread.environmentId)?.label ?? null,
@@ -171,43 +191,54 @@ function useThreadActionItems(input: {
         : {}),
       ...(activeThread ? { activeThread } : {}),
       projectByKey,
-      icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
-      renderLeadingContent: (thread) => <ThreadRowLeadingStatus thread={thread} />,
-      renderTrailingContent: (thread) => (
-        <>
-          <PaletteThreadPullRequestNumber thread={thread} />
-          <ThreadRowTrailingStatus thread={thread} />
-        </>
-      ),
-      renderDescription: (thread, { projectTitle }) => {
+      descriptionBelow: false,
+      omitTimestamp: true,
+      icon: (thread) => {
         const projectKey = `${thread.environmentId}:${thread.projectId}`;
-        const modelInstanceId =
-          thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
-        const providerEntry =
-          providerEntryByEnvironmentAndInstanceId.get(
-            `${thread.environmentId}:${modelInstanceId}`,
-          ) ?? null;
+        const project = projectByKey.get(projectKey) ?? null;
+        if (project) {
+          return (
+            <ProjectFavicon
+              project={project}
+              fallbackProjects={projectIconFallbacksByKey.get(projectKey) ?? []}
+              className="size-4.5 shrink-0"
+            />
+          );
+        }
+        return <MessageCircleIcon className={ITEM_ICON_CLASS} />;
+      },
+      renderTrailingContent: (thread) => <PaletteThreadStatus thread={thread} nowIso={nowIso} />,
+      renderDescription: (thread, { projectTitle }) => {
+        const environmentLabel =
+          projectEnvironmentLocationById.get(thread.environmentId)?.label ??
+          gt({ context: "machine location" })`Remote`;
+        const isCurrent =
+          thread.id === activeThread?.id && thread.environmentId === activeThread.environmentId;
+        const segments: Array<{ readonly key: string; readonly node: ReactNode }> = [];
+        if (projectTitle) {
+          segments.push({ key: "project", node: <bdi>{projectTitle}</bdi> });
+        } else {
+          segments.push({ key: "environment", node: <bdi>{environmentLabel}</bdi> });
+        }
+        if (hasMultipleEnvironments && projectTitle) {
+          segments.push({ key: "environment", node: <bdi>{environmentLabel}</bdi> });
+        }
+        if (thread.branch) {
+          segments.push({ key: "branch", node: <bdi dir="ltr">{thread.branch}</bdi> });
+        }
+        if (isCurrent) {
+          segments.push({ key: "current", node: <T>Current</T> });
+        }
+        if (segments.length === 0) return null;
         return (
-          <ThreadCommandSubtitle
-            project={projectByKey.get(projectKey) ?? null}
-            projectIconFallbacks={projectIconFallbacksByKey.get(projectKey) ?? []}
-            projectTitle={projectTitle ?? null}
-            environmentLabel={
-              projectEnvironmentLocationById.get(thread.environmentId)?.label ??
-              gt({ context: "machine location" })`Remote`
-            }
-            branch={thread.branch}
-            worktreePath={thread.worktreePath}
-            isCurrent={
-              thread.id === activeThread?.id && thread.environmentId === activeThread.environmentId
-            }
-            driverKind={providerEntry?.driverKind ?? null}
-            providerDisplayName={
-              thread.runtime?.providerName ?? providerEntry?.displayName ?? modelInstanceId
-            }
-            acpRegistryAgentId={providerEntry?.acpRegistryAgentId}
-            acpRegistryIconUrl={providerEntry?.acpRegistryIconUrl}
-          />
+          <>
+            {segments.map((segment, index) => (
+              <Fragment key={segment.key}>
+                {index > 0 ? <span aria-hidden> · </span> : null}
+                {segment.node}
+              </Fragment>
+            ))}
+          </>
         );
       },
       runThread,
@@ -232,6 +263,7 @@ export function useCommandPaletteThreadItems(input: {
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   // Ranking is relative to when the palette opened, so rows do not reorder as time passes.
   const [now] = useState(() => Date.now());
+  const nowIso = new Date(now).toISOString();
   // Rows already shown keep their places when a slower environment answers.
   const [shownOrder, setShownOrder] = useState<ShownOrder | null>(null);
   // Reads the query when picked, so the rows need not be rebuilt on every keystroke.
@@ -267,7 +299,12 @@ export function useCommandPaletteThreadItems(input: {
       params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
     });
   });
-  const threadItems = useThreadActionItems({ activeThread, runThread });
+  const threadItems = useThreadActionItems({
+    activeThread,
+    nowIso,
+    runThread,
+  });
+  const priorityThreadValues = usePriorityThreadValues({ activeThread, nowIso });
 
   const itemByValue = new Map(threadItems.map((item) => [item.value, item]));
   const itemForMatch = (match: EnvironmentThreadSearchMatch) =>
@@ -282,10 +319,11 @@ export function useCommandPaletteThreadItems(input: {
     const item = itemForMatch(match);
     if (!item) return [];
     // The snippet replaces the project line, so a message row is as tall as a title row.
-    const { description: _description, ...rest } = item;
+    const { description: _description, titleTrailingContent: _trailing, ...rest } = item;
     return [
       {
         ...rest,
+        descriptionBelow: true,
         // When the matching message was written, not when the thread last moved.
         ...(match.messageCreatedAt
           ? { timestamp: formatRelativeTimeLabel(match.messageCreatedAt, messages) }
@@ -329,6 +367,7 @@ export function useCommandPaletteThreadItems(input: {
 
   return {
     threadItems,
+    priorityThreadValues,
     threadMessageItems,
     leadingMessageValue: leadFor(order, threadSearchQuery),
     now,

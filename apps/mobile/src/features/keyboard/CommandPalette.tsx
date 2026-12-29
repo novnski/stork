@@ -29,6 +29,7 @@ import {
   KeyboardAvoidingView,
   Modal,
   Pressable,
+  ScrollView,
   Text as NativeText,
   TextInput,
   useWindowDimensions,
@@ -39,8 +40,10 @@ import {
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ProjectFavicon } from "../../components/ProjectFavicon";
+import { Chip } from "../../components/ui/Chip";
 import { GlassSurface } from "../../components/ui/GlassSurface";
 import { RowPressable } from "../../components/ui/RowPressable";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { cn } from "../../lib/cn";
@@ -78,10 +81,15 @@ import { ThreadSearchMatchExcerpt } from "../threads/thread-search-match";
 import { useStartTriage } from "../triage/useStartTriage";
 import { useActiveNewTaskEnvironmentId } from "../../state/active-new-task";
 import {
+  COMMAND_PALETTE_SCOPES,
+  COMMAND_PALETTE_SCOPE_LABELS,
+  MOBILE_COMMAND_PALETTE_SECTION_LABELS,
   filterCommandPaletteItems,
+  mobileCommandPaletteSectionKind,
   nextPaletteIndex,
   type CommandPaletteItem,
   type CommandPaletteResult,
+  type CommandPaletteScope,
 } from "./commandPaletteItems";
 import { parseActiveThreadPath, type HardwareKeyboardCommand } from "./hardwareKeyboardCommands";
 import { threadJumpIndex } from "./threadKeyboardShortcuts";
@@ -108,14 +116,21 @@ const ACTION_ICONS: Record<string, AppSymbolName> = {
   settings: "gearshape",
   appearance: "paintbrush",
   toggleBoringSidebar: "folder",
+  threadRows: "text.alignleft",
   environments: "desktopcomputer",
+  scheduledTasks: "clock",
+  tools: "wrench",
   usage: "chart.bar.xaxis",
   archive: "archivebox",
+  triage: "stethoscope",
   files: "doc.text",
   agents: "person.2",
   terminal: "terminal",
   review: PullRequestGlyph.pullRequest,
   copyThreadReference: "link",
+  shareWithGuest: "person.badge.plus",
+  moveWorkspace: "folder",
+  continueElsewhere: "arrow.right",
 };
 
 function itemIcon(item: CommandPaletteItem): AppSymbolName {
@@ -250,8 +265,9 @@ export function CommandPalette(props: {
 }) {
   const navigation = useNavigation();
   const gt = useGT();
+  const m = useMessages();
   const selectTab = useSelectWorkspaceTab();
-  const { themeVariables } = useAppearancePreferences();
+  const { themeVariables, themeMode, setThemeMode } = useAppearancePreferences();
   const selectDetail = useSelectWorkspaceDetail();
   const runCommand = props.onCommand;
   const projects = useProjects();
@@ -267,6 +283,7 @@ export function CommandPalette(props: {
   const environments = useWorkspaceEnvironments();
   const { savedConnectionsById } = useSavedRemoteConnections();
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<CommandPaletteScope>("all");
   // Ranking is relative to when the palette opened, so rows do not reorder as time passes.
   const [now] = useState(() => Date.now());
   const [selection, setSelection] = useState<string | null>(null);
@@ -338,13 +355,15 @@ export function CommandPalette(props: {
       {
         key: "newTask",
         kind: "action",
-        title: gt`New thread in…`,
-        searchTerms: ["new task", "chat", "create", "project"],
+        category: "chat-create",
+        title: gt`New chat in…`,
+        searchTerms: ["new thread", "new task", "chat", "create", "project"],
         run: () => runCommand("newTask"),
       },
       {
         key: "addProject",
         kind: "action",
+        category: "action",
         title: gt`Add project`,
         searchTerms: ["folder", "clone", "repository", "git"],
         run: () => navigation.navigate("AddProject"),
@@ -352,55 +371,63 @@ export function CommandPalette(props: {
       {
         key: "settings",
         kind: "action",
-        title: gt`Open settings`,
-        searchTerms: ["preferences", "configuration"],
+        category: "setting",
+        title: gt`Settings`,
+        searchTerms: ["open settings", "preferences", "configuration"],
         run: () => selectTab("settings"),
       },
       {
         key: "appearance",
         kind: "action",
+        category: "setting",
         title: gt`Appearance`,
         searchTerms: ["theme", "colors", "dark", "light"],
         run: () => openSettings(navigation, "SettingsAppearance"),
       },
       {
-        key: "threadRows",
-        kind: "action",
-        title: gt`Swipe actions`,
-        searchTerms: ["full swipe", "second button", "thread list"],
-        run: () => openSettings(navigation, "SettingsThreadRows"),
-      },
-      {
         key: "environments",
         kind: "action",
+        category: "setting",
         title: gt`Manage environments`,
         searchTerms: ["connections", "server", "remote"],
         run: () => openSettings(navigation, "SettingsEnvironments"),
       },
       {
-        key: "scheduledTasks",
-        kind: "action",
-        title: gt`Scheduled tasks`,
-        searchTerms: ["schedule", "automations", "recurring"],
-        run: () => openSettings(navigation, "SettingsScheduledTasks"),
-      },
-      {
         key: "tools",
         kind: "action",
+        category: "setting",
         title: gt`MCP servers`,
         searchTerms: ["tools", "mcp", "sign in", "oauth"],
         run: () => openSettings(navigation, "SettingsTools"),
       },
       {
+        key: "scheduledTasks",
+        kind: "action",
+        category: "setting",
+        title: gt`Scheduled tasks`,
+        searchTerms: ["schedule", "automations", "recurring"],
+        run: () => openSettings(navigation, "SettingsScheduledTasks"),
+      },
+      {
         key: "usage",
         kind: "action",
+        category: "setting",
         title: gt({ context: "command, opens usage settings" })`Usage`,
         searchTerms: ["limits", "accounts", "quota"],
         run: () => openSettings(navigation, "SettingsUsage"),
       },
       {
+        key: "threadRows",
+        kind: "action",
+        category: "setting",
+        title: gt`Swipe actions`,
+        searchTerms: ["full swipe", "second button", "thread list"],
+        run: () => openSettings(navigation, "SettingsThreadRows"),
+      },
+      {
         key: "archive",
         kind: "action",
+        category: "setting",
         title: gt`Archived threads`,
         searchTerms: ["restore", "history"],
         run: () => openSettings(navigation, "SettingsArchive"),
@@ -410,6 +437,8 @@ export function CommandPalette(props: {
       actions.push({
         key: "toggleBoringSidebar",
         kind: "action",
+        category: "setting",
+        searchOnly: true,
         title: boringSidebarEnabled ? gt`Switch to card feed sidebar` : gt`Switch to chat sidebar`,
         searchTerms: [
           "toggle card feed sidebar",
@@ -427,6 +456,8 @@ export function CommandPalette(props: {
       actions.push({
         key: "triage",
         kind: "action",
+        category: "action",
+        searchOnly: true,
         title: gt`Triage an issue`,
         // Mobile has no triage hero, so name the machine before it starts.
         detail:
@@ -447,8 +478,9 @@ export function CommandPalette(props: {
       actions.unshift({
         key: "newThread",
         kind: "action",
-        title: gt`New thread in ${{ project: activeProject.title }}`,
-        searchTerms: ["new task", "chat", "create"],
+        category: "chat-create",
+        title: gt`New chat in ${{ project: activeProject.title }}`,
+        searchTerms: ["new thread", "new task", "chat", "create"],
         run: () => {
           const project = readNewThreadProject(activeProject);
           selectDetail({
@@ -467,16 +499,18 @@ export function CommandPalette(props: {
     }
     if (activeThreadRef) {
       const threadActions = [
-        ["files", gt`Go to file`, ["open", "files", "browse", "search"]],
-        ["agents", gt`Agents`, ["subagents", "agents", "workers"]],
-        ["terminal", gt`Open terminal`, ["shell", "console"]],
-        ["review", gt`Review changes`, ["diff", "git", "pull request", "merge request"]],
-        ["copyThreadReference", gt`Copy PR link or thread`, ["mr", "reference", "clipboard"]],
+        ["files", gt`Go to file`, ["open", "files", "browse", "search"], false],
+        ["review", gt`Review changes`, ["diff", "git", "pull request", "merge request"], false],
+        ["terminal", gt`Open terminal`, ["shell", "console"], false],
+        ["agents", gt`Agents`, ["subagents", "agents", "workers"], false],
+        ["copyThreadReference", gt`Copy PR link or thread`, ["mr", "reference", "clipboard"], true],
       ] as const;
       actions.push(
-        ...threadActions.map(([command, title, searchTerms]) => ({
+        ...threadActions.map(([command, title, searchTerms, searchOnly]) => ({
           key: command,
           kind: "action" as const,
+          category: "thread-action" as const,
+          ...(searchOnly ? { searchOnly: true } : {}),
           title,
           searchTerms,
           run: () => runCommand(command),
@@ -486,6 +520,7 @@ export function CommandPalette(props: {
         actions.push({
           key: "shareWithGuest",
           kind: "action",
+          category: "thread-action",
           title: gt`Share with guest`,
           searchTerms: ["share", "guest", "invite", "link", "teammate"],
           run: () => navigation.navigate("ThreadGuestShare", activeThreadRef),
@@ -500,6 +535,7 @@ export function CommandPalette(props: {
         actions.push({
           key: "moveWorkspace",
           kind: "action",
+          category: "thread-action",
           title: gt`Move to project…`,
           searchTerms: ["move", "project", "workspace", "folder"],
           run: () =>
@@ -515,6 +551,7 @@ export function CommandPalette(props: {
         actions.push({
           key: "continueElsewhere",
           kind: "action",
+          category: "thread-action",
           title: gt`Continue on another machine`,
           searchTerms: ["continue", "move", "hand off", "handoff", "machine", "environment"],
           run: () => navigation.navigate("ThreadHandoff", activeThreadRef),
@@ -640,21 +677,50 @@ export function CommandPalette(props: {
     () => messageOrder.keys.slice(0, messageOrder.shown),
     [messageOrder.keys, messageOrder.shown],
   );
-  const results = useMemo(() => {
-    const ranked = filterCommandPaletteItems(
-      items,
-      query,
-      messageMatchKeys,
-      now,
-      search.query === query.trim() ? contentMatchByKey : undefined,
-      leadKey,
-    );
-    // Recent threads leave out the open one, which would always lead them.
-    const activeKey = activeThread
-      ? scopedThreadKey(activeThread.environmentId, activeThread.id)
-      : null;
-    return query.trim() ? ranked : ranked.filter((item) => item.key !== activeKey);
-  }, [activeThread, contentMatchByKey, items, messageMatchKeys, leadKey, now, query, search.query]);
+  const isQueryEmpty = query.trim().length === 0;
+  const results = useMemo(
+    () =>
+      filterCommandPaletteItems(
+        items,
+        query,
+        messageMatchKeys,
+        now,
+        search.query === query.trim() ? contentMatchByKey : undefined,
+        leadKey,
+        scope,
+      ),
+    [contentMatchByKey, items, messageMatchKeys, leadKey, now, query, scope, search.query],
+  );
+  const quickAppearanceCard =
+    isQueryEmpty && (scope === "all" || scope === "settings") ? (
+      <View className="px-4 pb-2 pt-2">
+        <Text className="px-1 pb-1.5 text-xs text-foreground-muted">
+          {scope === "all" ? <T>Quick settings</T> : <T>Quick controls</T>}
+        </Text>
+        <View className="gap-2 rounded-2xl bg-grouped-card p-3">
+          <View className="flex-row items-center gap-2">
+            <SymbolView name="paintbrush" size={16} tintColorClassName="accent-icon-muted" />
+            <Text className="text-sm font-acvila-medium text-foreground">
+              <T>Appearance</T>
+            </Text>
+          </View>
+          <SegmentedControl
+            size="compact"
+            variant="card"
+            options={[
+              {
+                value: "system" as const,
+                label: gt({ context: "appearance follows the system" })`System`,
+              },
+              { value: "light" as const, label: gt({ context: "light appearance" })`Light` },
+              { value: "dark" as const, label: gt({ context: "dark appearance" })`Dark` },
+            ]}
+            selected={themeMode}
+            onSelect={setThemeMode}
+          />
+        </View>
+      </View>
+    ) : null;
   const runResult = (item: CommandPaletteResult) => {
     const thread =
       item.kind === "thread" && query.trim() && !query.startsWith(">")
@@ -776,12 +842,12 @@ export function CommandPalette(props: {
               fallbackColor={themeVariables["--color-sheet"]}
               style={{
                 width: Math.min(600, width - 32 - bounds.left - bounds.right),
-                height: Math.min(520, height - 80),
+                height: Math.min(540, height - 80),
                 flexShrink: 1,
-                borderRadius: 20,
+                borderRadius: 24,
               }}
             >
-              <View className="px-3 pb-2.5 pt-3.5">
+              <View className="px-3 pb-2 pt-3.5">
                 <View className="min-h-[38px] flex-row items-center gap-1.5 pr-2.5 pl-[11px]">
                   <SymbolView
                     name="magnifyingglass"
@@ -791,8 +857,8 @@ export function CommandPalette(props: {
                   />
                   <TextInput
                     ref={inputRef}
-                    accessibilityLabel={gt`Search commands, projects, and threads`}
-                    placeholder={gt`Search commands, projects, and threads…`}
+                    accessibilityLabel={gt`Search chats, actions, settings`}
+                    placeholder={gt`Search chats, actions, settings…`}
                     placeholderTextColorClassName="accent-placeholder"
                     autoCorrect={false}
                     autoCapitalize="none"
@@ -814,6 +880,29 @@ export function CommandPalette(props: {
                     }}
                   />
                 </View>
+                {isQueryEmpty ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    className="pt-1.5"
+                    contentContainerStyle={{ gap: 6, paddingHorizontal: 8 }}
+                  >
+                    {COMMAND_PALETTE_SCOPES.map((candidate) => (
+                      <Chip
+                        key={candidate}
+                        size="small"
+                        label={m(COMMAND_PALETTE_SCOPE_LABELS[candidate])}
+                        selected={scope === candidate}
+                        onPress={() => {
+                          setScope(candidate);
+                          setSelection(null);
+                          listRef.current?.scrollToOffset({ offset: 0, animated: false });
+                        }}
+                      />
+                    ))}
+                  </ScrollView>
+                ) : null}
               </View>
               {/* oxlint-disable-next-line acvila/require-registered-list-scroll -- The palette is a modal with no navigation header to register with. */}
               <LegendList
@@ -823,12 +912,15 @@ export function CommandPalette(props: {
                   selectedKey,
                   contentMatchByKey,
                   query: search.query,
+                  isQueryEmpty,
+                  scope,
                 }}
                 keyboardShouldPersistTaps="handled"
                 keyExtractor={(item) => item.key}
                 estimatedItemSize={ROW_MIN_HEIGHT}
                 recycleItems
                 contentContainerStyle={{ paddingBottom: 8 }}
+                ListHeaderComponent={scope === "settings" ? quickAppearanceCard : undefined}
                 ListEmptyComponent={
                   <Text className="p-5 text-center text-foreground-muted">
                     {search.isPending
@@ -840,32 +932,54 @@ export function CommandPalette(props: {
                 }
                 // Message results from slower environments may still arrive below.
                 ListFooterComponent={
-                  results.length > 0 && search.isPending && !query.startsWith(">") ? (
+                  scope === "all" && quickAppearanceCard ? (
+                    quickAppearanceCard
+                  ) : results.length > 0 && search.isPending && !query.startsWith(">") ? (
                     <Text className="px-5 pt-2 text-xs text-foreground-muted">
                       <T>Searching messages…</T>
                     </Text>
                   ) : undefined
                 }
-                renderItem={({ item, index }) => (
-                  <>
-                    {item.fromMessages && !item.leads && !results[index - 1]?.fromMessages ? (
-                      <Text
-                        className="px-5 pt-2 text-xs text-foreground-muted"
-                        style={{ minHeight: 26 }}
-                      >
-                        <T>In messages</T>
-                      </Text>
-                    ) : null}
-                    <PaletteRow
-                      item={item}
-                      index={index}
-                      selected={item.key === selectedKey}
-                      searchMatch={item.fromMessages ? contentMatchByKey.get(item.key) : undefined}
-                      searchQuery={search.query}
-                      onSelect={() => close(() => runResult(item))}
-                    />
-                  </>
-                )}
+                renderItem={({ item, index }) => {
+                  const sectionKind = isQueryEmpty
+                    ? mobileCommandPaletteSectionKind(item, scope)
+                    : null;
+                  const previous = results[index - 1];
+                  const prevSectionKind =
+                    isQueryEmpty && previous
+                      ? mobileCommandPaletteSectionKind(previous, scope)
+                      : null;
+                  const showBrowseHeading = sectionKind !== null && sectionKind !== prevSectionKind;
+                  return (
+                    <>
+                      {showBrowseHeading ? (
+                        <Text
+                          className="px-5 pt-2 text-xs text-foreground-muted"
+                          style={{ minHeight: 26 }}
+                        >
+                          {m(MOBILE_COMMAND_PALETTE_SECTION_LABELS[sectionKind])}
+                        </Text>
+                      ) : item.fromMessages && !item.leads && !previous?.fromMessages ? (
+                        <Text
+                          className="px-5 pt-2 text-xs text-foreground-muted"
+                          style={{ minHeight: 26 }}
+                        >
+                          <T>In messages</T>
+                        </Text>
+                      ) : null}
+                      <PaletteRow
+                        item={item}
+                        index={index}
+                        selected={item.key === selectedKey}
+                        searchMatch={
+                          item.fromMessages ? contentMatchByKey.get(item.key) : undefined
+                        }
+                        searchQuery={search.query}
+                        onSelect={() => close(() => runResult(item))}
+                      />
+                    </>
+                  );
+                }}
               />
             </GlassSurface>
           </KeyboardAvoidingView>

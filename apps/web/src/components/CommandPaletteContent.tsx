@@ -42,6 +42,7 @@ type CommandPaletteContentProps = Omit<ComponentProps<typeof Command>, "children
   readonly escapeLabel?: ReactNode;
   readonly footerActionLabel?: ReactNode;
   readonly footerTrailing?: ReactNode;
+  readonly headerSlot?: ReactNode;
   readonly inputAccessory?: ReactNode;
   readonly inputProps: ComponentProps<typeof CommandInput>;
   readonly pendingSelectionRef?: RefObject<PendingInputSelection | null>;
@@ -55,6 +56,7 @@ export function CommandPaletteContent({
   escapeLabel,
   footerActionLabel,
   footerTrailing,
+  headerSlot,
   inputAccessory,
   inputProps,
   pendingSelectionRef,
@@ -68,7 +70,7 @@ export function CommandPaletteContent({
   return (
     <div className="contents" data-testid={testId}>
       <Command {...commandProps}>
-        <div className="relative">
+        <div className={headerSlot ? "relative" : "relative border-b border-border/75"}>
           <CommandInput
             autoFocus={false}
             {...inputProps}
@@ -82,19 +84,20 @@ export function CommandPaletteContent({
           />
           {inputAccessory}
         </div>
+        {headerSlot}
         <CommandPanel
           className={
             panelSize === "fill"
               ? "flex min-h-0 flex-1 flex-col"
               : panelSize === "tall-list"
-                ? "max-h-[min(34rem,76vh)]"
-                : "flex max-h-[min(28rem,70vh)] min-h-0 flex-col"
+                ? "max-h-[min(36rem,78vh)]"
+                : "flex max-h-[min(34rem,76vh)] min-h-0 flex-col"
           }
         >
           {children}
         </CommandPanel>
         <CommandFooter className="max-sm:flex-col max-sm:items-start">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <KbdGroup>
               <Kbd>
                 <ArrowUpIcon />
@@ -103,12 +106,12 @@ export function CommandPaletteContent({
                 <ArrowDownIcon />
               </Kbd>
               <span>
-                <T>Navigate</T>
+                <T>Move</T>
               </span>
             </KbdGroup>
             {footerActionLabel !== undefined ? (
               <KbdGroup>
-                <Kbd>Enter</Kbd>
+                <Kbd>↵</Kbd>
                 <span>{footerActionLabel}</span>
               </KbdGroup>
             ) : null}

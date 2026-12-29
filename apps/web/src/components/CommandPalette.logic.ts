@@ -1,3 +1,4 @@
+import type { CommandPaletteScope } from "@novnski/client-runtime/state/command-palette";
 import { errorDisplayMessage } from "@novnski/client-runtime/errors";
 import { resolveThreadActivityTimestamp } from "@novnski/client-runtime/state/thread-sort";
 import {
@@ -48,6 +49,8 @@ import { formatRelativeTimeLabel } from "@novnski/client-runtime/relative-time";
 import type { Project, SidebarThreadSummary, Thread } from "../types";
 
 export const RECENT_THREAD_LIMIT = 12;
+export const ALL_TAB_RECENT_THREAD_LIMIT = 3;
+export const ALL_TAB_CORE_ACTION_LIMIT = 4;
 export const ITEM_ICON_CLASS = "size-4 text-icon-muted";
 export const ADDON_ICON_CLASS = "size-4";
 
@@ -221,9 +224,20 @@ export interface CommandPaletteThreadContentMatch {
   readonly quality?: number | undefined;
 }
 
+export type CommandPaletteItemCategory =
+  | "chat-create"
+  | "core"
+  | "workspace"
+  | "thread"
+  | "setting";
+
 export interface CommandPaletteItem {
   readonly kind: "action" | "submenu";
   readonly value: string;
+  /** Categorizes root items across the All, Chats, Actions, and Settings tabs. */
+  readonly paletteCategory?: CommandPaletteItemCategory;
+  /** Hidden from empty-query browse tabs, still matched when typing a query. */
+  readonly searchOnly?: boolean;
   readonly searchTerms: ReadonlyArray<string>;
   readonly title: ReactNode;
   /** The title as plain text, for searching, when `title` is styled. */
@@ -491,7 +505,9 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
     threads: ReadonlyArray<TThread>;
     activeThread?: Pick<Thread, "environmentId" | "id">;
     projectByKey: ReadonlyMap<string, Pick<Project, "title"> & { readonly isScratch?: boolean }>;
-    icon: ReactNode;
+    icon: ReactNode | ((thread: TThread) => ReactNode);
+    descriptionBelow?: boolean;
+    omitTimestamp?: boolean;
     renderLeadingContent?: (thread: TThread) => ReactNode;
     renderTrailingContent?: (thread: TThread) => ReactNode;
     renderDescription?: (thread: TThread, meta: { projectTitle: string | undefined }) => ReactNode;
@@ -528,6 +544,7 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
     const description = input.renderDescription
       ? input.renderDescription(thread, { projectTitle })
       : descriptionParts.join(` · `);
+    const icon = typeof input.icon === "function" ? input.icon(thread) : input.icon;
 
     return Object.assign(
       {
@@ -543,12 +560,16 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
         ),
         title: thread.title,
         description,
-        descriptionBelow: true,
-        timestamp: formatRelativeTimeLabel(
-          resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
-          resolve,
-        ),
-        icon: input.icon,
+        ...(input.descriptionBelow !== false ? { descriptionBelow: true } : {}),
+        ...(input.omitTimestamp
+          ? {}
+          : {
+              timestamp: formatRelativeTimeLabel(
+                resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
+                resolve,
+              ),
+            }),
+        icon,
       },
       leadingContent ? { titleLeadingContent: leadingContent } : {},
       trailingContent ? { titleTrailingContent: trailingContent } : {},
@@ -651,16 +672,29 @@ export function filterCommandPaletteGroups(
 
   if (normalizedQuery.length === 0) {
     if (isActionsFilter) {
-      return input.activeGroups.filter((group) => group.value === "actions");
+      const actionsSource = input.allOptions?.rootGroups ?? input.activeGroups;
+      return actionsSource
+        .filter((group) => group.value === "actions")
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => !item.searchOnly),
+        }))
+        .filter((group) => group.items.length > 0);
     }
     return [...input.activeGroups];
   }
 
-  let baseGroups = [...input.activeGroups];
+  let baseGroups = [
+    ...(input.isInSubmenu
+      ? input.activeGroups
+      : (input.allOptions?.rootGroups ?? input.activeGroups)),
+  ];
   if (isActionsFilter) {
     baseGroups = baseGroups.filter((group) => group.value === "actions");
   } else if (!input.isInSubmenu) {
-    baseGroups = baseGroups.filter((group) => group.value !== "recent-threads");
+    baseGroups = baseGroups.filter(
+      (group) => group.value !== "recent-threads" && group.value !== "priority-threads",
+    );
   }
 
   const searchableGroups = [...baseGroups];
@@ -904,11 +938,121 @@ export function buildRootGroups(
   if (input.recentThreadItems.length > 0) {
     groups.push({
       value: "recent-threads",
-      label: resolve(msg("Recent Threads")),
+      label: resolve(msg("Recent chats")),
       items: input.recentThreadItems,
     });
   }
   return groups;
+}
+
+export function buildScopedRootGroups(
+  input: {
+    readonly scope: CommandPaletteScope;
+    readonly actionItems: ReadonlyArray<CommandPaletteActionItem | CommandPaletteSubmenuItem>;
+    readonly recentThreadItems: ReadonlyArray<CommandPaletteActionItem>;
+    readonly priorityThreadItems: ReadonlyArray<CommandPaletteActionItem>;
+    readonly settingsSectionItems: ReadonlyArray<CommandPaletteActionItem>;
+    readonly activeProjectTitle: string | null;
+  },
+  resolve: MessageResolver = mSource,
+): CommandPaletteGroup[] {
+  const browsableActions = input.actionItems.filter((item) => !item.searchOnly && !item.disabled);
+  const groups: CommandPaletteGroup[] = [];
+
+  switch (input.scope) {
+    case "all": {
+      const topRecent = input.recentThreadItems.slice(0, ALL_TAB_RECENT_THREAD_LIMIT);
+      if (topRecent.length > 0) {
+        groups.push({
+          value: "recent-threads",
+          label: resolve(msg("Recent chats")),
+          items: topRecent,
+        });
+      }
+      const coreActions = browsableActions
+        .filter((item) => item.paletteCategory === "chat-create" || item.paletteCategory === "core")
+        .slice(0, ALL_TAB_CORE_ACTION_LIMIT);
+      const fallbackActions =
+        coreActions.length > 0
+          ? coreActions
+          : browsableActions
+              .filter((item) => item.paletteCategory !== "setting")
+              .slice(0, ALL_TAB_CORE_ACTION_LIMIT);
+      if (fallbackActions.length > 0) {
+        groups.push({
+          value: "actions",
+          label: resolve(msg("Actions")),
+          items: fallbackActions,
+        });
+      }
+      return groups;
+    }
+
+    case "chats": {
+      const priorityValues = new Set(input.priorityThreadItems.map((item) => item.value));
+      const otherRecent = input.recentThreadItems.filter((item) => !priorityValues.has(item.value));
+      if (input.priorityThreadItems.length > 0) {
+        groups.push({
+          value: "priority-threads",
+          label: resolve(msg("Priority")),
+          items: input.priorityThreadItems,
+        });
+      }
+      if (otherRecent.length > 0) {
+        groups.push({
+          value: "recent-threads",
+          label: resolve(msg("Recent")),
+          items: otherRecent,
+        });
+      }
+      const createChatItems = browsableActions.filter(
+        (item) => item.paletteCategory === "chat-create",
+      );
+      if (createChatItems.length > 0) {
+        groups.push({
+          value: "new-chat",
+          label: resolve(msg({ context: "group heading for creating a new chat" })`New`),
+          items: createChatItems,
+        });
+      }
+      return groups;
+    }
+
+    case "actions": {
+      const workspaceActions = browsableActions.filter(
+        (item) => item.paletteCategory !== "thread" && item.paletteCategory !== "setting",
+      );
+      const threadActions = browsableActions.filter((item) => item.paletteCategory === "thread");
+      if (workspaceActions.length > 0) {
+        groups.push({
+          value: "workspace-actions",
+          label: resolve(msg("Workspace")),
+          items: workspaceActions,
+        });
+      }
+      if (threadActions.length > 0) {
+        groups.push({
+          value: "thread-actions",
+          label: input.activeProjectTitle
+            ? resolve(msg`This chat · ${{ project: `\u2068${input.activeProjectTitle}\u2069` }}`)
+            : resolve(msg("This chat")),
+          items: threadActions,
+        });
+      }
+      return groups;
+    }
+
+    case "settings": {
+      if (input.settingsSectionItems.length > 0) {
+        groups.push({
+          value: "settings-sections",
+          label: resolve(msg("Jump to section")),
+          items: input.settingsSectionItems,
+        });
+      }
+      return groups;
+    }
+  }
 }
 
 export function getCommandPaletteInputPlaceholder(
@@ -917,7 +1061,7 @@ export function getCommandPaletteInputPlaceholder(
 ): string {
   switch (mode) {
     case "root":
-      return resolve(msg("Search commands, projects, and threads..."));
+      return resolve(msg("Search chats, actions, settings…"));
     case "root-browse":
       return resolve(msg("Enter project path (e.g. ~/projects/my-app)"));
     case "submenu":
