@@ -48,6 +48,7 @@ import * as IpcChannels from "../ipc/channels.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopSshEnvironment from "../ssh/DesktopSshEnvironment.ts";
 import * as DesktopUpdatePolicy from "./DesktopUpdatePolicy.ts";
+import { servePersonalMacFeed } from "./personalMacFeed.ts";
 import {
   normalizeDesktopUpdateReleaseNotes,
   releaseNotesOfOfferedVersion,
@@ -513,6 +514,14 @@ export const make = Effect.gen(function* () {
     appUpdateYmlConfig,
     (feed) => feed.provider === "github" && feed.owner === "novnski" && feed.repo === "acvila",
   );
+  const personalFeed =
+    environment.platform === "darwin" &&
+    environment.processArch === "arm64" &&
+    !mockUpdates &&
+    policy.feedUrl === undefined &&
+    Option.exists(appUpdateYmlConfig, (feed) => feed.provider === "acvila-local");
+  const personalDirectory = environment.path.join(environment.baseDir, "updates", "mac-arm64");
+  let personalFeedUnavailable = false;
   // AUR also unpacks AppImages. Leave system-owned copies to their package manager.
   const userId = yield* HostProcess.UserId;
   const manualInstall =
@@ -542,7 +551,9 @@ export const make = Effect.gen(function* () {
         manualInstall,
         disabledByEnv: config.disableAutoUpdate,
         hasUpdateFeedConfig:
-          Option.isSome(appUpdateYmlConfig) || mockUpdates || policy.feedUrl !== undefined,
+          (Option.isSome(appUpdateYmlConfig) && !personalFeedUnavailable) ||
+          mockUpdates ||
+          policy.feedUrl !== undefined,
       }),
     );
   });
@@ -861,10 +872,24 @@ export const make = Effect.gen(function* () {
       }
       yield* setState(reduceDesktopUpdateStateOnDownloadStart(state));
       yield* electronUpdater.setDisableDifferentialDownload(
-        isArm64HostRunningIntelBuild(environment.runtimeInfo),
+        personalFeed || isArm64HostRunningIntelBuild(environment.runtimeInfo),
       );
       yield* logUpdaterInfo("downloading update");
       yield* electronUpdater.downloadUpdate;
+      // Staging with Squirrel applies the signed bundle on a normal quit without
+      // interrupting the user's agents. Explicit restarts reuse this preparation.
+      if (personalFeed && policy.message === null) {
+        yield* electronUpdater.prepareInstall.pipe(
+          Effect.mapError(
+            (cause) =>
+              new ElectronUpdater.ElectronUpdaterDownloadUpdateError({
+                channel: cause.channel,
+                cause,
+              }),
+          ),
+        );
+        yield* logUpdaterInfo("personal update staged for next quit");
+      }
       // A later launch can let electron-updater validate and reuse its completed cache entry.
       yield* updateDownloadAttempts(attemptPath, state.availableVersion, "complete");
       return { accepted: true, completed: true };
@@ -1295,13 +1320,13 @@ export const make = Effect.gen(function* () {
     const state = yield* Ref.get(updateStateRef);
     if (state.status !== "available" || state.availableVersion === previousInstallTarget) return;
     // The offer stays on screen, so the user can still download it by hand.
-    if (!(yield* alwaysOn.isAlwaysOn())) {
+    if (!personalFeed && !(yield* alwaysOn.isAlwaysOn())) {
       yield* logUpdaterInfo("skipping background download on a machine that is not always on", {
         version: state.availableVersion,
       });
       return;
     }
-    if (yield* networkCost.isMetered()) {
+    if (!personalFeed && (yield* networkCost.isMetered())) {
       yield* logUpdaterInfo("skipping background download on a metered network", {
         version: state.availableVersion,
       });
@@ -1330,6 +1355,17 @@ export const make = Effect.gen(function* () {
     );
 
   const startUpdatePollers: Effect.Effect<void, never, Scope.Scope> = Effect.gen(function* () {
+    if (personalFeed) {
+      yield* fileSystem.watch(personalDirectory).pipe(
+        Stream.filter((event) => environment.path.basename(event.path) === "latest-mac.yml"),
+        Stream.debounce("300 millis"),
+        Stream.runForEach(() => pollForUpdates("poll")),
+        Effect.catch(() =>
+          logUpdaterWarning("Local update watcher unavailable. Using periodic checks."),
+        ),
+        Effect.forkScoped,
+      );
+    }
     yield* forkPoller("startup", (poll) =>
       Effect.sleep(AUTO_UPDATE_STARTUP_DELAY).pipe(Effect.andThen(poll)),
     );
@@ -1625,6 +1661,14 @@ export const make = Effect.gen(function* () {
           provider: "generic",
           url: policy.feedUrl,
         } as ElectronUpdater.ElectronUpdaterFeedUrl);
+      } else if (personalFeed && Option.isNone(yield* resolveDisabledReason)) {
+        const url = yield* servePersonalMacFeed(personalDirectory).pipe(Effect.option);
+        if (Option.isSome(url)) {
+          yield* electronUpdater.setFeedURL({ provider: "generic", url: url.value });
+        } else {
+          personalFeedUnavailable = true;
+          yield* logUpdaterError("Could not start the local Mac update feed.");
+        }
       }
 
       const settings = yield* desktopSettings.get;

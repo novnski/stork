@@ -4451,6 +4451,14 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     if (Option.isSome(identity)) {
       const output = options.arch === "x64" ? "mac" : `mac-${options.arch}`;
       const app = path.join(stageDistDir, output, `${resolveDesktopProductName(appVersion)}.app`);
+      if (
+        yield* Config.Boolean("ACVILA_DESKTOP_PERSONAL_RELEASE").pipe(Config.withDefault(false))
+      ) {
+        yield* fs.writeFileString(
+          path.join(app, "Contents/Resources/app-update.yml"),
+          "provider: acvila-local\nupdaterCacheDirName: acvila-personal-updater\n",
+        );
+      }
       yield* Effect.tryPromise({
         try: () =>
           signMacApp({

@@ -1,5 +1,13 @@
 # Release Runbook
 
+## Personal Apple Silicon releases
+
+For a Mac using a locally signed Acvila (Beta) build, run `vp run release:mac --notes "What changed"` from the checkout you want to ship. This packages the working tree, including local changes. Use a clean checkout to ship only committed work. The command uses the installed app's Apple Development identity, increments the highest patch version across the source, app and feed, and verifies the signature again after extracting the ZIP. It publishes only to `$ACVILA_HOME/updates/mac-arm64` (default `~/.acvila/updates/mac-arm64`). No GitHub release or notarization is involved.
+
+An older build without the local feed needs the first verified ZIP installed once while Acvila is closed. Keep the existing app path, bundle identifier and signing identity. Subsequent personal builds detect new releases while running and stage them for the next quit. The sidebar can restart sooner. If the certificate expires or its private key is unavailable, restore a matching development identity before releasing again. A signing identity change can require new macOS approvals.
+
+## Publishing to GitHub
+
 Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
 
 ## Channels and triggers
