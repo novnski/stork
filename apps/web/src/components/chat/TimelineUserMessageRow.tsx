@@ -18,6 +18,7 @@ import { isThreadMoveMessage } from "@novnski/contracts/orchestratorMcp";
 import { messageSenderReference, threadReferenceRef } from "@novnski/client-runtime/thread-origin";
 import {
   isMcpMessage,
+  mcpMessagePreview,
   resolveUserMessageDelivery,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
@@ -46,8 +47,6 @@ import ChatMarkdown from "../ChatMarkdown";
 import {
   ArrowRightIcon,
   CalendarClockIcon,
-  ChevronRightIcon,
-  TerminalIcon,
   ChevronDownIcon,
   DownloadIcon,
   EyeIcon,
@@ -714,8 +713,8 @@ function UserTimelineRow({
     use(OwnerMessageAuthorContext) ?? gt({ context: "author of the user's own message" })`You`;
   const author = userMessage.attribution === "acvila" ? "Acvila" : ownerAuthor;
   const agentMessage = userMessage.attribution === "agent";
-  const incoming = isMcpMessage(row.message);
-  const folded = agentMessage && !incoming;
+  const mcp = isMcpMessage(row.message);
+  const folded = agentMessage && !mcp;
   const [expanded, setExpanded] = useState(false);
   const revealFoldRef = findRevealRef(() => setExpanded(true));
   const canOpenThreads = use(SideThreadsOpenContext);
@@ -726,9 +725,18 @@ function UserTimelineRow({
     ) || sender?.title?.trim();
   const senderLabel =
     senderTitle ||
-    (incoming && !senderRef
-      ? "MCP"
-      : gt({ context: "sender of a message from another agent" })`Agent`);
+    (mcp && !senderRef ? "MCP" : gt({ context: "sender of a message from another agent" })`Agent`);
+  const senderName =
+    mcp && !row.groupedWithPrevious ? (
+      <bdi className="font-semibold text-thread-message-accent" dir={textDirection(senderLabel)}>
+        {senderLabel}
+      </bdi>
+    ) : null;
+  const senderHeading = senderName ? (
+    <T>
+      From <Var>{senderName}</Var>
+    </T>
+  ) : null;
   const openSender =
     senderRef && canOpenThreads
       ? () => ctx.onOpenThread(senderRef.threadId, senderRef.environmentId)
@@ -1103,7 +1111,7 @@ function UserTimelineRow({
   // Touch shows actions all the time, and narrow lanes have no room beside the
   // bubble, so both keep the actions on their own line.
   const floatActions =
-    (incoming || row.groupedWithNext === true || (ctx.chatMode && !folded)) && !coarsePointer;
+    (row.groupedWithNext === true || (ctx.chatMode && !folded)) && !coarsePointer;
   const messageActions = (
     <div
       className={cn(
@@ -1159,11 +1167,10 @@ function UserTimelineRow({
     </div>
   );
   const footerActions =
-    (!folded || expanded) && !(incoming && floatActions) ? (
+    !folded || expanded ? (
       <div
         className={cn(
-          "flex",
-          incoming ? "justify-start ps-1" : "justify-end",
+          "flex justify-end",
           note ? "max-w-full shrink-0" : "w-full max-w-[80%] pe-1",
           floatActions && "@min-[37rem]:hidden",
           ACTIONS_REVEAL_CLASS_NAME,
@@ -1174,10 +1181,7 @@ function UserTimelineRow({
     ) : null;
   return (
     <div
-      className={cn(
-        "group @container relative flex flex-col gap-1",
-        incoming ? "items-start ps-9" : "items-end",
-      )}
+      className="group @container relative flex flex-col items-end gap-1"
       data-user-message-attribution={agentMessage ? "agent" : undefined}
     >
       {userMessage.attribution === "acvila" ? (
@@ -1194,49 +1198,7 @@ function UserTimelineRow({
           <GuestMessageName name={userMessage.guestName} />
         </div>
       ) : null}
-      {incoming ? (
-        !row.groupedWithPrevious ? (
-          <div
-            className="flex min-h-6 max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground"
-            data-mcp-sender=""
-          >
-            <span
-              aria-hidden
-              className="absolute start-0 top-0 flex size-7 items-center justify-center rounded-full bg-info/15 text-info-foreground"
-            >
-              <TerminalIcon className="size-4" />
-            </span>
-            {openSender ? (
-              <SharedTooltipTrigger
-                render={
-                  <button
-                    type="button"
-                    onClick={openSender}
-                    className="flex min-w-0 cursor-pointer items-center gap-0.5 rounded text-chrome font-medium text-info-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                  />
-                }
-                label={gt`Open thread ${{ title: senderLabel }}`}
-              >
-                <span className="truncate" dir={textDirection(senderLabel)}>
-                  {senderLabel}
-                </span>
-                <ChevronRightIcon aria-hidden className="size-3 shrink-0 rtl:rotate-180" />
-              </SharedTooltipTrigger>
-            ) : (
-              <span
-                className="min-w-0 truncate text-chrome font-medium text-info-foreground"
-                dir={textDirection(senderLabel)}
-              >
-                {senderLabel}
-              </span>
-            )}
-            {senderRef ? <span className="shrink-0">MCP</span> : null}
-            <UserMessageDeliveryMarker row={row} />
-          </div>
-        ) : null
-      ) : (
-        <UserMessageDeliveryMarker row={row} />
-      )}
+      <UserMessageDeliveryMarker row={row} />
       {mediaAboveText ? (
         <div className="flex max-w-[80%] justify-end">
           {/* The heading leads the media so screen readers reach it before the images. */}
@@ -1259,18 +1221,13 @@ function UserTimelineRow({
       ) : null}
       <div
         className={cn(
-          "relative min-w-0",
-          incoming
-            ? "max-w-[min(90%,35rem)] rounded-2xl bg-card text-card-foreground ring-1 ring-inset ring-foreground/5 @min-[37rem]:max-w-[min(80%,35rem)]"
-            : "max-w-[80%] rounded-3xl text-message-foreground",
-          (mediaAboveText || filesAboveText || row.groupedWithPrevious) &&
-            (incoming ? "rounded-ss-md" : "rounded-tr-lg"),
-          row.groupedWithNext && (incoming ? "rounded-es-md" : "rounded-br-lg"),
+          "relative min-w-0 max-w-[80%] rounded-3xl text-message-foreground",
+          (mediaAboveText || filesAboveText || row.groupedWithPrevious) && "rounded-tr-lg",
+          row.groupedWithNext && "rounded-br-lg",
           BUBBLE_CHIP_CLASS_NAME,
           userMessage.attribution === "guest"
             ? guestBubbleClassName(false)
-            : !incoming &&
-                !mediaOnly &&
+            : !mediaOnly &&
                 !fileCardsOnly &&
                 !audioOnly &&
                 (ctx.chatMode && !folded
@@ -1281,6 +1238,8 @@ function UserTimelineRow({
             !fileCardsOnly &&
             !audioOnly &&
             (ctx.chatMode ? "px-3.5 py-2" : "px-4 py-2.5"),
+          mcp &&
+            "bg-thread-message text-foreground [--contrast-message-foreground:var(--foreground)]",
           folded && expanded && "w-full",
         )}
         data-user-message-bubble=""
@@ -1295,6 +1254,26 @@ function UserTimelineRow({
                 : gt`${{ name: userMessage.guestName }} (guest)`}
           </MessageAuthorHeading>
         )}
+        {senderHeading ? (
+          <div className="mb-1 flex text-chrome text-muted-foreground" data-mcp-sender="">
+            {openSender ? (
+              <SharedTooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    onClick={openSender}
+                    className="min-w-0 cursor-pointer truncate rounded text-start hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  />
+                }
+                label={gt`Open thread ${{ title: senderLabel }}`}
+              >
+                {senderHeading}
+              </SharedTooltipTrigger>
+            ) : (
+              <span className="truncate">{senderHeading}</span>
+            )}
+          </div>
+        ) : null}
         {folded ? (
           <FoldedMessageHeader
             icon={MessagesSquareIcon}
@@ -1448,7 +1427,8 @@ function UserTimelineRow({
                     skills={ctx.skills}
                     markdownCwd={ctx.markdownCwd}
                     collapsible={!folded}
-                    compact={incoming}
+                    mcp={mcp}
+                    findActive={ctx.findActive}
                   />
                 </div>
               )}
@@ -1458,10 +1438,7 @@ function UserTimelineRow({
         {floatActions ? (
           <div
             className={cn(
-              "absolute w-max @min-[37rem]:top-1/2 @min-[37rem]:max-w-[calc(20cqw-0.5rem)] @min-[37rem]:-translate-y-1/2",
-              incoming
-                ? "flex @min-[37rem]:start-full @min-[37rem]:ms-2 @max-[37rem]:end-0 @max-[37rem]:bottom-full @max-[37rem]:z-10 @max-[37rem]:rounded-xl @max-[37rem]:bg-popover @max-[37rem]:px-2 @max-[37rem]:text-popover-foreground @max-[37rem]:shadow-md @max-[37rem]:not-group-hover:pointer-events-none"
-                : "end-full me-2 hidden @min-[37rem]:flex",
+              "absolute end-full me-2 hidden w-max @min-[37rem]:top-1/2 @min-[37rem]:flex @min-[37rem]:max-w-[calc(20cqw-0.5rem)] @min-[37rem]:-translate-y-1/2",
               ACTIONS_REVEAL_CLASS_NAME,
             )}
           >
@@ -1574,38 +1551,37 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
   renderContextReference: (reference: ChatMarkdownContextReference) => ReactNode;
   skills: ReadonlyArray<ProviderMentionSkill>;
   markdownCwd: string | undefined;
-  collapsible?: boolean;
-  compact?: boolean;
+  collapsible: boolean;
+  mcp: boolean;
+  findActive: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const revealForFind = () => setExpanded(true);
   const revealRef = findRevealRef(revealForFind);
   const hasVisibleBody = props.text.trim().length > 0 || props.quotes.length > 0;
-  const { ref: contentRef, tallEnough: canCollapse } = useTallEnoughToFold(
-    props.collapsible !== false && hasVisibleBody,
-    props.compact ? 6 : 11,
+  const preview = props.mcp && !props.quotes.length ? mcpMessagePreview(props.text) : null;
+  const { ref: contentRef, tallEnough } = useTallEnoughToFold(
+    props.collapsible && hasVisibleBody && preview === null,
   );
+  const canCollapse = preview !== null || tallEnough;
   const isCollapsed = canCollapse && !expanded;
-  const showCollapseControl = canCollapse;
+  const showPreview = preview !== null && isCollapsed && !props.findActive;
+  const clip = isCollapsed && !showPreview;
 
   return (
     <div>
       {hasVisibleBody ? (
         <div
           ref={revealRef}
-          className={cn(
-            "relative",
-            isCollapsed && "overflow-hidden",
-            isCollapsed && (props.compact ? "max-h-24" : "max-h-44"),
-          )}
+          className={cn("relative", clip && "max-h-44 overflow-clip")}
           data-user-message-body="true"
           data-thread-find-text="true"
           data-thread-find-fold={isCollapsed ? "" : undefined}
           data-user-message-collapsed={isCollapsed ? "true" : "false"}
           data-user-message-collapsible={canCollapse ? "true" : "false"}
-          data-user-message-fade={isCollapsed ? "true" : "false"}
+          data-user-message-fade={clip ? "true" : "false"}
           style={
-            isCollapsed
+            clip
               ? {
                   WebkitMaskImage: COLLAPSED_USER_MESSAGE_FADE_MASK,
                   maskImage: COLLAPSED_USER_MESSAGE_FADE_MASK,
@@ -1618,7 +1594,7 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
             className={props.quotes.length ? "flex min-w-0 flex-col gap-2.5" : undefined}
           >
             <UserMessageBody
-              text={props.text}
+              text={showPreview ? preview : props.text}
               renderContextReference={props.renderContextReference}
               skills={props.skills}
               markdownCwd={props.markdownCwd}
@@ -1631,9 +1607,22 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
           </div>
         </div>
       ) : null}
-      {showCollapseControl ? (
-        <div className="mt-1.5 flex items-center justify-end gap-2" data-user-message-footer="true">
-          {showCollapseControl ? (
+      {canCollapse ? (
+        <div
+          className={cn("mt-1.5 flex items-center gap-2", !props.mcp && "justify-end")}
+          data-user-message-footer="true"
+        >
+          {props.mcp ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              data-scroll-anchor-ignore
+              onClick={() => setExpanded((value) => !value)}
+              className="cursor-pointer rounded text-chrome font-semibold text-thread-message-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {expanded ? <T>Show less</T> : <T>Read more</T>}
+            </button>
+          ) : (
             <Button
               type="button"
               size="xs"
@@ -1645,7 +1634,7 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
             >
               {expanded ? <T>Show less</T> : <T>Show full message</T>}
             </Button>
-          ) : null}
+          )}
         </div>
       ) : null}
     </div>

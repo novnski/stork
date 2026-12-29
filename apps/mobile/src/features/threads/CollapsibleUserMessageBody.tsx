@@ -1,4 +1,4 @@
-import { T } from "gt-react-native";
+import { T, useMessages, msg } from "gt-react-native";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Pressable,
@@ -54,11 +54,14 @@ export function CollapsibleUserMessageBody(props: {
   readonly availableWidth: number;
   readonly typographyKey: string;
   readonly collapsible: boolean;
+  readonly hasPreview: boolean;
+  readonly mcpAccent: string | undefined;
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly bubbleColor: ColorValue;
   readonly children: ReactNode;
 }) {
+  const m = useMessages();
   const gradientId = `user-message-fade-${useId().replaceAll(":", "")}`;
   const contentRef = useRef<ViewInstance>(null);
   const widthBucket =
@@ -75,20 +78,21 @@ export function CollapsibleUserMessageBody(props: {
     tallEnough: cachedDecision,
   });
   const tallEnough = measurement.cacheKey === cacheKey ? measurement.tallEnough : cachedDecision;
-  const canCollapse = props.collapsible && tallEnough === true;
+  const measure = props.collapsible && !props.hasPreview;
+  const canCollapse = props.hasPreview || (measure && tallEnough === true);
   const collapsed = canCollapse && !props.expanded;
   // Clip unmeasured and folded bodies at FOLDED_HEIGHT with overflow: "scroll" so Yoga clips the
   // outer box without constraining the child's main-axis height; rows never unfold then shrink.
-  const clipped = props.collapsible && !props.expanded && tallEnough !== false;
+  const clipped = measure && !props.expanded && tallEnough !== false;
 
   // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- the fold depends on the rendered height; measuring before paint avoids one unfolded frame
   useLayoutEffect(() => {
-    if (!props.collapsible || tallEnough !== undefined) return;
+    if (!measure || tallEnough !== undefined) return;
     const rect = contentRef.current?.getBoundingClientRect();
     if (rect !== undefined) {
       recordFoldHeight(cacheKey, widthBucket, rect.width, rect.height, setMeasurement);
     }
-  }, [cacheKey, props.collapsible, tallEnough, widthBucket]);
+  }, [cacheKey, measure, tallEnough, widthBucket]);
 
   return (
     <View>
@@ -96,7 +100,7 @@ export function CollapsibleUserMessageBody(props: {
         <View
           ref={contentRef}
           onLayout={(event: LayoutChangeEvent) => {
-            if (!props.collapsible) return;
+            if (!measure) return;
             const { height, width } = event.nativeEvent.layout;
             recordFoldHeight(cacheKey, widthBucket, width, height, setMeasurement);
           }}
@@ -122,10 +126,20 @@ export function CollapsibleUserMessageBody(props: {
           accessibilityRole="button"
           accessibilityState={{ expanded: props.expanded }}
           onPress={props.onToggle}
-          className="mt-1.5 min-h-11 items-end justify-center active:opacity-70"
+          className="mt-1.5 min-h-11 justify-center active:opacity-70"
+          style={{ alignItems: props.mcpAccent ? "flex-start" : "flex-end" }}
         >
-          <Text className="font-acvila-medium text-xs text-user-bubble-foreground-muted">
-            {props.expanded ? <T>Show less</T> : <T>Show full message</T>}
+          <Text
+            className="font-acvila-medium text-xs text-user-bubble-foreground-muted"
+            style={props.mcpAccent ? { color: props.mcpAccent } : undefined}
+          >
+            {props.expanded ? (
+              <T>Show less</T>
+            ) : props.mcpAccent ? (
+              m(msg("Read more"))
+            ) : (
+              <T>Show full message</T>
+            )}
           </Text>
         </Pressable>
       ) : null}

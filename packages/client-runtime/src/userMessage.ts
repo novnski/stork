@@ -211,6 +211,14 @@ export function isMcpMessage(message: GroupableUserMessage) {
   );
 }
 
+// A short opening paragraph makes a complete preview. Let the regular fold handle long blocks.
+export function mcpMessagePreview(text: string): string | null {
+  if (text.length <= 480) return null;
+  const opening = text.slice(0, Math.min(320, text.length / 2));
+  const end = opening.search(/\r?\n[ \t]*\r?\n/);
+  return end > 0 ? opening.slice(0, end) : null;
+}
+
 function joinsMcpMessage(
   message: GroupableUserMessage,
   neighbor: GroupableUserMessage | undefined,

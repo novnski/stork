@@ -103,12 +103,14 @@ import * as Haptics from "expo-haptics";
 import { KeyboardAwareLegendList } from "@legendapp/list/keyboard";
 import { KeyboardController } from "react-native-keyboard-controller";
 import { useViewabilityAmount, type LegendListRef } from "@legendapp/list/react-native";
+import { messageSenderReference, threadReferenceRef } from "@novnski/client-runtime/thread-origin";
 import { scopeThreadRef } from "@novnski/client-runtime/environment";
 import type { HandoffEndpoints } from "@novnski/client-runtime/handoff";
 import {
   IDLE_COMPACTING_LABELS,
   fileQuotePreview,
   isMcpMessage,
+  mcpMessagePreview,
   resolveUserMessageDelivery,
   resolveUserMessageIntentBadge,
   resolveUserMessageFileCards,
@@ -226,7 +228,7 @@ import { MARKDOWN_IMAGE_MAX_WIDTH, resolveMarkdownImageDisplaySize } from "./mar
 import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
 import { inlineFilePreviewKind, isPdfFile } from "../../lib/filePreview";
 import { ThreadInlineFilePreview } from "./ThreadInlineFilePreview";
-import { flattenThemeColor, themeColorWithContrast } from "../../lib/mobileTheme";
+import { flattenThemeColor, themeColorWithContrast, mcpMessageColors } from "../../lib/mobileTheme";
 import { PresentationSource } from "../../components/ui/NativePresentation";
 import { NativeScrollViewMarker } from "../../native/NativeScrollViewMarker";
 import Animated, { FadeIn, FadeInDown, type SharedValue } from "react-native-reanimated";
@@ -1884,23 +1886,27 @@ function AgentMessageFoldHeader(props: {
 }
 
 function McpSenderName({
+  accent,
   sender,
   title,
 }: {
-  sender: { environmentId: EnvironmentId; threadId: ThreadId };
+  accent: string;
+  sender: { environmentId: EnvironmentId; threadId: ThreadId } | null;
   title?: string | undefined;
 }) {
   const name = useQuietThreadShellSelector(sender, selectShellTitle);
   const gt = useGT();
   const open = useOpenLinkedThread();
-  const linked = useEnvironmentPresentation(title === undefined ? null : sender.environmentId);
-  const label = name || title?.trim() || gt`Agent`;
+  const linked = useEnvironmentPresentation(
+    title === undefined || !sender ? null : sender.environmentId,
+  );
+  const label = sender ? name || title?.trim() || gt`Agent` : "MCP";
   const text = (
-    <Text numberOfLines={1} className="shrink font-acvila-medium text-sm text-info">
-      {label}
+    <Text numberOfLines={1} className="shrink font-acvila-medium text-sm" style={{ color: accent }}>
+      {gt`From ${{ origin: label }}`}
     </Text>
   );
-  if (title !== undefined && linked.presentation === null) return text;
+  if (!sender || (title !== undefined && linked.presentation === null)) return text;
   return (
     <Pressable
       accessibilityRole="link"
@@ -1909,7 +1915,6 @@ function McpSenderName({
       onPress={() => open(sender)}
     >
       {text}
-      <SymbolView name="chevron.right" size={11} tintColorClassName="accent-info" />
     </Pressable>
   );
 }
@@ -2946,15 +2951,14 @@ function renderFeedEntry(
     if (isUser) {
       const enterAnimated = isFreshTimestamp(message.createdAt);
       const bubbleContentMaxWidth = props.userBubbleMaxWidth - USER_BUBBLE_HORIZONTAL_PADDING * 2;
-      const incoming = isMcpMessage(message);
-      const foldRowId =
-        presentation.attribution === "agent" && !incoming ? `agent:${message.id}` : null;
-      // A linked environment's agent sent it from a thread there.
-      const senderRef =
-        message.linkedSender ??
-        (message.senderThreadId
-          ? scopeThreadRef(props.environmentId, message.senderThreadId)
-          : null);
+      const mcp = isMcpMessage(message);
+      const foldRowId = presentation.attribution === "agent" && !mcp ? `agent:${message.id}` : null;
+      const sender = messageSenderReference(message);
+      const senderRef = sender ? threadReferenceRef(sender, props.environmentId) : null;
+      const mcpColors = mcp ? mcpMessageColors(styles.nativeTextStyle.color) : null;
+      const bubbleColor = mcpColors?.background ?? userBubbleColor;
+      const preview = mcpColors ? mcpMessagePreview(renderedText) : null;
+      const messageExpanded = props.expandedWorkRows[`message:${message.id}`] ?? false;
       const foldExpanded = foldRowId !== null && (props.expandedWorkRows[foldRowId] ?? false);
       const bubbleBodyVisible = foldRowId === null || foldExpanded;
       const referenceIds = new Set(
@@ -3002,10 +3006,7 @@ function renderFeedEntry(
       return (
         <Animated.View
           // A prompt sits close to its own response; the answer's margin separates turns.
-          className={cn(
-            incoming ? "items-start" : "items-end",
-            entry.userMessageGrouping.groupedWithNext ? "mb-1" : "mb-2",
-          )}
+          className={cn("items-end", entry.userMessageGrouping.groupedWithNext ? "mb-1" : "mb-2")}
           {...(enterAnimated ? { entering: FadeInDown.duration(220) } : {})}
         >
           {presentation.attribution === "acvila" ? (
@@ -3015,25 +3016,6 @@ function renderFeedEntry(
           ) : null}
           {presentation.guestName !== undefined ? (
             <GuestMessageName name={presentation.guestName} />
-          ) : null}
-          {incoming && !entry.userMessageGrouping.groupedWithPrevious ? (
-            <View className="mb-1 min-h-7 max-w-full flex-row flex-wrap items-center gap-2">
-              <View className="size-7 items-center justify-center rounded-full bg-info/15">
-                <SymbolView name="terminal" size={15} tintColorClassName="accent-info" />
-              </View>
-              {senderRef ? (
-                <McpSenderName sender={senderRef} title={message.linkedSender?.title} />
-              ) : null}
-              <Text
-                className={cn(
-                  "font-acvila-medium text-sm",
-                  senderRef ? "text-foreground-secondary" : "text-info",
-                )}
-              >
-                {"MCP"}
-              </Text>
-              {deliveryBadge}
-            </View>
           ) : null}
           {mediaAttachments.length + pendingMedia.length > 0 ? (
             <View
@@ -3084,11 +3066,7 @@ function renderFeedEntry(
             <View
               className="min-w-0 rounded-[20px]"
               style={{
-                backgroundColor: voiceOnly ? undefined : userBubbleColor,
-                borderTopStartRadius:
-                  incoming && entry.userMessageGrouping.groupedWithPrevious ? 6 : undefined,
-                borderBottomStartRadius:
-                  incoming && entry.userMessageGrouping.groupedWithNext ? 6 : undefined,
+                backgroundColor: voiceOnly ? undefined : bubbleColor,
                 maxWidth: props.duoColumns ? "85%" : props.userBubbleMaxWidth,
                 ...(!bubbleBodyVisible
                   ? null
@@ -3122,6 +3100,13 @@ function renderFeedEntry(
                     voiceOnly ? "gap-2" : cn("gap-2 px-3.5 pb-2.5", foldRowId === null && "pt-2.5")
                   }
                 >
+                  {mcpColors && !entry.userMessageGrouping.groupedWithPrevious ? (
+                    <McpSenderName
+                      sender={senderRef}
+                      title={message.linkedSender?.title}
+                      accent={mcpColors.accent}
+                    />
+                  ) : null}
                   {pendingBubbleAttachments.map((attachment) =>
                     attachment.type === "image" && attachment.uploadedAttachmentId ? (
                       <MessageAttachmentImage
@@ -3212,14 +3197,16 @@ function renderFeedEntry(
                         availableWidth={bubbleContentMaxWidth}
                         typographyKey={`${props.workRowSizing.textSizeKey}:${styles.nativeTextStyle.fontFamily ?? ""}:${styles.nativeTextStyle.monoFontFamily}`}
                         collapsible={foldRowId === null}
-                        expanded={props.expandedWorkRows[`message:${message.id}`] ?? false}
+                        expanded={messageExpanded}
+                        hasPreview={preview !== null}
+                        mcpAccent={mcpColors?.accent}
                         onToggle={() =>
                           props.onToggleUserMessage(`message:${message.id}`, entry.id)
                         }
-                        bubbleColor={userBubbleColor}
+                        bubbleColor={bubbleColor}
                       >
                         <UserMessageContent
-                          text={renderedText}
+                          text={!messageExpanded && preview !== null ? preview : renderedText}
                           environmentId={props.environmentId}
                           context={message.context}
                           markdownStyles={styles}
@@ -3248,8 +3235,8 @@ function renderFeedEntry(
                   linked={message.linkedSender !== undefined}
                 />
               ) : null}
-              {incoming ? null : deliveryBadge}
-              {!incoming && intentBadge ? (
+              {deliveryBadge}
+              {intentBadge ? (
                 <Text
                   accessible={false}
                   accessibilityElementsHidden

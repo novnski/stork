@@ -230,6 +230,13 @@ function contrastRatio(
   );
 }
 
+// Custom accents and Material You can put light user text on a light-mode bubble.
+export function mcpMessageColors(userForeground: string) {
+  return isDarkThemeColor(userForeground)
+    ? { background: "#eeebfc", accent: "#5740ba" }
+    : { background: "#2d293a", accent: "#c2b3ff" };
+}
+
 export function themeColorContrastRatio(first: string, second: string): number {
   const firstChannels = rgbChannels(first);
   const secondChannels = rgbChannels(second);

@@ -5,6 +5,8 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@novnski/client-runtime/state/runtime";
+import { mcpMessageColors } from "@novnski/shared/mobileTheme";
+import { messageSenderReference, threadReferenceRef } from "@novnski/client-runtime/thread-origin";
 import { voiceMessageDuration } from "@novnski/shared/speech";
 import { formatMessageTimestamp } from "@novnski/shared/messageTimestamp";
 import { commandNotificationLabel } from "@novnski/shared/toolActivity";
@@ -15,6 +17,7 @@ import {
 } from "@novnski/client-runtime/state/thread-subagents";
 import {
   isMcpMessage,
+  mcpMessagePreview,
   resolveUserMessageDelivery,
   resolveUserMessageIntentBadge,
   resolveUserMessageFileCards,
@@ -723,8 +726,15 @@ const AutomationMessage = memo(function AutomationMessage(props: {
   );
 });
 
-function McpSenderName({ target, title }: { target: ScopedThreadRef; title: string | undefined }) {
-  const theme = useTheme();
+function McpSenderName({
+  target,
+  title,
+  accent,
+}: {
+  target: ScopedThreadRef;
+  title: string | undefined;
+  accent: string;
+}) {
   const m = useMessages();
   const { threadRef } = useActions();
   const openLink = useThreadLinkPress(threadRef);
@@ -741,29 +751,22 @@ function McpSenderName({ target, title }: { target: ScopedThreadRef; title: stri
         fontSize={13}
         fontWeight="medium"
         numberOfLines={1}
-        color={theme.working}
+        color={accent}
         layout={{ flexShrink: 1 }}
       >
-        {name || title?.trim() || m(msg("Agent"))}
+        {m(msg`From ${{ origin: name || title?.trim() || m(msg("Agent")) }}`)}
       </Text>
-      <Icon name="chevron.right" size={11} color={theme.working} />
     </Pressable>
   );
 }
 
-function McpSender({
+function McpDeliveryBadge({
   message,
 }: {
   message: Extract<TimelineRow["entry"], { type: "message" }>["message"];
 }) {
   const theme = useTheme();
   const m = useMessages();
-  const { threadRef } = useActions();
-  const target =
-    message.linkedSender ??
-    (message.senderThreadId
-      ? { environmentId: threadRef.environmentId, threadId: message.senderThreadId }
-      : null);
   const badge = resolveUserMessageIntentBadge(
     message.inputIntent,
     resolveUserMessageDelivery({
@@ -773,18 +776,9 @@ function McpSender({
     }),
     m,
   );
+  if (!badge) return null;
   return (
     <View layout={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <View
-        layout={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}
-        style={{ background: theme.workingHalo, cornerRadius: 14 }}
-      >
-        <Icon name="terminal" size={15} color={theme.working} />
-      </View>
-      {target ? <McpSenderName target={target} title={message.linkedSender?.title} /> : null}
-      <Text fontSize={13} fontWeight="medium" color={target ? theme.secondary : theme.working}>
-        {"MCP"}
-      </Text>
       {badge?.label ? (
         <Text fontSize={12} color={theme.secondary}>
           {badge.label}
@@ -836,7 +830,9 @@ const UserMessage = memo(function UserMessage(props: {
     );
   }
   const presentation = resolveUserMessagePresentation(message);
-  const incoming = isMcpMessage(message);
+  const mcp = isMcpMessage(message);
+  const sender = mcp ? messageSenderReference(message) : null;
+  const mcpColors = mcp ? mcpMessageColors(theme.userBubbleForeground) : null;
   const body = splitUserMessageFileQuotes(
     withSecretNames(
       withoutVoiceReferences(presentation.text, message.context, message.attachments ?? []),
@@ -875,7 +871,8 @@ const UserMessage = memo(function UserMessage(props: {
         attachments.filter((attachment) => !(standaloneMedia && isMediaAttachment(attachment)));
   const recordings = props.entry.pendingRecordings ?? [];
   const hasAttachments = recordings.length > 0 || bubbleAttachments.length > 0;
-  const foldReport = incoming && (text.length > 480 || text.split("\n", 9).length === 9);
+  const preview = mcp ? mcpMessagePreview(text) : null;
+  const foldReport = mcp && (text.length > 480 || text.split("\n", 9).length === 9);
   const voiceOnly =
     standaloneMedia &&
     !props.entry.pendingFileLabel &&
@@ -885,20 +882,8 @@ const UserMessage = memo(function UserMessage(props: {
     bubbleAttachments.every((attachment) => voiceMessageDuration(attachment) !== null);
   return (
     <View>
-      <View
-        layout={
-          incoming
-            ? {
-                paddingLeft: 16,
-                paddingRight: 56,
-                paddingTop: props.continuesMcp ? 4 : 14,
-                alignItems: "flex-start",
-                gap: 6,
-              }
-            : USER_OUTER_LAYOUT
-        }
-      >
-        {incoming && !props.continuesMcp ? <McpSender message={message} /> : null}
+      <View layout={USER_OUTER_LAYOUT}>
+        {mcp && !props.continuesMcp ? <McpDeliveryBadge message={message} /> : null}
         {presentation.attribution === "acvila" ? (
           <Text
             fontSize={11}
@@ -932,9 +917,28 @@ const UserMessage = memo(function UserMessage(props: {
         (text.length > 0 || hasAttachments || citations.length > 0 || body.quotes.length > 0) ? (
           <View
             layout={voiceOnly ? { gap: 8 } : USER_BUBBLE_LAYOUT}
-            style={voiceOnly ? undefined : styles.userBubble}
+            style={
+              voiceOnly
+                ? undefined
+                : mcpColors
+                  ? { ...styles.userBubble, background: mcpColors.background }
+                  : styles.userBubble
+            }
           >
             {presentation.attribution === "guest" ? <GuestBubbleTint /> : null}
+            {mcpColors && !props.continuesMcp ? (
+              sender ? (
+                <McpSenderName
+                  target={threadReferenceRef(sender, threadRef.environmentId)}
+                  title={sender.title}
+                  accent={mcpColors.accent}
+                />
+              ) : (
+                <Text fontSize={13} fontWeight="medium" color={mcpColors.accent}>
+                  {m(msg`From ${{ origin: "MCP" }}`)}
+                </Text>
+              )
+            ) : null}
             {props.entry.pendingFileLabel ? (
               <Text
                 layout={{ width: Math.min(FILE_CARD_WIDTH, mediaWidth - 28) }}
@@ -969,10 +973,10 @@ const UserMessage = memo(function UserMessage(props: {
               <Text
                 fontSize={16}
                 lineHeight={22}
-                numberOfLines={4}
+                numberOfLines={preview ? 0 : 4}
                 color={theme.userBubbleForeground}
               >
-                {text}
+                {preview ?? text}
               </Text>
             ) : (
               <UserMessageBubbleContent
@@ -992,10 +996,18 @@ const UserMessage = memo(function UserMessage(props: {
             {foldReport ? (
               <Pressable
                 onPress={() => toggleRow(messageFoldRowId(message.id))}
-                layout={{ alignSelf: "flex-end", justifyContent: "center", minHeight: 36 }}
+                layout={{
+                  alignSelf: "flex-start",
+                  justifyContent: "center",
+                  minHeight: 36,
+                }}
               >
-                <Text fontSize={13} fontWeight="medium" color={theme.userBubbleForegroundMuted}>
-                  {props.expanded ? m(msg("Show less")) : m(msg("Show more"))}
+                <Text
+                  fontSize={13}
+                  fontWeight="medium"
+                  color={mcpColors?.accent ?? theme.userBubbleForegroundMuted}
+                >
+                  {props.expanded ? m(msg("Show less")) : m(msg("Read more"))}
                 </Text>
               </Pressable>
             ) : null}
