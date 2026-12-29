@@ -2,6 +2,7 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@novnski/shared/HostProcess";
+import { fromYaml } from "@novnski/shared/schemaYaml";
 import { compareSemverVersions, parseSemver } from "@novnski/shared/semver";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
@@ -26,6 +27,17 @@ const decodeManifest = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
 );
 const encodeManifest = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+const repository = "novnski/stork";
+const decodeFeed = Schema.decodeEffect(
+  fromYaml(
+    Schema.Struct({
+      provider: Schema.Literal("github"),
+      owner: Schema.String,
+      repo: Schema.String,
+      updaterCacheDirName: Schema.Literal("acvila-personal-updater"),
+    }),
+  ),
+);
 
 const checksum = Effect.fn("personalRelease.checksum")(function* (file: string, bits: 1 | 512) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -102,10 +114,18 @@ export const releasePersonalMac = Effect.fn("personalRelease.publish")(function*
   const previous = (yield* fs.exists(manifest))
     ? (yield* decodeManifest(yield* fs.readFileString(manifest))).version
     : installedVersion;
-  const versions = [installedVersion, previous, desktop.version];
+  const latestTag = yield* spawner.string(
+    ChildProcess.make("gh", ["api", `repos/${repository}/releases/latest`, "--jq", ".tag_name"]),
+  );
+  const versions = [
+    installedVersion,
+    previous,
+    desktop.version,
+    latestTag.trim().replace(/^v/, ""),
+  ];
   if (!versions.every((v) => /^\d+\.\d+\.\d+$/.test(v))) {
     return yield* new PersonalReleaseError({
-      message: "Expected stable versions in the app and feed.",
+      message: "Expected stable versions in the app, local builds and latest GitHub release.",
     });
   }
   const current = parseSemver(versions.sort(compareSemverVersions).at(-1) ?? "");
@@ -167,10 +187,12 @@ export const releasePersonalMac = Effect.fn("personalRelease.publish")(function*
   const verify = (bundle: string) =>
     run("/usr/bin/codesign", ["--verify", "--strict", "--deep", `-R=${requirement}`, bundle]);
   yield* verify(app);
-  const config = yield* fs.readFileString(path.join(app, "Contents/Resources/app-update.yml"));
-  if ((yield* readVersion(app)) !== version || !config.startsWith("provider: acvila-local\n")) {
+  const config = yield* decodeFeed(
+    yield* fs.readFileString(path.join(app, "Contents/Resources/app-update.yml")),
+  );
+  if ((yield* readVersion(app)) !== version || `${config.owner}/${config.repo}` !== repository) {
     return yield* new PersonalReleaseError({
-      message: "Packaged version or local feed does not match.",
+      message: "Packaged version or GitHub update repository does not match.",
     });
   }
   yield* run("/usr/bin/ditto", ["-c", "-k", "--keepParent", app, zip]);
@@ -192,7 +214,9 @@ export const releasePersonalMac = Effect.fn("personalRelease.publish")(function*
   // The watcher observes only the final rename. A failed build leaves the last feed intact.
   yield* fs.rename(zip, path.join(directory, file));
   yield* fs.rename(staged, manifest);
-  yield* Console.log(`Published ${version} to ${manifest}`);
+  yield* Console.log(
+    `Built ${version} in ${directory}. Attach ${file} and latest-mac.yml to the v${version} release on ${repository}.`,
+  );
   // Keep the previous ZIP available for a download that started just before publication.
   for (const name of yield* fs.readDirectory(directory)) {
     const old = /^Acvila-(\d+\.\d+\.\d+)-arm64\.zip$/.exec(name)?.[1];

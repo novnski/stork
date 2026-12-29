@@ -4454,9 +4454,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       if (
         yield* Config.Boolean("ACVILA_DESKTOP_PERSONAL_RELEASE").pipe(Config.withDefault(false))
       ) {
+        // electron-builder skips app-update.yml for a directory target. Sign the feed with the app.
         yield* fs.writeFileString(
           path.join(app, "Contents/Resources/app-update.yml"),
-          "provider: acvila-local\nupdaterCacheDirName: acvila-personal-updater\n",
+          "provider: github\nowner: novnski\nrepo: stork\nupdaterCacheDirName: acvila-personal-updater\n",
         );
       }
       yield* Effect.tryPromise({

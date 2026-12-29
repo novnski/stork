@@ -2,9 +2,11 @@
 
 ## Personal Apple Silicon releases
 
-For a Mac using a locally signed Acvila (Beta) build, run `vp run release:mac --notes "What changed"` from the checkout you want to ship. This packages the working tree, including local changes. Use a clean checkout to ship only committed work. The command uses the installed app's Apple Development identity, increments the highest patch version across the source, app and feed, and verifies the signature again after extracting the ZIP. It publishes only to `$ACVILA_HOME/updates/mac-arm64` (default `~/.acvila/updates/mac-arm64`). No GitHub release or notarization is involved.
+For a Mac using a locally signed Acvila (Beta) build, run `vp run release:mac --notes "What changed"` from the checkout you want to ship. This packages the working tree, including local changes. Use a clean checkout to ship only committed work. The command reads the latest stable release of [novnski/stork](https://github.com/novnski/stork/releases) with `gh` and increments the highest patch version across GitHub, the source, the installed app and the last local build. It signs with the installed app's Apple Development identity and verifies the signature again after extracting the ZIP.
 
-An older build without the local feed needs the first verified ZIP installed once while Acvila is closed. Keep the existing app path, bundle identifier and signing identity. Subsequent personal builds detect new releases while running and stage them for the next quit. The sidebar can restart sooner. If the certificate expires or its private key is unavailable, restore a matching development identity before releasing again. A signing identity change can require new macOS approvals.
+The command writes the ZIP and `latest-mac.yml` to `$ACVILA_HOME/updates/mac-arm64` (default `~/.acvila/updates/mac-arm64`). It does not publish or notarize the build. Attach both files unchanged to a draft release tagged `vX.Y.Z` matching the generated version on `novnski/stork`. Publish it as the latest stable release once both files are present. These personal builds require a compatible signing identity and are not notarized for general distribution.
+
+An app still using the local feed picks up the first GitHub-enabled build from that directory. Restart once to switch feeds. Subsequent builds check GitHub on launch, after waking and hourly. Click the sidebar update button to download the offered version. Once macOS has verified and staged it, use the same button to restart and install, or quit normally to install on exit. If the certificate expires or its private key is unavailable, restore a matching development identity before releasing again.
 
 ## Publishing to GitHub
 
