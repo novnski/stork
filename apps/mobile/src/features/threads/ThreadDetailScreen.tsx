@@ -93,6 +93,7 @@ import {
   isBackgroundWorkStopPending,
   threadLimitRecoveryOwnsSnooze,
   compactBackgroundWorkLabels,
+  isBackgroundScript,
   splitPendingBackgroundWork,
   presentProviderGoal,
   providerGoalControls,
@@ -909,17 +910,25 @@ function ThreadDetailBody(
     showStop: boolean,
   ): ThreadStatusLineModel | null => {
     if (work === null || contentPresentationKind !== "ready") return null;
+    const labels =
+      key === "user-action"
+        ? []
+        : compactBackgroundWorkLabels(
+            work.items.filter((item) => !isBackgroundScript(item)),
+            messages,
+          );
     return {
       key,
-      icon: key === "user-action" ? "user.exclamation" : work.waiting ? "person.2" : "terminal",
-      label: work.title,
-      // The user's title already names its tasks.
-      accessibilityLabel:
+      icon:
         key === "user-action"
-          ? work.title
-          : `${work.title}: ${compactBackgroundWorkLabels(work.items, messages)
-              .map((item) => item.label)
-              .join(", ")}`,
+          ? "user.exclamation"
+          : work.waiting && !work.items.every(isBackgroundScript)
+            ? "person.2"
+            : "terminal",
+      label: work.title,
+      accessibilityLabel: labels.length
+        ? `${work.title}: ${labels.map((item) => item.label).join(", ")}`
+        : work.title,
       onOpen: () => {
         Keyboard.dismiss();
         props.onCloseBackground?.();

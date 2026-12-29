@@ -1,36 +1,13 @@
 import "~/index.css";
 import { EnvironmentId, NodeId, ThreadId, TurnItemId } from "@novnski/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@novnski/contracts/providerInstance";
-import type { CommandOutputView } from "@novnski/client-runtime/state/command-output";
-import { EMPTY_TERMINAL_OUTPUT } from "@novnski/shared/terminalOutput";
 import * as DateTime from "effect/DateTime";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 vi.mock(import("./CommandOutputPanel"), () => ({
   useCommandOutputStreaming: () => true,
   CommandOutputPanel: () => <div>Command output stream</div>,
 }));
-const commandOutput = (text: string) =>
-  Atom.make(
-    AsyncResult.success<CommandOutputView, never>({
-      output: { ...EMPTY_TERMINAL_OUTPUT, text },
-      running: true,
-    }),
-  );
-let commandOutputAtom = commandOutput("");
-vi.mock(import("../../state/orchestration"), async (importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    ...actual,
-    orchestrationEnvironment: {
-      ...actual.orchestrationEnvironment,
-      v2: { ...actual.orchestrationEnvironment.v2, commandOutput: () => commandOutputAtom },
-    },
-  };
-});
-
 import { render } from "../../../test/render";
 import { backgroundWorkNowItems } from "./ThreadActivityBanners";
 import { ThreadNow } from "./ThreadNow";
@@ -102,7 +79,7 @@ it("offers to open a subagent running in a linked environment", async () => {
   await expect.element(details).not.toBeInTheDocument();
 });
 
-it("offers Details for a task the line already shows only when the line is cut off", async () => {
+it("keeps shell code behind the command summary at every width, including before output arrives", async () => {
   const view = (width: number) => (
     <div style={{ width }}>
       <ThreadNow
@@ -154,24 +131,21 @@ it("offers Details for a task the line already shows only when the line is cut o
     </div>
   );
   await using screen = await render(view(600));
-  await expect.element(page.getByText("Waiting · sleep 600 && echo done")).toBeVisible();
+  const summary = page.getByRole("button", { name: /Waiting on a command/ });
+  await expect.element(summary).toBeVisible();
+  await expect.element(page.getByText(/sleep 600/)).not.toBeInTheDocument();
   await expect.element(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
-  await expect
-    .element(page.getByRole("button", { name: "Details", exact: true }))
-    .not.toBeInTheDocument();
-
+  await expect.element(summary).toHaveAttribute("aria-expanded", "false");
   await screen.rerender(view(160));
-  await screen.getByRole("button", { name: "Details", exact: true }).click();
+  await summary.click();
   const details = page.getByRole("region", { name: "Background work" });
   await expect.element(details.getByText("sleep 600 && echo done")).toBeVisible();
-  await screen.getByRole("button", { name: "Hide", exact: true }).click();
+  await expect.element(summary).toHaveAttribute("aria-expanded", "true");
+  await summary.click();
+  await expect.element(details).not.toBeInTheDocument();
 
-  // Once the command prints, Details shows its output even when the line fits.
-  commandOutputAtom = commandOutput("ready\n");
   await screen.rerender(view(600));
-  commandOutputAtom = commandOutput("");
-  await screen.rerender(view(601));
-  await screen.getByRole("button", { name: "Details", exact: true }).click();
+  await summary.click();
   await expect.element(details.getByText("Waiting")).toBeVisible();
   await expect.element(details.getByText("Command output stream")).toBeVisible();
 });

@@ -1367,6 +1367,64 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   const toolIcon = row.workEntry.toolIcon ?? row.workEntry.toolSource?.icon ?? serverIcon;
   const icon = reasoning ? "brain" : (toolPresentation?.icon ?? workRowSymbolName(row.icon));
 
+  if (history) {
+    const collapsed = history.fold && !expanded;
+    const byAgent = notice.type === "user_input_request" && notice.answeredBy;
+    return (
+      <View
+        className={cn(
+          "my-2 max-w-[85%] gap-1.5 rounded-2xl bg-grouped-card px-3.5 py-2.5",
+          byAgent ? "self-start" : "self-end",
+        )}
+      >
+        <Pressable
+          accessibilityRole={history.fold ? "button" : undefined}
+          accessibilityState={history.fold ? { expanded } : undefined}
+          accessibilityLabel={collapsed ? accessiblePreview : undefined}
+          onPress={
+            history.fold
+              ? () => props.onToggleRow(row.id, props.anchorKey, row.groupStandIn?.groupId)
+              : undefined
+          }
+          onLongPress={() => props.onCopyRow({ row, fetchedItem, isRead })}
+        >
+          {collapsed ? (
+            <View className="flex-row items-center gap-2">
+              <View className="min-w-0 shrink gap-1.5">
+                <View className="border-s-2 border-info/70 ps-2">
+                  <Text numberOfLines={2} className="text-sm text-foreground-secondary">
+                    {previewText}
+                  </Text>
+                </View>
+                <Text numberOfLines={4} className="text-base text-foreground">
+                  {history.preview}
+                </Text>
+              </View>
+              <ThreadDisclosureChevron
+                expanded={false}
+                collapsedDirection="down"
+                size={11}
+                tintColor={props.iconSubtleColor}
+              />
+            </View>
+          ) : (
+            <QuestionAnswerHistory environmentId={props.environmentId} entries={history.entries} />
+          )}
+          {history.fold && expanded ? (
+            <Text className="pt-1 text-right text-xs text-foreground-muted">
+              <T>Show less</T>
+            </Text>
+          ) : null}
+        </Pressable>
+        {props.copied ? (
+          <Text className="text-xs text-foreground-secondary">
+            <T>Copied</T>
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <Animated.View
       layout={WORK_LOG_LAYOUT_TRANSITION}
@@ -1503,21 +1561,6 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                   {commandNotice.suffix}
                 </Text>
               </View>
-            ) : answerPreview ? (
-              <View className="min-w-0 flex-1 flex-row items-baseline gap-1.5">
-                <Text numberOfLines={1} className="shrink text-sm text-foreground-muted">
-                  {displayText}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  className={cn(
-                    "max-w-[50%] text-sm",
-                    expanded ? "text-foreground-muted" : "text-foreground",
-                  )}
-                >
-                  {answerPreview}
-                </Text>
-              </View>
             ) : (
               <WorkLogLabel
                 tone={isUsageLimit ? "warning" : iconIsDestructive ? "danger" : "default"}
@@ -1588,17 +1631,13 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
         call ||
         fetchedOutput ||
         viewedImagePath ||
-        outputImages.length > 0 ||
-        row.workEntry.questionAnswer) ? (
+        outputImages.length > 0) ? (
         <Animated.View
           entering={WORK_LOG_DETAIL_ENTER_TRANSITION}
           exiting={WORK_LOG_DETAIL_EXIT_TRANSITION}
           layout={WORK_LOG_LAYOUT_TRANSITION}
           className={reasoning ? "ml-7 py-1" : "pb-1 pt-0.5"}
         >
-          {history ? (
-            <QuestionAnswerHistory environmentId={props.environmentId} entries={history.entries} />
-          ) : null}
           {viewedImagePath ? (
             <View className="pb-1.5">
               {props.renderImage(viewedImagePath, workEntryViewedImageDimensions(row.workEntry))}

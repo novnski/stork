@@ -607,13 +607,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     showWarningIndicator || showDestructiveRowStyle
       ? undefined
       : (workEntry.toolIcon ?? workEntry.toolSource?.icon ?? serverIcon);
-  const answerPreview = workEntry.questionAnswer
-    ? getQuestionAnswerHistory(
-        workEntry.questionAnswer,
-        userInputRequestQuestions(workEntry.structuredPayload),
-        m,
-      ).preview
-    : null;
   const viewedImagePath = workEntryViewedImagePath(workEntry);
   const payload = workEntry.structuredPayload;
   const mcpSignIn =
@@ -685,14 +678,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const canExpandProjectedItem = labelOnly
     ? expanded || labelCutOff
     : plainOutput !== undefined
-      ? Boolean(plainOutput || viewedImage || workEntry.questionAnswer || showsPlainToolOutput)
+      ? Boolean(plainOutput || viewedImage || showsPlainToolOutput)
       : item === undefined
         ? canExpand
         : isReasoning
           ? Boolean(
               workEntry.detail?.trim() || (item.type === "reasoning" && item.textOmitted === true),
             )
-          : Boolean(viewedImage || workEntry.questionAnswer || inspectorHasDetail(item));
+          : Boolean(viewedImage || inspectorHasDetail(item));
   const iconWrapperClass = cn(
     "flex size-4 items-center justify-center",
     showWarningIndicator
@@ -715,9 +708,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           : "text-muted-foreground"
         : "text-foreground/80";
   const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
-  const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
-    .filter(Boolean)
-    .join(": ");
+  const accessiblePreview = threadLabel?.text ?? previewText;
   const accessibleDisplayText = showFailedIndicator
     ? gt`${{ label: accessiblePreview }}, tool call failed`
     : accessiblePreview;
@@ -729,6 +720,92 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       onOpenThread={ctx.onOpenThread}
     />
   );
+  if (workEntry.questionAnswer) {
+    const history = getQuestionAnswerHistory(
+      workEntry.questionAnswer,
+      userInputRequestQuestions(workEntry.structuredPayload),
+      m,
+    );
+    const responder = item?.type === "user_input_request" ? item.answeredBy : undefined;
+    const question = questionHeading || history.entries[0]?.question || previewText;
+    const { fold } = history;
+    const collapsed = fold && !expanded;
+    return (
+      <div
+        data-work-entry-id={workEntry.id}
+        data-v2-item-type={item?.type}
+        data-v2-item-visibility={workEntry.projectedItem?.visibility}
+        className={cn(
+          "group/timeline-row flex min-w-0 flex-col py-2",
+          responder ? "items-start" : "items-end",
+        )}
+      >
+        {responder && canOpenThreads ? (
+          <span className="flex min-w-0 max-w-full gap-1 text-xs text-muted-foreground">
+            <T context="the thread's name follows">
+              <span className="shrink-0">answered by</span> <Var>{threadLink(responder)}</Var>
+            </T>
+          </span>
+        ) : null}
+        <div
+          className={cn(
+            "min-w-0 max-w-[min(85%,35rem)] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed wrap-anywhere",
+            responder ? "bg-card text-card-foreground" : "bg-message text-message-foreground",
+          )}
+        >
+          {collapsed ? (
+            <button
+              type="button"
+              aria-expanded={false}
+              onClick={toggleExpanded}
+              className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md text-start focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span className="min-w-0 flex-1">
+                <span
+                  dir="auto"
+                  className="mb-1.5 line-clamp-2 border-s-2 border-info/70 ps-2 text-chrome leading-snug opacity-75"
+                >
+                  {question}
+                </span>
+                <span dir="auto" className="line-clamp-4">
+                  {history.preview}
+                </span>
+              </span>
+              <ChevronRightIcon
+                aria-hidden
+                className="size-3.5 shrink-0 rotate-90 text-muted-foreground"
+              />
+            </button>
+          ) : null}
+          {!collapsed || ctx.findActive ? (
+            <QuestionAnswerHistory
+              entries={history.entries}
+              hidden={collapsed}
+              revealRef={findRevealRef(() => {
+                if (collapsed) toggleExpanded();
+              })}
+            />
+          ) : null}
+          {expanded && fold ? (
+            <div className="mt-2 flex justify-end">
+              <InlineButton aria-expanded onClick={toggleExpanded}>
+                <T>Show less</T>
+              </InlineButton>
+            </div>
+          ) : null}
+        </div>
+        <div className="relative w-full">
+          <div className={cn("absolute top-0 text-xs", responder ? "start-1" : "end-1")}>
+            <TimelineRowTimestamp
+              createdAt={workEntry.createdAt}
+              timestampFormat={timestampFormat}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const rowToggleProps = canExpandProjectedItem
     ? {
         role: "button" as const,
@@ -790,7 +867,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             <span
               ref={commandNotice ? undefined : labelRef}
               className={cn(
-                answerPreview || mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
+                mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
                 wrapLabel
                   ? "whitespace-pre-wrap wrap-anywhere"
                   : commandNotice
@@ -834,17 +911,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 )
               )}
             </span>
-            {answerPreview ? (
-              <span
-                dir="auto"
-                className={cn(
-                  "min-w-0 truncate",
-                  expanded ? "text-muted-foreground" : "text-foreground",
-                )}
-              >
-                {answerPreview}
-              </span>
-            ) : null}
             {mcpSignIn}
           </p>
         </div>
@@ -860,22 +926,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             />
           </div>
         ) : threadNames.unnamed.length === 0 ? undefined : (
-          threadNames.unnamed.map((reference) => (
-            <span
-              key={`${reference.environmentId ?? ""}:${reference.threadId}`}
-              className="flex max-w-full min-w-0"
-            >
-              {item?.type === "user_input_request" ? (
-                <span className="flex min-w-0 gap-1 text-muted-foreground">
-                  <T context="the thread's name follows">
-                    <span className="shrink-0">answered by</span> <Var>{threadLink(reference)}</Var>
-                  </T>
-                </span>
-              ) : (
-                threadLink(reference)
-              )}
-            </span>
-          ))
+          threadNames.unnamed.map(threadLink)
         )
       }
       trailing={
@@ -953,21 +1004,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           />
         </WorkLogDetails>
       ) : null}
-      {(expanded || ctx.findActive) && workEntry.questionAnswer ? (
-        <QuestionAnswerHistory
-          answer={workEntry.questionAnswer}
-          questions={userInputRequestQuestions(workEntry.structuredPayload)}
-          hidden={!expanded}
-          revealRef={findRevealRef(() => {
-            if (!expanded) toggleExpanded();
-          })}
-        />
-      ) : null}
       {expanded && isReasoning ? <ReasoningTraceContent entries={[workEntry]} /> : null}
       {expanded &&
       !isReasoning &&
       !labelOnly &&
-      !workEntry.questionAnswer &&
       canExpandProjectedItem &&
       (expandedBody ||
         showsPlainToolOutput ||
@@ -1006,19 +1046,16 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
 }
 
 function QuestionAnswerHistory({
-  answer,
-  questions,
+  entries,
   hidden,
   revealRef,
 }: {
-  answer: import("@novnski/contracts/providerPolicy").UserInputAttachmentAnswerPayload;
-  questions: ReturnType<typeof userInputRequestQuestions>;
+  entries: ReturnType<typeof getQuestionAnswerHistory>["entries"];
   hidden: boolean;
   revealRef: ReturnType<typeof findRevealRef>;
 }) {
   const { activeThreadEnvironmentId } = use(TimelineRowCtx);
-  const { entries } = getQuestionAnswerHistory(answer, questions, useMessages());
-  const attachments = Object.values(answer.attachmentsByQuestionId).flat();
+  const attachments = entries.flatMap((entry) => entry.attachments);
   const resources = attachments.map((attachment) => ({
     _tag: "attachment" as const,
     attachmentId: attachment.id,
@@ -1029,45 +1066,51 @@ function QuestionAnswerHistory({
     <div
       ref={revealRef}
       hidden={hidden}
-      className="ms-7.5 mt-2 space-y-2"
-      onClick={stopRowToggle}
+      className="space-y-3 select-text"
       data-thread-find-text="true"
     >
       {entries.map((entry) => {
         return (
-          <div key={entry.id} className="space-y-1">
-            {answer.questionTextById?.[entry.id] ? (
-              <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                {answer.questionTextById[entry.id]}
+          <div key={entry.id} className="space-y-1.5">
+            {entry.question ? (
+              <p
+                dir="auto"
+                className="border-s-2 border-info/70 ps-2 text-chrome leading-snug whitespace-pre-wrap opacity-75"
+              >
+                {entry.question}
               </p>
             ) : null}
             {entry.text ? (
-              <p className="ms-3 whitespace-pre-wrap text-sm text-muted-foreground">{entry.text}</p>
+              <p dir="auto" className="whitespace-pre-wrap">
+                {entry.text}
+              </p>
             ) : null}
-            <div className="flex flex-wrap gap-2">
-              {entry.attachments.map((attachment) => {
-                const url = urls[attachments.indexOf(attachment)];
-                return (
-                  <a
-                    key={attachment.id}
-                    href={url ?? undefined}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-sm underline"
-                  >
-                    {attachment.type === "image" && url ? (
-                      <img
-                        src={url}
-                        alt={attachment.name}
-                        className="h-20 max-w-32 rounded object-contain"
-                      />
-                    ) : (
-                      attachment.name
-                    )}
-                  </a>
-                );
-              })}
-            </div>
+            {entry.attachments.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {entry.attachments.map((attachment) => {
+                  const url = urls[attachments.indexOf(attachment)];
+                  return (
+                    <a
+                      key={attachment.id}
+                      href={url ?? undefined}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sm underline"
+                    >
+                      {attachment.type === "image" && url ? (
+                        <img
+                          src={url}
+                          alt={attachment.name}
+                          className="h-20 max-w-32 rounded object-contain"
+                        />
+                      ) : (
+                        attachment.name
+                      )}
+                    </a>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         );
       })}

@@ -1,9 +1,8 @@
 import { scopeThreadRef } from "@novnski/client-runtime/environment";
 import type { ThreadStructure } from "@novnski/client-runtime/state/shell";
-import type { CommandOutputView } from "@novnski/client-runtime/state/command-output";
 import { commandDisplayText } from "@novnski/client-runtime/work-log/command-label";
 import { formatSubagentDisplayTitle } from "@novnski/client-runtime/state/subagent-display";
-import type { EnvironmentId, ThreadId, TurnItemId } from "@novnski/contracts/baseSchemas";
+import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import type { OrchestrationV2PendingBackgroundTask } from "@novnski/contracts/orchestrationV2";
 import {
   backgroundWorkHoldsCompletion,
@@ -11,14 +10,12 @@ import {
 } from "@novnski/shared/orchestrationV2PendingBackgroundWork";
 import * as DateTime from "effect/DateTime";
 import { T, useGT, useMessages } from "gt-react";
-import { useId, useState, type ComponentProps } from "react";
+import { useId, type ComponentProps } from "react";
 
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useChildThreadInputs, useQuietThreadShell } from "../../state/entities";
-import { orchestrationEnvironment } from "../../state/orchestration";
-import { useEnvironmentQuery } from "../../state/query";
 import { InlineButton } from "../ui/button";
 import { BackgroundWorkStatus } from "./AgentElapsed";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
@@ -188,29 +185,7 @@ export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
     gt,
   );
   const [only] = props.tasks.length === 1 ? sections : [];
-  const [outputSeenFor, setOutputSeenFor] = useState<TurnItemId | null>(null);
-  // Only the output says whether a running command has printed anything, so watch it until the
-  // first text arrives, then stop. A silent command sends nothing after the first frame.
-  const probedItemId =
-    !open && only && !only.addsToLine && only.outputItemId !== outputSeenFor
-      ? only.outputItemId
-      : undefined;
-  const probe = useEnvironmentQuery<CommandOutputView, unknown>(
-    only && probedItemId
-      ? orchestrationEnvironment.v2.commandOutput({
-          environmentId: props.environmentId,
-          input: {
-            threadId: only.task.sourceThreadId ?? only.item?.threadId ?? props.threadId,
-            itemId: probedItemId,
-          },
-        })
-      : null,
-  );
-  if (probedItemId && probe.data && probe.data.output.text.length > 0) {
-    setOutputSeenFor(probedItemId);
-  }
-  const repeatsLine =
-    !!only && !only.addsToLine && (!only.outputItemId || only.outputItemId !== outputSeenFor);
+  const repeatsLine = !!only && !only.addsToLine && !only.outputItemId;
   return (
     <InlineButton
       aria-expanded={open}

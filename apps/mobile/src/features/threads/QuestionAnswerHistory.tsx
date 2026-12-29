@@ -42,11 +42,15 @@ export function QuestionAnswerHistory(props: {
   entries: ReturnType<typeof getQuestionAnswerHistory>["entries"];
 }) {
   return (
-    <View className="ms-8 gap-2 pt-1.5">
+    <View className="gap-3">
       {props.entries.map(({ id, question, text, attachments }) => (
-        <View key={id} className="gap-1">
-          {question ? <Text className="text-sm text-foreground-muted">{question}</Text> : null}
-          {text ? <Text className="ms-3 text-sm text-foreground">{text}</Text> : null}
+        <View key={id} className="gap-1.5">
+          {question ? (
+            <View className="border-s-2 border-info/70 ps-2">
+              <Text className="text-sm text-foreground-secondary">{question}</Text>
+            </View>
+          ) : null}
+          {text ? <Text className="text-base text-foreground">{text}</Text> : null}
           {attachments.map((attachment) => (
             <AnswerFile
               key={attachment.id}

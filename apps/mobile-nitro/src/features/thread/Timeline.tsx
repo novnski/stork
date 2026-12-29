@@ -1554,6 +1554,26 @@ function RunningCommandDetail({ row }: { readonly row: ThreadFeedActivity }) {
 }
 
 /** A work row's expanded body: the call, then its full detail or fetched output (apps/mobile's). */
+function QuotedQuestion({ text, compact = false }: { text: string; compact?: boolean }) {
+  const theme = useTheme();
+  return (
+    <View layout={{ flexDirection: "row", gap: 8 }}>
+      <View
+        layout={{ width: 2, alignSelf: "stretch" }}
+        style={{ background: theme.working, cornerRadius: 1 }}
+      />
+      <Text
+        fontSize={13}
+        color={theme.secondary}
+        numberOfLines={compact ? 2 : 0}
+        layout={{ flexShrink: 1 }}
+      >
+        {text}
+      </Text>
+    </View>
+  );
+}
+
 function WorkRowDetail(props: {
   readonly row: ThreadFeedActivity;
   readonly fetched: DetailResult | null;
@@ -1564,35 +1584,6 @@ function WorkRowDetail(props: {
   const m = useMessages();
   const { threadRef, workspaceRoot } = useActions();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
-  const theme = useTheme();
-  const answer = row.workEntry.questionAnswer;
-  if (answer) {
-    const questions = userInputRequestQuestions(row.projectedItem.item);
-    const { entries } = getQuestionAnswerHistory(answer, questions, m);
-    return (
-      <View layout={{ paddingLeft: 26, paddingTop: 8, paddingBottom: 4, gap: 8 }}>
-        {entries.map(({ id, question, text, attachments }) => (
-          <View key={id} layout={{ gap: 4 }}>
-            {question ? (
-              <Text fontSize={14} color={theme.muted}>
-                {question}
-              </Text>
-            ) : null}
-            {text ? (
-              <Text fontSize={14} color={theme.foreground} layout={{ marginLeft: 12 }}>
-                {text}
-              </Text>
-            ) : null}
-            {attachments.map((attachment) => (
-              <Text key={attachment.id} fontSize={14} color={theme.foreground}>
-                {attachment.name}
-              </Text>
-            ))}
-          </View>
-        ))}
-      </View>
-    );
-  }
   const fetched = props.fetched ?? AsyncResult.initial();
   const fetchedItem =
     AsyncResult.isSuccess(fetched) && fetched.value !== null ? (fetched.value.item ?? null) : null;
@@ -1915,8 +1906,8 @@ const WorkRow = memo(function WorkRow(props: {
   const notifiedThreadId =
     item.type === "notification" ? notificationChildThreadId(item.source) : undefined;
   const answer = workEntry.questionAnswer;
-  const answerPreview = answer
-    ? getQuestionAnswerHistory(answer, userInputRequestQuestions(item), m).preview
+  const history = answer
+    ? getQuestionAnswerHistory(answer, userInputRequestQuestions(item), m)
     : null;
   const label = readTitle || (row.groupStandIn?.label ?? workEntryRowLabel(workEntry, expanded, m));
   const commandNotice =
@@ -1935,7 +1926,9 @@ const WorkRow = memo(function WorkRow(props: {
   const tone = usageLimit ? theme.warningForeground : destructive ? theme.closed : undefined;
   // A sign-in notice opens its sheet instead; signed in or turned off, it is an ordinary row again.
   const opensMcpSignIn = mcpSignIn !== null && !mcpSignIn.signedIn && !mcpSignIn.turnedOff;
-  const canExpand = row.canExpand && notifiedThreadId === undefined && !opensMcpSignIn;
+  const canExpand = history
+    ? history.fold
+    : row.canExpand && notifiedThreadId === undefined && !opensMcpSignIn;
   const header = (
     <Pressable
       onPress={() => {
@@ -1982,9 +1975,51 @@ const WorkRow = memo(function WorkRow(props: {
           },
         );
       }}
-      layout={readTarget !== null && readTitle ? WORK_READ_ROW : WORK_TOGGLE_ROW}
+      layout={
+        history
+          ? {
+              alignSelf:
+                item.type === "user_input_request" && item.answeredBy ? "flex-start" : "flex-end",
+              maxWidth: "85%",
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              marginVertical: 6,
+              gap: 7,
+            }
+          : readTarget !== null && readTitle
+            ? WORK_READ_ROW
+            : WORK_TOGGLE_ROW
+      }
+      style={history ? { background: theme.groupedCard, cornerRadius: 16 } : undefined}
     >
-      {row.live && !expanded ? (
+      {history ? (
+        <>
+          {history.fold && !expanded ? (
+            <>
+              <QuotedQuestion text={label} compact />
+              <Text fontSize={15} color={theme.foreground} numberOfLines={4}>
+                {history.preview}
+              </Text>
+            </>
+          ) : (
+            history.entries.map(({ id, question, text, attachments }) => (
+              <View key={id} layout={{ gap: 6 }}>
+                {question ? <QuotedQuestion text={question} /> : null}
+                {text ? (
+                  <Text fontSize={15} color={theme.foreground}>
+                    {text}
+                  </Text>
+                ) : null}
+                {attachments.map((attachment) => (
+                  <Text key={attachment.id} fontSize={14} color={theme.foreground}>
+                    {attachment.name}
+                  </Text>
+                ))}
+              </View>
+            ))
+          )}
+        </>
+      ) : row.live && !expanded ? (
         <ShimmerWorkContent active label={label} icon={icon} iconSlot />
       ) : (
         <>
@@ -2007,20 +2042,6 @@ const WorkRow = memo(function WorkRow(props: {
               </Text>
               <Text fontSize={14} color={tone ?? theme.muted} numberOfLines={1}>
                 {commandNotice.suffix}
-              </Text>
-            </View>
-          ) : answerPreview ? (
-            <View layout={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Text fontSize={14} color={theme.muted} numberOfLines={1} layout={FLEX_SHRINK}>
-                {label}
-              </Text>
-              <Text
-                fontSize={14}
-                color={expanded ? theme.muted : theme.foreground}
-                numberOfLines={1}
-                layout={{ maxWidth: "50%" }}
-              >
-                {answerPreview}
               </Text>
             </View>
           ) : (
@@ -2057,9 +2078,17 @@ const WorkRow = memo(function WorkRow(props: {
       {failed ? (
         <Icon name="xmark" size={11} color={colorWithAlpha(theme.danger, 0x66 / 255)} />
       ) : null}
-      <View layout={CHEVRON_SLOT}>
-        {canExpand ? <Chevron expanded={expanded} collapsed="down" size={11} /> : null}
-      </View>
+      {history ? (
+        history.fold ? (
+          <Text fontSize={12} color={theme.secondary}>
+            {expanded ? m(msg("Show less")) : m(msg("Show more"))}
+          </Text>
+        ) : null
+      ) : (
+        <View layout={CHEVRON_SLOT}>
+          {canExpand ? <Chevron expanded={expanded} collapsed="down" size={11} /> : null}
+        </View>
+      )}
     </Pressable>
   );
   return (
@@ -2073,7 +2102,7 @@ const WorkRow = memo(function WorkRow(props: {
       ) : (
         header
       )}
-      {!expanded ? null : row.projectedItem.item.type === "command_execution" &&
+      {!expanded || history ? null : row.projectedItem.item.type === "command_execution" &&
         row.lifecycleStatus === "inProgress" ? (
         <RunningCommandDetail row={row} />
       ) : row.fetchesDetail ? (

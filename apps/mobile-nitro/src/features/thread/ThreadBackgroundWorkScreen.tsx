@@ -14,6 +14,7 @@ import {
   BACKGROUND_WORK_STOP_RETRY_AFTER_MS,
   type PendingBackgroundWorkItem,
   presentPendingBackgroundWork,
+  isBackgroundScript,
   splitPendingBackgroundWork,
 } from "@novnski/client-runtime/state/thread-execution";
 import {
@@ -755,7 +756,11 @@ export function BackgroundWorkLines(props: {
       {showBackground ? (
         <BackgroundWorkLine
           threadRef={props.threadRef}
-          icon={background.waiting ? "person.2" : "terminal"}
+          icon={
+            background.waiting && !background.items.every(isBackgroundScript)
+              ? "person.2"
+              : "terminal"
+          }
           title={background.title}
           stop={stopControl}
           onClose={props.onClose}

@@ -26,7 +26,12 @@ export function getQuestionAnswerHistory(
       .filter(Boolean)
       .join(" · ") ||
     entries.flatMap((entry) => entry.attachments.map((file) => file.name)).join(", ");
-  return { entries, preview: preview.replace(/\s+/g, " ").trim() };
+  const first = entries[0];
+  const fold =
+    entries.length > 1 ||
+    (first?.question?.length ?? 0) + preview.length > 480 ||
+    (first?.text.split("\n", 9).length ?? 0) > 8;
+  return { entries, fold, preview: preview.replace(/\s+/g, " ").trim() };
 }
 
 export function getQuestionTextPreview(answer: UserInputAttachmentAnswerPayload): string {

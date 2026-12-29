@@ -986,6 +986,11 @@ export function deriveThreadPendingBackgroundTasks(
   });
 }
 
+/** Descriptions can be the full script, including environment setup. Only details show those. */
+export function isBackgroundScript(task: Pick<PendingBackgroundWorkItem, "kind" | "taskId">) {
+  return task.kind === "command" || (task.kind === "monitor" && !isPullRequestWatchTask(task));
+}
+
 export function presentPendingBackgroundWork(
   tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
   resolve: M = mSource,
@@ -1023,7 +1028,7 @@ export function presentPendingBackgroundWork(
   const [only] = items;
   if (items.length === 1 && only !== undefined) {
     const noun = resolve(BACKGROUND_WORK_KINDS[only.kind].singular);
-    const named = only.label !== noun;
+    const named = only.label !== noun && !isBackgroundScript(only);
     const title = named
       ? waiting
         ? resolve(msg`Waiting · ${{ label: only.label }}`)

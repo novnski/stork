@@ -1,4 +1,4 @@
-import { CircleAlertIcon, RefreshCwIcon } from "@novnski/icons";
+import { ChevronDownIcon, CircleAlertIcon, RefreshCwIcon } from "@novnski/icons";
 import {
   createContext,
   use,
@@ -39,6 +39,8 @@ export interface ThreadNowItem {
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
   readonly details?: ReactNode;
+  readonly disclosure?: boolean;
+  readonly duration?: ReactNode;
 }
 
 /** Matches ThreadStatusLine, so every line at the end of the timeline reads as one family. */
@@ -77,31 +79,60 @@ function ThreadNowLine({
           className={cn(lineClassName, "items-baseline", open && item.details && "pb-0.5")}
           data-thread-now-line="true"
         >
-          <span
-            aria-hidden
-            className="flex size-3.5 shrink-0 self-center items-center justify-center"
-          >
-            {item.icon}
-          </span>
-          {/* Actions stay outside the alert: their timer would be announced every second. */}
-          <span
-            role={announce ? "alert" : undefined}
-            dir="auto"
-            ref={textRef}
-            className="min-w-0 truncate"
-          >
-            {item.title}
-            {item.description ? (
-              <>
-                {" "}
-                <span className="ms-0.5 text-muted-foreground/60 light:text-muted-foreground/80">
-                  {item.description}
-                </span>
-              </>
-            ) : null}
-          </span>
+          {item.disclosure ? (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={() => setOpen(!open)}
+              className="flex min-h-8 min-w-0 cursor-pointer items-center gap-2 self-center rounded-full bg-muted px-3 text-chrome transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:min-h-10"
+            >
+              <span aria-hidden className="text-info-foreground">
+                {item.icon}
+              </span>
+              <span className="min-w-0 truncate text-foreground">{item.title}</span>
+              {item.duration}
+              <ChevronDownIcon
+                aria-hidden
+                className={cn("motion-safe:transition-transform", open && "rotate-180")}
+              />
+            </button>
+          ) : (
+            <>
+              <span
+                aria-hidden
+                className="flex size-3.5 shrink-0 self-center items-center justify-center"
+              >
+                {item.icon}
+              </span>
+              {/* Actions stay outside the alert: their timer would be announced every second. */}
+              <span
+                role={announce ? "alert" : undefined}
+                dir="auto"
+                ref={textRef}
+                className="min-w-0 truncate"
+              >
+                {item.title}
+                {item.description ? (
+                  <>
+                    {" "}
+                    <span className="ms-0.5 text-muted-foreground/60 light:text-muted-foreground/80">
+                      {item.description}
+                    </span>
+                  </>
+                ) : null}
+              </span>
+            </>
+          )}
           {item.actions ? (
-            <span className="ms-1.5 flex shrink-0 items-baseline gap-2.5">{item.actions}</span>
+            <span
+              className={cn(
+                "ms-1.5 flex shrink-0 items-baseline gap-2.5",
+                item.disclosure && "self-center",
+              )}
+            >
+              {item.actions}
+            </span>
           ) : null}
         </div>
         {item.details}
