@@ -3601,6 +3601,7 @@
   "db50d2b507e02eee": "Le point de terminaison de l’environnement est introuvable.",
   "4ae4eca99dafb0dc": "Cet appareil attend une approbation sur l’hôte.",
   "c168c9fffdde7ad8": "L’environnement n’a pas pu autoriser la connexion.",
+  "1f70a235e900b4f5": "Le tunnel distant n’est pas encore prêt. Assurez-vous qu’Acvila est ouvert sur l’hôte et réessayez.",
   "306dc7a7b3d1ea18": [["host"], " a été figé pendant ", ["seconds"], " s"],
   "3fefb8cc98706b0e": ["Son processeur est surchargé (charge ", ["load"], " sur ", ["cpuCount", "plural", { "one": [["cpuCount"], " cœur"], "other": [["cpuCount"], " cœurs"] }], ")."],
   "09d6a05e3c775af1": ["Acvila on ", ["host"], " was too busy to answer."],

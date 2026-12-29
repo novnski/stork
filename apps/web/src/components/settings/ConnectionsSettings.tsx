@@ -1334,6 +1334,58 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     (accessPolicy !== undefined && isManagedSettingPath(accessPolicy, "enablePreviewTunnel")
       ? gt`Managed by ${{ organization: accessPolicy.organization }}.`
       : undefined);
+  const showPersonalAccess =
+    canManageLocalBackend &&
+    Boolean(desktopBridge?.personalAccess) &&
+    accessEnvironmentId !== null &&
+    canWriteAccess &&
+    canReadAccess;
+  const showNetworkSection = canManageLocalBackend || canReadRelay || canManageRelay;
+  const hasMachineHeaderBody = Boolean(accessServerConfig?.managedPolicy) || canManageLocalBackend;
+  const capabilitiesRows = (
+    <>
+      {isPrimaryAccess && accessEnvironment ? (
+        <LocalEnvironmentMcpUrlRow entry={accessEnvironment.entry} />
+      ) : null}
+      {accessServerConfig?.environment.capabilities.previewTunnelSetting ? (
+        <SettingsRow
+          title={searchableSetting("preview-tunnel").title}
+          description={gt`Lets other devices open this machine's local servers: browser tabs loaded on the device, Open on this device, and port forwarding. Off: browser tabs stream from this machine.`}
+          managed={previewTunnelDenial}
+          control={
+            <Switch
+              checked={allowsPreviewTunnel(accessServerConfig)}
+              disabled={!canWriteAccess}
+              aria-label={gt`Allow the preview tunnel`}
+              onCheckedChange={(enabled) =>
+                void updateAccessSettings({ enablePreviewTunnel: enabled })
+              }
+            />
+          }
+        />
+      ) : null}
+      {accessEnvironment ? (
+        <details className="group px-3 sm:px-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <T>Permissions</T>
+            <ChevronRightIcon
+              aria-hidden
+              className="size-3 text-muted-foreground group-open:rotate-90"
+            />
+          </summary>
+          <SessionPermissions
+            environmentId={accessEnvironment.environmentId}
+            connected={accessEnvironment.connection.phase === "connected"}
+          />
+        </details>
+      ) : null}
+    </>
+  );
+  const showCapabilitiesSection =
+    hasMachineHeaderBody &&
+    ((isPrimaryAccess && accessEnvironment !== null) ||
+      accessServerConfig?.environment.capabilities.previewTunnelSetting === true ||
+      accessEnvironment !== null);
   const primarySettings = (
     <>
       {renameDialog}
@@ -1448,79 +1500,64 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 }
               />
             ) : null}
-            {canManageLocalBackend && desktopBridge ? (
-              <>
-                {desktopBridge.personalAccess &&
-                accessEnvironmentId &&
-                canWriteAccess &&
-                canReadAccess ? (
-                  <PersonalAccessRow
-                    key={accessEnvironmentId}
-                    command={desktopBridge.personalAccess}
-                    environmentId={accessEnvironmentId}
-                    managed={remoteClientsDenial}
-                    links={visibleDesktopPairingLinks}
-                  />
-                ) : null}
-                {renderNetworkAccessRow()}
-                {renderEndpointRows()}
-                {renderTailscaleRow()}
-                {renderWslRow()}
-              </>
-            ) : canManageLocalBackend ? (
-              renderDisabledNetworkAccessRow()
-            ) : null}
-            {canReadRelay || canManageRelay ? (
-              <CloudLinkRow
-                environmentId={accessEnvironmentId}
-                canReadRelay={canReadRelay}
-                canManageRelay={canManageRelay}
-                connectDeviceApproval={
-                  accessServerConfig?.settings.requireConnectDeviceApproval === undefined
-                    ? null
-                    : {
-                        required: accessServerConfig.settings.requireConnectDeviceApproval,
-                        canManage: canWriteAccess,
-                      }
-                }
-              />
-            ) : null}
-            {isPrimaryAccess && accessEnvironment ? (
-              <LocalEnvironmentMcpUrlRow entry={accessEnvironment.entry} />
-            ) : null}
-            {accessServerConfig?.environment.capabilities.previewTunnelSetting ? (
-              <SettingsRow
-                title={searchableSetting("preview-tunnel").title}
-                description={gt`Lets other devices open this machine's local servers: browser tabs loaded on the device, Open on this device, and port forwarding. Off: browser tabs stream from this machine.`}
-                managed={previewTunnelDenial}
-                control={
-                  <Switch
-                    checked={allowsPreviewTunnel(accessServerConfig)}
-                    disabled={!canWriteAccess}
-                    aria-label={gt`Allow the preview tunnel`}
-                    onCheckedChange={(enabled) =>
-                      void updateAccessSettings({ enablePreviewTunnel: enabled })
-                    }
-                  />
-                }
-              />
-            ) : null}
-            {accessEnvironment ? (
-              <details className="group px-3 sm:px-4">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                  <T>Permissions</T>
-                  <ChevronRightIcon
-                    aria-hidden
-                    className="size-3 text-muted-foreground group-open:rotate-90"
-                  />
-                </summary>
-                <SessionPermissions
-                  environmentId={accessEnvironment.environmentId}
-                  connected={accessEnvironment.connection.phase === "connected"}
-                />
-              </details>
-            ) : null}
+            {!hasMachineHeaderBody ? capabilitiesRows : null}
           </SettingsSection>
+
+          {showPersonalAccess && desktopBridge?.personalAccess ? (
+            <SettingsSection
+              id="personal-access"
+              title={gt`Remote access`}
+              description={gt`Reach this Mac from your phone anywhere over HTTPS using your own Cloudflare domain, without a VPN.`}
+            >
+              <PersonalAccessRow
+                key={accessEnvironmentId}
+                command={desktopBridge.personalAccess}
+                environmentId={accessEnvironmentId}
+                managed={remoteClientsDenial}
+                links={visibleDesktopPairingLinks}
+              />
+            </SettingsSection>
+          ) : null}
+
+          {showNetworkSection ? (
+            <SettingsSection
+              id="network-access"
+              title={gt`Local & private networks`}
+              description={gt`Connect from devices on the same Wi-Fi or your private Tailscale network.`}
+            >
+              {canManageLocalBackend && desktopBridge ? (
+                <>
+                  {renderNetworkAccessRow()}
+                  {renderEndpointRows()}
+                  {renderTailscaleRow()}
+                  {renderWslRow()}
+                </>
+              ) : canManageLocalBackend ? (
+                renderDisabledNetworkAccessRow()
+              ) : null}
+              {canReadRelay || canManageRelay ? (
+                <CloudLinkRow
+                  environmentId={accessEnvironmentId}
+                  canReadRelay={canReadRelay}
+                  canManageRelay={canManageRelay}
+                  connectDeviceApproval={
+                    accessServerConfig?.settings.requireConnectDeviceApproval === undefined
+                      ? null
+                      : {
+                          required: accessServerConfig.settings.requireConnectDeviceApproval,
+                          canManage: canWriteAccess,
+                        }
+                  }
+                />
+              ) : null}
+            </SettingsSection>
+          ) : null}
+
+          {showCapabilitiesSection ? (
+            <SettingsSection id="access-capabilities" title={gt`Capabilities & permissions`}>
+              {capabilitiesRows}
+            </SettingsSection>
+          ) : null}
 
           {canReadAccess || canWriteAccess ? (
             <FoldedSettingsSection

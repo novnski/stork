@@ -3605,6 +3605,7 @@
   "db50d2b507e02eee": "The environment endpoint could not be found.",
   "4ae4eca99dafb0dc": "This device is waiting for approval on the host.",
   "c168c9fffdde7ad8": "The environment could not authorize the connection.",
+  "1f70a235e900b4f5": "The remote tunnel is not ready yet. Make sure Acvila is open on the host and try again.",
   "306dc7a7b3d1ea18": [["host"], " froze for ", ["seconds"], "s"],
   "3fefb8cc98706b0e": ["Its CPU is overloaded (load ", ["load"], " on ", ["cpuCount", "plural", { "one": [["cpuCount"], " core"], "other": [["cpuCount"], " cores"] }], ")."],
   "09d6a05e3c775af1": ["Acvila on ", ["host"], " was too busy to answer."],

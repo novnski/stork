@@ -3608,6 +3608,7 @@
   "db50d2b507e02eee": "Miljöns slutpunkt hittades inte.",
   "4ae4eca99dafb0dc": "Den här enheten väntar på godkännande på värden.",
   "c168c9fffdde7ad8": "Miljön kunde inte auktorisera anslutningen.",
+  "1f70a235e900b4f5": "Fjärrtunneln är inte klar ännu. Kontrollera att Acvila är öppet på värden och försök igen.",
   "306dc7a7b3d1ea18": [["host"], " frös i ", ["seconds"], " s"],
   "3fefb8cc98706b0e": ["Processorn är överbelastad (belastning ", ["load"], " på ", ["cpuCount", "plural", { "one": [["cpuCount"], " kärna"], "other": [["cpuCount"], " kärnor"] }], ")."],
   "09d6a05e3c775af1": ["Acvila on ", ["host"], " was too busy to answer."],

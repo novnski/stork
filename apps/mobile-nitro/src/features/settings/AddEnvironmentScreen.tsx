@@ -1,4 +1,5 @@
 import { ConnectionOnboarding } from "@novnski/client-runtime/connection";
+import { errorDisplayMessage } from "@novnski/client-runtime/errors";
 import { runAtomCommand } from "@novnski/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 import { msg } from "gt-i18n";
@@ -29,7 +30,9 @@ const SCAN_RETICLE_RADIUS = 28;
 
 function firstError(cause: Cause.Cause<unknown>): string {
   const error = Cause.squash(cause);
-  return error instanceof Error ? error.message : String(error);
+  return (
+    errorDisplayMessage(error, mNow) ?? (error instanceof Error ? error.message : String(error))
+  );
 }
 
 export function AddEnvironmentScreen() {

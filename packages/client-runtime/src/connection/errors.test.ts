@@ -9,6 +9,7 @@ import {
   mapRemoteEnvironmentError,
 } from "./errors.ts";
 import { ManagedRelayRequestFailedError } from "../relay/managedRelay.ts";
+import { RemoteEnvironmentAuthUndeclaredStatusError } from "../rpc/http.ts";
 
 describe("mapManagedRelayError", () => {
   it("retries a tunnel that is still being set up, and blocks other refusals", () => {
@@ -122,6 +123,44 @@ describe("mapRemoteEnvironmentError / mapRemoteDpopEnvironmentError", () => {
       _tag: "ConnectionBlockedError",
       reason: "authentication",
       failureCause: "dpop_proof_rejected",
+    });
+  });
+
+  it("maps HTTP 530 to a tunnel readiness message and preserves httpStatus on undeclared statuses", () => {
+    expect(
+      mapRemoteEnvironmentError(
+        new RemoteEnvironmentAuthUndeclaredStatusError({
+          requestUrl: "https://acvila-deadbeef.example.test/.well-known/acvila/environment",
+          status: 530,
+        }),
+        "direct",
+      ),
+    ).toMatchObject({
+      _tag: "ConnectionTransientError",
+      reason: "remote-unavailable",
+      detail:
+        "The remote tunnel is not ready yet. Make sure Acvila is open on the host and try again.",
+      hop: "server",
+      via: "direct",
+      httpStatus: 530,
+    });
+
+    expect(
+      mapRemoteEnvironmentError(
+        new RemoteEnvironmentAuthUndeclaredStatusError({
+          requestUrl: "https://host.example.test/.well-known/acvila/environment",
+          status: 502,
+        }),
+        "direct",
+      ),
+    ).toMatchObject({
+      _tag: "ConnectionTransientError",
+      reason: "remote-unavailable",
+      detail:
+        "Remote environment endpoint https://host.example.test/.well-known/acvila/environment returned undeclared status 502.",
+      hop: "server",
+      via: "direct",
+      httpStatus: 502,
     });
   });
 });

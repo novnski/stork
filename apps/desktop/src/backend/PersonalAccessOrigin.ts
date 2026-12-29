@@ -23,7 +23,7 @@ export const probe = Effect.fn("PersonalAccessOrigin.probe")(function* (
   id: string,
 ) {
   if (NodeNet.isIP(address) !== 4 || !isPublicFaviconHost(address)) return false;
-  const body = yield* Effect.callback<string, OriginError>((resume) => {
+  const body = yield* Effect.callback<string | null, OriginError>((resume) => {
     const request = NodeHttps.get(
       {
         hostname: address,
@@ -35,8 +35,8 @@ export const probe = Effect.fn("PersonalAccessOrigin.probe")(function* (
       (reply) => {
         reply.on("error", () => resume(Effect.fail(new OriginError())));
         if (reply.statusCode !== 200) {
+          resume(Effect.succeed(null));
           reply.destroy();
-          resume(Effect.fail(new OriginError()));
           return;
         }
         let text = "";
@@ -56,6 +56,7 @@ export const probe = Effect.fn("PersonalAccessOrigin.probe")(function* (
       request.destroy();
     });
   });
+  if (body === null) return false;
   return (yield* decodeIdentity(body)).environmentId === id;
 });
 

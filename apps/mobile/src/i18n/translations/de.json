@@ -3636,6 +3636,7 @@
   "db50d2b507e02eee": "Der Endpunkt der Umgebung wurde nicht gefunden.",
   "4ae4eca99dafb0dc": "Dieses Gerät wartet auf die Genehmigung auf dem Host.",
   "c168c9fffdde7ad8": "Die Umgebung konnte die Verbindung nicht autorisieren.",
+  "1f70a235e900b4f5": "Der Remote-Tunnel ist noch nicht bereit. Stelle sicher, dass Acvila auf dem Host geöffnet ist, und versuche es erneut.",
   "306dc7a7b3d1ea18": [["host"], " war ", ["seconds"], " s lang eingefroren"],
   "3fefb8cc98706b0e": ["Die CPU ist überlastet (Last ", ["load"], " auf ", ["cpuCount", "plural", { "one": [["cpuCount"], " Kern"], "other": [["cpuCount"], " Kernen"] }], ")."],
   "09d6a05e3c775af1": ["Acvila on ", ["host"], " was too busy to answer."],

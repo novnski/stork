@@ -366,12 +366,25 @@ export function mapRemoteEnvironmentError(
         httpStatus: 500,
       });
     case "RemoteEnvironmentAuthInvalidJsonError":
-    case "RemoteEnvironmentAuthUndeclaredStatusError":
       return new ConnectionTransientError({
         reason: "remote-unavailable",
         ...detailFromError(error),
         hop: "server",
         via,
+      });
+    case "RemoteEnvironmentAuthUndeclaredStatusError":
+      return new ConnectionTransientError({
+        reason: "remote-unavailable",
+        ...(error.status === 530
+          ? translatableDetail(
+              msg(
+                "The remote tunnel is not ready yet. Make sure Acvila is open on the host and try again.",
+              ),
+            )
+          : detailFromError(error)),
+        hop: "server",
+        via,
+        httpStatus: error.status,
       });
   }
 }

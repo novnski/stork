@@ -3897,6 +3897,7 @@
   "db50d2b507e02eee": "Nie udało się znaleźć punktu końcowego środowiska.",
   "4ae4eca99dafb0dc": "To urządzenie czeka na zatwierdzenie na hoście.",
   "c168c9fffdde7ad8": "Środowisko nie mogło autoryzować połączenia.",
+  "1f70a235e900b4f5": "Zdalny tunel nie jest jeszcze gotowy. Upewnij się, że aplikacja Acvila jest otwarta na hoście, i spróbuj ponownie.",
   "306dc7a7b3d1ea18": [["host"], " zawiśł na ", ["seconds"], " s"],
   "3fefb8cc98706b0e": ["Jego CPU jest przeciążony (obciążenie ", ["load"], " na ", ["cpuCount", "plural", { "few": [["cpuCount"], " rdzenie"], "many": [["cpuCount"], " rdzeni"], "one": [["cpuCount"], " rdzeń"], "other": [["cpuCount"], " rdzenia"] }], ")."],
   "09d6a05e3c775af1": ["Acvila on ", ["host"], " was too busy to answer."],

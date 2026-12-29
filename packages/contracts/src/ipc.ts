@@ -532,14 +532,49 @@ export const PersonalAccessCommand = Schema.Union([
     zone: Schema.String,
     environmentId: Schema.String,
   }),
-  Schema.Struct({ action: Schema.Literals(["status", "zones", "disable", "remove"]) }),
+  Schema.Struct({
+    action: Schema.Literals([
+      "status",
+      "preflight",
+      "install-cli",
+      "login",
+      "cancel-login",
+      "zones",
+      "disable",
+      "remove",
+    ]),
+  }),
 ]);
 export type PersonalAccessCommand = typeof PersonalAccessCommand.Type;
 
+export const PersonalAccessStage = Schema.Literals([
+  "provisioning",
+  "downloading-connector",
+  "verifying-connector",
+  "installing-connector",
+  "connecting",
+  "checking-public-address",
+]);
+export type PersonalAccessStage = typeof PersonalAccessStage.Type;
+
+export const PersonalAccessSetup = Schema.Struct({
+  cli: Schema.Literals(["missing", "installing", "installed"]),
+  cliVersion: Schema.optionalKey(Schema.String),
+  canInstallCli: Schema.Boolean,
+  auth: Schema.Literals(["signed-out", "signing-in", "signed-in"]),
+  accountEmail: Schema.optionalKey(Schema.String),
+  loginUrl: Schema.optionalKey(Schema.String),
+  loginCode: Schema.optionalKey(Schema.String),
+  pendingZones: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+export type PersonalAccessSetup = typeof PersonalAccessSetup.Type;
+
 export const PersonalAccessState = Schema.Struct({
   phase: Schema.Literals(["off", "starting", "online", "unreachable", "error"]),
+  stage: Schema.optionalKey(PersonalAccessStage),
   hostname: Schema.optionalKey(Schema.String),
   zones: Schema.optionalKey(Schema.Array(Schema.String)),
+  setup: Schema.optionalKey(PersonalAccessSetup),
   error: Schema.optionalKey(Schema.String),
 });
 export type PersonalAccessState = typeof PersonalAccessState.Type;

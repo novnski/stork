@@ -3598,6 +3598,7 @@
   "db50d2b507e02eee": "No se encontró el endpoint del entorno.",
   "4ae4eca99dafb0dc": "Este dispositivo está esperando aprobación en el host.",
   "c168c9fffdde7ad8": "El entorno no pudo autorizar la conexión.",
+  "1f70a235e900b4f5": "El túnel remoto aún no está listo. Asegúrate de que Acvila esté abierto en el host e inténtalo de nuevo.",
   "306dc7a7b3d1ea18": [["host"], " se bloqueó durante ", ["seconds"], " s"],
   "3fefb8cc98706b0e": ["Su CPU está sobrecargada (carga ", ["load"], " en ", ["cpuCount", "plural", { "one": [["cpuCount"], " núcleo"], "other": [["cpuCount"], " núcleos"] }], ")."],
   "09d6a05e3c775af1": ["Acvila on ", ["host"], " was too busy to answer."],
