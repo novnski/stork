@@ -267,6 +267,7 @@ export type DetailRoutes = AddProjectRoutes & {
   };
   NativeChildWork: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
   ThreadActivity: {
+    readonly initialTab: "activity" | "details";
     readonly environmentId: EnvironmentId;
     readonly threadId: ThreadId;
     readonly workspaceRoot?: string | null;

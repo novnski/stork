@@ -5541,8 +5541,6 @@
   "7e2d0ad390a581ee": [["status", "select", { "completed": "Napisano opinię Acvila", "declined": "Odrzucono pisanie opinii Acvila", "failed": "Nie udało się napisać opinii Acvila", "inProgress": "Pisanie opinii Acvila", "other": "Pisanie opinii Acvila", "stopped": "Zatrzymano pisanie opinii Acvila" }]],
   "ec7838f6a57cf0fb": [["status", "select", { "completed": "Searched Acvila tools", "declined": "Declined to search Acvila tools", "failed": "Failed to search Acvila tools", "inProgress": "Searching Acvila tools", "other": "Searching Acvila tools", "stopped": "Stopped searching Acvila tools" }]],
   "e9425ec49c42b470": "Myśl",
-  "8e87a705b94895b2": "W toku",
-  "655a9b2155c83a1f": "Wykonano",
   "55137e3969edcb40": "Edytowano plik",
   "547f96861c267f10": "Przeczytano plik",
   "7e2c9d593ebbeb07": [["path"], " +", ["count"], " więcej"],

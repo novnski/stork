@@ -1,10 +1,18 @@
-import { deriveThreadActivity } from "@novnski/client-runtime/work-log/thread-activity";
+import { useAtomValue } from "@effect/atom-react";
+import { toServerClock } from "@novnski/client-runtime/clock";
+import {
+  activityStepCount,
+  activityStepPresentation,
+  deriveThreadActivity,
+  type ThreadActivityRow,
+  type ThreadActivityStep,
+} from "@novnski/client-runtime/work-log/thread-activity";
 import type { RunId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
-import { part, plural, T, useGT, useMessages, Var } from "gt-react-native";
+import { msg, T, useGT, useMessages, Var } from "gt-react-native";
 import { useNavigation } from "@react-navigation/native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { resolveViewedImageAsset } from "@novnski/client-runtime/work-log/presentation";
 import { ThreadMarkdownImage, MarkdownImageAvailableWidthContext } from "./ThreadMarkdownImage";
@@ -18,8 +26,157 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { openSettings } from "../settings/settings-navigation";
 import { Sheet } from "../../components/ui/Sheet";
 import { useTimelineVisibleTurnItems } from "../../state/use-thread-detail";
+import { environmentThreadDetails } from "../../state/threads";
+import { useVisibleSecondClock } from "./use-visible-second-clock";
+import { ThreadCommandOutput, useCommandOutputStreaming } from "./thread-command-output";
+
+function LiveDuration({ threadRef, startedAt }: { threadRef: ScopedThreadRef; startedAt: string }) {
+  const now = toServerClock(threadRef.environmentId, useVisibleSecondClock(true));
+  return formatDuration(now - Date.parse(startedAt), useMessages());
+}
+
+function StreamedText({
+  threadRef,
+  id,
+  reasoning,
+}: {
+  threadRef: ScopedThreadRef;
+  id: string;
+  reasoning?: boolean;
+}) {
+  return useAtomValue(
+    reasoning
+      ? environmentThreadDetails.reasoningTextAtom(threadRef, id)
+      : environmentThreadDetails.assistantMessageTextAtom(threadRef, id),
+  );
+}
+
+interface RowProps {
+  readonly threadRef: ScopedThreadRef;
+  readonly active: boolean;
+  readonly streams: boolean;
+}
+
+function ActivityRow({ row, ...props }: RowProps & { row: ThreadActivityRow }) {
+  const [expanded, setExpanded] = useState(false);
+  if (row.kind === "message") {
+    return (
+      <Pressable
+        onPress={() => setExpanded(!expanded)}
+        className={
+          row.user
+            ? "my-1 max-w-[95%] self-end rounded-2xl rounded-br-sm bg-user-bubble px-3 py-2"
+            : "my-1 max-w-[95%] self-start rounded-2xl rounded-bl-sm bg-surface-elevated px-3 py-2"
+        }
+      >
+        <Text
+          numberOfLines={expanded || row.streaming ? 0 : 5}
+          className={row.user ? "text-sm text-user-bubble-foreground" : "text-sm text-foreground"}
+        >
+          {row.streaming ? <StreamedText threadRef={props.threadRef} id={row.id} /> : row.text}
+        </Text>
+      </Pressable>
+    );
+  }
+  if (row.kind === "group")
+    return (
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded(!expanded)}
+          className="min-h-10 justify-center px-2"
+        >
+          <Text className="text-sm text-foreground-muted">
+            {expanded ? "⌄  " : "›  "}
+            {row.label}
+          </Text>
+        </Pressable>
+        {expanded && (
+          <View className="ml-3 border-l border-border-subtle pl-1">
+            {row.steps.map((step) => (
+              <ActivityStep key={step.id} step={step} {...props} />
+            ))}
+          </View>
+        )}
+      </View>
+    );
+  return <ActivityStep step={row} {...props} />;
+}
+
+function ActivityStep({
+  threadRef,
+  active,
+  step,
+  streams,
+}: RowProps & { step: ThreadActivityStep }) {
+  const [expanded, setExpanded] = useState(false);
+  const { themeAppearance } = useAppearancePreferences();
+  const { running, streamingThought, streamOutput, output, detail } = activityStepPresentation(
+    step,
+    active,
+    expanded,
+    streams,
+  );
+  const item = step.projectedItem.item;
+  return (
+    <View
+      className={running || expanded ? "my-1 rounded-xl bg-surface-elevated px-2 pb-2" : "px-2"}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded(!expanded)}
+        className="min-h-10 flex-row items-start gap-2 py-2"
+      >
+        <Text className={running ? "text-info" : "text-foreground-muted"}>
+          {running ? "●" : expanded ? "⌄" : "›"}
+        </Text>
+        <Text
+          className={`min-w-0 flex-1 text-sm ${step.failed ? "text-danger-foreground" : running ? "font-acvila-medium text-foreground" : "text-foreground-secondary"}`}
+          numberOfLines={expanded || streamingThought ? 0 : 1}
+        >
+          {streamingThought ? (
+            <StreamedText threadRef={threadRef} id={step.id} reasoning />
+          ) : (
+            step.label
+          )}
+        </Text>
+      </Pressable>
+      {detail ? (
+        <Text className="font-mono text-xs text-foreground-muted" numberOfLines={expanded ? 0 : 2}>
+          {detail}
+        </Text>
+      ) : null}
+      {streamOutput ? (
+        <ThreadCommandOutput
+          environmentId={threadRef.environmentId}
+          threadId={step.sourceThreadId}
+          itemId={step.itemId}
+          themeAppearance={themeAppearance}
+        />
+      ) : null}
+      {output ? (
+        <Text
+          className="font-mono text-xs text-foreground-secondary"
+          numberOfLines={expanded ? 0 : 4}
+        >
+          {output}
+        </Text>
+      ) : null}
+      {item.type === "todo_list" &&
+        item.steps.map((task) => (
+          <Text key={task.id} className="pb-1 text-sm text-foreground-secondary">
+            {(task.status === "completed" ? "✓  " : task.status === "running" ? "◉  " : "○  ") +
+              task.text}
+          </Text>
+        ))}
+    </View>
+  );
+}
 
 export function ThreadActivitySheet(props: {
+  readonly initialTab: "details" | "activity";
   readonly detailRef: ScopedThreadRef;
   readonly activeRunId: RunId | null;
   readonly isWorking: boolean;
@@ -35,15 +192,15 @@ export function ThreadActivitySheet(props: {
   const [opened, setOpened] = useState<string | null>(null);
   const { environmentId, threadId } = props.detailRef;
   const iconColor = useAppearancePreferences().themeVariables["--color-icon-subtle"];
-  const [tab, setTab] = useState<"activity" | "library" | "details">("details");
-  const [expandedTurns, setExpandedTurns] = useState<ReadonlySet<string>>(() => new Set());
-  const toggleTurn = (key: string) =>
-    setExpandedTurns((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const [tab, setTab] = useState<"activity" | "library" | "details">(props.initialTab);
+  const streams = useCommandOutputStreaming(environmentId);
+  const [expandedTurns, setExpandedTurns] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const following = useRef(true);
+  const [away, setAway] = useState(false);
+  const follow = () => {
+    if (tab === "activity" && following.current) scroll.current?.scrollToEnd({ animated: false });
+  };
   const visibleTurnItems = useTimelineVisibleTurnItems(props.detailRef);
   const activity = deriveThreadActivity(visibleTurnItems, {
     activeRunId: props.activeRunId,
@@ -70,7 +227,12 @@ export function ThreadActivitySheet(props: {
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === "activity" }}
-          onPress={() => setTab("activity")}
+          onPress={() => {
+            following.current = true;
+            setAway(false);
+            setTab("activity");
+            scroll.current?.scrollToEnd({ animated: false });
+          }}
           className={`rounded-full px-3 py-1.5 ${
             tab === "activity" ? "bg-surface-elevated" : "bg-transparent"
           }`}
@@ -102,6 +264,21 @@ export function ThreadActivitySheet(props: {
       </View>
 
       <ScrollView
+        key={tab}
+        ref={scroll}
+        onLayout={follow}
+        onContentSizeChange={follow}
+        onScroll={
+          tab === "activity"
+            ? ({ nativeEvent }) => {
+                const { contentSize, contentOffset, layoutMeasurement } = nativeEvent;
+                const atEnd = contentSize.height - contentOffset.y - layoutMeasurement.height <= 24;
+                following.current = atEnd;
+                setAway(!atEnd);
+              }
+            : undefined
+        }
+        scrollEventThrottle={32}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           gap: 12,
@@ -155,7 +332,9 @@ export function ThreadActivitySheet(props: {
             </View>
           </View>
         ) : tab === "activity" ? (
-          activity.turns.length === 0 ? (
+          props.isWorking && !activity.turns.length ? (
+            <Text className="text-sm text-foreground-muted">{m(msg("Working…"))}</Text>
+          ) : activity.turns.length === 0 ? (
             <View className="rounded-2xl border border-border-subtle bg-surface-elevated px-4 py-6">
               <Text className="text-center font-sans text-sm text-foreground-muted">
                 <T>Tool calls, file reads, commands, and reasoning will appear here by turn.</T>
@@ -163,21 +342,24 @@ export function ThreadActivitySheet(props: {
             </View>
           ) : (
             activity.turns.map((turn) => {
-              const expanded = expandedTurns.has(turn.key);
+              const expanded =
+                expandedTurns.get(turn.key) ?? (turn.active || turn === activity.turns.at(-1));
               const duration = turn.durationMs !== null ? formatDuration(turn.durationMs, m) : null;
               return (
                 <View
                   key={turn.key}
                   className={
                     expanded
-                      ? "gap-2 rounded-2xl border border-border-subtle bg-surface-elevated p-3.5"
+                      ? "gap-2 py-2"
                       : "rounded-2xl border border-border-subtle bg-surface-elevated px-3.5"
                   }
                 >
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
-                    onPress={() => toggleTurn(turn.key)}
+                    onPress={() =>
+                      setExpandedTurns((current) => new Map(current).set(turn.key, !expanded))
+                    }
                     className={expanded ? "gap-2" : "min-h-11 justify-center gap-1 py-2"}
                   >
                     <View className="flex-row items-center justify-between gap-2">
@@ -194,14 +376,17 @@ export function ThreadActivitySheet(props: {
                         )}
                       </Text>
                       <Text className="font-sans text-xs text-foreground-muted">
-                        {gt`${plural(
-                          { count: turn.stepCount },
-                          {
-                            one: part`${{ count: turn.stepCount }} step`,
-                            other: part`${{ count: turn.stepCount }} steps`,
-                          },
-                        )}`}
-                        {duration ? ` · ${duration}` : ""}
+                        {activityStepCount(turn.stepCount, m)}
+                        {turn.active ? (
+                          <>
+                            {" · "}
+                            <LiveDuration threadRef={props.detailRef} startedAt={turn.startedAt} />
+                          </>
+                        ) : duration ? (
+                          ` · ${duration}`
+                        ) : (
+                          ""
+                        )}
                       </Text>
                     </View>
                     {turn.promptPreview ? (
@@ -211,34 +396,15 @@ export function ThreadActivitySheet(props: {
                     ) : null}
                   </Pressable>
                   {expanded && (
-                    <View className="gap-1.5 border-t border-border-subtle pt-2">
-                      {turn.steps.map((step) => (
-                        <View key={step.id} className="items-start gap-1.5 py-1">
-                          <Text
-                            className={`font-sans text-xs ${
-                              step.failed
-                                ? "text-danger-foreground"
-                                : step.status === "inProgress"
-                                  ? "font-acvila-medium text-foreground"
-                                  : "text-foreground-secondary"
-                            }`}
-                          >
-                            {step.label}
-                          </Text>
-                          {step.projectedItem.item.type === "todo_list" &&
-                            step.projectedItem.item.steps.map((task) => (
-                              <Text
-                                key={task.id}
-                                className="font-sans text-sm text-foreground-secondary"
-                              >
-                                {(task.status === "completed"
-                                  ? "✓  "
-                                  : task.status === "running"
-                                    ? "◉  "
-                                    : "○  ") + task.text}
-                              </Text>
-                            ))}
-                        </View>
+                    <View className="border-t border-border-subtle pt-1">
+                      {turn.rows.map((row) => (
+                        <ActivityRow
+                          key={row.id}
+                          row={row}
+                          active={turn.active}
+                          threadRef={props.detailRef}
+                          streams={streams}
+                        />
                       ))}
                     </View>
                   )}
@@ -366,6 +532,21 @@ export function ThreadActivitySheet(props: {
           </View>
         )}
       </ScrollView>
+      {away && tab === "activity" ? (
+        <Pressable
+          accessibilityRole="button"
+          className="absolute right-5 size-11 items-center justify-center rounded-full border border-border-subtle bg-surface-elevated"
+          style={{ bottom: Math.max(insets.bottom, 16) }}
+          accessibilityLabel={gt`Scroll to end`}
+          onPress={() => {
+            following.current = true;
+            follow();
+            setAway(false);
+          }}
+        >
+          <Text className="text-lg text-foreground">↓</Text>
+        </Pressable>
+      ) : null}
       <FilePreviewModal source={preview} onRequestClose={() => setPreview(null)} />
     </Sheet>
   );

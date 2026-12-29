@@ -4284,8 +4284,6 @@
   "7e2d0ad390a581ee": [["status", "select", { "completed": "已撰写 Acvila 反馈", "declined": "已拒绝撰写 Acvila 反馈", "failed": "撰写 Acvila 反馈失败", "inProgress": "正在撰写 Acvila 反馈", "other": "正在撰写 Acvila 反馈", "stopped": "已停止撰写 Acvila 反馈" }]],
   "ec7838f6a57cf0fb": [["status", "select", { "completed": "Searched Acvila tools", "declined": "Declined to search Acvila tools", "failed": "Failed to search Acvila tools", "inProgress": "Searching Acvila tools", "other": "Searching Acvila tools", "stopped": "Stopped searching Acvila tools" }]],
   "e9425ec49c42b470": "已思考",
-  "8e87a705b94895b2": "运行中",
-  "655a9b2155c83a1f": "已运行",
   "55137e3969edcb40": "已编辑文件",
   "547f96861c267f10": "已读取文件",
   "7e2c9d593ebbeb07": [["path"], " 及另外 ", ["count"], " 个"],

@@ -1,6 +1,11 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
   deriveThreadActivity,
+  activityStepCount,
+  activityStepPresentation,
   type ThreadActivityStep,
+  type ThreadActivityMessage,
+  type ThreadActivityRow,
   type ThreadActivityTurn,
 } from "@novnski/client-runtime/work-log/thread-activity";
 import { resolveViewedImageAsset } from "@novnski/client-runtime/work-log/presentation";
@@ -8,6 +13,7 @@ import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
 import {
   ActivityIcon,
+  ArrowDownIcon,
   BotIcon,
   BrainIcon,
   ChevronRightIcon,
@@ -21,16 +27,22 @@ import {
   TerminalIcon,
   WrenchIcon,
 } from "@novnski/icons";
-import { part, plural, T, useGT, useMessages, Var } from "gt-react";
-import { use, useEffect, useRef, useState } from "react";
+import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { use, useLayoutEffect, useRef, useState } from "react";
 
 import {
   ActivityDetailsContext,
   useChatActivityHighlightStore,
 } from "~/chatActivityHighlightStore";
+import { observeResize } from "~/lib/observeResize";
+import { tickTextContent } from "~/lib/tickTextContent";
+import { environmentThreadDetails } from "~/state/threads";
+import { Button } from "../ui/button";
+import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
+import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { cn } from "~/lib/utils";
 import { LibraryHtmlRender } from "./HtmlRenderFrame";
-import { useQuietThreadShell, useThreadProjection } from "~/state/entities";
+import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
 import { textDirection } from "~/textDirection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -50,7 +62,7 @@ function StepIcon({
   readonly active: boolean;
 }) {
   const className = cn(
-    "mt-0.5 size-3.5 shrink-0",
+    "size-3.5 shrink-0",
     failed
       ? "text-destructive"
       : active
@@ -81,17 +93,92 @@ function StepIcon({
   }
 }
 
-function ActivityStepRow(props: {
-  readonly step: ThreadActivityStep;
+interface ActivityProps {
   readonly threadRef: ScopedThreadRef;
   readonly workspaceRoot: string | undefined;
   readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
+}
+
+function ActivityMessage({
+  message,
+  threadRef,
+}: {
+  readonly message: ThreadActivityMessage;
+  readonly threadRef: ScopedThreadRef;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const text = message.text;
+  const bubble = cn(
+    "my-2 w-fit max-w-[95%] rounded-2xl px-3 py-2 text-left text-chrome leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]",
+    message.user
+      ? "ms-auto rounded-br-sm bg-primary text-primary-foreground"
+      : "rounded-bl-sm bg-card text-foreground",
+  );
+  if (message.streaming) {
+    return (
+      <div className={bubble} dir="auto">
+        <StreamedText threadRef={threadRef} id={message.id} reasoning={false} />
+      </div>
+    );
+  }
+  if (text.length <= 240 && text.split("\n", 5).length < 5) {
+    return (
+      <div className={bubble} dir={textDirection(text)}>
+        {text}
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={cn(bubble, "block cursor-pointer")}
+      aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}
+    >
+      <span className={expanded ? "block" : "line-clamp-4"} dir={textDirection(text)}>
+        {text}
+      </span>
+      <ChevronRightIcon
+        aria-hidden
+        className={cn("mt-1 size-3.5", expanded ? "-rotate-90" : "rotate-90")}
+      />
+    </button>
+  );
+}
+
+function StreamedText(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly id: string;
+  readonly reasoning: boolean;
+}) {
+  const text = useAtomValue(
+    props.reasoning
+      ? environmentThreadDetails.reasoningTextAtom(props.threadRef, props.id)
+      : environmentThreadDetails.assistantMessageTextAtom(props.threadRef, props.id),
+  );
+  const m = useMessages();
+  return text || m(msg("Thinking"));
+}
+
+function ActivityStepRow(
+  props: ActivityProps & {
+    readonly step: ThreadActivityStep;
+    readonly active: boolean;
+    readonly streams: boolean;
+  },
+) {
   const { step, threadRef, workspaceRoot, onImageExpand } = props;
   const [expanded, setExpanded] = useState(false);
-  const isActive = step.status === "inProgress";
-  const canOpenSubagent = step.kind === "subagent" && step.childThreadId !== undefined;
+  const {
+    running: isActive,
+    streamingThought,
+    detail,
+    streamOutput,
+    output,
+  } = activityStepPresentation(step, props.active, false, props.streams);
+  const canOpenSubagent =
+    step.kind === "subagent" && step.childThreadId !== undefined && !!props.onOpenRelatedThread;
   const viewedImage =
     step.viewedImagePath !== undefined
       ? resolveViewedImageAsset(step.viewedImagePath, {
@@ -99,48 +186,69 @@ function ActivityStepRow(props: {
           workspaceRoot,
         })
       : null;
+  const item = step.projectedItem.item;
+  const command = item.type === "command_execution";
 
   return (
     <div
+      data-activity-step={step.kind}
+      data-running={isActive || undefined}
       className={cn(
-        "rounded-lg transition-colors",
-        isActive ? "bg-primary/10" : "hover:bg-accent/50",
+        "min-w-0 rounded-xl",
+        isActive && "my-1 bg-info/8 ring-1 ring-inset ring-info/20",
+        expanded && !isActive && "my-1 bg-card",
       )}
     >
       <button
         type="button"
+        aria-expanded={canOpenSubagent ? undefined : expanded}
         onClick={() => {
           if (canOpenSubagent && step.childThreadId) {
             props.onOpenRelatedThread?.(step.childThreadId);
             return;
           }
-          setExpanded((value) => !value);
+          setExpanded(!expanded);
         }}
-        className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-2.5 py-2 text-left text-chrome outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className="group/step flex min-h-8 w-full cursor-pointer items-start gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-chrome outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 pointer-coarse:min-h-11"
       >
-        <StepIcon kind={step.kind} failed={step.failed} active={isActive} />
-        <span
-          dir={textDirection(step.label)}
-          className={cn(
-            "min-w-0 flex-1 break-words leading-snug",
-            step.failed
-              ? "text-destructive"
-              : isActive
-                ? "font-medium text-foreground"
-                : "text-muted-foreground",
-          )}
-        >
-          {step.label}
+        <span className="mt-0.5 flex h-4 items-center">
+          <StepIcon kind={step.kind} failed={step.failed} active={isActive} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            dir={command ? "ltr" : "auto"}
+            className={cn(
+              "block leading-5",
+              streamingThought && !expanded
+                ? "whitespace-pre-wrap [overflow-wrap:anywhere]"
+                : "truncate",
+              step.failed
+                ? "text-destructive"
+                : isActive || expanded
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground group-hover/step:text-foreground",
+            )}
+          >
+            {streamingThought && !expanded ? (
+              <StreamedText threadRef={threadRef} id={step.id} reasoning />
+            ) : (
+              step.label
+            )}
+          </span>
+          {!expanded && detail && command ? (
+            <span
+              dir="ltr"
+              className="mt-0.5 block truncate font-mono text-xs text-muted-foreground"
+            >
+              {detail}
+            </span>
+          ) : null}
         </span>
         <ChevronRightIcon
           aria-hidden
-          className={cn(
-            "mt-0.5 size-3 shrink-0 text-muted-foreground/70 motion-safe:transition-transform motion-safe:duration-150",
-            expanded && !canOpenSubagent && "rotate-90",
-          )}
+          className={cn("mt-1 size-3 shrink-0 text-muted-foreground/60", expanded && "rotate-90")}
         />
       </button>
-
       {viewedImage ? (
         <div className="flex justify-center px-3 pb-3">
           <ChatMarkdownAssetImage
@@ -156,117 +264,147 @@ function ActivityStepRow(props: {
           />
         </div>
       ) : null}
-
+      {!expanded && (streamOutput || output) ? (
+        <div
+          dir="ltr"
+          className="mx-2 mb-2 min-w-0 overflow-hidden rounded-lg bg-background/75 px-2 py-1.5 font-mono text-xs"
+        >
+          {output ? (
+            <pre className="max-h-16 overflow-auto whitespace-pre-wrap">{output}</pre>
+          ) : (
+            <CommandOutputPanel
+              environmentId={threadRef.environmentId}
+              threadId={step.sourceThreadId}
+              itemId={step.itemId}
+              resizable="compact"
+            />
+          )}
+        </div>
+      ) : null}
       {expanded && !canOpenSubagent ? (
-        <div className="mx-2 mb-2 rounded-md border border-border/70 bg-card p-2 text-xs">
-          <V2ItemInspector
-            projectedItem={step.projectedItem}
-            environmentId={threadRef.environmentId}
-            cwd={workspaceRoot}
-            workspaceRoot={workspaceRoot}
-            onImageExpand={onImageExpand}
-            rowLabel={step.label}
-          />
+        <div className="min-w-0 overflow-x-auto px-2.5 pb-2.5 text-xs [overflow-wrap:anywhere]">
+          {streamingThought ? (
+            <div className="whitespace-pre-wrap">
+              <StreamedText threadRef={threadRef} id={step.id} reasoning />
+            </div>
+          ) : (
+            <V2ItemInspector
+              projectedItem={step.projectedItem}
+              environmentId={threadRef.environmentId}
+              cwd={workspaceRoot}
+              workspaceRoot={workspaceRoot}
+              onImageExpand={onImageExpand}
+              rowLabel={command ? undefined : step.label}
+            />
+          )}
         </div>
       ) : null}
     </div>
   );
 }
 
-function ActivityTurnCard(props: {
-  readonly turn: ThreadActivityTurn;
-  readonly threadRef: ScopedThreadRef;
-  readonly workspaceRoot: string | undefined;
-  readonly highlighted: boolean;
-  readonly latest: boolean;
-  readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
-  readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
+function ActivityRow({
+  row,
+  ...props
+}: ActivityProps & {
+  readonly row: ThreadActivityRow;
+  readonly active: boolean;
+  readonly streams: boolean;
 }) {
-  const { turn, threadRef, workspaceRoot, highlighted, onImageExpand } = props;
-  const gt = useGT();
-  const m = useMessages();
-  const focus = useChatActivityHighlightStore((state) =>
-    turn.runId !== null && state.focusedRunId === turn.runId ? state.focusSequence : 0,
+  const [expanded, setExpanded] = useState(false);
+  if (row.kind === "message") return <ActivityMessage message={row} threadRef={props.threadRef} />;
+  if (row.kind !== "group") return <ActivityStepRow {...props} step={row} />;
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+        className="flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-chrome text-muted-foreground hover:bg-accent/50 hover:text-foreground pointer-coarse:min-h-11"
+      >
+        <LayersIcon aria-hidden className="size-3.5" />
+        {row.label}
+        <ChevronRightIcon aria-hidden className={cn("size-3", expanded && "rotate-90")} />
+      </button>
+      {expanded ? (
+        <div className="ms-4 border-s border-border ps-1">
+          {row.steps.map((step) => (
+            <ActivityStepRow key={step.id} {...props} step={step} />
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
-  const [collapsed, setCollapsed] = useState(!focus && !props.latest);
-  const [previousFocus, setPreviousFocus] = useState(focus);
-  if (focus !== previousFocus) {
-    setPreviousFocus(focus);
-    if (focus) setCollapsed(false);
-  }
+}
 
-  const durationText = turn.durationMs !== null ? formatDuration(turn.durationMs, m) : null;
-
+function ActivityTurnCard({
+  turn,
+  defaultOpen,
+  streams,
+  ...props
+}: ActivityProps & {
+  readonly turn: ThreadActivityTurn;
+  readonly defaultOpen: boolean;
+  readonly streams: boolean;
+}) {
+  const m = useMessages();
+  const [open, setOpen] = useState<boolean | null>(null);
+  const expanded = open ?? defaultOpen;
   return (
     <section
       data-activity-turn-run={turn.runId ?? turn.key}
-      className={cn(
-        "rounded-2xl border bg-card transition-colors",
-        highlighted
-          ? "border-primary/70 ring-1 ring-primary/30"
-          : turn.failedCount > 0
-            ? "border-destructive/40"
-            : "border-border/75",
-      )}
+      className="min-w-0 border-b border-border/60 last:border-0"
     >
       <button
         type="button"
-        aria-expanded={!collapsed}
-        onClick={() => setCollapsed((value) => !value)}
+        aria-expanded={expanded}
+        onClick={() => setOpen(!expanded)}
         className={cn(
-          "flex w-full cursor-pointer items-center justify-between gap-2 px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
-          collapsed
-            ? "min-h-9 rounded-2xl py-1.5 hover:bg-accent/50 pointer-coarse:min-h-11"
-            : "rounded-t-2xl py-3",
+          "flex w-full cursor-pointer flex-col gap-1 rounded-lg bg-background px-2 py-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+          expanded && "sticky top-0 z-10 rounded-none border-b border-border/60",
         )}
       >
-        <ChevronRightIcon
-          aria-hidden
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform",
-            !collapsed && "rotate-90",
-          )}
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-            {turn.active ? (
-              <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
-            ) : null}
-            <span
-              dir={turn.promptPreview ? textDirection(turn.promptPreview) : undefined}
-              className="line-clamp-2 [overflow-wrap:anywhere]"
-            >
-              {turn.promptPreview || (
-                <T>
-                  Turn <Var>{turn.turnNumber}</Var>
-                </T>
-              )}
+        <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+          <ChevronRightIcon aria-hidden className={cn("size-3.5", expanded && "rotate-90")} />
+          {turn.active ? (
+            <span className="flex items-center gap-1.5 font-medium text-info">
+              <span className="size-1.5 rounded-full bg-info" />
+              {m(msg("Live"))}
+              <span aria-hidden className="text-muted-foreground">
+                ·
+              </span>
             </span>
-          </div>
-        </div>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-          {gt`${plural(
-            { count: turn.stepCount },
-            {
-              one: part`${{ count: turn.stepCount }} step`,
-              other: part`${{ count: turn.stepCount }} steps`,
-            },
-          )}`}
-          {durationText ? ` · ${durationText}` : ""}
+          ) : null}
+          <span className={cn(turn.failedCount > 0 && !expanded && "text-destructive")}>
+            {activityStepCount(turn.stepCount, m)}
+          </span>
+          {turn.active ? (
+            <span
+              className="ms-auto"
+              ref={tickTextContent(
+                () => formatWorkingTimerNow(turn.startedAt, props.threadRef.environmentId, m),
+                true,
+              )}
+            />
+          ) : turn.durationMs !== null ? (
+            <span className="ms-auto">{formatDuration(turn.durationMs, m)}</span>
+          ) : null}
+        </span>
+        <span
+          className="w-full truncate text-chrome font-medium text-foreground"
+          dir={turn.promptPreview ? textDirection(turn.promptPreview) : undefined}
+        >
+          {turn.promptPreview || (
+            <T>
+              Turn <Var>{turn.turnNumber}</Var>
+            </T>
+          )}
         </span>
       </button>
-
-      {!collapsed ? (
-        <div className="border-t border-border/60 p-1.5">
-          {turn.steps.map((step) => (
-            <ActivityStepRow
-              key={step.id}
-              step={step}
-              onOpenRelatedThread={props.onOpenRelatedThread}
-              threadRef={threadRef}
-              workspaceRoot={workspaceRoot}
-              onImageExpand={onImageExpand}
-            />
+      {expanded ? (
+        <div className="flex min-w-0 flex-col pb-2">
+          {turn.rows.map((row) => (
+            <ActivityRow key={row.id} row={row} streams={streams} active={turn.active} {...props} />
           ))}
         </div>
       ) : null}
@@ -274,17 +412,120 @@ function ActivityTurnCard(props: {
   );
 }
 
-export function ThreadActivityPanel(props: {
-  readonly onRevealVisual?: ((id: string) => void) | undefined;
-  readonly threadRef: ScopedThreadRef;
-  readonly workspaceRoot: string | undefined;
-  readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
-  readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
+function ActivityFeed({
+  turns,
+  focusedRunId,
+  working,
+  ...props
+}: ActivityProps & {
+  readonly turns: readonly ThreadActivityTurn[];
+  readonly focusedRunId: ThreadActivityTurn["runId"];
+  readonly working: boolean;
 }) {
+  const m = useMessages();
+  const streams = useCommandOutputStreaming(props.threadRef.environmentId);
+  const feed = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const [away, setAway] = useState(false);
+  const [historyId] = useState(() =>
+    turns.some((turn) => turn.runId === focusedRunId && turn.active) ? null : focusedRunId,
+  );
+  const historical = historyId ? turns.find((turn) => turn.runId === historyId) : undefined;
+  const target = historical ?? turns.at(-1);
+  const historyKey = historical?.key;
+  const jump = () => {
+    const viewport = feed.current?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
+    if (viewport) viewport.scrollTop = viewport.scrollHeight;
+    following.current = true;
+    setAway(false);
+  };
+
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- preserve a reader's scroll position while streamed text, images and command output resize the feed
+  useLayoutEffect(() => {
+    const list = feed.current;
+    const viewport = list?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
+    if (!list || !viewport) return;
+    const sync = () => {
+      following.current = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 16;
+      setAway(!following.current);
+    };
+    const follow = () => {
+      if (following.current) viewport.scrollTop = viewport.scrollHeight;
+      else sync();
+    };
+    if (historyKey) {
+      const card = list.querySelector<HTMLElement>(
+        `[data-activity-turn-run="${CSS.escape(String(focusedRunId))}"]`,
+      );
+      card?.querySelector("button")?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "start" });
+      sync();
+    } else {
+      follow();
+    }
+    const stop = observeResize([list, viewport], follow);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      stop();
+      viewport.removeEventListener("scroll", sync);
+    };
+  }, [historyKey, focusedRunId]);
+
+  return (
+    <div
+      ref={feed}
+      className="relative min-w-0"
+      onClickCapture={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('button[aria-expanded="false"]') &&
+          !event.target.closest("[data-running]")
+        )
+          following.current = false;
+      }}
+    >
+      {!working && (
+        <h4 className="sr-only">
+          <T>What the agent did</T>
+        </h4>
+      )}
+      {turns.map((turn) => (
+        <ActivityTurnCard
+          key={turn.key}
+          turn={turn}
+          defaultOpen={turn === target || turn.active}
+          streams={streams}
+          {...props}
+        />
+      ))}
+      {working && !turns.some((turn) => turn.active) ? (
+        <p className="p-2 text-chrome text-muted-foreground">{m(msg("Working…"))}</p>
+      ) : null}
+      {away ? (
+        <div className="sticky bottom-3 z-10 flex h-0 justify-center">
+          <div className="-translate-y-9 rounded-full shadow-md">
+            <Button size="sm-pill" variant="titlebar" onClick={jump}>
+              <ArrowDownIcon />
+              {m(msg("Jump to latest"))}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function ThreadActivityPanel(
+  props: ActivityProps & {
+    readonly onRevealVisual?: ((id: string) => void) | undefined;
+  },
+) {
   const { threadRef, workspaceRoot, onImageExpand } = props;
   const gt = useGT();
   const m = useMessages();
-  const thread = useThreadProjection(threadRef);
+  const visibleTurnItems = useAtomValue(
+    environmentThreadDetails.isolatedTimelineVisibleTurnItemsAtom(threadRef),
+  );
   const shell = useQuietThreadShell(threadRef);
   const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const providers = providersByEnvironment.get(threadRef.environmentId);
@@ -295,14 +536,12 @@ export function ThreadActivityPanel(props: {
     state.activeTab === "details" && !details ? "activity" : state.activeTab,
   );
   const setActiveTab = useChatActivityHighlightStore((state) => state.setActiveTab);
-  const listContainerRef = useRef<HTMLDivElement>(null);
   const sections = [
     ...(details ? [{ id: "details" as const, label: <T>Details</T> }] : []),
     { id: "activity", label: <T>Activity</T> },
     { id: "library", label: <T>Library</T> },
   ] as const;
 
-  const visibleTurnItems = thread?.projection.visibleTurnItems ?? [];
   const activeRunId = shell?.source.activeRunId ?? null;
   const isWorking =
     activeRunId !== null ||
@@ -320,18 +559,6 @@ export function ThreadActivityPanel(props: {
     shell && providers
       ? (providers.find((entry) => entry.instanceId === shell.providerInstanceId) ?? null)
       : null;
-
-  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- scrolls the target turn card into view when the user clicks a chat turn's trace chip
-  useEffect(() => {
-    if (!focusSequence || !focusedRunId || activeTab !== "activity") return;
-    const container = listContainerRef.current;
-    if (!container) return;
-    const card = container.querySelector<HTMLElement>(
-      `[data-activity-turn-run="${CSS.escape(focusedRunId)}"]`,
-    );
-    card?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
-    card?.scrollIntoView({ block: "nearest", behavior: "auto" });
-  }, [focusedRunId, activeTab, focusSequence]);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
@@ -419,9 +646,13 @@ export function ThreadActivityPanel(props: {
         </div>
       </div>
 
-      <ScrollArea key={activeTab} scrollFade observeContent className="min-h-0 flex-1">
+      <ScrollArea
+        key={activeTab}
+        scrollFade={activeTab !== "activity"}
+        observeContent
+        className="min-h-0 flex-1"
+      >
         <div
-          ref={listContainerRef}
           className={cn(
             "flex flex-col px-4 pt-1 pb-6",
             activeTab === "activity" ? "gap-2" : "gap-3",
@@ -430,7 +661,7 @@ export function ThreadActivityPanel(props: {
           {activeTab === "details" ? (
             details
           ) : activeTab === "activity" ? (
-            activity.turns.length === 0 ? (
+            !isWorking && activity.turns.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/75 px-4 py-8 text-center">
                 <ActivityIcon aria-hidden className="size-5 text-muted-foreground/70" />
                 <p className="text-xs font-medium text-foreground">
@@ -441,23 +672,16 @@ export function ThreadActivityPanel(props: {
                 </p>
               </div>
             ) : (
-              <>
-                <h4 className="px-1 pt-1 text-chrome font-medium text-muted-foreground">
-                  <T>What the agent did</T>
-                </h4>
-                {activity.turns.toReversed().map((turn, index) => (
-                  <ActivityTurnCard
-                    key={turn.key}
-                    latest={index === 0 && focusedRunId === null}
-                    turn={turn}
-                    onOpenRelatedThread={props.onOpenRelatedThread}
-                    threadRef={threadRef}
-                    workspaceRoot={workspaceRoot}
-                    highlighted={turn.runId !== null && focusedRunId === turn.runId}
-                    onImageExpand={onImageExpand}
-                  />
-                ))}
-              </>
+              <ActivityFeed
+                key={`${threadRef.environmentId}:${threadRef.threadId}:${focusSequence}`}
+                focusedRunId={focusedRunId}
+                turns={activity.turns}
+                working={isWorking}
+                onOpenRelatedThread={props.onOpenRelatedThread}
+                threadRef={threadRef}
+                workspaceRoot={workspaceRoot}
+                onImageExpand={onImageExpand}
+              />
             )
           ) : (
             <>

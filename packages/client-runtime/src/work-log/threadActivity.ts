@@ -10,13 +10,15 @@ import { collectToolFilePaths } from "@novnski/shared/toolActivity";
 import { dynamicToolTitle } from "@novnski/shared/toolActivityCopy";
 import { htmlRenderFromToolItem, mcpAppFromToolItem } from "@novnski/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
-import { mSource, msg, type M } from "gt-i18n";
+import { mSource, msg, part, plural, type M } from "gt-i18n";
 
-import { turnItemDetailRevision } from "./itemDetail.ts";
+import { turnItemDetailRevision, turnItemOutputText } from "./itemDetail.ts";
 import { turnItemIsWorkspacePreparation } from "../state/turnItemPresentation.ts";
 import { commandDisplayText, commandProgramName } from "./commandLabel.ts";
 import {
+  callCountLabel,
   liveThoughtLine,
+  resolveWorkEntryToolPresentation,
   toolGroupAction,
   workEntryCommandDescription,
   workEntryDisplayIndicatesToolFailure,
@@ -56,6 +58,92 @@ export interface ThreadActivityStep {
   readonly changedFiles?: ReadonlyArray<string> | undefined;
   readonly childThreadId?: ThreadId | undefined;
   readonly projectedItem: OrchestrationV2ProjectedTurnItem;
+}
+
+export interface ThreadActivityMessage {
+  readonly kind: "message";
+  readonly id: string;
+  readonly user: boolean;
+  readonly text: string;
+  readonly streaming: boolean;
+}
+
+type ActivityEntry = ThreadActivityMessage | ThreadActivityStep;
+export type ThreadActivityRow =
+  | ActivityEntry
+  | {
+      readonly kind: "group";
+      readonly id: string;
+      readonly label: string;
+      readonly steps: readonly ThreadActivityStep[];
+    };
+
+export function activityStepCount(count: number, resolve: M) {
+  return resolve(
+    msg`${plural({ count }, { one: part`${{ count }} step`, other: part`${{ count }} steps` })}`,
+  );
+}
+
+export function activityStepPresentation(
+  step: ThreadActivityStep,
+  active: boolean,
+  expanded: boolean,
+  streams: boolean,
+) {
+  const running = active && step.status === "inProgress";
+  const item = step.projectedItem.item;
+  const streamingThought = running && item.type === "reasoning" && item.streaming;
+  const showOutput = expanded || (running && step.kind === "command");
+  const streamOutput = showOutput && step.kind === "command" && streams;
+  return {
+    running,
+    streamingThought,
+    streamOutput,
+    detail:
+      !streamingThought && (expanded || running) && step.detail !== step.label ? step.detail : null,
+    output: showOutput && !streamOutput ? turnItemOutputText(item) : null,
+  };
+}
+
+// Keep the latest commands in view, and never bury failures, previews or ongoing work in a fold.
+function activityRows(entries: readonly ActivityEntry[], resolve: M): ThreadActivityRow[] {
+  const rows: ThreadActivityRow[] = [];
+  let batch: ThreadActivityStep[] = [];
+  function flush() {
+    if (batch.length > 5) {
+      const steps = batch.slice(0, -2);
+      const first = steps[0]!;
+      const kind = first.kind;
+      const label =
+        (kind === "command" || kind === "read" || kind === "edit" || kind === "search") &&
+        steps.every((step) => step.kind === kind)
+          ? callCountLabel(kind, steps.length, resolve)
+          : activityStepCount(steps.length, resolve);
+      rows.push({ kind: "group", id: "group:" + first.id, steps, label });
+      rows.push(...batch.slice(-2));
+    } else {
+      rows.push(...batch);
+    }
+    batch = [];
+  }
+  for (const entry of entries) {
+    if (
+      entry.kind !== "message" &&
+      entry.kind !== "todo" &&
+      entry.kind !== "subagent" &&
+      entry.kind !== "error" &&
+      !entry.failed &&
+      !entry.viewedImagePath &&
+      entry.status === "completed"
+    ) {
+      batch.push(entry);
+    } else {
+      flush();
+      rows.push(entry);
+    }
+  }
+  flush();
+  return rows;
 }
 
 export interface ThreadActivityViewedImage extends ViewedImage {
@@ -100,7 +188,7 @@ export interface ThreadActivityTurn {
   readonly stepCount: number;
   readonly failedCount: number;
   readonly viewedImageCount: number;
-  readonly steps: ReadonlyArray<ThreadActivityStep>;
+  readonly rows: ReadonlyArray<ThreadActivityRow>;
   readonly viewedImages: ReadonlyArray<ThreadActivityViewedImage>;
   readonly sharedVisuals: ReadonlyArray<ThreadActivitySharedVisual>;
 }
@@ -214,13 +302,14 @@ function stepFromProjectedItem(
         ...presentation,
       };
       const description = workEntryCommandDescription(entry, resolve);
-      const program = item.input ? commandProgramName(item.input, windowsHost) : null;
+      const program =
+        !description && status === "inProgress" && item.input
+          ? commandProgramName(item.input, windowsHost)
+          : null;
       const label =
         description ??
+        (program ? resolve(msg`Running ${{ program }}`) : null) ??
         (item.input.trim() ? commandDisplayText(item.input) : null) ??
-        (program
-          ? `${status === "inProgress" ? resolve(msg("Running")) : resolve(msg("Ran"))} ${program}`
-          : null) ??
         resolve(msg("Command"));
       return {
         id: item.id,
@@ -323,6 +412,7 @@ function stepFromProjectedItem(
       const paths = collectToolFilePaths({ input: item.input });
       const firstPath = paths[0] ? shortenPath(paths[0], workspaceRoot) : null;
       const title =
+        resolveWorkEntryToolPresentation(entry, undefined, resolve)?.displayName ??
         dynamicToolTitle(item.toolName, item.input, item.title, resolve) ??
         (action === "read" && firstPath
           ? `${resolve(msg("Read"))} ${firstPath}`
@@ -452,7 +542,9 @@ export function deriveThreadActivity(
     promptPreview: string | null;
     startedAt: string;
     lastEndedAt: string;
-    steps: ThreadActivityStep[];
+    entries: ActivityEntry[];
+    stepCount: number;
+    failedCount: number;
     viewedImagesByPath: Map<string, ThreadActivityViewedImage>;
     sharedVisuals: ThreadActivitySharedVisual[];
   }
@@ -463,6 +555,7 @@ export function deriveThreadActivity(
   let pendingPrompt: { text: string; createdAt: string } | null = null;
   let fallbackIndex = 0;
   let currentKey: string | null = null;
+  let pendingMessages: ThreadActivityMessage[] = [];
 
   const ensureTurn = (runId: RunId | null, createdAt: string): MutableTurn => {
     const key = runId !== null ? `run:${runId}` : (currentKey ?? `turn:${++fallbackIndex}`);
@@ -475,11 +568,14 @@ export function deriveThreadActivity(
         promptPreview: pendingPrompt?.text ?? null,
         startedAt: pendingPrompt?.createdAt ?? createdAt,
         lastEndedAt: createdAt,
-        steps: [],
+        entries: pendingMessages,
+        stepCount: 0,
+        failedCount: 0,
         viewedImagesByPath: new Map(),
         sharedVisuals: [],
       };
       pendingPrompt = null;
+      pendingMessages = [];
       turnsList.push(turn);
       turnByKey.set(key, turn);
     }
@@ -498,12 +594,38 @@ export function deriveThreadActivity(
           uploads.set(attachment.id, attachment);
     }
     if (item.type === "user_message" && item.inputIntent !== "steer") {
+      pendingMessages = [];
       const cleaned = item.text.replace(/\s+/gu, " ").trim();
       pendingPrompt = {
         text: cleaned.length > 72 ? `${cleaned.slice(0, 71)}…` : cleaned,
         createdAt,
       };
       currentKey = item.runId !== null ? `run:${item.runId}` : `turn:${++fallbackIndex}`;
+      if (isWorking && item.runId !== null && item.runId === activeRunId) {
+        ensureTurn(item.runId, createdAt);
+      }
+      continue;
+    }
+
+    if (item.type === "assistant_message" || item.type === "user_message") {
+      const streaming = item.type === "assistant_message" && item.streaming;
+      if (!item.text.trim() && !streaming) continue;
+      const key: string | null = item.runId !== null ? `run:${item.runId}` : currentKey;
+      const turn = key ? turnByKey.get(key) : undefined;
+      const message: ThreadActivityMessage = {
+        kind: "message",
+        id: item.id,
+        text: item.text,
+        user: item.type === "user_message",
+        streaming,
+      };
+      if (turn) {
+        turn.entries.push(message);
+        const endIso = itemEndIso(item);
+        if (endIso > turn.lastEndedAt) turn.lastEndedAt = endIso;
+      } else if (key === currentKey || (pendingPrompt && currentKey?.startsWith("turn:"))) {
+        pendingMessages.push(message);
+      }
       continue;
     }
 
@@ -550,7 +672,9 @@ export function deriveThreadActivity(
     const turn = ensureTurn(item.runId, createdAt);
     const endIso = itemEndIso(item);
     if (endIso > turn.lastEndedAt) turn.lastEndedAt = endIso;
-    turn.steps.push(step);
+    turn.entries.push(step);
+    turn.stepCount++;
+    if (step.failed) turn.failedCount++;
 
     if (step.viewedImagePath && !step.failed) {
       const pending = step.status === "inProgress";
@@ -578,14 +702,20 @@ export function deriveThreadActivity(
 
   for (const mutable of turnsList) {
     const viewedImages = [...mutable.viewedImagesByPath.values()];
-    const active = isWorking && activeRunId !== null && mutable.runId === activeRunId;
+    const active =
+      isWorking &&
+      (activeRunId !== null
+        ? mutable.runId === activeRunId
+        : mutable === turnsList.at(-1) &&
+          mutable.entries.some((entry) =>
+            entry.kind === "message" ? entry.streaming : entry.status === "inProgress",
+          ));
     const startMs = Date.parse(mutable.startedAt);
     const endMs = Date.parse(mutable.lastEndedAt);
     const durationMs =
       Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs
         ? endMs - startMs
         : null;
-    const failedCount = mutable.steps.filter((step) => step.failed).length;
     const turn: ThreadActivityTurn = {
       key: mutable.key,
       runId: mutable.runId,
@@ -595,10 +725,10 @@ export function deriveThreadActivity(
       completedAt: active ? null : mutable.lastEndedAt,
       durationMs,
       active,
-      stepCount: mutable.steps.length,
-      failedCount,
+      stepCount: mutable.stepCount,
+      failedCount: mutable.failedCount,
       viewedImageCount: viewedImages.length,
-      steps: mutable.steps,
+      rows: activityRows(mutable.entries, resolve),
       viewedImages,
       sharedVisuals: mutable.sharedVisuals,
     };

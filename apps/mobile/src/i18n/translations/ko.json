@@ -4502,8 +4502,6 @@
   "7e2d0ad390a581ee": [["status", "select", { "completed": "Acvila 피드백 작성 완료", "declined": "Acvila 피드백 작성 거부됨", "failed": "Acvila 피드백 작성 실패", "inProgress": "Acvila 피드백 작성 중", "other": "Acvila 피드백 작성 중", "stopped": "Acvila 피드백 작성 중지됨" }]],
   "ec7838f6a57cf0fb": [["status", "select", { "completed": "Searched Acvila tools", "declined": "Declined to search Acvila tools", "failed": "Failed to search Acvila tools", "inProgress": "Searching Acvila tools", "other": "Searching Acvila tools", "stopped": "Stopped searching Acvila tools" }]],
   "e9425ec49c42b470": "생각",
-  "8e87a705b94895b2": "실행 중",
-  "655a9b2155c83a1f": "실행함",
   "55137e3969edcb40": "파일 편집함",
   "547f96861c267f10": "파일 읽음",
   "7e2c9d593ebbeb07": [["path"], " 외 ", ["count"], "개"],

@@ -5167,8 +5167,6 @@
   ],
   "ec7838f6a57cf0fb": [["status", "select", { "completed": "Searched Acvila tools", "declined": "Declined to search Acvila tools", "failed": "Failed to search Acvila tools", "inProgress": "Searching Acvila tools", "other": "Searching Acvila tools", "stopped": "Stopped searching Acvila tools" }]],
   "e9425ec49c42b470": "Razonamiento",
-  "8e87a705b94895b2": "En ejecución",
-  "655a9b2155c83a1f": "Ejecutado",
   "55137e3969edcb40": "Archivo editado",
   "547f96861c267f10": "Archivo leído",
   "7e2c9d593ebbeb07": [["path"], " y ", ["count"], " más"],

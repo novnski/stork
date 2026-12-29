@@ -680,13 +680,17 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     if (canUseInspectorColumn) toggleInspectorMode("agents");
     else navigation.push("ThreadAgents", threadRef);
   }, [canUseInspectorColumn, navigation, threadRef, toggleInspectorMode]);
-  const openActivity = useCallback(() => {
-    navigation.push("ThreadActivity", {
-      environmentId,
-      threadId,
-      workspaceRoot: cwd,
-    });
-  }, [cwd, environmentId, navigation, threadId]);
+  const openActivity = useCallback(
+    (initialTab: "activity" | "details" = "activity") => {
+      navigation.push("ThreadActivity", {
+        initialTab,
+        environmentId,
+        threadId,
+        workspaceRoot: cwd,
+      });
+    },
+    [cwd, environmentId, navigation, threadId],
+  );
   const hasDevin = useAtomValue(
     serverEnvironment.configValueAtom(environmentId),
     (config) => config?.availableEditors.includes("devin") === true,
@@ -773,7 +777,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       id: "thread-activity",
       title: m(msg("Overview")),
       icon: "list.bullet",
-      onPress: openActivity,
+      onPress: () => openActivity("details"),
     },
     ...activityMenuItems,
     ...(hasDevin && editorCwd !== null

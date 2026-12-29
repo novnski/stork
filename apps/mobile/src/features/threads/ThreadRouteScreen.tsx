@@ -1564,14 +1564,17 @@ function ThreadRouteContent(
   const hasSubagents = useThreadHasSubagents(
     props.inspectorPresentation ? null : selectedThreadDetailRef,
   );
-  const [inspectedThread, setInspectedThread] = useState<string | null>(null);
+  const [overview, setOverview] = useState<{
+    thread: string | null;
+    tab: "details" | "activity";
+  } | null>(null);
   const activityItems: AppBarMenuItem[] = [];
   if (selectedThreadDetailRef)
     activityItems.push({
       id: "thread-activity",
       title: gt`Overview`,
       icon: "list.bullet",
-      onPress: () => setInspectedThread(routeThreadIdentity),
+      onPress: () => setOverview({ thread: routeThreadIdentity, tab: "details" }),
     });
   if (hasSubagents && !props.inspectorPresentation) {
     activityItems.push({
@@ -1671,8 +1674,10 @@ function ThreadRouteContent(
         sideChats={activity?.kind === "side-chats" ? sideChats : pendingSideChats}
         onCloseSideChats={activity?.kind === "side-chats" ? hideActivity : undefined}
         onCloseBackground={activity?.kind === "background" ? hideActivity : undefined}
-        activitySheetOpen={inspectedThread !== null && inspectedThread === routeThreadIdentity}
-        onActivitySheetChange={(open) => setInspectedThread(open ? routeThreadIdentity : null)}
+        activitySheetTab={overview?.thread === routeThreadIdentity ? overview.tab : undefined}
+        onActivitySheetChange={(open) =>
+          setOverview(open ? { thread: routeThreadIdentity, tab: "activity" } : null)
+        }
         onOpenAgentsInspector={props.inspectorPresentation ? undefined : handleOpenAgentsInspector}
         contentPresentation={contentPresentation}
         syncing={syncingMessages}

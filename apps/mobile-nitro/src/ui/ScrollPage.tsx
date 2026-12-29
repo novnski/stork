@@ -74,6 +74,7 @@ export function ScrollPage(props: {
    * text fields, since a List is the only scroller KeyboardInset lifts above the keyboard.
    */
   readonly lazy?: boolean;
+  readonly anchorsToEnd?: boolean;
   /** Scrolls a `lazy` page to the child with this key, once for each new object. */
   readonly scrollTo?: { readonly key: string } | null;
 }) {
@@ -81,7 +82,7 @@ export function ScrollPage(props: {
   const insets = props.safeArea === false ? { left: 0, right: 0 } : safeInsets;
   // A ScrollView renders the whole page in the screen's own commit. A List renders each block
   // later, one synchronous bind at a time, which holds the push until the blocks are drawn.
-  const eager = props.refreshControl === undefined && props.lazy !== true;
+  const eager = props.refreshControl === undefined && props.lazy !== true && !props.anchorsToEnd;
   const [rows, setRows] = useState<ListDataSource<Blocks> | null>(() =>
     eager ? null : createScrollPageDataSource(),
   );
@@ -137,7 +138,7 @@ export function ScrollPage(props: {
   }
 
   return (
-    <KeyboardInset layout={{ flex: 1 }}>
+    <KeyboardInset anchorsToEnd={props.anchorsToEnd ?? false} layout={{ flex: 1 }}>
       <List
         dataSource={rows}
         renderers={renderers}
