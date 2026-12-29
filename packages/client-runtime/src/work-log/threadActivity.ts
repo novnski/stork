@@ -8,7 +8,11 @@ import type {
 } from "@novnski/contracts/orchestrationV2";
 import { collectToolFilePaths } from "@novnski/shared/toolActivity";
 import { dynamicToolTitle } from "@novnski/shared/toolActivityCopy";
-import { htmlRenderFromToolItem, mcpAppFromToolItem } from "@novnski/shared/toolOutput";
+import {
+  htmlRenderFromToolItem,
+  mcpAppFromToolItem,
+  sentMessageFromToolItem,
+} from "@novnski/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, part, plural, type M } from "gt-i18n";
 
@@ -630,6 +634,20 @@ export function deriveThreadActivity(
     }
 
     if (item.type === "dynamic_tool" && item.status === "completed") {
+      const sentMessage = sentMessageFromToolItem(item);
+      if (sentMessage !== undefined) {
+        const turn = ensureTurn(item.runId, createdAt);
+        const endIso = itemEndIso(item);
+        if (endIso > turn.lastEndedAt) turn.lastEndedAt = endIso;
+        turn.entries.push({
+          kind: "message",
+          id: item.id,
+          text: sentMessage,
+          user: false,
+          streaming: false,
+        });
+        continue;
+      }
       const html = htmlRenderFromToolItem(item);
       if (html !== undefined) {
         const turn = ensureTurn(item.runId, createdAt);

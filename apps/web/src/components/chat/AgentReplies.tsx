@@ -3,11 +3,10 @@ import lake from "@novnski/client-runtime/agent-avatars/lake.png";
 import sunset from "@novnski/client-runtime/agent-avatars/sunset.png";
 import {
   type agentPortraits,
-  agentCountLabel,
   type agentRepliesForTurn,
 } from "@novnski/client-runtime/state/thread-subagents";
 import { ChevronRightIcon } from "@novnski/icons";
-import { T, useMessages } from "gt-react";
+import { T } from "gt-react";
 import { cn } from "~/lib/utils";
 import { InlineButton } from "../ui/button";
 import { AgentElapsed } from "./AgentElapsed";
@@ -51,7 +50,6 @@ export function AgentReplies({
   onOpen: () => void;
   onStop: (() => void) | undefined;
 }) {
-  const m = useMessages();
   return (
     <div className="mx-auto flex w-full max-w-(--chat-content-max-width) items-center gap-2 pb-2 text-xs text-muted-foreground">
       <button
@@ -66,7 +64,7 @@ export function AgentReplies({
           ))}
         </span>
         <span className="shrink-0 text-chrome font-medium text-info-foreground">
-          {agentCountLabel(replies.count, m)}
+          {replies.label}
         </span>
         {replies.status ? <span className="min-w-0 truncate">· {replies.status}</span> : null}
         {replies.timing ? (

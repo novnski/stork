@@ -51,6 +51,20 @@ describe("compactDynamicToolOutput", () => {
       compactAcvilaMcpToolOutput("acvila.preview_recording_stop", { isError: true, id: "ignored" }),
     ).toEqual({ isError: true });
     expect(compactAcvilaMcpToolOutput("other.send_to_user", output)).toBeUndefined();
+    expect(
+      sentMessageFromToolItem({
+        runId: null,
+        toolName: "send_message",
+        input: { Message: '"# Report\\n\\nFirst line\n<truncated 100 bytes>' },
+      }),
+    ).toBe("# Report\n\nFirst line…");
+    expect(
+      sentMessageFromToolItem({
+        runId: "run-1",
+        toolName: "send_message",
+        input: { Message: "Parent-side send_message should stay a tool call" },
+      }),
+    ).toBeUndefined();
   });
 
   it("keeps a saved widget's id through the server's compaction and the client's", () => {

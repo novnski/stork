@@ -8,12 +8,14 @@ import { ProviderDriverKind, ProviderInstanceId } from "@novnski/contracts/provi
 import * as DateTime from "effect/DateTime";
 
 import {
+  agentRepliesForTurn,
   deriveThreadSubagentsOverview,
   deriveThreadTurnSubagents,
   hasAnyThreadSubagents,
   resolveSubagentPillSegment,
   resolveSubagentStopTarget,
 } from "./threadSubagents.ts";
+import { mSource } from "gt-i18n";
 
 const at = (iso: string) => DateTime.makeUnsafe(iso);
 
@@ -132,7 +134,7 @@ describe("deriveThreadTurnSubagents", () => {
     });
 
     expect(turn?.subagents.map((entry) => entry.id)).toEqual(["bg-103", "bg-105", "bg-107"]);
-    expect(resolveSubagentPillSegment(turn)?.label).toBe("3/3");
+    expect(resolveSubagentPillSegment(turn)?.label).toBe("3 working");
   });
 
   it("keeps the active turn's roster and adds a live agent from an earlier turn", () => {
@@ -153,7 +155,9 @@ describe("deriveThreadTurnSubagents", () => {
     expect(turn?.runId).toBe("run-1");
     expect(turn?.turnActive).toBe(true);
     expect(turn?.subagents.map((entry) => entry.id)).toEqual(["background", "working", "done"]);
-    expect(resolveSubagentPillSegment(turn)?.label).toBe("2/3");
+    const pill = resolveSubagentPillSegment(turn);
+    expect(pill?.label).toBe("2 working");
+    expect(pill?.portraits.map((portrait) => portrait.id)).toEqual(["background", "working"]);
   });
 
   it("lists a workflow coordinator's members, which carry no run", () => {
@@ -171,10 +175,10 @@ describe("deriveThreadTurnSubagents", () => {
     });
 
     expect(turn?.subagents.map((entry) => entry.id)).toEqual(["member-0", "member-1"]);
-    expect(resolveSubagentPillSegment(turn)?.label).toBe("1/2");
+    expect(resolveSubagentPillSegment(turn)?.label).toBe("1 working");
   });
 
-  const pillWithNextTask = (child: string) => {
+  const turnWithNextTask = (child: string) => {
     const projection = {
       runs: [activeRun],
       subagents: [
@@ -193,27 +197,53 @@ describe("deriveThreadTurnSubagents", () => {
         }),
       ],
     };
-    return resolveSubagentPillSegment(deriveThreadTurnSubagents(projection))?.label;
+    return deriveThreadTurnSubagents(projection);
   };
 
-  it("counts a second delegated thread as another agent", () => {
-    expect(pillWithNextTask("writer")).toBe("1/2");
+  it("counts a second delegated thread as another agent and shows only working ones in the pill", () => {
+    const turn = turnWithNextTask("writer");
+    expect(turn?.subagents).toHaveLength(2);
+    expect(resolveSubagentPillSegment(turn)?.label).toBe("1 working");
   });
 
   it("counts a follow-up in the same delegated thread as one agent", () => {
-    expect(pillWithNextTask("reviewer")).toBe("1/1");
+    const turn = turnWithNextTask("reviewer");
+    expect(turn?.subagents).toHaveLength(1);
+    expect(resolveSubagentPillSegment(turn)?.label).toBe("1 working");
   });
 
-  it("keeps the finished agents reachable while their turn is the latest", () => {
+  it("hides idle, completed, and failed agents from both chat working indicators", () => {
     const turn = deriveThreadTurnSubagents({
-      runs: [finishedRun],
+      runs: [activeRun],
       subagents: [
-        subagent({ id: "a", status: "completed" }),
-        subagent({ id: "b", status: "failed" }),
+        subagent({ id: "a", status: "idle" }),
+        subagent({ id: "b", status: "completed" }),
+        subagent({ id: "c", status: "failed" }),
       ],
     });
 
-    expect(resolveSubagentPillSegment(turn)?.label).toBe("2 done");
+    expect(resolveSubagentPillSegment(turn)).toBeNull();
+    expect(agentRepliesForTurn(turn, [], new Set(), mSource)).toBeNull();
+  });
+
+  it("shows only working agents in agentRepliesForTurn when mixed with idle and finished ones", () => {
+    const turn = deriveThreadTurnSubagents({
+      runs: [activeRun],
+      subagents: [
+        subagent({ id: "idle-1", status: "idle", startedAt: at("2026-06-20T00:00:01.000Z") }),
+        subagent({ id: "run-1", status: "running", startedAt: at("2026-06-20T00:00:02.000Z") }),
+        subagent({ id: "done-1", status: "completed", startedAt: at("2026-06-20T00:00:03.000Z") }),
+      ],
+    });
+
+    const replies = agentRepliesForTurn(turn, [], new Set(), mSource);
+    expect(replies).toMatchObject({
+      identities: [ThreadId.make("thread-child-run-1")],
+      count: 1,
+      label: "1 agent working",
+      status: null,
+    });
+    expect(replies?.timing?.id).toBe("run-1");
   });
 
   it("drops finished agents from the pill once a later turn ran without any", () => {
@@ -225,7 +255,7 @@ describe("deriveThreadTurnSubagents", () => {
     expect(resolveSubagentPillSegment(turn)).toBeNull();
   });
 
-  it("keeps the latest turn's agents when an earlier turn's background agent finishes later", () => {
+  it("keeps the latest turn's agents in the roster when an earlier turn's background agent finishes later", () => {
     const turn = deriveThreadTurnSubagents({
       runs: [finishedRun, run("run-2", "completed")],
       subagents: [
@@ -240,7 +270,7 @@ describe("deriveThreadTurnSubagents", () => {
     });
 
     expect(turn?.subagents.map((entry) => entry.id)).toEqual(["latest"]);
-    expect(resolveSubagentPillSegment(turn)?.label).toBe("1 done");
+    expect(resolveSubagentPillSegment(turn)).toBeNull();
   });
 
   it("counts only agents the Agents sheet lists once the latest turn's child is archived", () => {

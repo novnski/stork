@@ -985,6 +985,8 @@ export type AcpSubagentTranscriptEntry = (
       readonly kind: "assistant_message";
       readonly itemId: string;
       readonly text: string;
+      /** False for messages projected from inter-agent tools so trailing drain still waits for a closing reply. */
+      readonly closesReply?: boolean | undefined;
       readonly createdAt?: DateTime.Utc | undefined;
     }
   | {
@@ -5104,7 +5106,12 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   subagent.transcriptExecutionEntryIds.add(entry.itemId);
                 }
                 if (subagent.transcriptExecutionEntryIds.has(entry.itemId)) {
-                  subagent.lastTranscriptEntryKinds.set(entry.childKey ?? "", entry.kind);
+                  subagent.lastTranscriptEntryKinds.set(
+                    entry.childKey ?? "",
+                    entry.kind === "assistant_message" && entry.closesReply === false
+                      ? "tool"
+                      : entry.kind,
+                  );
                 }
               }
               if (finalize && subagent.transcriptOpenEntries.size > 0) {

@@ -16,12 +16,14 @@ import {
   squashAtomCommandFailure,
 } from "@novnski/client-runtime/state/runtime";
 import { AuthOrchestrationOperateScope } from "@novnski/contracts/auth";
+import type { RunId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { isOrchestrationV2WorkActive } from "@novnski/contracts/orchestrationV2";
 import { threadContextRecord } from "@novnski/shared/composerContextReferences";
 import { deriveSubagentElapsedMs } from "@novnski/shared/orchestrationTiming";
 import { T, useGT, useMessages } from "gt-react";
 import {
+  ActivityIcon,
   ArrowLeftIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
@@ -68,6 +70,8 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { AgentAvatar } from "./AgentReplies";
 import { AgentElapsed } from "./AgentElapsed";
 import { BackgroundThreadContext } from "./backgroundThread";
+import type { ExpandedImagePreview } from "./ExpandedImagePreview";
+import { ThreadActivityPanel } from "./ThreadActivityPanel";
 import { threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
 import { closeThreadFindIn } from "./threadFindStore";
 import {
@@ -172,6 +176,9 @@ export default function SideThreadPane(props: {
   readonly parentRef: ScopedThreadRef;
   readonly surface: ThreadSurface;
   readonly parentPanel: SideChatParentPanel;
+  readonly workspaceRoot?: string | undefined;
+  readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
+  readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
   readonly onClose: () => void;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onOpenInMainView?: (() => void) | undefined;
@@ -201,10 +208,41 @@ export default function SideThreadPane(props: {
   const bootstrapComplete = isThreadRouteSnapshotAuthoritative(
     useEnvironmentShellStatus(parentRef.environmentId),
   );
-  // The shell can leave an idle subagent out, so its own detail says whether it still exists.
+  const [activityView, setActivityView] = useState<{
+    readonly open: boolean;
+    readonly tab: "activity" | "library";
+    readonly focusedRunId: RunId | null;
+    readonly focusSequence: number;
+  }>({ open: false, tab: "activity", focusedRunId: null, focusSequence: 0 });
+  const openEmbeddedActivity = (runId?: RunId | null, tab: "activity" | "library" = "activity") => {
+    setActivityView((current) => ({
+      open: true,
+      tab,
+      focusedRunId: runId ?? null,
+      focusSequence: current.focusSequence + 1,
+    }));
+  };
+  const toggleActivityView = () => {
+    setActivityView((current) =>
+      current.open
+        ? { ...current, open: false }
+        : {
+            open: true,
+            tab: "activity",
+            focusedRunId: null,
+            focusSequence: current.focusSequence + 1,
+          },
+    );
+  };
+  const embeddedParentPanel: SideChatParentPanel = {
+    ...props.parentPanel,
+    openActivity: openEmbeddedActivity,
+  };
+  // The shell can leave an idle subagent out, so its own detail says whether it still exists;
+  // also keep the detail subscription live while Activity replaces ChatView in this pane.
   const unlistedDetail = useEnvironmentThread(
-    shell === null ? parentRef.environmentId : null,
-    shell === null ? threadId : null,
+    shell === null || activityView.open ? parentRef.environmentId : null,
+    shell === null || activityView.open ? threadId : null,
   );
   useOpenThreadFamily(threadRef, bootstrapComplete && shell === null);
   const renderState = resolveThreadRouteRenderState({
@@ -403,6 +441,23 @@ export default function SideThreadPane(props: {
           <h2 className="min-w-0 flex-1 truncate text-xs font-medium" dir={textDirection(title)}>
             {title}
           </h2>
+          {thread !== null ? (
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  variant={activityView.open ? "secondary" : "ghost"}
+                  size="icon-xs"
+                  aria-label={activityView.open ? gt`Back to chat` : gt`Activity`}
+                  aria-pressed={activityView.open}
+                  onClick={toggleActivityView}
+                >
+                  <ActivityIcon />
+                </Button>
+              }
+              label={activityView.open ? gt`Back to chat` : gt`Activity`}
+              side="bottom"
+            />
+          ) : null}
           <SharedTooltipTrigger
             render={
               <Button
@@ -478,6 +533,23 @@ export default function SideThreadPane(props: {
           }
           trailing={
             <>
+              {thread !== null ? (
+                <SharedTooltipTrigger
+                  render={
+                    <Button
+                      variant={activityView.open ? "secondary" : "ghost-muted"}
+                      size="xs"
+                      aria-pressed={activityView.open}
+                      onClick={toggleActivityView}
+                    >
+                      <ActivityIcon aria-hidden />
+                      <T>Activity</T>
+                    </Button>
+                  }
+                  label={activityView.open ? gt`Back to chat` : gt`Activity`}
+                  side="bottom"
+                />
+              ) : null}
               {stopTarget !== null ? (
                 <SharedTooltipTrigger
                   render={
@@ -528,6 +600,21 @@ export default function SideThreadPane(props: {
       ) : (renderState === "loading" || renderState === "failed") &&
         thread === null ? null : poppedOut ? (
         <PoppedOutThreadState threadRef={threadRef} />
+      ) : activityView.open ? (
+        <div className="min-h-0 flex-1">
+          <ThreadActivityPanel
+            key={scopedThreadKey(threadRef)}
+            threadRef={threadRef}
+            workspaceRoot={thread?.worktreePath ?? props.workspaceRoot}
+            onOpenRelatedThread={props.onOpenRelatedThread}
+            onImageExpand={props.onImageExpand}
+            embedded={{
+              initialTab: activityView.tab,
+              focusedRunId: activityView.focusedRunId,
+              focusSequence: activityView.focusSequence,
+            }}
+          />
+        </div>
       ) : (
         <BackgroundThreadContext value>
           <ComposerHandleContext value={null}>
@@ -535,7 +622,7 @@ export default function SideThreadPane(props: {
               environmentId={parentRef.environmentId}
               threadId={threadId}
               routeKind="server"
-              embedded={props.parentPanel}
+              embedded={embeddedParentPanel}
             />
           </ComposerHandleContext>
         </BackgroundThreadContext>

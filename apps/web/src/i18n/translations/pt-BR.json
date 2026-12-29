@@ -1195,8 +1195,6 @@
       }
     ]
   ],
-  "435de8cfdaf4f8f6": [["total", "plural", { "one": [["live"], " de ", ["total"], " agente trabalhando"], "other": [["live"], " de ", ["total"], " agentes trabalhando"] }]],
-  "fdef871fce25764a": [["count", "plural", { "one": [["count"], " agente concluído"], "other": [["count"], " agentes concluídos"] }]],
   "7ac271fd763812bc": "Mensagem na fila",
   "45fefda8ed839d5d": "Não foi possível sincronizar a thread.",
   "da591440b6b0d949": "Não foi possível carregar a atividade anterior.",
@@ -5156,6 +5154,7 @@
   "23d9cb78e50a71b5": "Não foi possível desconectar a sessão do agente",
   "4366cec76d6e7174": "Não foi possível parar o subagente",
   "5c4b4a40582056b5": ["Voltar para ", ["title"]],
+  "f685b6f885e3b148": "Voltar ao chat",
   "82da957e7e4f0b27": "Não foi possível parar o workflow",
   "7816664d19416de2": ["Mesclar de volta em ", ["parentTitle"]],
   "4573882893fc6858": "Mesclar de volta na conversa de origem",

@@ -735,7 +735,7 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
-      activityRunId?: RunId | undefined;
+      activityRunId?: RunId | null | undefined;
     }
   | {
       kind: "assistant-meta";
@@ -771,7 +771,7 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "sent-message";
-      activityRunId?: RunId | undefined;
+      activityRunId?: RunId | null | undefined;
       id: string;
       createdAt: string;
       text: string;
@@ -2081,11 +2081,20 @@ export function deriveMessagesTimelineRows(
     activeVisualResponseRunIds,
   );
   const chatMode = input.toolCallVisibility === "chat";
-  const activityTurns =
+  const activitySummary =
     chatMode && input.activityItems
-      ? deriveThreadActivity(input.activityItems, { resolve }).turnByRunId
+      ? deriveThreadActivity(input.activityItems, { resolve })
       : undefined;
-  const activityRunFor = (id: RunId | null) => (id && activityTurns?.has(id) ? id : undefined);
+  const hasRunlessActivity =
+    activitySummary?.turns.some((turn) => turn.runId === null && turn.stepCount > 0) === true;
+  const activityRunFor = (id: RunId | null): RunId | null | undefined =>
+    id !== null
+      ? activitySummary?.turnByRunId.has(id)
+        ? id
+        : undefined
+      : hasRunlessActivity
+        ? null
+        : undefined;
   const turnGroups =
     input.toolCallVisibility === "zen" || chatMode
       ? null

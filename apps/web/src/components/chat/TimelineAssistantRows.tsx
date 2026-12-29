@@ -326,7 +326,7 @@ function AssistantMessageMeta({
   message: ChatMessage;
   showCopyButton: boolean;
   copyStreaming: boolean;
-  activityRunId?: RunId | undefined;
+  activityRunId?: RunId | null | undefined;
   alwaysVisible?: boolean;
 }) {
   const ctx = use(TimelineRowCtx);
@@ -371,7 +371,7 @@ function MessageActions({
   className,
 }: {
   children: ReactNode;
-  activityRunId?: RunId | undefined;
+  activityRunId?: RunId | null | undefined;
   timestamp: string | null;
   alwaysVisible?: boolean;
   className?: string | undefined;
@@ -392,7 +392,7 @@ function MessageActions({
         className,
       )}
     >
-      {activityRunId && ctx.onOpenActivity ? (
+      {activityRunId !== undefined && ctx.onOpenActivity ? (
         <SharedTooltipTrigger
           label={gt`Activity`}
           render={

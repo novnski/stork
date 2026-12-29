@@ -88,13 +88,26 @@ export function deriveThreadTurnSubagents(
   const rolledBackRunIds = new Set(
     projection.runs.filter((run) => run.status === "rolled_back").map((run) => run.id),
   );
+  const shellsById =
+    family !== undefined ? new Map(family.shells.map((shell) => [shell.id, shell])) : null;
   const shellIds =
     family?.childShellsComplete === true ? new Set(family.shells.map((shell) => shell.id)) : null;
-  const eligible = projection.subagents.filter(
-    (subagent) =>
-      (subagent.runId === null || !rolledBackRunIds.has(subagent.runId)) &&
-      (shellIds === null || !isGoneChildSubagent(subagent, shellIds)),
-  );
+  const eligible = projection.subagents.flatMap((subagent) => {
+    if (
+      (subagent.runId !== null && rolledBackRunIds.has(subagent.runId)) ||
+      (shellIds !== null && isGoneChildSubagent(subagent, shellIds))
+    ) {
+      return [];
+    }
+    return [
+      shellsById !== null && subagent.childThreadId !== null
+        ? reconcileProjectedSubagentWithShell(
+            subagent,
+            shellsById.get(subagent.childThreadId) ?? null,
+          )
+        : subagent,
+    ];
+  });
   const [first] = eligible;
   if (first === undefined) return null;
   const activeRun = resolveActiveThreadRun(projection);
@@ -150,52 +163,33 @@ export function deriveThreadTurnSubagents(
   };
 }
 
+function workingAgentsLabel(count: number, resolve: M): string {
+  return resolve(
+    msg`${plural(
+      { count },
+      {
+        one: part`${{ count }} agent working`,
+        other: part`${{ count }} agents working`,
+      },
+    )}`,
+  );
+}
+
 export function resolveSubagentPillSegment(
   turn: ThreadTurnSubagents | null,
   resolve: M = mSource,
 ): SubagentPillSegment | null {
   if (turn === null) return null;
-  // Finished agents stay reachable until a later turn replaces them; workflows always stay reachable.
-  if (
-    !turn.turnActive &&
-    !turn.latestTurn &&
-    turn.liveCount === 0 &&
-    !turn.subagents.some((subagent) => subagent.workflow !== undefined)
-  ) {
-    return null;
-  }
-  const total = turn.subagents.length;
+  const active = turn.subagents.filter((agent) => isActiveSubagentStatus(agent.status));
+  if (active.length === 0) return null;
   const portraitFor = agentPortraits(turn.subagents);
-  const portraits = turn.subagents
+  const portraits = active
     .slice(0, 3)
     .map((agent) => ({ id: agent.id, portrait: portraitFor(agentIdentity(agent)) }));
-  if (turn.liveCount > 0) {
-    return {
-      portraits,
-      label: `${turn.liveCount}/${total}`,
-      accessibilityLabel: resolve(
-        msg`${plural(
-          { total },
-          {
-            one: part`${{ live: turn.liveCount }} of ${{ total }} agent working`,
-            other: part`${{ live: turn.liveCount }} of ${{ total }} agents working`,
-          },
-        )}`,
-      ),
-    };
-  }
   return {
     portraits,
-    label: resolve(msg`${{ count: turn.settledCount }} done`),
-    accessibilityLabel: resolve(
-      msg`${plural(
-        { count: turn.settledCount },
-        {
-          one: part`${{ count: turn.settledCount }} agent done`,
-          other: part`${{ count: turn.settledCount }} agents done`,
-        },
-      )}`,
-    ),
+    label: resolve(msg`${{ count: active.length }} working`),
+    accessibilityLabel: workingAgentsLabel(active.length, resolve),
   };
 }
 
@@ -215,25 +209,26 @@ export function agentRepliesForTurn(
       agent.childThreadId ? (byId.get(agent.childThreadId) ?? null) : null,
     );
   });
-  const active = agents.filter((agent) => isActiveSubagentStatus(agent.status));
-  if (!turn.latestTurn && active.length === 0) return null;
-  const previews = [
-    ...active,
-    ...agents.filter((agent) => !isActiveSubagentStatus(agent.status)),
-  ].slice(0, 3);
-  const attention = agents
+  const working = agents.filter((agent) => {
+    if (isActiveSubagentStatus(agent.status)) return true;
+    const shell = agent.childThreadId ? byId.get(agent.childThreadId) : undefined;
+    return shell !== undefined && subagentRequest(shell) !== null;
+  });
+  if (working.length === 0) return null;
+  const attention = working
     .map((agent) => agent.childThreadId && byId.get(agent.childThreadId))
     .find((shell) => shell && subagentRequest(shell));
   const status = attention
     ? agentGroupLabel(subagentRequest(attention) === "approval" ? "approval" : "input", resolve)
-    : active.length
-      ? resolve(msg`${{ count: active.length }} working`)
-      : null;
+    : null;
   return {
-    identities: previews.map(agentIdentity),
-    count: agents.length,
+    identities: working.slice(0, 3).map(agentIdentity),
+    count: working.length,
+    label: attention
+      ? agentCountLabel(working.length, resolve)
+      : workingAgentsLabel(working.length, resolve),
     status,
-    timing: active.length === 1 && active[0]?.startedAt ? active[0] : null,
+    timing: working.length === 1 && working[0]?.startedAt ? working[0] : null,
   };
 }
 
@@ -265,7 +260,7 @@ export function agentIdentity(agent: Subagent) {
   );
 }
 
-export function agentCountLabel(count: number, resolve: M) {
+function agentCountLabel(count: number, resolve: M) {
   return resolve(
     msg`${plural({ count }, { one: part`${{ count }} agent`, other: part`${{ count }} agents` })}`,
   );

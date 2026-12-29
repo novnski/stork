@@ -4431,12 +4431,11 @@
       }
     ]
   ],
-  "435de8cfdaf4f8f6": [["total", "plural", { "few": [["live"], " z ", ["total"], " agentów pracuje"], "many": [["live"], " z ", ["total"], " agentów pracuje"], "one": [["live"], " z ", ["total"], " agenta pracuje"], "other": [["live"], " z ", ["total"], " agentów pracuje"] }]],
-  "fdef871fce25764a": [["count", "plural", { "few": [["count"], " agenty gotowe"], "many": [["count"], " agentów gotowych"], "one": [["count"], " agent gotowy"], "other": [["count"], " agentów gotowych"] }]],
   "ab3eb29c2afd79f9": "Wymaga odpowiedzi",
   "153dca26049e2574": "Zakończone",
   "4d22a52164278adc": "Wcześniejsi agenci",
   "45fefda8ed839d5d": "Nie udało się zsynchronizować wątku.",
+  "15281448a40f22c2": [["count", "plural", { "one": [["count"], " agent pracuje"], "few": [["count"], " agentów pracuje"], "many": [["count"], " agentów pracuje"], "other": [["count"], " agenta pracuje"] }]],
   "da591440b6b0d949": "Nie udało się wczytać wcześniejszej aktywności.",
   "716d2957c562c136": "Historia pracy uległa zmianie. Spróbuj wczytać ją ponownie.",
   "97041f24cb34b781": "Nie udało się użyć kredytu resetu.",

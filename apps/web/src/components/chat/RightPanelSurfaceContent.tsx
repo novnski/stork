@@ -435,6 +435,9 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
           parentRef={threadRef}
           surface={surface}
           parentPanel={props.sideChatParentPanel}
+          workspaceRoot={props.files.workspaceRoot}
+          onOpenRelatedThread={props.onOpenRelatedThread}
+          onImageExpand={props.onImageExpand}
           onClose={() => onCloseSurface(surface)}
           onBackToSubagents={props.onBackToSubagents}
           onOpenInMainView={

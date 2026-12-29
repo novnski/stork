@@ -4579,7 +4579,10 @@ export default function ChatView(props: ChatViewProps) {
                   displayThreadKey={displayedTimelineKey}
                   announceTurnStatus={!isProviderSubagent}
                   onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
-                  onOpenActivity={isServerThread ? addActivitySurfaceStable : undefined}
+                  onOpenActivity={
+                    parentPanel?.openActivity ??
+                    (isServerThread ? addActivitySurfaceStable : undefined)
+                  }
                   {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                   onOpenThread={onOpenRelatedThreadStable}
                   subagentRequests={subagentRequests}

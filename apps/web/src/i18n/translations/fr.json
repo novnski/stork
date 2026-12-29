@@ -1184,8 +1184,6 @@
       }
     ]
   ],
-  "435de8cfdaf4f8f6": [["total", "plural", { "one": [["live"], " agent sur ", ["total"], " en cours"], "other": [["live"], " agents sur ", ["total"], " en cours"] }]],
-  "fdef871fce25764a": [["count", "plural", { "one": [["count"], " agent terminé"], "other": [["count"], " agents terminés"] }]],
   "7ac271fd763812bc": "Message en file d’attente",
   "45fefda8ed839d5d": "Impossible de synchroniser le fil.",
   "da591440b6b0d949": "Impossible de charger l’activité antérieure.",
@@ -5198,6 +5196,7 @@
   "23d9cb78e50a71b5": "Impossible de déconnecter la session de l’agent",
   "4366cec76d6e7174": "Impossible d’arrêter le sous-agent",
   "5c4b4a40582056b5": ["Revenir à ", ["title"]],
+  "f685b6f885e3b148": "Retour au chat",
   "82da957e7e4f0b27": "Impossible d’arrêter le workflow",
   "7816664d19416de2": ["Fusionner dans ", ["parentTitle"]],
   "4573882893fc6858": "Fusionner dans la conversation source",

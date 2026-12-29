@@ -3,6 +3,7 @@ import {
   resolveSideThreadOpenTarget,
   type SideThreadOpenIntent,
 } from "@novnski/client-runtime/side-thread";
+import type { RunId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { OrchestrationV2ThreadShell } from "@novnski/contracts/orchestrationV2";
 import type { SideThreadOpenTarget } from "@novnski/contracts/settings";
@@ -32,6 +33,9 @@ export interface SideChatParentPanel {
   readonly hostRef: ScopedThreadRef;
   readonly openToolDiff: (target: ToolCallDiffTarget) => void;
   readonly runShellCommand: (command: string) => void;
+  readonly openActivity?:
+    | ((runId?: RunId | null, tab?: "activity" | "library") => void)
+    | undefined;
 }
 
 /**

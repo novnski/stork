@@ -1355,6 +1355,83 @@ it.layer(NodeServices.layer)("readAntigravityChildWork", (it) => {
           "assistant_message",
         ]);
 
+        // Hydrates truncated send_message args from transcript_full.jsonl as an assistant_message.
+        const fullBody = `# Inventory\n\n${"Detailed finding. ".repeat(200)}`;
+        yield* write(
+          [CHILD, ".system_generated", "logs", "transcript.jsonl"],
+          [
+            {
+              step_index: 0,
+              type: "SYSTEM_MESSAGE",
+              status: "DONE",
+              content: "Check package.json",
+            },
+            {
+              step_index: 1,
+              type: "PLANNER_RESPONSE",
+              status: "DONE",
+              truncated_fields: ["tool_calls"],
+              tool_calls: [
+                {
+                  name: "send_message",
+                  args: {
+                    Recipient: JSON.stringify(ROOT),
+                    Message: `"# Inventory\\n\\nDetailed\n<truncated 3500 bytes>`,
+                  },
+                },
+              ],
+            },
+            { step_index: 2, type: "GENERIC", status: "DONE", content: "Message sent." },
+            {
+              step_index: 3,
+              type: "PLANNER_RESPONSE",
+              status: "DONE",
+              content: "Sent report to parent.",
+            },
+          ]
+            .map((line) => JSON.stringify(line))
+            .join("\n") + "\n",
+        );
+        yield* write(
+          [CHILD, ".system_generated", "logs", "transcript_full.jsonl"],
+          [
+            {
+              step_index: 1,
+              type: "PLANNER_RESPONSE",
+              status: "DONE",
+              tool_calls: [
+                {
+                  name: "send_message",
+                  args: { Recipient: ROOT, Message: fullBody },
+                },
+              ],
+            },
+          ]
+            .map((line) => JSON.stringify(line))
+            .join("\n") + "\n",
+        );
+        const { entries: withSentMessage } = yield* readAntigravitySubagentTranscript({
+          profileDirectory: profile,
+          rootSessionId: ROOT,
+          nativeTaskId: "call_sub_1",
+          launch: { title: "Researcher", prompt: "Check package.json" },
+          siblings: [],
+          finalize: true,
+        });
+        expect(withSentMessage.map((entry) => entry.kind)).toEqual([
+          "tool",
+          "assistant_message",
+          "assistant_message",
+        ]);
+        expect(
+          withSentMessage[1]?.kind === "assistant_message"
+            ? { text: withSentMessage[1].text, closesReply: withSentMessage[1].closesReply }
+            : null,
+        ).toEqual({ text: fullBody.trim(), closesReply: false });
+        expect(
+          withSentMessage[0]?.kind === "tool" ? withSentMessage[0].toolCall.data.rawInput : null,
+        ).toEqual({ Recipient: ROOT });
+
         // A failed result is an error only when the transcript's head was not cut off before it.
         const tail = [
           { step_index: 2, type: "GENERIC", status: "ERROR", error: "Command exited with code 1" },

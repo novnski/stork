@@ -4106,12 +4106,11 @@
       }
     ]
   ],
-  "435de8cfdaf4f8f6": [["total", "plural", { "one": [["live"], " de ", ["total"], " agente trabajando"], "other": [["live"], " de ", ["total"], " agentes trabajando"] }]],
-  "fdef871fce25764a": [["count", "plural", { "one": [["count"], " agente terminado"], "other": [["count"], " agentes terminados"] }]],
   "ab3eb29c2afd79f9": "Requiere respuesta",
   "153dca26049e2574": "Finalizados",
   "4d22a52164278adc": "Agentes anteriores",
   "45fefda8ed839d5d": "No se pudo sincronizar el hilo.",
+  "15281448a40f22c2": [["count", "plural", { "one": [["count"], " agente trabajando"], "other": [["count"], " agentes trabajando"] }]],
   "da591440b6b0d949": "No se pudo cargar la actividad anterior.",
   "716d2957c562c136": "El historial de trabajo cambió. Vuelve a cargarlo.",
   "97041f24cb34b781": "No se pudo usar el crédito de restablecimiento.",

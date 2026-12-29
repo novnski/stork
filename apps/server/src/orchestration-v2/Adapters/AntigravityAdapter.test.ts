@@ -617,7 +617,10 @@ const openRunningCommand = Effect.fn("openRunningCommand")(function* (
   const awaitPromptSettled = () =>
     agy.harness.awaitEventOf(
       "turn_item.updated",
-      (e) => e.turnItem.type === "assistant_message" && e.turnItem.status === "completed",
+      (e) =>
+        e.turnItem.threadId === agy.threadId &&
+        e.turnItem.type === "assistant_message" &&
+        e.turnItem.status === "completed",
       "prompt settled",
     );
 
@@ -2821,6 +2824,16 @@ describe("AntigravityAdapter work after the prompt ends", () => {
         assert.equal(agy.harness.subagents().at(-1)?.status, "idle");
         assert.isTrue(yield* runKeepsIngesting);
 
+        const sentMessage = agy.harness
+          .eventsOf("turn_item.updated")
+          .find(
+            (e) => e.turnItem.threadId === childThreadId && e.turnItem.type === "assistant_message",
+          );
+        assert.equal(
+          sentMessage?.turnItem.type === "assistant_message" ? sentMessage.turnItem.text : null,
+          "Done!",
+        );
+
         yield* profile.writeTranscript("child-1", [
           ...preReplySteps,
           tStep(
@@ -2832,7 +2845,10 @@ describe("AntigravityAdapter work after the prompt ends", () => {
         yield* TestClock.adjust("2 seconds");
         const assistant = yield* agy.harness.awaitEventOf(
           "turn_item.updated",
-          (e) => e.turnItem.threadId === childThreadId && e.turnItem.type === "assistant_message",
+          (e) =>
+            e.turnItem.threadId === childThreadId &&
+            e.turnItem.type === "assistant_message" &&
+            e.turnItem.text.includes("## Summary"),
         );
         assert.equal(
           assistant.turnItem.type === "assistant_message" ? assistant.turnItem.text : null,

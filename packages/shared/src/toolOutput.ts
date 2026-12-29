@@ -290,6 +290,47 @@ export function compactDynamicToolOutput(
 
 // OpenCode 2 Code Mode reports a script's nested Acvila tool calls as one item with the script's result.
 const OPENCODE_CODE_MODE_TOOL_NAME = "execute";
+const SUBAGENT_MESSAGE_TOOL_NAMES = new Set(["send_message", "post_message"]);
+const COMPACT_TRUNCATION_MARKER = /\r?\n?<truncated \d+ bytes>\r?\n?/;
+
+/**
+ * Recovers readable text when a runtime's compact transcript truncated a JSON-encoded string
+ * argument before its closing quote (e.g. `"# Title\n...\n<truncated 1234 bytes>`).
+ */
+export function decodeTruncatedJsonString(value: string): string {
+  if (!value.startsWith('"')) return value;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (typeof parsed === "string") return parsed;
+  } catch {
+    // Fall through to truncated recovery below.
+  }
+  const marker = COMPACT_TRUNCATION_MARKER.exec(value);
+  if (marker === null) return value;
+  const parsePrefix = (raw: string): string | undefined => {
+    const trimmed = raw.replace(/\\(?:u[0-9a-fA-F]{0,3})?$/u, "");
+    try {
+      const parsed: unknown = JSON.parse(`${trimmed}"`);
+      return typeof parsed === "string" ? parsed : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const head = parsePrefix(value.slice(0, marker.index));
+  if (head === undefined) return value;
+  const rawTail = value.slice(marker.index + marker[0].length);
+  if (rawTail.endsWith('"') && rawTail.length > 1) {
+    try {
+      const parsedTail: unknown = JSON.parse(`"${rawTail}`);
+      if (typeof parsedTail === "string" && parsedTail.length > 0) {
+        return `${head}\n…\n${parsedTail}`;
+      }
+    } catch {
+      // Ignore unparseable suffix; keep decoded prefix.
+    }
+  }
+  return `${head}…`;
+}
 
 export function htmlRenderFromToolItem(item: {
   readonly toolName: string | null | undefined;
@@ -305,11 +346,40 @@ export function htmlRenderFromToolItem(item: {
   return output?.isError ? undefined : output?.htmlRender;
 }
 
-/** The text `send_to_user` showed the user, which clients render as the agent's own words. */
+/**
+ * The text `send_to_user` showed the user, or a runless provider-native subagent's `send_message`
+ * / `post_message` body, which clients render as the agent's own words.
+ */
 export function sentMessageFromToolItem(item: {
   readonly toolName: string | null | undefined;
   readonly output?: unknown;
+  readonly input?: unknown;
+  readonly runId?: unknown;
 }): string | undefined {
+  if (
+    item.runId === null &&
+    item.toolName != null &&
+    SUBAGENT_MESSAGE_TOOL_NAMES.has(item.toolName)
+  ) {
+    const input = Predicate.isObject(item.input) ? item.input : undefined;
+    const raw =
+      item.toolName === "send_message"
+        ? typeof input?.Message === "string"
+          ? input.Message
+          : typeof input?.message === "string"
+            ? input.message
+            : undefined
+        : typeof input?.text === "string"
+          ? input.text
+          : typeof input?.message === "string"
+            ? input.message
+            : typeof input?.content === "string"
+              ? input.content
+              : undefined;
+    if (raw === undefined) return undefined;
+    const decoded = decodeTruncatedJsonString(raw).trim();
+    return decoded.length > 0 ? decoded : undefined;
+  }
   if (
     item.toolName !== OPENCODE_CODE_MODE_TOOL_NAME &&
     resolveAcvilaMcpToolId(item.toolName) !== SEND_TO_USER_TOOL_NAME

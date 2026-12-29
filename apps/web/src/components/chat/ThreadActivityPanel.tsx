@@ -9,6 +9,7 @@ import {
   type ThreadActivityTurn,
 } from "@novnski/client-runtime/work-log/thread-activity";
 import { resolveViewedImageAsset } from "@novnski/client-runtime/work-log/presentation";
+import type { RunId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
 import {
@@ -36,13 +37,14 @@ import {
 } from "~/chatActivityHighlightStore";
 import { observeResize } from "~/lib/observeResize";
 import { tickTextContent } from "~/lib/tickTextContent";
-import { environmentThreadDetails } from "~/state/threads";
+import { environmentThreadDetails, threadEnvironment } from "~/state/threads";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { Button } from "../ui/button";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { cn } from "~/lib/utils";
 import { LibraryHtmlRender } from "./HtmlRenderFrame";
-import { useQuietThreadShell } from "~/state/entities";
+import { useQuietThreadShell, useThreadHistory } from "~/state/entities";
 import { useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
 import { textDirection } from "~/textDirection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -518,24 +520,63 @@ function ActivityFeed({
 export function ThreadActivityPanel(
   props: ActivityProps & {
     readonly onRevealVisual?: ((id: string) => void) | undefined;
+    readonly embedded?:
+      | {
+          readonly initialTab?: "activity" | "library" | undefined;
+          readonly focusedRunId?: RunId | null | undefined;
+          readonly focusSequence?: number | undefined;
+        }
+      | undefined;
   },
 ) {
-  const { threadRef, workspaceRoot, onImageExpand } = props;
+  const { threadRef, workspaceRoot, onImageExpand, embedded } = props;
   const gt = useGT();
   const m = useMessages();
   const visibleTurnItems = useAtomValue(
     environmentThreadDetails.isolatedTimelineVisibleTurnItemsAtom(threadRef),
   );
+  const threadHistory = useThreadHistory(threadRef);
+  const loadEarlierHistory = useAtomCommand(threadEnvironment.loadEarlierHistory, {
+    label: "load earlier thread history",
+    reportFailure: false,
+  });
   const shell = useQuietThreadShell(threadRef);
   const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const providers = providersByEnvironment.get(threadRef.environmentId);
-  const details = use(ActivityDetailsContext);
-  const focusSequence = useChatActivityHighlightStore((state) => state.focusSequence);
-  const focusedRunId = useChatActivityHighlightStore((state) => state.focusedRunId);
-  const activeTab = useChatActivityHighlightStore((state) =>
+  const parentDetails = use(ActivityDetailsContext);
+  const details = embedded ? null : parentDetails;
+  const storeFocusSequence = useChatActivityHighlightStore((state) => state.focusSequence);
+  const storeFocusedRunId = useChatActivityHighlightStore((state) => state.focusedRunId);
+  const storeActiveTab = useChatActivityHighlightStore((state) =>
     state.activeTab === "details" && !details ? "activity" : state.activeTab,
   );
-  const setActiveTab = useChatActivityHighlightStore((state) => state.setActiveTab);
+  const setStoreActiveTab = useChatActivityHighlightStore((state) => state.setActiveTab);
+  const [embeddedTabState, setEmbeddedTabState] = useState<{
+    readonly tab: "activity" | "library";
+    readonly sequence: number;
+  }>(() => ({
+    tab: embedded?.initialTab ?? "activity",
+    sequence: embedded?.focusSequence ?? 0,
+  }));
+  const embeddedSequence = embedded?.focusSequence ?? 0;
+  if (embedded && embeddedTabState.sequence !== embeddedSequence) {
+    setEmbeddedTabState({
+      tab: embedded.initialTab ?? "activity",
+      sequence: embeddedSequence,
+    });
+  }
+  const focusSequence = embedded ? embeddedSequence : storeFocusSequence;
+  const focusedRunId = embedded ? (embedded.focusedRunId ?? null) : storeFocusedRunId;
+  const activeTab = embedded ? embeddedTabState.tab : storeActiveTab;
+  const setActiveTab = (tab: "activity" | "library" | "details") => {
+    if (embedded) {
+      if (tab === "activity" || tab === "library") {
+        setEmbeddedTabState((current) => ({ ...current, tab }));
+      }
+      return;
+    }
+    setStoreActiveTab(tab);
+  };
   const sections = [
     ...(details ? [{ id: "details" as const, label: <T>Details</T> }] : []),
     { id: "activity", label: <T>Activity</T> },
@@ -563,37 +604,39 @@ export function ThreadActivityPanel(
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex shrink-0 flex-col items-center gap-3 px-4 pt-2 pb-3">
-        <div className="flex min-w-0 max-w-full items-center gap-2">
-          <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
-            {provider ? (
-              <ProviderInstanceIcon
-                driverKind={provider.driver}
-                displayName={provider.displayName ?? provider.driver}
-                accentColor={provider.accentColor}
-                acpRegistryIconUrl={provider.iconUrl}
-                showBadge={false}
-                iconClassName="size-6"
-              />
-            ) : (
-              <ActivityIcon aria-hidden className="size-5 text-muted-foreground" />
-            )}
-          </div>
-          {shell?.title ? (
-            <SharedTooltipTrigger
-              label={
-                <span className="whitespace-normal [overflow-wrap:anywhere]">{shell.title}</span>
-              }
-              render={
-                <h3
-                  dir={textDirection(shell.title)}
-                  className="line-clamp-2 min-w-0 text-sm leading-snug font-medium [overflow-wrap:anywhere] text-foreground"
+        {embedded ? null : (
+          <div className="flex min-w-0 max-w-full items-center gap-2">
+            <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
+              {provider ? (
+                <ProviderInstanceIcon
+                  driverKind={provider.driver}
+                  displayName={provider.displayName ?? provider.driver}
+                  accentColor={provider.accentColor}
+                  acpRegistryIconUrl={provider.iconUrl}
+                  showBadge={false}
+                  iconClassName="size-6"
                 />
-              }
-            >
-              {shell.title}
-            </SharedTooltipTrigger>
-          ) : null}
-        </div>
+              ) : (
+                <ActivityIcon aria-hidden className="size-5 text-muted-foreground" />
+              )}
+            </div>
+            {shell?.title ? (
+              <SharedTooltipTrigger
+                label={
+                  <span className="whitespace-normal [overflow-wrap:anywhere]">{shell.title}</span>
+                }
+                render={
+                  <h3
+                    dir={textDirection(shell.title)}
+                    className="line-clamp-2 min-w-0 text-sm leading-snug font-medium [overflow-wrap:anywhere] text-foreground"
+                  />
+                }
+              >
+                {shell.title}
+              </SharedTooltipTrigger>
+            ) : null}
+          </div>
+        )}
         <div
           role="tablist"
           aria-label={gt`Activity sections`}
@@ -661,7 +704,7 @@ export function ThreadActivityPanel(
           {activeTab === "details" ? (
             details
           ) : activeTab === "activity" ? (
-            !isWorking && activity.turns.length === 0 ? (
+            !isWorking && activity.turns.length === 0 && !threadHistory.hasMoreHistory ? (
               <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/75 px-4 py-8 text-center">
                 <ActivityIcon aria-hidden className="size-5 text-muted-foreground/70" />
                 <p className="text-xs font-medium text-foreground">
@@ -672,16 +715,35 @@ export function ThreadActivityPanel(
                 </p>
               </div>
             ) : (
-              <ActivityFeed
-                key={`${threadRef.environmentId}:${threadRef.threadId}:${focusSequence}`}
-                focusedRunId={focusedRunId}
-                turns={activity.turns}
-                working={isWorking}
-                onOpenRelatedThread={props.onOpenRelatedThread}
-                threadRef={threadRef}
-                workspaceRoot={workspaceRoot}
-                onImageExpand={onImageExpand}
-              />
+              <>
+                {threadHistory.hasMoreHistory ? (
+                  <div className="flex justify-center pb-1">
+                    <Button
+                      variant="ghost-muted"
+                      size="xs"
+                      disabled={threadHistory.loading}
+                      onClick={() =>
+                        void loadEarlierHistory({
+                          environmentId: threadRef.environmentId,
+                          input: { threadId: threadRef.threadId },
+                        })
+                      }
+                    >
+                      {threadHistory.loading ? gt`Loading earlier turns…` : gt`Load earlier turns`}
+                    </Button>
+                  </div>
+                ) : null}
+                <ActivityFeed
+                  key={`${threadRef.environmentId}:${threadRef.threadId}:${focusSequence}`}
+                  focusedRunId={focusedRunId}
+                  turns={activity.turns}
+                  working={isWorking}
+                  onOpenRelatedThread={props.onOpenRelatedThread}
+                  threadRef={threadRef}
+                  workspaceRoot={workspaceRoot}
+                  onImageExpand={onImageExpand}
+                />
+              </>
             )
           ) : (
             <>

@@ -14,6 +14,7 @@ import type {
   AcpSubagentTranscriptEntry,
 } from "@novnski/provider-acp/server/adapter";
 import type { AcpToolCallState } from "@novnski/provider-acp/server/runtimeModel";
+import { decodeTruncatedJsonString } from "@novnski/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -46,6 +47,7 @@ const MAX_SCAN_BYTES = 8 * 1024 * 1024;
 const MAX_CHILDREN = 16;
 const TRANSCRIPT_BYTE_CAP = 256 * 1024;
 const BATCH_TRANSCRIPT_BYTES = 512 * 1024;
+const FULL_TRANSCRIPT_SCAN_CAP = 4 * 1024 * 1024;
 const STEP_TEXT_CAP = 4_000;
 const TOOL_INPUT_CAP = 1_000;
 const MAX_MESSAGE_FILES = 8_192;
@@ -385,6 +387,7 @@ const EXECUTE_TOOL_NAMES = new Set(["run_command", "bash", "shell"]);
 const FILE_SEARCH_TOOL_NAMES = new Set(["grep_search", "find_by_name", "glob", "ripgrep"]);
 const WEB_SEARCH_TOOL_NAMES = new Set(["search_web", "web_search"]);
 const WEB_FETCH_TOOL_NAMES = new Set(["read_url_content", "fetch_url"]);
+const OUTGOING_MESSAGE_TOOL_NAMES = new Set(["send_message", "post_message"]);
 
 const NON_TOOL_RESULT_STEP_TYPES = new Set([
   "PLANNER_RESPONSE",
@@ -769,6 +772,106 @@ function openingEnvelopeEnd(steps: ReadonlyArray<TranscriptStep>, launchPrompt: 
   return -1;
 }
 
+function extractOutgoingSubagentMessage(call: NonNullable<TranscriptStep["tool_calls"]>[number]):
+  | {
+      readonly message: string;
+      readonly compactArgs: Record<string, unknown>;
+    }
+  | undefined {
+  const lower = call.name.trim().toLowerCase();
+  if (!OUTGOING_MESSAGE_TOOL_NAMES.has(lower)) return undefined;
+  const decodedArgs = toolArguments(call.args);
+  if (!Predicate.isObject(decodedArgs)) return undefined;
+  const record = decodedArgs as Record<string, unknown>;
+  const messageKeys =
+    lower === "send_message" ? ["Message", "message"] : ["text", "message", "content"];
+  let rawMessage: string | undefined;
+  let matchedKey: string | undefined;
+  for (const key of messageKeys) {
+    if (typeof record[key] === "string") {
+      rawMessage = record[key];
+      matchedKey = key;
+      break;
+    }
+  }
+  if (rawMessage === undefined || matchedKey === undefined) return undefined;
+  const message = decodeTruncatedJsonString(rawMessage).trim();
+  if (message.length === 0) return undefined;
+  const compactArgs: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (key === matchedKey) continue;
+    compactArgs[key] = value;
+  }
+  return { message, compactArgs };
+}
+
+function stepNeedsFullMessageLookup(step: TranscriptStep): boolean {
+  if (step.type !== "PLANNER_RESPONSE" || !step.tool_calls?.length) return false;
+  return step.tool_calls.some((call) => {
+    if (!OUTGOING_MESSAGE_TOOL_NAMES.has(call.name.trim().toLowerCase())) return false;
+    if (step.truncated_fields?.includes("tool_calls") === true) return true;
+    if (!Predicate.isObject(call.args)) return false;
+    return Object.values(call.args).some(
+      (value) => typeof value === "string" && TRUNCATION_MARKER.test(value),
+    );
+  });
+}
+
+async function readFullTranscriptMessageSteps(
+  profileRoot: string,
+  child: InvokeRecord["children"][number],
+  stepIndices: ReadonlySet<number>,
+): Promise<ReadonlyMap<number, TranscriptStep>> {
+  if (stepIndices.size === 0) return new Map();
+  const expected = (
+    await antigravityManagedPath(
+      profileRoot,
+      [
+        "antigravity-acp",
+        "brain",
+        child.conversationId,
+        ".system_generated",
+        "logs",
+        "transcript_full.jsonl",
+      ],
+      "file",
+    )
+  )?.path;
+  if (expected === undefined) return new Map();
+  const handle = await NodeFSP.open(
+    expected,
+    NodeFS.constants.O_RDONLY | (NodeFS.constants.O_NOFOLLOW ?? 0),
+  );
+  try {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.size === 0) return new Map();
+    const tailStart = Math.max(0, stat.size - FULL_TRANSCRIPT_SCAN_CAP);
+    const readStart = Math.max(0, tailStart - 1);
+    const buffer = Buffer.alloc(stat.size - readStart);
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, readStart);
+    const bytes = buffer.subarray(0, bytesRead);
+    let lineStart = 0;
+    if (tailStart > 0) {
+      const newline = bytes.indexOf(0x0a);
+      if (newline === -1) return new Map();
+      lineStart = newline + 1;
+    }
+    const matched = new Map<number, TranscriptStep>();
+    const lines = bytes.toString("utf8", lineStart).split("\n");
+    for (let i = lines.length - 1; i >= 0 && matched.size < stepIndices.size; i -= 1) {
+      const line = lines[i]!;
+      if (!line.includes("send_message") && !line.includes("post_message")) continue;
+      const decoded = decodeTranscriptLine(line);
+      if (Option.isSome(decoded) && stepIndices.has(decoded.value.step_index)) {
+        matched.set(decoded.value.step_index, decoded.value);
+      }
+    }
+    return matched;
+  } finally {
+    await handle.close();
+  }
+}
+
 /**
  * Projects an Antigravity child conversation's `transcript.jsonl` into standard ACP subagent
  * timeline entries (thinking, typed tool calls paired with their results, follow-up user messages,
@@ -783,6 +886,8 @@ export function transcriptToSubagentEntries(
     readonly finalize?: boolean | undefined;
     /** `contents` is a tail whose earlier steps were cut off. */
     readonly truncated?: boolean | undefined;
+    /** Untruncated steps loaded from `transcript_full.jsonl` for truncated message tool calls. */
+    readonly fullSteps?: ReadonlyMap<number, TranscriptStep> | undefined;
   },
 ): ReadonlyArray<AcpSubagentTranscriptEntry> {
   const steps = contents.split("\n").flatMap((line) => {
@@ -875,7 +980,12 @@ export function transcriptToSubagentEntries(
         });
       }
 
-      const calls = step.tool_calls ?? [];
+      const compactCalls = step.tool_calls ?? [];
+      const fullCalls = options.fullSteps?.get(step.step_index)?.tool_calls;
+      const calls =
+        fullCalls !== undefined && fullCalls.length === compactCalls.length
+          ? fullCalls
+          : compactCalls;
       if (calls.length > 0) {
         // Pair each tool call 1-to-1 with the following tool-result steps until the next turn boundary.
         const resultSteps: Array<TranscriptStep> = [];
@@ -896,19 +1006,34 @@ export function transcriptToSubagentEntries(
           const call = calls[callIndex]!;
           const resultStep = resultSteps[callIndex];
           const itemId = `${prefix}step:${step.step_index}:tool:${callIndex}`;
+          const outgoing =
+            transcriptStepToolStatus(resultStep, finalize).status === "completed"
+              ? extractOutgoingSubagentMessage(call)
+              : undefined;
           const { toolCall, projectedStatus } = transcriptToolCallToAcpState({
             toolCallId: itemId,
-            call,
+            call: outgoing === undefined ? call : { ...call, args: outgoing.compactArgs },
             resultStep,
             finalize,
           });
+          const stepCreatedAt = parseTranscriptTimestamp(resultStep?.created_at) ?? createdAt;
           entries.push({
             kind: "tool",
             itemId,
             toolCall,
             ...(projectedStatus === undefined ? {} : { projectedStatus }),
-            createdAt: parseTranscriptTimestamp(resultStep?.created_at) ?? createdAt,
+            createdAt: stepCreatedAt,
           });
+          if (outgoing !== undefined) {
+            const capped = capText(outgoing.message, ASSISTANT_TEXT_CAP);
+            entries.push({
+              kind: "assistant_message",
+              itemId: `${itemId}:message`,
+              text: label ? `**${label}**\n\n${capped}` : capped,
+              closesReply: false,
+              createdAt: stepCreatedAt,
+            });
+          }
         }
       }
       continue;
@@ -1148,6 +1273,22 @@ export const readAntigravitySubagentTranscript = Effect.fn("readAntigravitySubag
           if (raw === undefined || raw.contents.length === 0)
             return { entries: [], model: undefined };
           const launch = launches[index];
+          const truncatedMessageSteps = new Set<number>();
+          for (const line of raw.contents.split("\n")) {
+            if (!line.includes("send_message") && !line.includes("post_message")) continue;
+            const decoded = decodeTranscriptLine(line);
+            if (Option.isSome(decoded) && stepNeedsFullMessageLookup(decoded.value)) {
+              truncatedMessageSteps.add(decoded.value.step_index);
+            }
+          }
+          const fullSteps =
+            truncatedMessageSteps.size > 0
+              ? await readFullTranscriptMessageSteps(
+                  profileRoot,
+                  child,
+                  truncatedMessageSteps,
+                ).catch(() => undefined)
+              : undefined;
           // Prefix even a lone child, so its item ids hold when a sibling appears later.
           const entries = transcriptToSubagentEntries(raw.contents, {
             prompt: launch?.prompt ?? input.launch.prompt,
@@ -1155,6 +1296,7 @@ export const readAntigravitySubagentTranscript = Effect.fn("readAntigravitySubag
             childLabel: multiChild ? launch?.role || child.conversationId : undefined,
             finalize: input.finalize,
             truncated: raw.truncated,
+            ...(fullSteps === undefined || fullSteps.size === 0 ? {} : { fullSteps }),
           }).map((entry) => ({ ...entry, childKey: child.conversationId }));
           return { entries, model: latestPlannerModel(raw.contents) };
         }),

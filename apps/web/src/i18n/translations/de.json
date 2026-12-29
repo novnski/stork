@@ -1200,8 +1200,6 @@
       }
     ]
   ],
-  "435de8cfdaf4f8f6": [["total", "plural", { "one": [["live"], " von ", ["total"], " Agenten arbeitet"], "other": [["live"], " von ", ["total"], " Agenten arbeiten"] }]],
-  "fdef871fce25764a": [["count", "plural", { "one": [["count"], " Agent fertig"], "other": [["count"], " Agenten fertig"] }]],
   "7ac271fd763812bc": "Eingereihte Nachricht",
   "45fefda8ed839d5d": "Der Thread konnte nicht synchronisiert werden.",
   "da591440b6b0d949": "Frühere Aktivitäten konnten nicht geladen werden.",
@@ -5379,6 +5377,7 @@
   "23d9cb78e50a71b5": "Agentensitzung konnte nicht getrennt werden",
   "4366cec76d6e7174": "Subagent konnte nicht gestoppt werden",
   "5c4b4a40582056b5": ["Zurück zu ", ["title"]],
+  "f685b6f885e3b148": "Zurück zum Chat",
   "82da957e7e4f0b27": "Workflow konnte nicht gestoppt werden",
   "7816664d19416de2": ["In ", ["parentTitle"], " zurückführen"],
   "4573882893fc6858": "In die Quellunterhaltung zurückführen",

@@ -1373,6 +1373,58 @@ describe("deriveMessagesTimelineRows", () => {
       expect(presence.phase).toBe("tool");
       expect(presence.icon).toBe("command");
     }
+
+    const runlessRows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        {
+          id: "subagent-reply",
+          kind: "message",
+          createdAt: ts(2),
+          message: {
+            id: MessageId.make("subagent-reply"),
+            role: "assistant",
+            text: "Sent report.",
+            runId: null,
+            createdAt: ts(2),
+            updatedAt: ts(2),
+            streaming: false,
+          },
+        },
+      ],
+      activityItems: [
+        {
+          position: 0,
+          visibility: "local",
+          sourceThreadId: ThreadId.make("thread-subagent"),
+          sourceItemId: TurnItemId.make("cmd-1"),
+          item: {
+            id: TurnItemId.make("cmd-1"),
+            threadId: ThreadId.make("thread-subagent"),
+            runId: null,
+            nodeId: NodeId.make("node-1"),
+            providerThreadId: null,
+            providerTurnId: null,
+            nativeItemRef: null,
+            parentItemId: null,
+            ordinal: 1,
+            status: "completed",
+            title: "Search repo",
+            startedAt: DateTime.makeUnsafe(ts(1)),
+            completedAt: DateTime.makeUnsafe(ts(2)),
+            updatedAt: DateTime.makeUnsafe(ts(2)),
+            type: "command_execution",
+            input: "rg foo",
+          },
+        },
+      ],
+      latestRun: null,
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+      toolCallVisibility: "chat",
+    });
+    expect(runlessRows[0]).toMatchObject({ kind: "message", activityRunId: null });
   });
 
   it("reuses one activity row for initial thinking and the latest tool", () => {

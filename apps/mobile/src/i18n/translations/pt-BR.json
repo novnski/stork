@@ -4120,12 +4120,11 @@
       }
     ]
   ],
-  "435de8cfdaf4f8f6": [["total", "plural", { "one": [["live"], " de ", ["total"], " agente trabalhando"], "other": [["live"], " de ", ["total"], " agentes trabalhando"] }]],
-  "fdef871fce25764a": [["count", "plural", { "one": [["count"], " agente concluído"], "other": [["count"], " agentes concluídos"] }]],
   "ab3eb29c2afd79f9": "Requer resposta",
   "153dca26049e2574": "Concluídos",
   "4d22a52164278adc": "Agentes anteriores",
   "45fefda8ed839d5d": "Não foi possível sincronizar a thread.",
+  "15281448a40f22c2": [["count", "plural", { "one": [["count"], " agente trabalhando"], "other": [["count"], " agentes trabalhando"] }]],
   "da591440b6b0d949": "Não foi possível carregar a atividade anterior.",
   "716d2957c562c136": "O histórico de trabalho mudou. Tente carregá-lo novamente.",
   "97041f24cb34b781": "Não foi possível usar o crédito de redefinição.",
