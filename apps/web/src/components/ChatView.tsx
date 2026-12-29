@@ -67,6 +67,9 @@ import {
   ThreadWorkspaceMutationIdProvider,
 } from "./chat/ThreadWorkspaceReaders";
 import {
+  agentPortraits,
+  agentRepliesForTurn,
+  deriveThreadTurnSubagents,
   filterNonRolledBackSubagentShells,
   hasAnyThreadSubagents,
   partitionProjectionSubagents,
@@ -488,6 +491,7 @@ import type { RightPanelTabsHandle } from "./RightPanelTabs";
 import { pastedSecretReferenceFiles } from "@novnski/client-runtime/secret-request";
 import { useDraftEnvironmentRouting } from "./chat/useDraftEnvironmentRouting";
 import { branchMismatchBannerItem, extensionStatusBannerItem } from "./chat/ThreadActivityBanners";
+import { AgentReplies } from "./chat/AgentReplies";
 import { ThreadNow, ThreadSyncStatus } from "./chat/ThreadNow";
 import { threadRuntimeIsActive, type ThreadStructure } from "@novnski/client-runtime/state/shell";
 import { resolveUnstartedThreadModelSelection } from "@novnski/client-runtime/state/unstarted-thread-model";
@@ -2460,6 +2464,18 @@ export default function ChatView(props: ChatViewProps) {
     }
     if (next.size > 0) subagentRequests = next;
   }
+  const agentReplies =
+    subagentsSurfaceAvailable && !embedded && serverProjection
+      ? agentRepliesForTurn(
+          deriveThreadTurnSubagents(
+            { runs: serverProjection.runs, subagents: serverProjection.subagents },
+            { shells: childSubagentShells, childShellsComplete: subagentChildShellsComplete },
+          ),
+          childSubagentShells,
+          reopenedRemoteTasks,
+          messages,
+        )
+      : null;
   const subagentsTabStatus = [...(subagentRequests?.values() ?? [])].includes("approval")
     ? ("approval" as const)
     : subagentRequests !== undefined
@@ -2948,6 +2964,7 @@ export default function ChatView(props: ChatViewProps) {
     acknowledgeActiveThreadWoke,
     activeBranchMismatchKey,
     attentionNow,
+    stopAgents,
     workNow,
     childInputNow,
     goalNow,
@@ -2980,6 +2997,7 @@ export default function ChatView(props: ChatViewProps) {
     runtimeMode,
     isWorking,
     // A waiting run is checkpoint drain; Stop there reaches its background work.
+    hasAgentReplies: agentReplies !== null,
     runIsLive: (isWorking && activeRuntime?.status !== "waiting") || phase === "connecting",
     pendingBackgroundTasks,
     turnItems: backgroundWorkTurnItems,
@@ -3040,7 +3058,10 @@ export default function ChatView(props: ChatViewProps) {
   const openOriginStable = useStableCallback(() => originLink?.open?.());
   // A fork names its source where it branched off, and a launch in its first message.
   const timelineOriginLink =
-    originLink === null || originLink.kind === "fork" || originLink.kind === "launched"
+    originLink === null ||
+    (embedded && originLink.kind === "subagent" && originLink.open === undefined) ||
+    originLink.kind === "fork" ||
+    originLink.kind === "launched"
       ? null
       : {
           title: originLink.title,
@@ -3939,7 +3960,8 @@ export default function ChatView(props: ChatViewProps) {
   ]);
 
   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
-  const hasThreadNow = attentionNow !== null || workNow !== null || goalNow !== null;
+  const hasThreadNow =
+    agentReplies !== null || attentionNow !== null || workNow !== null || goalNow !== null;
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
   // The queue control is mounted for every server thread but joins the footer only while it shows
   // something, by its own rule: an optimistic message stops counting once the server has it.
@@ -3985,6 +4007,14 @@ export default function ChatView(props: ChatViewProps) {
           <div className="chat-content-lane">
             <PendingMergeBackRow />
           </div>
+        ) : null}
+        {agentReplies ? (
+          <AgentReplies
+            portraitFor={agentPortraits(serverProjection?.subagents ?? [])}
+            replies={agentReplies}
+            onOpen={addSubagentsSurfaceStable}
+            onStop={stopAgents}
+          />
         ) : null}
         <ThreadNow key={routeThreadKey} attention={attentionNow} work={workNow} goal={goalNow} />
         {threadStatusLine}

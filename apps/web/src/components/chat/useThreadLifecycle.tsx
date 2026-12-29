@@ -138,6 +138,7 @@ interface ThreadLifecycleInput {
   readonly isWorking: boolean;
   /** Also true while the server prepares, starts, or queues a run this client did not send. */
   readonly runIsLive: boolean;
+  readonly hasAgentReplies?: boolean;
   readonly pendingBackgroundTasks: Parameters<typeof backgroundWorkNowItems>[0]["tasks"];
   readonly turnItems: Parameters<typeof backgroundWorkNowItems>[0]["turnItems"];
   readonly activePendingApproval: PendingThreadRequests["activePendingApproval"];
@@ -191,6 +192,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     runtimeMode,
     isWorking,
     runIsLive,
+    hasAgentReplies,
     pendingBackgroundTasks,
     turnItems,
     activePendingApproval,
@@ -691,12 +693,17 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
           onForceStop: () => void forceStop.forceStopThread(activeThread.id, runStop.runId),
         })
       : null;
+  const visibleTasks = hasAgentReplies
+    ? activeBackgroundTasks.filter(
+        (task) => task.kind !== "subagent" || task.needsUserAction === true,
+      )
+    : activeBackgroundTasks;
   const backgroundWorkNow = activeThread
     ? backgroundWorkNowItems(
         {
           environmentId,
           threadId: activeThread.id,
-          tasks: activeBackgroundTasks,
+          tasks: visibleTasks,
           turnItems,
           locale,
           // Interrupt stops the active run first, not this work; the composer owns that Stop.
@@ -852,6 +859,16 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       runStop?.state === "unresponsive"
         ? runStopNow
         : (backgroundWorkNow?.userAction ?? childInputNow),
+    stopAgents:
+      hasAgentReplies &&
+      activeBackgroundTasks.length > 0 &&
+      visibleTasks.length === 0 &&
+      !runIsLive &&
+      canOperateThread &&
+      !isStoppingBackgroundWork &&
+      !runStop
+        ? handleStopBackgroundWorkStable
+        : undefined,
     workNow: runStop?.state === "stopping" ? runStopNow : (backgroundWorkNow?.background ?? null),
     childInputNow,
     goalNow,

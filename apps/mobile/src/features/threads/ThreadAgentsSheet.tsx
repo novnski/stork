@@ -3,6 +3,12 @@ import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { LegendList } from "@legendapp/list/react-native";
 import type { EnvironmentThreadShell } from "@novnski/client-runtime/state/shell";
 import {
+  agentConversationTitle,
+  agentPortraits,
+  agentIdentity,
+  agentGroupLabel,
+  groupAgentConversations,
+  type AgentGroup,
   deriveThreadSubagentsOverview,
   deriveThreadTurnSubagents,
   hasAnyThreadSubagents,
@@ -29,8 +35,10 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as Haptics from "expo-haptics";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react-native";
-import { use, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { use, useRef, useState } from "react";
+import { AgentPortrait } from "./AgentPortrait";
+import { SearchField } from "../../components/ui/SearchField";
+import { Pressable, type TextInputInstance, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -54,7 +62,7 @@ import {
   SubagentMetadataSegments,
   type SubagentProviderLookup,
 } from "./SubagentRow";
-import { SUBAGENT_TONE_TEXT_CLASS, SubagentStatusDot } from "./SubagentStatusDot";
+import { SUBAGENT_TONE_TEXT_CLASS } from "./SubagentStatusDot";
 import { resolveSubagentRowPresentation } from "./threadAgentsPresentation";
 import { useVisibleElapsedClock } from "./use-visible-second-clock";
 import { useSubagentStop } from "./useSubagentStop";
@@ -75,6 +83,7 @@ type AgentNode = {
 type TrunkLine = { readonly level: number; readonly active: boolean };
 
 type AgentsListItem =
+  | { readonly kind: "heading"; readonly key: string; readonly group: AgentGroup }
   | {
       readonly kind: "agent";
       readonly key: string;
@@ -406,7 +415,11 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
     Readonly<Record<string, string | null>>
   >({});
 
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<TextInputInstance>(null);
+  const [earlierOpen, setEarlierOpen] = useState(false);
   const tree: AgentTreeContext = {
+    portraitFor: agentPortraits(subagentsSource?.subagents ?? []),
     environmentId: target.environmentId,
     reach,
     tickSeconds: hasLiveAgent,
@@ -417,16 +430,31 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
     onOpen: openChildThread,
   };
 
-  const listItems: AgentsListItem[] = flattenOverviewToListItems(overview.rows, false);
+  const { sections, earlier } = groupAgentConversations(overview.rows, query);
+  const listItems: AgentsListItem[] = sections.flatMap(({ group, rows }) => [
+    { kind: "heading" as const, key: "group:" + group, group },
+    ...(group === "earlier" && !earlierOpen ? [] : flattenOverviewToListItems(rows, false)),
+  ]);
 
   const content = (
     <LegendList
       renderScrollComponent={NativeScrollView}
       nestedScrollEnabled
       data={listItems}
+      ListHeaderComponent={
+        <SearchField
+          inputRef={inputRef}
+          autoFocus={false}
+          value={query}
+          onChangeText={setQuery}
+          accessibilityLabel={gt`Search agents`}
+          placeholder={gt`Search agents`}
+          clearAccessibilityLabel={gt`Clear search`}
+        />
+      }
       ListEmptyComponent={
         <Text className="pt-6 text-center text-sm text-foreground-muted">
-          <T>No agents yet</T>
+          {query.trim() ? gt`No matching agents` : <T>No agents yet</T>}
         </Text>
       }
       extraData={{ tree, selectedPhaseByWorkflow }}
@@ -441,6 +469,29 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
         paddingBottom: Math.max(insets.bottom, 16) + 8,
       }}
       renderItem={({ item }) => {
+        if (item.kind === "heading") {
+          const label = agentGroupLabel(item.group, messages);
+          return item.group === "earlier" ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: earlierOpen }}
+              className="min-h-12 flex-row items-center justify-between px-1 active:opacity-70"
+              onPress={() => setEarlierOpen(!earlierOpen)}
+            >
+              <Text className="font-acvila-medium text-sm text-foreground-muted">{label}</Text>
+              <Text className="text-sm text-foreground-muted">
+                {earlier} {earlierOpen ? "⌃" : "⌄"}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text
+              accessibilityRole="header"
+              className="px-1 pt-4 pb-2 font-acvila-medium text-sm text-foreground-muted"
+            >
+              {label}
+            </Text>
+          );
+        }
         if (item.kind === "workflow") {
           return (
             <View style={item.gapBefore ? { marginTop: 16 } : undefined}>
@@ -513,6 +564,7 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
 }
 
 type AgentTreeContext = {
+  readonly portraitFor: ReturnType<typeof agentPortraits>;
   readonly environmentId: EnvironmentId;
   readonly reach: ReturnType<typeof useLinkedThreadReach>;
   readonly tickSeconds: boolean;
@@ -655,8 +707,14 @@ function AgentRowBody(props: {
       branch={props.branch}
       stem={props.stem}
       trunkLines={props.trunkLines}
-      leading={<SubagentStatusDot tone={presentation.tone} placement="sheet" halo />}
-      title={presentation.title}
+      leading={
+        <AgentPortrait
+          portrait={tree.portraitFor(
+            row.subagent ? agentIdentity(row.subagent) : (row.childThreadId ?? row.key),
+          )}
+        />
+      }
+      title={agentConversationTitle(presentation.title)}
       meta={
         <>
           <Text

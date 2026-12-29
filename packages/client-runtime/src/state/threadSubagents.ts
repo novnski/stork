@@ -1,3 +1,4 @@
+import * as Hash from "effect/Hash";
 import * as DateTime from "effect/DateTime";
 import type { EnvironmentId, NodeId, ThreadId } from "@novnski/contracts/baseSchemas";
 import {
@@ -19,6 +20,7 @@ import {
   type SubagentWorkflowGroup,
 } from "./subagentRuntime.ts";
 import { selectLatestSubagentsByChildThread } from "./threadRelationships.ts";
+import { subagentRequest } from "./threadShell.ts";
 import { resolveActiveThreadRun } from "./threadWorkflows.ts";
 import { mSource, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
@@ -40,6 +42,7 @@ export interface ThreadTurnSubagents {
 export interface SubagentPillSegment {
   readonly label: string;
   readonly accessibilityLabel: string;
+  readonly portraits: ReadonlyArray<{ readonly id: NodeId; readonly portrait: number }>;
 }
 
 function orderKey(subagent: Subagent): number {
@@ -162,8 +165,13 @@ export function resolveSubagentPillSegment(
     return null;
   }
   const total = turn.subagents.length;
+  const portraitFor = agentPortraits(turn.subagents);
+  const portraits = turn.subagents
+    .slice(0, 3)
+    .map((agent) => ({ id: agent.id, portrait: portraitFor(agentIdentity(agent)) }));
   if (turn.liveCount > 0) {
     return {
+      portraits,
       label: `${turn.liveCount}/${total}`,
       accessibilityLabel: resolve(
         msg`${plural(
@@ -177,6 +185,7 @@ export function resolveSubagentPillSegment(
     };
   }
   return {
+    portraits,
     label: resolve(msg`${{ count: turn.settledCount }} done`),
     accessibilityLabel: resolve(
       msg`${plural(
@@ -188,6 +197,78 @@ export function resolveSubagentPillSegment(
       )}`,
     ),
   };
+}
+
+export function agentRepliesForTurn(
+  turn: ThreadTurnSubagents | null,
+  shells: ReadonlyArray<OrchestrationV2ThreadShell>,
+  reopened: ReadonlySet<NodeId>,
+  resolve: M,
+) {
+  if (!turn) return null;
+  const byId = new Map(shells.map((shell) => [shell.id, shell]));
+  const agents = turn.subagents.map((agent) => {
+    if (reopened.has(agent.id))
+      return { ...agent, status: "running" as const, startedAt: null, completedAt: null };
+    return reconcileProjectedSubagentWithShell(
+      agent,
+      agent.childThreadId ? (byId.get(agent.childThreadId) ?? null) : null,
+    );
+  });
+  const active = agents.filter((agent) => isActiveSubagentStatus(agent.status));
+  if (!turn.latestTurn && active.length === 0) return null;
+  const previews = [
+    ...active,
+    ...agents.filter((agent) => !isActiveSubagentStatus(agent.status)),
+  ].slice(0, 3);
+  const attention = agents
+    .map((agent) => agent.childThreadId && byId.get(agent.childThreadId))
+    .find((shell) => shell && subagentRequest(shell));
+  const status = attention
+    ? agentGroupLabel(subagentRequest(attention) === "approval" ? "approval" : "input", resolve)
+    : active.length
+      ? resolve(msg`${{ count: active.length }} working`)
+      : null;
+  return {
+    identities: previews.map(agentIdentity),
+    count: agents.length,
+    status,
+    timing: active.length === 1 && active[0]?.startedAt ? active[0] : null,
+  };
+}
+
+/** Assign pictures in launch order, independent of status changes and the list's sort order. */
+export function agentPortraits(agents: ReadonlyArray<Subagent>) {
+  const portraits = new Map<string, number>();
+  const byRun = new Map<RunId | null, number>();
+  for (const agent of agents) {
+    const key = agentIdentity(agent);
+    if (portraits.has(key)) continue;
+    const index = byRun.get(agent.runId) ?? 0;
+    portraits.set(key, index % 3);
+    byRun.set(agent.runId, index + 1);
+  }
+  return (identity: string) => portraits.get(identity) ?? Math.abs(Hash.string(identity)) % 3;
+}
+
+export function agentConversationTitle(title: string) {
+  const split = title.search(/\s[–—]\s/u);
+  return title.length > 54 && split >= 8 ? title.slice(0, split) : title;
+}
+
+export function agentIdentity(agent: Subagent) {
+  return (
+    agent.childThreadId ??
+    (agent.remoteChild
+      ? `${agent.remoteChild.environmentId}:${agent.remoteChild.threadId}`
+      : agent.id)
+  );
+}
+
+export function agentCountLabel(count: number, resolve: M) {
+  return resolve(
+    msg`${plural({ count }, { one: part`${{ count }} agent`, other: part`${{ count }} agents` })}`,
+  );
 }
 
 export interface SubagentThreadTarget {
@@ -465,6 +546,77 @@ export interface ThreadSubagentsOverview {
   readonly totalCount: number;
   readonly liveCount: number;
   readonly settledCount: number;
+}
+
+export type AgentGroup = "approval" | "input" | "working" | "finished" | "earlier";
+
+export function agentGroupLabel(group: AgentGroup, resolve: M) {
+  const labels = {
+    approval: msg("Needs approval"),
+    input: msg("Needs input"),
+    working: msg("Working"),
+    finished: msg("Finished"),
+    earlier: msg("Earlier agents"),
+  };
+  return resolve(labels[group]);
+}
+
+/** A nested agent travels with its root so filtering and folding never orphan a branch. */
+export function groupAgentConversations(
+  rows: ReadonlyArray<ThreadSubagentOverviewRow>,
+  query = "",
+) {
+  const groups: Record<AgentGroup, ThreadSubagentOverviewRow[]> = {
+    approval: [],
+    input: [],
+    working: [],
+    finished: [],
+    earlier: [],
+  };
+  const filter = query.trim().toLowerCase();
+  const recentLimit = 2;
+  let earlier = 0;
+  let recentCount = 0;
+  for (let index = 0; index < rows.length;) {
+    const start = index;
+    const root = rows[index++]!;
+    while (index < rows.length && rows[index]!.depth > root.depth) index++;
+    const branch = rows.slice(start, index);
+    if (
+      filter &&
+      !branch.some(({ childShell, subagent, workflowGroup }) =>
+        [
+          childShell?.title,
+          subagent?.title,
+          subagent?.progress,
+          subagent?.result,
+          workflowGroup?.workflow.workflowName,
+          childShell?.latestVisibleMessage?.text,
+        ].some((text) => text?.toLowerCase().includes(filter)),
+      )
+    )
+      continue;
+    const request = branch
+      .flatMap(({ childShell }) => (childShell ? [subagentRequest(childShell)] : []))
+      .find(Boolean);
+    const group =
+      request === "approval"
+        ? "approval"
+        : request === "user_input"
+          ? "input"
+          : root.subtreeActive
+            ? "working"
+            : filter || recentCount < recentLimit
+              ? "finished"
+              : "earlier";
+    if (group === "finished") recentCount++;
+    if (group === "earlier") earlier++;
+    for (const row of branch) groups[group].push(row);
+  }
+  const sections = (Object.keys(groups) as AgentGroup[]).flatMap((group) =>
+    groups[group].length ? [{ group, rows: groups[group] }] : [],
+  );
+  return { sections, earlier };
 }
 
 interface OverviewTreeNode {

@@ -1,3 +1,4 @@
+import { AgentPortrait } from "./AgentPortrait";
 import type { SubagentPillSegment } from "@novnski/client-runtime/state/thread-subagents";
 import { GlassContainer, GlassView } from "expo-glass-effect";
 import { useGT, plural, part } from "gt-react-native";
@@ -272,7 +273,11 @@ export function FloatingWorkingControl(props: {
           className="h-11 flex-row items-center gap-1.5 px-3 active:opacity-70"
         >
           {hasStatus || hasPreview ? <View className="absolute left-0 h-4 w-px bg-border" /> : null}
-          <SymbolView name="person.2" size={13} tintColorClassName="accent-foreground" />
+          <View className="flex-row items-center">
+            {agents.portraits.map(({ id, portrait }, index) => (
+              <AgentPortrait key={id} portrait={portrait} overlap={index > 0} />
+            ))}
+          </View>
           <Text className="font-acvila-medium text-xs tabular-nums" numberOfLines={1}>
             {agents.label}
           </Text>

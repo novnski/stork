@@ -3,6 +3,9 @@ import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { EyeIcon, PlugIcon } from "@novnski/icons";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { agentPortraits } from "@novnski/client-runtime/state/thread-subagents";
+import { useQuietThreadProjection } from "../../state/entities";
+import { AgentAvatar } from "./AgentReplies";
 import { SubagentPaneHeader } from "./SideThreadPane";
 
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -278,11 +281,19 @@ export function LinkedThreadPane(props: {
   readonly onOpenInMainView?: (() => void) | undefined;
   readonly onClose?: (() => void) | undefined;
 }) {
+  const owner = useQuietThreadProjection(props.panelRef);
   const renderHeader =
     props.onBackToSubagents || props.onOpenInMainView
       ? (title: string) => (
           <SubagentPaneHeader
             title={title}
+            leading={
+              <AgentAvatar
+                portrait={agentPortraits(owner?.projection.subagents ?? [])(
+                  `${props.surface.environmentId}:${props.surface.threadId}`,
+                )}
+              />
+            }
             onBackToSubagents={props.onBackToSubagents}
             onOpenInMainView={props.onOpenInMainView}
             onClose={props.onClose}

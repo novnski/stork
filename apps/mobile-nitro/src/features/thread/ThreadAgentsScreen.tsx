@@ -8,6 +8,12 @@ import {
   type SubagentWorkflowGroup,
 } from "@novnski/client-runtime/state/subagentRuntime";
 import {
+  agentConversationTitle,
+  agentPortraits,
+  agentIdentity,
+  agentGroupLabel,
+  groupAgentConversations,
+  type AgentGroup,
   deriveThreadSubagentsOverview,
   deriveThreadTurnSubagents,
   hasAnyThreadSubagents,
@@ -32,7 +38,10 @@ import * as Atom from "effect/reactivity/Atom";
 import { msg, part, plural } from "gt-i18n";
 import { useMemo, useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { Image, Text, View } from "nitro-ui-renderer";
+import mountains from "@novnski/client-runtime/agent-avatars/mountains.png";
+import lake from "@novnski/client-runtime/agent-avatars/lake.png";
+import sunset from "@novnski/client-runtime/agent-avatars/sunset.png";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { useInspectorPane } from "../../navigation/splitView.ts";
@@ -67,7 +76,6 @@ import {
   MetaText,
   SubagentMetadataSegments,
   type SubagentProviderLookup,
-  SubagentStatusDot,
   toneColor,
 } from "./SubagentMeta.tsx";
 import { resolveSubagentRowPresentation } from "./threadAgentsPresentation.ts";
@@ -75,6 +83,7 @@ import { useThreadInspectorPreviewOpener } from "./threadInspectorContext.ts";
 import { ThreadWorkflowGroup } from "./ThreadWorkflowGroup.tsx";
 import { useSubagentStop } from "./useSubagentStop.ts";
 
+const portraits = [mountains, sunset, lake] as const;
 type Subagent = OrchestrationV2Subagent;
 
 const NO_LINK_NAMES = Atom.make(AsyncResult.initial<{ readonly links: [] }>());
@@ -249,6 +258,7 @@ function agentSections(rows: ReadonlyArray<ThreadSubagentOverviewRow>): AgentSec
 }
 
 type AgentTreeContext = {
+  readonly portraitFor: ReturnType<typeof agentPortraits>;
   readonly environmentId: EnvironmentId;
   readonly reach: ReturnType<typeof useLinkedThreadReach>;
   readonly providerLookup: SubagentProviderLookup;
@@ -382,8 +392,20 @@ function AgentRowBody(props: {
       level={props.level}
       branch={props.branch}
       stem={props.stem}
-      leading={<SubagentStatusDot tone={presentation.tone} />}
-      title={presentation.title}
+      leading={
+        <Image
+          image={
+            portraits[
+              tree.portraitFor(
+                row.subagent ? agentIdentity(row.subagent) : (row.childThreadId ?? row.key),
+              )
+            ]!
+          }
+          layout={{ width: 20, height: 20 }}
+          resizeMode="contain"
+        />
+      }
+      title={agentConversationTitle(presentation.title)}
       meta={
         <>
           <MetaText medium color={toneColor(theme, presentation.tone)}>
@@ -495,7 +517,17 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
       }),
     [descendantShells, familyReadState, m, subagentsSource, threadRef.threadId],
   );
-  const sections = useMemo(() => agentSections(overview.rows), [overview.rows]);
+  const [query, setQuery] = useState("");
+  const [earlierOpen, setEarlierOpen] = useState(false);
+  const { sections, earlier } = useMemo(() => {
+    const grouped = groupAgentConversations(overview.rows, query);
+    const sections: Array<AgentSection | { kind: "heading"; group: AgentGroup }> = [];
+    for (const { group, rows } of grouped.sections) {
+      sections.push({ kind: "heading", group });
+      if (group !== "earlier" || earlierOpen) sections.push(...agentSections(rows));
+    }
+    return { sections, earlier: grouped.earlier };
+  }, [overview.rows, query, earlierOpen]);
   const reachSubagents = useMemo(
     () => [
       ...overview.rows.flatMap((row) => (row.subagent === null ? [] : [row.subagent])),
@@ -567,6 +599,7 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
   };
 
   const tree: AgentTreeContext = {
+    portraitFor: agentPortraits(subagentsSource?.subagents ?? []),
     environmentId: threadRef.environmentId,
     reach,
     providerLookup,
@@ -580,6 +613,7 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       <NavigationBar
+        search={{ placeholder: m(msg("Search agents")), onChange: setQuery }}
         title={{
           text: m(msg("Agents")),
           ...(running > 0
@@ -602,10 +636,41 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
             textAlign="center"
             layout={{ paddingTop: 24 }}
           >
-            {m(msg("No agents yet"))}
+            {query.trim() ? m(msg("No matching agents")) : m(msg("No agents yet"))}
           </Text>
         ) : (
           sections.flatMap((section, sectionIndex) => {
+            if (section.kind === "heading") {
+              const label = agentGroupLabel(section.group, m);
+              const heading = (
+                <Text
+                  color={theme.muted}
+                  fontSize={13}
+                  fontWeight="medium"
+                  layout={{ paddingVertical: 10 }}
+                >
+                  {label}
+                </Text>
+              );
+              if (section.group !== "earlier") return <View key={section.group}>{heading}</View>;
+              return (
+                <Pressable
+                  key="earlier"
+                  onPress={() => setEarlierOpen(!earlierOpen)}
+                  layout={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}
+                >
+                  {heading}
+                  <Text fontSize={13} color={theme.muted}>
+                    {String(earlier)}
+                  </Text>
+                  <Icon
+                    name={earlierOpen ? "chevron.up" : "chevron.down"}
+                    size={12}
+                    color={theme.muted}
+                  />
+                </Pressable>
+              );
+            }
             const sectionGap = sectionIndex === sections.length - 1 ? 0 : SECTION_GAP;
             if (section.kind === "workflow") {
               const workflowKey = section.node.row.key;
@@ -693,7 +758,16 @@ export function ThreadStatusPills(props: {
             paddingRight: 12,
           }}
         >
-          <Icon name="person.2" size={13} color={theme.foreground} />
+          <View layout={{ flexDirection: "row", alignItems: "center" }}>
+            {agents.portraits.map(({ id, portrait }, index) => (
+              <Image
+                key={id}
+                image={portraits[portrait]!}
+                layout={{ width: 20, height: 20, marginLeft: index === 0 ? 0 : -6 }}
+                resizeMode="contain"
+              />
+            ))}
+          </View>
           <Text fontSize={12} fontWeight="medium" color={theme.foreground}>
             {agents.label}
           </Text>

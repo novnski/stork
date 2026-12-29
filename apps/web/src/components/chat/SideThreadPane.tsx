@@ -5,6 +5,8 @@ import { sideThreadKindOf } from "@novnski/client-runtime/side-thread";
 import { formatSubagentDisplayTitle } from "@novnski/client-runtime/state/subagent-display";
 import { selectLatestSubagentsByChildThread } from "@novnski/client-runtime/state/thread-relationships";
 import {
+  agentConversationTitle,
+  agentPortraits,
   normalizeSubagentStatus,
   reconcileProjectedSubagentWithShell,
 } from "@novnski/client-runtime/state/thread-subagents";
@@ -19,7 +21,14 @@ import { isOrchestrationV2WorkActive } from "@novnski/contracts/orchestrationV2"
 import { threadContextRecord } from "@novnski/shared/composerContextReferences";
 import { deriveSubagentElapsedMs } from "@novnski/shared/orchestrationTiming";
 import { T, useGT, useMessages } from "gt-react";
-import { ArrowLeftIcon, ArrowUpRightIcon, SquareIcon, Trash2Icon, XIcon } from "@novnski/icons";
+import {
+  ArrowLeftIcon,
+  ArrowUpRightIcon,
+  ChevronDownIcon,
+  SquareIcon,
+  Trash2Icon,
+  XIcon,
+} from "@novnski/icons";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useClosedViewStore } from "../../closedViewStore";
@@ -38,7 +47,6 @@ import {
   useRightPanelStore,
 } from "../../rightPanelStore";
 import { useQuietThreadProjection, useQuietThreadShell } from "../../state/entities";
-import { providersIgnoringCheckedAtAtom } from "../../state/server";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentScope } from "../../state/session";
 import { useEnvironmentShellStatus } from "../../state/shell";
@@ -56,9 +64,11 @@ import { PoppedOutThreadState } from "../ThreadPopoutHost";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { AgentAvatar } from "./AgentReplies";
 import { AgentElapsed } from "./AgentElapsed";
 import { BackgroundThreadContext } from "./backgroundThread";
-import { ThreadRelationshipIcon, threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
+import { threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
 import { closeThreadFindIn } from "./threadFindStore";
 import {
   projectionToTimingSource,
@@ -69,7 +79,10 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export function SubagentPaneHeader(props: {
   readonly title: string;
+  readonly context?: ReactNode;
   readonly leading?: ReactNode;
+  readonly assignment?: string | undefined;
+  readonly status?: ReactNode;
   readonly trailing?: ReactNode;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onOpenInMainView?: (() => void) | undefined;
@@ -77,7 +90,7 @@ export function SubagentPaneHeader(props: {
 }) {
   const gt = useGT();
   return (
-    <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border/60 pr-1.5 pl-2">
+    <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-border/60 px-2 py-1.5">
       {props.onBackToSubagents ? (
         <SharedTooltipTrigger
           render={
@@ -95,12 +108,35 @@ export function SubagentPaneHeader(props: {
         />
       ) : null}
       {props.leading}
-      <h2
-        className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
-        dir={textDirection(props.title)}
-      >
-        {props.title}
-      </h2>
+      <div className="min-w-0 flex-1">
+        <Popover>
+          <PopoverTrigger
+            render={
+              <button
+                type="button"
+                className="flex max-w-full cursor-pointer items-center gap-1 rounded-md text-start text-sm font-medium hover:text-info-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              />
+            }
+          >
+            <span className="truncate" dir={textDirection(props.title)}>
+              {agentConversationTitle(props.title)}
+            </span>
+            <ChevronDownIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+          </PopoverTrigger>
+          <PopoverPopup width="md" padding="compact" align="start">
+            <div className="flex max-h-80 flex-col gap-2 overflow-auto text-sm wrap-anywhere">
+              <strong dir={textDirection(props.title)}>{props.title}</strong>
+              {props.assignment && props.assignment !== props.title ? (
+                <p dir="auto" className="whitespace-pre-wrap text-muted-foreground">
+                  {props.assignment}
+                </p>
+              ) : null}
+              {props.context}
+            </div>
+          </PopoverPopup>
+        </Popover>
+        {props.status}
+      </div>
       {props.trailing}
       {props.onOpenInMainView ? (
         <SharedTooltipTrigger
@@ -184,7 +220,6 @@ export default function SideThreadPane(props: {
     unlistedDetail.error,
   );
   const projection = useQuietThreadProjection(threadRef)?.projection;
-  const providers = useAtomValue(providersIgnoringCheckedAtAtom(parentRef.environmentId));
   const thread = shell ?? projection?.thread ?? null;
   // `EnvironmentThreadShell` omits `creationSource`; read the underlying wire shell or projection thread.
   const threadMeta = shell?.source ?? projection?.thread ?? null;
@@ -276,12 +311,6 @@ export default function SideThreadPane(props: {
           )
         : null;
   const subagentRunning = subagentStatus !== null && isOrchestrationV2WorkActive(subagentStatus);
-  const subagentProviderInstanceId =
-    thread?.modelSelection.instanceId ?? matchedSubagent?.providerInstanceId;
-  const subagentProvider = providers?.find(
-    (entry) => entry.instanceId === subagentProviderInstanceId,
-  );
-  const subagentDriver = subagentProvider?.driver ?? matchedSubagent?.driver;
   const stopTarget = isSideChat
     ? null
     : resolvePanelSubagentStopTarget({
@@ -342,31 +371,33 @@ export default function SideThreadPane(props: {
         ? thread.title
         : formatSubagentDisplayTitle(thread.title);
 
+  const context = parentTitle ? (
+    <div className="flex min-w-0 items-center gap-1.5 px-3 pt-1.5 text-xs text-muted-foreground">
+      <span className="shrink-0">{isSideChat ? gt`Side chat` : gt`Subagent`}</span>
+      <span aria-hidden>·</span>
+      <button
+        type="button"
+        onClick={(event) => {
+          const doc = event.currentTarget.ownerDocument;
+          closeRightPanel(parentRef, surface);
+          requestWorkspaceContentFocus(doc);
+        }}
+        dir={textDirection(parentTitle)}
+        aria-label={gt`Return to ${{ title: parentTitle }}`}
+        className="truncate rounded-sm hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <bdi>{parentTitle}</bdi>
+      </button>
+    </div>
+  ) : null;
+
   return (
     <div
       data-side-chat-pane={threadId}
       data-testid="side-thread-pane"
       className="flex h-full min-h-0 flex-col"
     >
-      {parentTitle ? (
-        <div className="flex min-w-0 items-center gap-1.5 px-3 pt-1.5 text-xs text-muted-foreground">
-          <span className="shrink-0">{isSideChat ? gt`Side chat` : gt`Subagent`}</span>
-          <span aria-hidden>·</span>
-          <button
-            type="button"
-            onClick={(event) => {
-              const doc = event.currentTarget.ownerDocument;
-              closeRightPanel(parentRef, surface);
-              requestWorkspaceContentFocus(doc);
-            }}
-            dir={textDirection(parentTitle)}
-            aria-label={gt`Return to ${{ title: parentTitle }}`}
-            className="truncate rounded-sm hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          >
-            <bdi>{parentTitle}</bdi>
-          </button>
-        </div>
-      ) : null}
+      {isSideChat ? context : null}
       {isSideChat ? (
         <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pr-1 pl-3">
           <h2 className="min-w-0 flex-1 truncate text-xs font-medium" dir={textDirection(title)}>
@@ -411,39 +442,42 @@ export default function SideThreadPane(props: {
       ) : (
         <SubagentPaneHeader
           title={title}
+          context={context}
           onBackToSubagents={props.onBackToSubagents}
           onOpenInMainView={thread !== null ? props.onOpenInMainView : undefined}
           onClose={props.onClose}
           leading={
-            <ThreadRelationshipIcon
-              driver={subagentDriver}
-              provider={subagentProvider}
-              status={subagentStatus}
+            <AgentAvatar
+              portrait={agentPortraits(ownerParentProjection?.subagents ?? [])(threadId)}
+              active={subagentRunning}
             />
+          }
+          assignment={matchedSubagent?.prompt}
+          status={
+            subagentStatus !== null ? (
+              <span className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                <span
+                  className={
+                    subagentRunning
+                      ? "text-info-foreground"
+                      : subagentStatus === "failed"
+                        ? "text-destructive"
+                        : undefined
+                  }
+                >
+                  {threadRelationshipStatusLabel(subagentStatus, m)}
+                </span>
+                {showSubagentElapsed && subagentTiming !== null ? (
+                  <>
+                    <span aria-hidden>·</span>
+                    <AgentElapsed agent={subagentTiming} compact />
+                  </>
+                ) : null}
+              </span>
+            ) : null
           }
           trailing={
             <>
-              {subagentStatus !== null ? (
-                <span className="flex shrink-0 items-center gap-1 text-2xs tabular-nums text-muted-foreground">
-                  <span
-                    className={
-                      subagentRunning
-                        ? "text-info"
-                        : subagentStatus === "failed"
-                          ? "text-destructive"
-                          : undefined
-                    }
-                  >
-                    {threadRelationshipStatusLabel(subagentStatus, m)}
-                  </span>
-                  {showSubagentElapsed && subagentTiming !== null ? (
-                    <>
-                      <span aria-hidden>·</span>
-                      <AgentElapsed agent={subagentTiming} compact />
-                    </>
-                  ) : null}
-                </span>
-              ) : null}
               {stopTarget !== null ? (
                 <SharedTooltipTrigger
                   render={
