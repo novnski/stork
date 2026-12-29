@@ -1,3 +1,4 @@
+import { isMcpMessage, resolveUserMessageGrouping } from "@novnski/client-runtime/user-message";
 import { resolveThreadRequest } from "@novnski/client-runtime/state/thread-status";
 import { hasPendingMergeBack } from "@novnski/client-runtime/state/thread-workflows";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -188,7 +189,7 @@ import {
 } from "./runFoldExpansion.ts";
 import { threadStreamHaptics } from "./threadStreamHaptics.ts";
 import {
-  automationRowId,
+  messageFoldRowId,
   isAutomationMessage,
   LoadEarlier,
   PendingGuestMessageRow,
@@ -265,6 +266,7 @@ const sameEntryRow = (
 ) =>
   left.data.entry === right.data.entry &&
   left.data.showAssistantMeta === right.data.showAssistantMeta &&
+  left.data.continuesMcp === right.data.continuesMcp &&
   left.data.groupStart === right.data.groupStart &&
   left.data.compactionActive === right.data.compactionActive &&
   left.data.foldLoadFailed === right.data.foldLoadFailed &&
@@ -382,7 +384,7 @@ function expandedIdsForEntry(
 ): ReadonlyArray<string> {
   if (expandedRows.size === 0) return NO_EXPANDED_ROWS;
   if (entry.type === "message") {
-    const rowId = automationRowId(entry.message.id);
+    const rowId = messageFoldRowId(entry.message.id);
     return expandedRows.has(rowId) ? [rowId] : NO_EXPANDED_ROWS;
   }
   if (entry.type !== "activity-group") return NO_EXPANDED_ROWS;
@@ -1752,6 +1754,13 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
 
     const toRow = (entry: ThreadFeedEntry, index: number): ListItem<Rows> => {
       const message = entry.type === "message" ? entry.message : null;
+      const previous = presented[index - 1];
+      const continuesMcp =
+        message !== null &&
+        isMcpMessage(message) &&
+        previous?.type === "message" &&
+        index - 1 !== setupAnchorIndex &&
+        resolveUserMessageGrouping(message, previous.message, undefined).groupedWithPrevious;
       const showAssistantMeta =
         message !== null &&
         message.role === "assistant" &&
@@ -1773,6 +1782,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
           entry,
           expandedRowIds: expandedIdsForEntry(entry, expandedRows),
           showAssistantMeta,
+          continuesMcp,
           groupStart:
             toolCallVisibility === "chat" ? conversationGroupStart(presented, index) : null,
           compactionActive,

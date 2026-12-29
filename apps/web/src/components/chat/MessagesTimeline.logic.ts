@@ -11,7 +11,7 @@ import {
   worktreeSetupAgentStarted,
   worktreeSetupSettledTurn,
 } from "@novnski/client-runtime/worktree-setup";
-import { resolveUserMessagePresentation } from "@novnski/client-runtime/user-message";
+import { resolveUserMessageGrouping } from "@novnski/client-runtime/user-message";
 import {
   isLiveSubagentTurnItem,
   countLiveSubagentTurnItems,
@@ -729,9 +729,9 @@ type MessagesTimelineRowContent =
       showAssistantCopyButton: boolean;
       assistantCopyStreaming: boolean;
       revertTurnCount?: number | undefined;
-      /** Another of your messages follows directly, so the two sit closer together. */
+      /** Another message from the same source follows directly, so the two sit closer together. */
       groupedWithNext?: boolean;
-      /** Another of your messages sits directly above, so the joined corners tighten. */
+      /** Another message from the same source sits directly above, so the joined corners tighten. */
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
@@ -3202,29 +3202,21 @@ export function deriveMessagesTimelineRows(
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
       return { ...row, continuesWorkLog: true };
     }
-    if (!timelineRowIsOwnUserMessage(row)) return row;
-    const previous = result[index - 1];
-    const groupedWithNext = timelineRowIsOwnUserMessage(result[index + 1]);
-    const groupedWithPrevious = timelineRowIsOwnUserMessage(previous);
-    const continuesSteer =
-      groupedWithPrevious && messageIsSteer(row.message) && messageIsSteer(previous.message);
-    if (!groupedWithNext && !groupedWithPrevious) return row;
-    return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
+    if (row.kind !== "message" || row.message.role !== "user") return row;
+    const grouping = resolveUserMessageGrouping(
+      groupingMessage(row),
+      groupingMessage(result[index - 1]),
+      groupingMessage(result[index + 1]),
+    );
+    return grouping.groupedWithNext || grouping.groupedWithPrevious ? { ...row, ...grouping } : row;
   });
 }
 
-function timelineRowIsOwnUserMessage(
-  row: MessagesTimelineRow | undefined,
-): row is Extract<MessagesTimelineRow, { kind: "message" }> {
-  return (
-    row?.kind === "message" &&
-    row.message.role === "user" &&
-    resolveUserMessagePresentation(row.message).attribution === null
-  );
-}
-
-function messageIsSteer(message: ChatMessage): boolean {
-  return message.inputIntent === "steer" || message.inputIntent === "promoted_queued_to_steer";
+function groupingMessage(row: MessagesTimelineRow | undefined) {
+  if (row?.kind !== "message" || row.message.role !== "user") return undefined;
+  return row.message.creationSource === "mcp"
+    ? { ...row.message, projectedItem: row.projectedItem }
+    : row.message;
 }
 
 function timelineRowIsWorkLog(row: MessagesTimelineRow | undefined): boolean {

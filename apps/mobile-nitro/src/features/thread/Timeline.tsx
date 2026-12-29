@@ -14,6 +14,9 @@ import {
   subagentThreadTarget,
 } from "@novnski/client-runtime/state/thread-subagents";
 import {
+  isMcpMessage,
+  resolveUserMessageDelivery,
+  resolveUserMessageIntentBadge,
   resolveUserMessageFileCards,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
@@ -184,6 +187,7 @@ export interface TimelineRow {
   /** Expanded work rows among this entry's activities, joined, so a toggle redraws the cell. */
   readonly expandedRowIds: ReadonlyArray<string>;
   readonly showAssistantMeta: boolean;
+  readonly continuesMcp?: boolean;
   readonly groupStart?: string | null;
   readonly compactionActive: boolean;
   readonly foldLoadFailed?: boolean;
@@ -478,8 +482,8 @@ export const CopyButton = memo(function CopyButton(props: {
   );
 });
 
-export function automationRowId(messageId: string): string {
-  return `automation:${messageId}`;
+export function messageFoldRowId(messageId: string): string {
+  return `message:${messageId}`;
 }
 
 export function isAutomationMessage(
@@ -633,7 +637,7 @@ const AutomationMessage = memo(function AutomationMessage(props: {
   const summary = (taskTitle ?? text.split(/\r?\n/, 1)[0] ?? "").normalize("NFC");
   const hasBody =
     text.length > 0 || attachments.length > 0 || citations.length > 0 || body.quotes.length > 0;
-  const rowId = automationRowId(message.id);
+  const rowId = messageFoldRowId(message.id);
   const scheduledTaskId = presentation.scheduledTaskId;
 
   return (
@@ -719,13 +723,91 @@ const AutomationMessage = memo(function AutomationMessage(props: {
   );
 });
 
+function McpSenderName({ target, title }: { target: ScopedThreadRef; title: string | undefined }) {
+  const theme = useTheme();
+  const m = useMessages();
+  const { threadRef } = useActions();
+  const openLink = useThreadLinkPress(threadRef);
+  const name = useAtomValue(
+    environmentThreadShells.quietThreadShellAtom(target),
+    (shell) => shell?.title,
+  );
+  return (
+    <Pressable
+      onPress={() => openLink(hostedThreadLink(target))}
+      layout={{ flexDirection: "row", alignItems: "center", flexShrink: 1, gap: 4, minHeight: 28 }}
+    >
+      <Text
+        fontSize={13}
+        fontWeight="medium"
+        numberOfLines={1}
+        color={theme.working}
+        layout={{ flexShrink: 1 }}
+      >
+        {name || title?.trim() || m(msg("Agent"))}
+      </Text>
+      <Icon name="chevron.right" size={11} color={theme.working} />
+    </Pressable>
+  );
+}
+
+function McpSender({
+  message,
+}: {
+  message: Extract<TimelineRow["entry"], { type: "message" }>["message"];
+}) {
+  const theme = useTheme();
+  const m = useMessages();
+  const { threadRef } = useActions();
+  const target =
+    message.linkedSender ??
+    (message.senderThreadId
+      ? { environmentId: threadRef.environmentId, threadId: message.senderThreadId }
+      : null);
+  const badge = resolveUserMessageIntentBadge(
+    message.inputIntent,
+    resolveUserMessageDelivery({
+      intent: message.inputIntent,
+      status: message.projectedItem?.item.status,
+      continuesSteer: false,
+    }),
+    m,
+  );
+  return (
+    <View layout={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <View
+        layout={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}
+        style={{ background: theme.workingHalo, cornerRadius: 14 }}
+      >
+        <Icon name="terminal" size={15} color={theme.working} />
+      </View>
+      {target ? <McpSenderName target={target} title={message.linkedSender?.title} /> : null}
+      <Text fontSize={13} fontWeight="medium" color={target ? theme.secondary : theme.working}>
+        {"MCP"}
+      </Text>
+      {badge?.label ? (
+        <Text fontSize={12} color={theme.secondary}>
+          {badge.label}
+        </Text>
+      ) : null}
+      {badge?.problemLabel ? (
+        <Text fontSize={12} color={theme.danger}>
+          {badge.problemLabel}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 const UserMessage = memo(function UserMessage(props: {
+  readonly continuesMcp: boolean;
+  readonly expanded: boolean;
   readonly entry: Extract<TimelineRow["entry"], { type: "message" }>;
 }) {
   const theme = useTheme();
   const styles = getTimelineThemeStyles(theme);
   const m = useMessages();
-  const { threadRef } = useActions();
+  const { threadRef, toggleRow } = useActions();
   const { message } = props.entry;
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   // The column right of USER_OUTER_LAYOUT's 56 pt inset.
@@ -754,6 +836,7 @@ const UserMessage = memo(function UserMessage(props: {
     );
   }
   const presentation = resolveUserMessagePresentation(message);
+  const incoming = isMcpMessage(message);
   const body = splitUserMessageFileQuotes(
     withSecretNames(
       withoutVoiceReferences(presentation.text, message.context, message.attachments ?? []),
@@ -792,6 +875,7 @@ const UserMessage = memo(function UserMessage(props: {
         attachments.filter((attachment) => !(standaloneMedia && isMediaAttachment(attachment)));
   const recordings = props.entry.pendingRecordings ?? [];
   const hasAttachments = recordings.length > 0 || bubbleAttachments.length > 0;
+  const foldReport = incoming && (text.length > 480 || text.split("\n", 9).length === 9);
   const voiceOnly =
     standaloneMedia &&
     !props.entry.pendingFileLabel &&
@@ -801,7 +885,20 @@ const UserMessage = memo(function UserMessage(props: {
     bubbleAttachments.every((attachment) => voiceMessageDuration(attachment) !== null);
   return (
     <View>
-      <View layout={USER_OUTER_LAYOUT}>
+      <View
+        layout={
+          incoming
+            ? {
+                paddingLeft: 16,
+                paddingRight: 56,
+                paddingTop: props.continuesMcp ? 4 : 14,
+                alignItems: "flex-start",
+                gap: 6,
+              }
+            : USER_OUTER_LAYOUT
+        }
+      >
+        {incoming && !props.continuesMcp ? <McpSender message={message} /> : null}
         {presentation.attribution === "acvila" ? (
           <Text
             fontSize={11}
@@ -868,19 +965,40 @@ const UserMessage = memo(function UserMessage(props: {
                 <VoiceMessage duration={voiceMessageDuration(recording)!} />
               </Pressable>
             ))}
-            <UserMessageBubbleContent
-              threadRef={threadRef}
-              citations={citations}
-              bubbleAttachments={bubbleAttachments}
-              inlineAttachmentIds={inlineAttachmentIds}
-              bubbleViews={bubbleViews}
-              mediaWidth={mediaWidth}
-              markdown={markdown}
-              text={text}
-              shown={shown}
-              quotes={body.quotes}
-              reply={message.projectedItem}
-            />
+            {foldReport && !props.expanded ? (
+              <Text
+                fontSize={16}
+                lineHeight={22}
+                numberOfLines={4}
+                color={theme.userBubbleForeground}
+              >
+                {text}
+              </Text>
+            ) : (
+              <UserMessageBubbleContent
+                threadRef={threadRef}
+                citations={citations}
+                bubbleAttachments={bubbleAttachments}
+                inlineAttachmentIds={inlineAttachmentIds}
+                bubbleViews={bubbleViews}
+                mediaWidth={mediaWidth}
+                markdown={markdown}
+                text={text}
+                shown={shown}
+                quotes={body.quotes}
+                reply={message.projectedItem}
+              />
+            )}
+            {foldReport ? (
+              <Pressable
+                onPress={() => toggleRow(messageFoldRowId(message.id))}
+                layout={{ alignSelf: "flex-end", justifyContent: "center", minHeight: 36 }}
+              >
+                <Text fontSize={13} fontWeight="medium" color={theme.userBubbleForegroundMuted}>
+                  {props.expanded ? m(msg("Show less")) : m(msg("Show more"))}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
         {modelSwitch ? (
@@ -2269,11 +2387,17 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
         return (
           <AutomationMessage
             entry={entry}
-            expanded={props.row.expandedRowIds.includes(automationRowId(entry.message.id))}
+            expanded={props.row.expandedRowIds.includes(messageFoldRowId(entry.message.id))}
           />
         );
       }
-      return <UserMessage entry={entry} />;
+      return (
+        <UserMessage
+          entry={entry}
+          continuesMcp={props.row.continuesMcp === true}
+          expanded={props.row.expandedRowIds.includes(messageFoldRowId(entry.message.id))}
+        />
+      );
     case "run-fold":
       return (
         <RunFold

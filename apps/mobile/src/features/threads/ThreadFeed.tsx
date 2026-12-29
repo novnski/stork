@@ -108,7 +108,9 @@ import type { HandoffEndpoints } from "@novnski/client-runtime/handoff";
 import {
   IDLE_COMPACTING_LABELS,
   fileQuotePreview,
+  isMcpMessage,
   resolveUserMessageDelivery,
+  resolveUserMessageIntentBadge,
   resolveUserMessageFileCards,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
@@ -421,7 +423,6 @@ import {
   resolveWorkspaceRelativeFilePath,
 } from "../files/filePath";
 import { useForkFromRun } from "./useForkFromRun";
-import { resolveUserMessageIntentBadge } from "./userMessageIntentBadge";
 import {
   fileChipClipboardPath,
   fileChipMenu,
@@ -1882,6 +1883,37 @@ function AgentMessageFoldHeader(props: {
   );
 }
 
+function McpSenderName({
+  sender,
+  title,
+}: {
+  sender: { environmentId: EnvironmentId; threadId: ThreadId };
+  title?: string | undefined;
+}) {
+  const name = useQuietThreadShellSelector(sender, selectShellTitle);
+  const gt = useGT();
+  const open = useOpenLinkedThread();
+  const linked = useEnvironmentPresentation(title === undefined ? null : sender.environmentId);
+  const label = name || title?.trim() || gt`Agent`;
+  const text = (
+    <Text numberOfLines={1} className="shrink font-acvila-medium text-sm text-info">
+      {label}
+    </Text>
+  );
+  if (title !== undefined && linked.presentation === null) return text;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      hitSlop={6}
+      className="shrink flex-row items-center gap-1"
+      onPress={() => open(sender)}
+    >
+      {text}
+      <SymbolView name="chevron.right" size={11} tintColorClassName="accent-info" />
+    </Pressable>
+  );
+}
+
 function OpenSenderThreadButton(props: {
   readonly environmentId: EnvironmentId;
   readonly senderThreadId: ThreadId;
@@ -2914,7 +2946,9 @@ function renderFeedEntry(
     if (isUser) {
       const enterAnimated = isFreshTimestamp(message.createdAt);
       const bubbleContentMaxWidth = props.userBubbleMaxWidth - USER_BUBBLE_HORIZONTAL_PADDING * 2;
-      const foldRowId = presentation.attribution === "agent" ? `agent:${message.id}` : null;
+      const incoming = isMcpMessage(message);
+      const foldRowId =
+        presentation.attribution === "agent" && !incoming ? `agent:${message.id}` : null;
       // A linked environment's agent sent it from a thread there.
       const senderRef =
         message.linkedSender ??
@@ -2933,7 +2967,8 @@ function renderFeedEntry(
             : [],
         ),
       );
-      const standaloneMedia = foldRowId === null && presentation.attribution !== "guest";
+      const standaloneMedia =
+        presentation.attribution !== "agent" && presentation.attribution !== "guest";
       const mediaAttachments = standaloneMedia ? attachments.filter(isMediaAttachment) : [];
       const visibleAttachments = attachments.filter(
         (attachment) =>
@@ -2967,7 +3002,10 @@ function renderFeedEntry(
       return (
         <Animated.View
           // A prompt sits close to its own response; the answer's margin separates turns.
-          className={cn("items-end", entry.userMessageGrouping.groupedWithNext ? "mb-1" : "mb-2")}
+          className={cn(
+            incoming ? "items-start" : "items-end",
+            entry.userMessageGrouping.groupedWithNext ? "mb-1" : "mb-2",
+          )}
           {...(enterAnimated ? { entering: FadeInDown.duration(220) } : {})}
         >
           {presentation.attribution === "acvila" ? (
@@ -2977,6 +3015,25 @@ function renderFeedEntry(
           ) : null}
           {presentation.guestName !== undefined ? (
             <GuestMessageName name={presentation.guestName} />
+          ) : null}
+          {incoming && !entry.userMessageGrouping.groupedWithPrevious ? (
+            <View className="mb-1 min-h-7 max-w-full flex-row flex-wrap items-center gap-2">
+              <View className="size-7 items-center justify-center rounded-full bg-info/15">
+                <SymbolView name="terminal" size={15} tintColorClassName="accent-info" />
+              </View>
+              {senderRef ? (
+                <McpSenderName sender={senderRef} title={message.linkedSender?.title} />
+              ) : null}
+              <Text
+                className={cn(
+                  "font-acvila-medium text-sm",
+                  senderRef ? "text-foreground-secondary" : "text-info",
+                )}
+              >
+                {"MCP"}
+              </Text>
+              {deliveryBadge}
+            </View>
           ) : null}
           {mediaAttachments.length + pendingMedia.length > 0 ? (
             <View
@@ -3028,6 +3085,10 @@ function renderFeedEntry(
               className="min-w-0 rounded-[20px]"
               style={{
                 backgroundColor: voiceOnly ? undefined : userBubbleColor,
+                borderTopStartRadius:
+                  incoming && entry.userMessageGrouping.groupedWithPrevious ? 6 : undefined,
+                borderBottomStartRadius:
+                  incoming && entry.userMessageGrouping.groupedWithNext ? 6 : undefined,
                 maxWidth: props.duoColumns ? "85%" : props.userBubbleMaxWidth,
                 ...(!bubbleBodyVisible
                   ? null
@@ -3187,8 +3248,8 @@ function renderFeedEntry(
                   linked={message.linkedSender !== undefined}
                 />
               ) : null}
-              {deliveryBadge}
-              {intentBadge ? (
+              {incoming ? null : deliveryBadge}
+              {!incoming && intentBadge ? (
                 <Text
                   accessible={false}
                   accessibilityElementsHidden

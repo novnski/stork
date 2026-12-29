@@ -23,7 +23,7 @@ import { imageMimeType } from "@novnski/shared/image";
 import { isFileQuoteReviewComment } from "@novnski/shared/reviewCommentFormat";
 import { voiceMessageDuration } from "@novnski/shared/speech";
 import { videoMimeType } from "@novnski/shared/video";
-import { msg } from "gt-i18n";
+import { type M, mSource, msg } from "gt-i18n";
 
 /** The working row while Acvila's own compaction runs. */
 export const IDLE_COMPACTING_LABELS = {
@@ -197,8 +197,39 @@ export function resolveUserMessagePresentation(message: {
 }
 
 type GroupableUserMessage = Parameters<typeof resolveUserMessagePresentation>[0] & {
-  readonly inputIntent?: OrchestrationV2UserMessageInputIntent;
+  readonly inputIntent?: OrchestrationV2UserMessageInputIntent | undefined;
+  readonly runId?: string | null;
+  readonly senderThreadId?: string;
+  readonly linkedSender?: { readonly threadId: string; readonly environmentId: string };
+  readonly projectedItem?: { readonly item: Pick<OrchestrationV2TurnItem, "status"> } | undefined;
 };
+
+export function isMcpMessage(message: GroupableUserMessage) {
+  return (
+    message.creationSource === "mcp" &&
+    resolveUserMessagePresentation(message).attribution === "agent"
+  );
+}
+
+function joinsMcpMessage(
+  message: GroupableUserMessage,
+  neighbor: GroupableUserMessage | undefined,
+) {
+  if (!neighbor || !isMcpMessage(neighbor)) return false;
+  const delivered = (item: GroupableUserMessage) => {
+    const status = item.projectedItem?.item.status;
+    return status !== "pending" && status !== "failed" && status !== "cancelled";
+  };
+  return (
+    delivered(message) &&
+    delivered(neighbor) &&
+    message.runId === neighbor.runId &&
+    message.inputIntent === neighbor.inputIntent &&
+    message.senderThreadId === neighbor.senderThreadId &&
+    message.linkedSender?.threadId === neighbor.linkedSender?.threadId &&
+    message.linkedSender?.environmentId === neighbor.linkedSender?.environmentId
+  );
+}
 
 function isSteerIntent(intent: OrchestrationV2UserMessageInputIntent | undefined) {
   return intent === "steer" || intent === "promoted_queued_to_steer";
@@ -230,10 +261,61 @@ export function resolveUserMessageGrouping(
   const isOwnMessage = (value: GroupableUserMessage | undefined) =>
     value?.role === "user" && resolveUserMessagePresentation(value).attribution === null;
   const isSteer = (value: GroupableUserMessage | undefined) => isSteerIntent(value?.inputIntent);
-  const groupedWithPrevious = isOwnMessage(message) && isOwnMessage(previous);
+  const mcp = message && isMcpMessage(message);
+  const own = !mcp && isOwnMessage(message);
+  const groupedWithPrevious = mcp
+    ? joinsMcpMessage(message, previous)
+    : own && isOwnMessage(previous);
   return {
     groupedWithPrevious,
-    groupedWithNext: isOwnMessage(message) && isOwnMessage(next),
+    groupedWithNext: mcp ? joinsMcpMessage(message, next) : own && isOwnMessage(next),
     continuesSteer: groupedWithPrevious && isSteer(message) && isSteer(previous),
   };
+}
+
+interface UserMessageIntentBadgePresentation {
+  readonly label: string | null;
+  readonly problemLabel?: string;
+  readonly accessibilityLabel: string;
+}
+
+export function resolveUserMessageIntentBadge(
+  intent: OrchestrationV2UserMessageInputIntent | undefined,
+  delivery: ReturnType<typeof resolveUserMessageDelivery>,
+  resolve: M = mSource,
+): UserMessageIntentBadgePresentation | null {
+  if (delivery === null) return null;
+  const label = delivery.isSteer
+    ? resolve(msg({ context: "badge, message sent into the running turn" })`Steer`)
+    : null;
+  switch (delivery.state) {
+    case "failed": {
+      const notSent = resolve(msg("Not sent"));
+      return { label, problemLabel: notSent, accessibilityLabel: notSent };
+    }
+    case "cancelled":
+      return {
+        label,
+        problemLabel: resolve(msg({ context: "steer status" })`Cancelled`),
+        accessibilityLabel: resolve(
+          msg("Stopped before the agent confirmed reading this. It may not have been delivered."),
+        ),
+      };
+    case "unread":
+      return {
+        label: resolve(msg("Steer · waiting to be read")),
+        accessibilityLabel: resolve(
+          msg("Steer waiting for the agent to read it after the running command finishes"),
+        ),
+      };
+    case "delivered":
+      return {
+        label,
+        accessibilityLabel: resolve(
+          intent === "promoted_queued_to_steer"
+            ? msg("Originally queued, then promoted to steer the active turn")
+            : msg("Steered the active turn"),
+        ),
+      };
+  }
 }
