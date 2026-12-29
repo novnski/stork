@@ -643,7 +643,8 @@ export function resolveThreadPreviewText(
   if (raw) {
     const cleaned = raw
       .replace(/```[\s\S]*?```/gu, " ")
-      .replace(/\[([^\]]+)\]\([^)]+\)/gu, "$1")
+      // The server can cut the excerpt in the middle of a link destination.
+      .replace(/\[([^\]]+)\]\([^)]+(?:\)|$)/gu, "$1")
       .replace(/[*_`#>~]+/gu, "")
       .replace(/\s+/gu, " ")
       .trim();
