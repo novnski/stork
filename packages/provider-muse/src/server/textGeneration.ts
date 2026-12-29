@@ -33,11 +33,13 @@ import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
   buildPrContentPrompt,
+  buildRunProgressUpdatePrompt,
   buildThreadTitlePrompt,
 } from "@novnski/provider-core/server/textGenerationPrompts";
 import {
   sanitizeCommitSubject,
   sanitizePrTitle,
+  sanitizeRunProgressUpdate,
   toJsonSchemaObject,
 } from "@novnski/provider-core/server/textGenerationUtils";
 
@@ -395,6 +397,21 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
         modelSelection: input.modelSelection,
       });
     });
+  const generateRunProgressUpdate: ProviderTextGeneration["generateRunProgressUpdate"] = Effect.fn(
+    "MuseTextGeneration.generateRunProgressUpdate",
+  )(function* (input) {
+    const generated = yield* runMuseJson({
+      operation: "generateRunProgressUpdate",
+      ...buildRunProgressUpdatePrompt(input),
+      modelSelection: input.modelSelection,
+    }).pipe(
+      timeoutResponse({
+        operation: "generateRunProgressUpdate",
+        responseTimeout: input.responseTimeout,
+      }),
+    );
+    return { message: sanitizeRunProgressUpdate(generated.message) };
+  });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
   return {
@@ -404,5 +421,6 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateRunProgressUpdate,
   } satisfies ProviderTextGeneration;
 });

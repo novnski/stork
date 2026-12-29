@@ -8,6 +8,9 @@ const isTextGenerationError = Schema.is(TextGenerationError);
 const decodeJsonThreadTitle = Schema.decodeOption(
   Schema.fromJsonString(Schema.Struct({ title: Schema.String })),
 );
+const decodeJsonProgressUpdate = Schema.decodeOption(
+  Schema.fromJsonString(Schema.Struct({ message: Schema.String })),
+);
 
 export function toJsonSchemaObject(schema: Schema.Top): unknown {
   const document = Schema.toJsonSchemaDocument(Schema.toType(schema), {
@@ -71,6 +74,31 @@ export function sanitizeThreadTitle(raw: string): string {
   }
 
   return `${graphemePrefix(normalized, MAX_THREAD_TITLE_CHARS - 3).trimEnd()}...`;
+}
+
+const MAX_RUN_PROGRESS_UPDATE_CHARS = 360;
+const PROGRESS_LABEL_PREFIX =
+  /^(?:#{1,6}\s+|(?:progress|status)\s+update\s*[:—-]\s*|(?:working\s+note|update|status|note)\s*[:—-]\s*)/i;
+const EMPTY_PROGRESS_PLACEHOLDER =
+  /^(?:none|null|n\/a|no(?:\s+new)?\s+update|nothing\s+new|message)\.?$/i;
+
+export function sanitizeRunProgressUpdate(raw: string): string {
+  const decoded = decodeJsonProgressUpdate(raw);
+  const unwrapped = Option.isSome(decoded) ? decoded.value.message : raw;
+  const cleaned = unwrapped
+    .trim()
+    .replace(/^(['"])([\s\S]*)\1$/, "$2")
+    .replace(PROGRESS_LABEL_PREFIX, "")
+    .replace(/\r?\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length === 0 || EMPTY_PROGRESS_PLACEHOLDER.test(cleaned)) {
+    return "";
+  }
+  if (cleaned.length <= MAX_RUN_PROGRESS_UPDATE_CHARS) {
+    return cleaned;
+  }
+  return `${graphemePrefix(cleaned, MAX_RUN_PROGRESS_UPDATE_CHARS - 1).trimEnd()}…`;
 }
 
 function cliLabel(cliName: string): string {

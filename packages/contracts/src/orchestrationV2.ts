@@ -1801,6 +1801,8 @@ export const OrchestrationV2ConversationMessage = Schema.Struct({
   ),
   /** The fresh scheduled session whose question this message answers, which it continues. */
   askingProviderThreadId: Schema.optional(ProviderThreadId),
+  /** Synthesized by Acvila from ongoing work while a run stayed silent. */
+  progressUpdate: Schema.optional(Schema.Literal(true)),
 });
 export type OrchestrationV2ConversationMessage = typeof OrchestrationV2ConversationMessage.Type;
 
@@ -2276,6 +2278,8 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       phase: Schema.optional(AssistantMessagePhase),
       /** The provider sent this mid-turn, apart from the turn's answer. */
       delivery: Schema.optional(Schema.Literal("async")),
+      /** Synthesized by Acvila from ongoing work while a run stayed silent. */
+      progressUpdate: Schema.optional(Schema.Literal(true)),
       messageId: MessageId,
       text: Schema.String,
       textOmitted: DedupedBodyMarker,

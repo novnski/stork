@@ -356,6 +356,7 @@ function resultOfRun(
         ): candidate is Extract<OrchestrationV2TurnItem, { readonly type: "assistant_message" }> =>
           candidate.runId === run.id &&
           candidate.type === "assistant_message" &&
+          candidate.progressUpdate !== true &&
           candidate.text.trim().length > 0,
       )
       .toSorted((left, right) => right.ordinal - left.ordinal)[0] ?? null;
@@ -363,6 +364,7 @@ function resultOfRun(
     (candidate) =>
       candidate.runId === run.id &&
       candidate.role === "assistant" &&
+      candidate.progressUpdate !== true &&
       candidate.text.trim().length > 0,
   );
   // Prefer turn item order; providers can finalize messages with identical timestamps.

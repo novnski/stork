@@ -33,6 +33,8 @@ export type {
   ReviewGuideGenerationResult,
   ThreadTitleGenerationInput,
   ThreadTitleGenerationResult,
+  RunProgressUpdateGenerationInput,
+  RunProgressUpdateGenerationResult,
   TranscriptionPostProcessingInput,
   TranscriptionPostProcessingResult,
 } from "@novnski/provider-core/server/textGeneration";
@@ -47,7 +49,8 @@ type TextGenerationOp =
   | "generateBranchName"
   | "generateThreadTitle"
   | "generateReviewGuide"
-  | "generateTranscriptionPostProcessing";
+  | "generateTranscriptionPostProcessing"
+  | "generateRunProgressUpdate";
 
 const resolveInstance = (
   registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"],
@@ -230,6 +233,27 @@ export const make = Effect.gen(function* () {
           service.generateTranscriptionPostProcessing({ ...input, modelSelection }),
       );
     }),
+    generateRunProgressUpdate: Effect.fn("TextGeneration.generateRunProgressUpdate")(
+      function* (input) {
+        const admitted = yield* Deferred.make<void>();
+        const admissionTimeout = Deferred.await(admitted).pipe(
+          TextGenerationOperations.timeoutResponse({
+            operation: "generateRunProgressUpdate",
+            responseTimeout: input.responseTimeout,
+          }),
+          Effect.andThen(Effect.never),
+        );
+        return yield* generate(
+          "generateRunProgressUpdate",
+          input.modelSelection,
+          input.projectId,
+          (service, modelSelection) =>
+            Deferred.succeed(admitted, undefined).pipe(
+              Effect.andThen(service.generateRunProgressUpdate({ ...input, modelSelection })),
+            ),
+        ).pipe(Effect.raceFirst(admissionTimeout));
+      },
+    ),
     generateThreadTitle: Effect.fn("TextGeneration.generateThreadTitle")(function (input) {
       return generate(
         "generateThreadTitle",

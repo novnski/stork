@@ -39,3 +39,25 @@ describe("generateTranscriptionPostProcessing", () => {
     );
   });
 });
+
+describe("generateRunProgressUpdate", () => {
+  const runUpdate = (rawReply: string) =>
+    fromRunner("test", (request) => decodeJsonReply(request, "test", rawReply))
+      .generateRunProgressUpdate({
+        cwd: "/",
+        userPrompt: "fix pairing",
+        recentActivity: "- Edited (completed): PersonalAccess.ts",
+        elapsedMinutes: 3,
+        modelSelection: { instanceId: ProviderInstanceId.make("test"), model: "test" },
+      })
+      .pipe(Effect.runPromise);
+
+  it("strips leading meta labels and normalizes empty placeholders", async () => {
+    expect(
+      await runUpdate('{"message":"Progress update: Updating desktop tunnel probing now."}'),
+    ).toEqual({
+      message: "Updating desktop tunnel probing now.",
+    });
+    expect(await runUpdate('{"message":"No new update."}')).toEqual({ message: "" });
+  });
+});

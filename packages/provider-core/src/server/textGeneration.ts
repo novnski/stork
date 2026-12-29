@@ -119,10 +119,31 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface RunProgressUpdateGenerationInput {
+  cwd: string;
+  userPrompt: string;
+  previousUpdates?: ReadonlyArray<string> | undefined;
+  todoSummary?: string | undefined;
+  recentActivity: string;
+  elapsedMinutes: number;
+  modelSelection: ModelSelection;
+  projectId?: ProjectId | null | undefined;
+  /** Limits the model's answer, and separately any wait for a provider update. Startup is not counted. */
+  responseTimeout?: `${number} ${Duration.Unit}` | undefined;
+}
+
+export interface RunProgressUpdateGenerationResult {
+  message: string;
+}
+
 export interface ProviderTextGeneration {
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;
+
+  readonly generateRunProgressUpdate: (
+    input: RunProgressUpdateGenerationInput,
+  ) => Effect.Effect<RunProgressUpdateGenerationResult, TextGenerationError>;
 
   readonly generateCommitMessage: (
     input: CommitMessageGenerationInput,

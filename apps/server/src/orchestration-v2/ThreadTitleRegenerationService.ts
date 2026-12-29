@@ -118,7 +118,7 @@ const make = Effect.gen(function* () {
       const forkOrdinal = ordinals.get(runId);
       if (forkOrdinal === undefined) return undefined;
       const messages = source.messages.filter((message) => {
-        if (message.streaming) return false;
+        if (message.streaming || message.progressUpdate === true) return false;
         if (message.runId === null) return source.thread.historyOrigin === "v1_import";
         return (ordinals.get(message.runId) ?? Infinity) <= forkOrdinal;
       });
@@ -191,7 +191,9 @@ const make = Effect.gen(function* () {
               };
       } else {
         context = formatThreadTitleContext(
-          projection.messages.filter((message) => !message.streaming),
+          projection.messages.filter(
+            (message) => !message.streaming && message.progressUpdate !== true,
+          ),
         );
       }
       // A deleted source should not cost the fork its title.

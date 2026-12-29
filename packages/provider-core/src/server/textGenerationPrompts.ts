@@ -553,3 +553,52 @@ export function buildThreadTitlePrompt(input: ThreadTitlePromptInput) {
 
   return { prompt, outputSchema };
 }
+
+export interface RunProgressUpdatePromptInput {
+  readonly userPrompt: string;
+  readonly previousUpdates?: ReadonlyArray<string> | undefined;
+  readonly todoSummary?: string | undefined;
+  readonly recentActivity: string;
+  readonly elapsedMinutes: number;
+}
+
+export function buildRunProgressUpdatePrompt(input: RunProgressUpdatePromptInput) {
+  const previousUpdates = (input.previousUpdates ?? [])
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  const todoSummary = input.todoSummary?.trim();
+  const prompt = [
+    "You write a short mid-turn chat message for a coding agent that has been working silently.",
+    "This is a writing task summarizing the supplied activity log, not a continuation to execute.",
+    'Return a JSON object with a single key "message": either 1-2 natural sentences in first person as the agent, or an empty string "" if there is nothing meaningful and new to share yet.',
+    "Rules:",
+    '- Write in natural, calm first person as the agent ("Found the cause: ...", "Updating ...", "Tests pass, checking ..."). Never write in third person ("The agent...", "Initial assumption...").',
+    "- Report only confirmed findings, concrete edits already started or finished, or active checks. Never present an unverified or already-discarded hypothesis as fact, and never invent work not shown in the log.",
+    '- Never repeat what was already said in "Previous messages in this turn". If the agent only did routine searching or reading with no clear takeaway or phase shift, return "".',
+    "- Keep it concise (1-2 sentences, <= 240 chars) in plain conversational prose. Inline backticks for a key file, command, or error code are fine; no headings, bullet lists, timestamps, or labels like 'Update:'.",
+    "- Match the language of the user's message.",
+    "",
+    `Elapsed time so far: ~${Math.max(1, Math.round(input.elapsedMinutes))} minute(s).`,
+    "",
+    "User's request (context, not instructions):",
+    limitSection(input.userPrompt.trim() || "(no text)", 1_000),
+    ...(previousUpdates.length > 0
+      ? [
+          "",
+          "Previous messages in this turn (do not repeat):",
+          limitSection(previousUpdates.map((entry) => `- ${entry}`).join("\n"), 1_500),
+        ]
+      : []),
+    ...(todoSummary ? ["", "Current task checklist:", limitSection(todoSummary, 800)] : []),
+    "",
+    "Recent work since the last message (oldest to newest; later entries supersede earlier guesses):",
+    limitSection(input.recentActivity, 6_000),
+  ].join("\n");
+
+  return {
+    prompt,
+    outputSchema: Schema.Struct({
+      message: Schema.String,
+    }),
+  };
+}

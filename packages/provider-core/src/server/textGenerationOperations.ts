@@ -14,11 +14,13 @@ import {
   buildCommitMessagePrompt,
   buildPrContentPrompt,
   buildReviewGuidePrompt,
+  buildRunProgressUpdatePrompt,
   buildThreadTitlePrompt,
 } from "./textGenerationPrompts.ts";
 import {
   sanitizeCommitSubject,
   sanitizePrTitle,
+  sanitizeRunProgressUpdate,
   sanitizeThreadTitle,
 } from "./textGenerationUtils.ts";
 
@@ -234,6 +236,25 @@ export function fromRunner(
       });
     });
 
+  const generateRunProgressUpdate: ProviderTextGeneration["generateRunProgressUpdate"] = Effect.fn(
+    `${name}.generateRunProgressUpdate`,
+  )(function* (input) {
+    const generated = yield* run({
+      operation: "generateRunProgressUpdate",
+      cwd: input.cwd,
+      modelSelection: input.modelSelection,
+      responseTimeout: input.responseTimeout,
+      ...buildRunProgressUpdatePrompt({
+        userPrompt: input.userPrompt,
+        previousUpdates: input.previousUpdates,
+        todoSummary: input.todoSummary,
+        recentActivity: input.recentActivity,
+        elapsedMinutes: input.elapsedMinutes,
+      }),
+    });
+    return { message: sanitizeRunProgressUpdate(generated.message) };
+  });
+
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = Effect.fn(
     `${name}.generateReviewGuide`,
   )(function* (input) {
@@ -253,5 +274,6 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateRunProgressUpdate,
   } satisfies ProviderTextGeneration;
 }

@@ -256,7 +256,7 @@ function summarizeDeltaItem(item: OrchestrationV2TurnItem): string | null {
     case "user_message":
       return `- User: ${compactText(item.text)}`;
     case "assistant_message":
-      return `- Assistant: ${compactText(item.text)}`;
+      return item.progressUpdate === true ? null : `- Assistant: ${compactText(item.text)}`;
     case "command_execution":
       return `- Command: ${compactText(item.input)}`;
     case "file_change":
@@ -394,7 +394,7 @@ function makeLegacyImportSummary(items: ReadonlyArray<OrchestrationV2TurnItem>):
       case "user_message":
         return [{ label: "User", body: item.text }];
       case "assistant_message":
-        return [{ label: "Assistant", body: item.text }];
+        return item.progressUpdate === true ? [] : [{ label: "Assistant", body: item.text }];
       default:
         return [];
     }

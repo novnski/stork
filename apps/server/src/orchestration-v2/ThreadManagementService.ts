@@ -1553,7 +1553,10 @@ const make = Effect.gen(function* () {
           turnItemRunIds: [run.id],
         });
         return turnItems.some(
-          (item) => item.type === "assistant_message" && item.text.trim().length > 0,
+          (item) =>
+            item.type === "assistant_message" &&
+            item.progressUpdate !== true &&
+            item.text.trim().length > 0,
         );
       });
       // Callers read only the named run, so a wake that ended without a reply names the run that
