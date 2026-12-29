@@ -22,10 +22,12 @@ test(
     });
     await browser.setViewport({ width: 1440, height: 1000 });
     await acvila.open(thread);
-    await screen.getByRole("button", "Toggle thread details panel").tap();
     await screen.getByRole("textbox").fill(text);
     await screen.getByRole("textbox").press("Enter");
-    await screen.getByText("second fixture turn complete", { exact: false }).waitFor();
+    await browser
+      .locator(".messages-timeline-scroll")
+      .getByText("second fixture turn complete", { exact: false })
+      .waitFor();
     await screen.getByRole("button", "Show full message").tap();
 
     const position = (draft: boolean, place: boolean) =>
@@ -75,10 +77,17 @@ test(
           requestAnimationFrame(() => requestAnimationFrame(() => resolve(null))),
         ),
     );
-    let timelineBefore = await position(false, true);
-    if (Math.abs(timelineBefore - 48) > 2) timelineBefore = await position(false, true);
-    if (Math.abs(timelineBefore - 48) > 2)
-      throw new Error(`The conversation did not settle at the reading position: ${timelineBefore}`);
+    const placeAtReadingPosition = async (draft: boolean) => {
+      let offset = await position(draft, true);
+      if (Math.abs(offset - 48) > 2) offset = await position(draft, true);
+      if (Math.abs(offset - 48) > 2) {
+        throw new Error(
+          `The ${draft ? "draft" : "conversation"} did not settle at the reading position: ${offset}`,
+        );
+      }
+      return offset;
+    };
+    const timelineBefore = await placeAtReadingPosition(false);
     await app.screenshot("conversation-panel-closed");
     await screen.getByRole("button", "Toggle right panel").tap();
     const timelineAfter = await position(false, false);
@@ -86,9 +95,7 @@ test(
     await screen.getByRole("button", "Toggle right panel").tap();
 
     await screen.getByRole("textbox").fill(text);
-    const draftBefore = await position(true, true);
-    if (Math.abs(draftBefore - 48) > 2)
-      throw new Error("The draft did not settle at the reading position");
+    const draftBefore = await placeAtReadingPosition(true);
     await app.screenshot("draft-panel-closed");
     await screen.getByRole("button", "Toggle right panel").tap();
     const draftAfter = await position(true, false);
