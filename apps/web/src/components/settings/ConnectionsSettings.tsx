@@ -20,6 +20,7 @@ import {
 import { errorDisplayMessage, thrownErrorMessage } from "@novnski/client-runtime/errors";
 
 import { managedCapabilityDenial } from "@novnski/client-runtime/contract-labels";
+import { PersonalAccessRow } from "./PersonalAccessRow";
 import { SessionPermissions } from "./SessionPermissions";
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronRightIcon, EllipsisIcon, PencilIcon, PinIcon, PinOffIcon } from "@novnski/icons";
@@ -1175,7 +1176,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           : tailscaleEnabled
             ? gt`Tailscale is enabled, waiting for MagicDNS HTTPS endpoint. Make sure Tailscale is signed in and HTTPS is enabled in your tailnet DNS settings.`
             : canSetUpTailscaleServe
-              ? gt`Recommended for remote control from your phone anywhere. Exposes Acvila privately over Tailscale HTTPS.`
+              ? gt`Connect privately over Tailscale HTTPS.`
               : gt`Install and sign in to Tailscale on this machine and your phone for private HTTPS access from anywhere.`
       }
       control={
@@ -1257,7 +1258,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             }
           />
         ) : desktopServerExposureState ? (
-          gt`Only this machine can connect over local Wi-Fi. Enable Tailscale HTTPS above to connect from anywhere.`
+          gt`Local network access is off.`
         ) : (
           gt`Loading…`
         )
@@ -1449,6 +1450,18 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             ) : null}
             {canManageLocalBackend && desktopBridge ? (
               <>
+                {desktopBridge.personalAccess &&
+                accessEnvironmentId &&
+                canWriteAccess &&
+                canReadAccess ? (
+                  <PersonalAccessRow
+                    key={accessEnvironmentId}
+                    command={desktopBridge.personalAccess}
+                    environmentId={accessEnvironmentId}
+                    managed={remoteClientsDenial}
+                    links={visibleDesktopPairingLinks}
+                  />
+                ) : null}
                 {renderNetworkAccessRow()}
                 {renderEndpointRows()}
                 {renderTailscaleRow()}

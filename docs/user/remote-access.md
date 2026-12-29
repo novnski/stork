@@ -2,50 +2,34 @@
 
 Drive Acvila from your phone, a web browser, or another desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
 
-## Acvila Connect (recommended)
+## Pair a phone over the internet from a Mac
 
-Acvila Connect links your host to your other devices without router port-forwarding. When a device can reach the host over your LAN or Tailscale, the desktop and mobile apps connect directly instead, which is faster and allows attachments up to 2 GB. This needs no setup. On Windows, allow Acvila when Windows Firewall asks.
+Use this option to reach the Mac from cellular or another Wi-Fi network. The phone needs only Acvila. The Mac needs the [Cloudflare CLI](https://developers.cloudflare.com/cf/get-started/) (`cf`) signed in with permission to manage tunnels and DNS for an active domain. Acvila downloads and checks the tunnel connector when needed.
 
-- **Desktop host**: Open **Settings → Sharing & access**, sign in, and turn on **Acvila Connect** (note: closing the desktop app's last window stops its local server—use the [background service](./background-service.md) for unattended access).
-- **CLI / headless host**: Run `acvila up` (or `acvila connect` / `acvila up --connect --lan --yes` for non-interactive scripts) and complete the printed sign-in link on any device. Check status with `acvila status [--json]`.
-- **Other devices**: Sign in to the same Acvila Connect account. Every environment on the account is added and connects by itself. To leave one out on a device, switch it off or remove it in **Settings → Environments**. A removed environment stays removed on that device until you add it again or sign out.
+1. In the Mac app, open **Settings → Connections → Sharing & access → Remote access**. Choose **Set up**, select a domain, then choose **Enable remote access**.
+2. In Acvila on your phone, add an environment and scan the displayed QR code. If this Mac is already saved, open its settings and choose **Add route** instead. A new DNS record can take a few minutes to work.
+3. Switch off Wi-Fi on the phone, reopen Acvila on cellular and check that you can open a thread. Keep the Mac plugged in, online, logged in and awake with the lid open. You can lock the screen. Leave the Mac app running. Quitting stops the tunnel, and reopening Acvila restores it.
 
-### Add a machine without signing in on it
+The code grants control of the Mac through Acvila. Keep it private. It works once and expires after five minutes. The app saves a device key and renews its session automatically. After 30 days of inactivity, pair again. To add another phone, choose **Pair phone**.
 
-On the machine you want to add, run this command with a verified email address on your Acvila account. Check the address carefully. Whoever owns it can approve the request and control this machine.
+The random hostname is public. The connection uses HTTPS and Cloudflare can see the traffic. Choose Tailscale if you need a private network. The phone uses the Cloudflare address on both Wi-Fi and cellular unless you add another route. The tunnel does not publish Acvila's web interface.
 
-```sh
-acvila connect --for you@example.com
-```
-
-Save the code the command prints. You can close the terminal. In the Acvila desktop app, click the Acvila Connect notification to review the request. The machine supplies its own name. Only select **Add machine** if the code matches the one you saved. The background service connects it automatically.
-
-Closing the notification, selecting **Not now**, or rejecting a request mutes join notifications for this account on this desktop for 24 hours. Requests made during that time stay silent. To turn off these notifications, go to **Settings → General → Notifications → Acvila Connect join requests**.
-
-To review pending requests on any signed-in device, open your account menu → **Acvila Connect**. Requests last up to 7 days and can expire earlier if the list fills up. If your request disappears before you approve it, run the command again and compare the new code.
-
-Run `acvila connect request status` to check progress or `acvila connect request cancel` to withdraw the request. If setup fails after the machine uses your approval, run the command again and approve the new code.
+**Disable** disconnects phones using the tunnel and keeps the address for later. **Remove tunnel** also deletes its Cloudflare DNS record and tunnel. Revoke a lost phone in **Sharing & access** to end its session across routes.
 
 ### Name your environments
 
 Environments use their machine's name. To rename one on every device, choose **Rename…** from its menu in **Settings → Environments**, run `acvila environment name "Big Box"` on the host, or set `"environmentName"` in its `userdata/settings.json`. Connected devices show the new name right away.
 
-### Approve new devices
-
-By default, any device signed into your Acvila Connect account can connect. Turn on **Require approval for new devices** in **Settings → Sharing & access** on the host so new devices must present a short code (valid 10 minutes) that you approve from an existing device or via `acvila auth connect-device approve <code>`. Revoke devices anytime in **Settings → Sharing & access** or `acvila auth connect-device revoke <code>`.
-
 ## Pair over a LAN or private network
 
 - **Desktop host**: Enable **Settings → Sharing & access → Network access** (restarts desktop) and create a one-time pairing link.
 - **CLI host**: Run `acvila up --lan` (background service) or `acvila serve --lan` (foreground), then run `acvila pair` to generate a QR code / pairing URL (`acvila://pair` opens directly in the desktop app).
-- **Remote HTTPS web access**: Requires an HTTPS endpoint (Acvila Connect or Tailscale HTTPS). For plain HTTP on a LAN, open the direct pairing URL in a local browser or pair from the desktop/mobile app. For custom CAs on Android, install the CA certificate in Android security settings.
+- **Remote HTTPS web access**: Requires an HTTPS endpoint such as Tailscale HTTPS. For plain HTTP on a LAN, open the direct pairing URL in a local browser or pair from the desktop/mobile app. For custom CAs on Android, install the CA certificate in Android security settings.
 - **Session lifetime**: Paired devices stay signed in while active; sessions unused for 30 days must re-pair.
 
 ### Reach one machine several ways
 
-A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH, Acvila Connect). Acvila learns LAN and Tailscale routes from any host that has Acvila Connect or network access on. It reconnects over the route that worked last, then moves to a higher-priority route once that one is connected, so switching never interrupts your session. Reorder or add routes in **Settings → Environments** (**Add route**).
-
-Routes Acvila finds for a machine you added through Acvila Connect still sign in through Acvila Connect, so they stop working within an hour if Acvila Connect is unreachable. To make one independent, choose **Pair directly** on that route while you are connected through Acvila Connect. The button appears only when the machine runs a Acvila version that supports it; update the machine if you don't see it. The host then lists this device under **Sharing & access** like any paired device, and you can revoke it there. Signing out of Acvila Connect, or switching accounts, removes these routes from the device.
+Manage the addresses for a machine in **Settings → Environments → Add route**. You can keep a LAN or Tailscale route alongside the public address. Acvila reconnects over the last working route and moves to a higher-priority route when it is ready. Pair a plain HTTP route separately. Credentials from HTTPS are never sent over plain HTTP.
 
 ### Tailscale HTTPS
 
@@ -141,7 +125,6 @@ Manage pairing links and active client sessions in **Settings → Sharing & acce
 With several environments, **Clients** at the top of that page lists every client once, with when it last connected to each environment. Open a device to revoke it on every connected environment that lists it and that you can manage. The app names any environment where it may still have access, so you can try again there. Clients that only look alike stay separate sessions, because Acvila can't tell whether they are the same device. If a device you revoke is also listed as a separate client, revoke that one too.
 
 - **Scoped tokens**: Pass `--scope <scope>` (repeatable) to `acvila pair`, `acvila auth pairing create`, or `acvila auth session issue` to restrict permissions (e.g. `orchestration:read`, `source-control:write`, `filesystem:read`, `filesystem:write`, `terminal:operate`, `relay:configure`). Re-pair with a fresh link to change an existing client's scopes.
-- **Deregister from Acvila Connect**: Open your account menu → **Acvila Connect → Deregister** (or `acvila connect unlink` / `acvila connect logout` on CLI hosts). Idle tunnels are automatically cleaned up after 5–10 minutes offline and recreated on reconnect (hosts on older versions offline for 7+ days need an update first).
 - Treat pairing URLs and codes as passwords—never paste them into logs or screenshots.
 
 ## Desktop app as a remote only
@@ -150,4 +133,4 @@ Switch off **Settings → Environments → Local environment** in the desktop ap
 
 ## Troubleshooting
 
-See [Acvila Connect troubleshooting](./acvila-connect-troubleshooting.md) for step-by-step connection diagnostics, and [Outside agents](./outside-agents.md) for MCP connections.
+If the Mac is online but your phone cannot connect, check **Remote access** on the Mac, try cellular, and confirm the phone still has a session in **Sharing & access**. For MCP connections, see [Outside agents](./outside-agents.md).

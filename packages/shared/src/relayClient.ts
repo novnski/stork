@@ -488,18 +488,21 @@ export const makeCloudflaredRelayClient = Effect.fn("cloudflared.make")(function
     report: (stage: RelayClientInstallProgressStage) => Effect.Effect<void>,
   ) {
     yield* report("downloading");
-    const response = yield* httpClient.execute(HttpClientRequest.get(asset.url)).pipe(
-      Effect.timeout(CLOUDFLARED_DOWNLOAD_TIMEOUT),
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.mapError(
-        (cause) =>
-          new RelayClientInstallError({
-            reason: "download_failed",
-            message: "Could not download the relay client.",
-            cause,
-          }),
-      ),
-    );
+    const response = yield* httpClient
+      .pipe(HttpClient.followRedirects(5))
+      .execute(HttpClientRequest.get(asset.url))
+      .pipe(
+        Effect.timeout(CLOUDFLARED_DOWNLOAD_TIMEOUT),
+        Effect.flatMap(HttpClientResponse.filterStatusOk),
+        Effect.mapError(
+          (cause) =>
+            new RelayClientInstallError({
+              reason: "download_failed",
+              message: "Could not download the relay client.",
+              cause,
+            }),
+        ),
+      );
     const bytes = new Uint8Array(
       yield* response.arrayBuffer.pipe(
         Effect.timeout(CLOUDFLARED_DOWNLOAD_TIMEOUT),

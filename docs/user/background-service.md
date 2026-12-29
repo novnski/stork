@@ -22,9 +22,9 @@ Install the `acvila` CLI first ([Command line](./install.md#command-line)), then
 
 ## Local network access
 
-With Acvila Connect on, your signed-in desktop and mobile apps connect directly over your LAN or Tailscale when they can reach the host there, and through Acvila Connect otherwise. There is nothing to turn on. A Linux virtual machine opens only Tailscale by itself, because its other network can belong to a hosting provider. If it is on your own LAN, run `acvila up --lan`. Direct connections use plain HTTP, so on a network you don't trust, add `ACVILA_HOST=127.0.0.1` to `service.env` to keep every connection inside Acvila Connect.
+For [phone access using Cloudflare](./remote-access.md#pair-a-phone-over-the-internet-from-a-mac), keep the Mac app running. The desktop app manages that tunnel. A separate service cannot use the same Acvila home at the same time.
 
-To pair devices over your LAN or tailnet without Acvila Connect, run `acvila up --lan` (sets `ACVILA_LAN=true` in `service.env`), or `acvila up --no-lan` to stop. `ACVILA_HOST` overrides `ACVILA_LAN`.
+To pair devices over your LAN or tailnet, run `acvila up --lan` (sets `ACVILA_LAN=true` in `service.env`), or `acvila up --no-lan` to stop. `ACVILA_HOST` overrides `ACVILA_LAN`.
 
 ## Configure the service environment
 
@@ -43,8 +43,6 @@ ACVILA_HOST=127.0.0.1
 - **Linux**: Requires systemd user services with lingering enabled so Acvila starts at boot and survives logout.
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `acvila` path in `~/Library/LaunchAgents/com.novnski.acvila.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
 - **Windows**: Runs windowless via Task Scheduler (`acvila-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
-
-> Note: Signing out of Acvila Connect does not stop or uninstall the background service.
 
 ## Keep the server responsive under memory pressure (Linux)
 
@@ -86,8 +84,6 @@ Run `acvila service status` on the host to see the log path and health checks:
 | `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                               |
 | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status acvila.service`, then run `acvila service install`.                                                 |
 | `restart-pending`                      | Run `acvila service restart` to switch to the newly installed version.                                                                         |
-
-For Acvila Connect issues, see [Acvila Connect troubleshooting](./acvila-connect-troubleshooting.md).
 
 ## Reclaim database space
 

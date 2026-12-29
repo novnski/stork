@@ -1,4 +1,5 @@
 export * as Discovery from "./discovery.ts";
+export * as DeviceSigner from "./deviceSigner.ts";
 export * as DpopProof from "./dpopProof.ts";
 export * from "./cloudAccountService.ts";
 export * from "./errorPresentation.ts";

@@ -1,4 +1,6 @@
 import {
+  PersonalAccessCommand,
+  PersonalAccessState,
   DesktopServerExposureModeSchema,
   DesktopServerExposureStateSchema,
 } from "@novnski/contracts/ipc";
@@ -6,10 +8,20 @@ import { AdvertisedEndpoint } from "@novnski/contracts/remoteAccess";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import * as PersonalAccess from "../../backend/PersonalAccess.ts";
 import * as DesktopLifecycle from "../../app/DesktopLifecycle.ts";
 import * as DesktopServerExposure from "../../backend/DesktopServerExposure.ts";
 import * as IpcChannels from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
+
+export const personalAccess = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.PERSONAL_ACCESS_CHANNEL,
+  payload: PersonalAccessCommand,
+  result: PersonalAccessState,
+  handler: Effect.fn("desktop.ipc.personalAccess")(function* (command) {
+    return yield* (yield* PersonalAccess.PersonalAccess).command(command);
+  }),
+});
 
 const SetTailscaleServeEnabledInput = Schema.Struct({
   enabled: Schema.Boolean,

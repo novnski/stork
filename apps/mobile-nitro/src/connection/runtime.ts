@@ -11,9 +11,10 @@ import * as Layer from "effect/Layer";
 import * as Atom from "effect/reactivity/Atom";
 import { Platform } from "nitro-ui-core";
 
+import { DeviceSigner } from "@novnski/client-runtime/relay";
+import { acvilaPlatform, toArrayBuffer } from "../platform/native.ts";
 import * as Crypto from "../platform/crypto.ts";
 import { platformFetch } from "../platform/globals.ts";
-import { acvilaPlatform } from "../platform/native.ts";
 import { markStartupPhase, startupTraceIsActive } from "../platform/startupTrace.ts";
 import * as NitroWebSocket from "../platform/webSocket.ts";
 import * as BackgroundActivity from "./backgroundActivity.ts";
@@ -131,6 +132,15 @@ const layerHost = Layer.mergeAll(
   NitroWebSocket.layer,
   layerRemoteHttpClient(traceStartupFetch),
   Crypto.layer,
+  DeviceSigner.layer({
+    read: async (key) => acvilaPlatform().getSecureItem(key),
+    write: async (key, value) => acvilaPlatform().setSecureItem(key, value),
+    generate: async () => new Uint8Array(acvilaPlatform().generateDpopKey()),
+    matches: async (secret, point) =>
+      acvilaPlatform().dpopKeyMatches(toArrayBuffer(secret), toArrayBuffer(point)),
+    sign: async (secret, message) =>
+      new Uint8Array(acvilaPlatform().signDpop(toArrayBuffer(secret), toArrayBuffer(message))),
+  }).pipe(Layer.provide(Crypto.layer)),
   ConnectionStorage.layer,
   ConnectionPlatform.layer,
 );

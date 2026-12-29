@@ -16,6 +16,7 @@ import { hotSwappableAtomRuntime } from "../lib/hot-swappable-atom-runtime";
 import * as Runtime from "../lib/runtime";
 import { appAtomRegistry } from "../state/atom-registry";
 import * as BackgroundActivity from "./background-activity";
+import * as DeviceSigner from "./deviceSigner";
 import * as ConnectionPlatform from "./platform";
 
 declare const module: { readonly hot?: FoundationHotModule } | undefined;
@@ -50,6 +51,7 @@ type ConnectionLayerSource =
   | typeof Connection.layer
   | typeof layerSnapshotLoader
   | typeof Runtime.layer
+  | typeof DeviceSigner.layer
   | typeof ConnectionPlatform.layer
   | typeof BackgroundActivity.layerObserver
   | typeof BackgroundActivity.layerReporter;
@@ -70,6 +72,7 @@ const layerProvidedClientConnection = layerClientState.pipe(
     Layer.mergeAll(
       Runtime.layer,
       layerProvidedConnectionPlatform,
+      DeviceSigner.layer,
       BackgroundActivity.layerObserver,
     ),
   ),

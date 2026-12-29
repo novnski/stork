@@ -1,5 +1,6 @@
 import { msg } from "gt-i18n";
 import { detailFromError, translatableDetail } from "../errors/translatable.ts";
+import { PAIRING_CODE_ALPHABET, PAIRING_CODE_LENGTH } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { ExecutionEnvironmentDescriptor } from "@novnski/contracts/environment";
 import type { DesktopSshEnvironmentTarget } from "@novnski/contracts/ipc";
@@ -58,6 +59,53 @@ import {
   signsInThroughConnect,
   sshTargetKey,
 } from "./routes.ts";
+
+const personalHost = /^acvila-[a-f0-9]{24}\./u;
+const scanToken = new RegExp(`^[${PAIRING_CODE_ALPHABET}]{${PAIRING_CODE_LENGTH}}$`, "iu");
+
+export function personalPairingUrl(origin: string, environmentId: EnvironmentId, token: string) {
+  const url = new URL("/pair", origin);
+  url.hash = new URLSearchParams({ token, machine: environmentId }).toString();
+  return url.href;
+}
+
+/** Only a deliberate camera scan of the desktop's complete HTTPS link may submit itself. */
+export function scannedMachine(value: string) {
+  try {
+    const url = new URL(value);
+    const params = new URLSearchParams(url.hash.slice(1));
+    const machine = params.get("machine");
+    return url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      !url.search &&
+      url.pathname === "/pair" &&
+      personalHost.test(url.hostname) &&
+      url.hash.split("&").length === 2 &&
+      machine &&
+      scanToken.test(params.get("token") ?? "")
+      ? machine
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// The visible host and code don't contain the expected environment. Retain the original
+// link on a retry, but never substitute it for edits to either field.
+export function pairingFormUrl(original: string, manual: string): string {
+  if (!scannedMachine(original)) return manual;
+  try {
+    const scanned = resolveRemotePairingTarget({ pairingUrl: original });
+    const fields = resolveRemotePairingTarget({ pairingUrl: manual });
+    return scanned.httpBaseUrl === fields.httpBaseUrl && scanned.credential === fields.credential
+      ? original
+      : manual;
+  } catch {
+    return manual;
+  }
+}
 
 export interface PairingConnectionInput {
   readonly pairingUrl?: string;
@@ -149,14 +197,16 @@ const preparePairingRegistration = Effect.fn(
   "clientRuntime.connection.onboarding.preparePairingRegistration",
 )(function* (input: PairingConnectionInput) {
   const target = yield* resolvePairingTarget(input);
+  const machine = scannedMachine(input.pairingUrl ?? "");
   const presentation = yield* ClientCapabilities.ClientPresentation;
   const descriptor = yield* fetchRemoteEnvironmentDescriptor({
     httpBaseUrl: target.httpBaseUrl,
   }).pipe(Effect.mapError(mapRemoteEnvironmentError));
   // Checked before redeeming the one-time code, so a wrong link is not spent.
   if (
-    input.expectedEnvironmentId !== undefined &&
-    descriptor.environmentId !== input.expectedEnvironmentId
+    (input.expectedEnvironmentId !== undefined &&
+      descriptor.environmentId !== input.expectedEnvironmentId) ||
+    (machine !== null && descriptor.environmentId !== machine)
   ) {
     return yield* differentMachineError(descriptor.label);
   }
@@ -217,6 +267,12 @@ const preparePairingRegistration = Effect.fn(
         accessToken: access.access_token,
         expiresAtEpochMs: (yield* Clock.currentTimeMillis) + access.expires_in * 1_000,
       }),
+    });
+  }
+  if (machine !== null || personalHost.test(new URL(target.httpBaseUrl).hostname)) {
+    return yield* new ConnectionBlockedError({
+      reason: "authentication",
+      ...translatableDetail(msg("Could not load relay DPoP proof key.")),
     });
   }
   const access = yield* bootstrapRemoteBearerSession({

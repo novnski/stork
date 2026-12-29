@@ -1,3 +1,4 @@
+import { ConnectionOnboarding } from "@novnski/client-runtime/connection";
 import { runAtomCommand } from "@novnski/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 import { msg } from "gt-i18n";
@@ -46,6 +47,7 @@ export function AddEnvironmentScreen() {
   const params = useRoute().params as SettingsRoutes["AddEnvironment"];
   const linkedPairingUrl = params?.pairingUrl ?? "";
   const [prefilledFrom, setPrefilledFrom] = useState(linkedPairingUrl);
+  const [originalUrl, setOriginalUrl] = useState(linkedPairingUrl);
   const [host, setHost] = useState(() => parsePairingUrl(linkedPairingUrl).host);
   const [code, setCode] = useState(() => parsePairingUrl(linkedPairingUrl).code);
   // Remounts the uncontrolled fields when a scan or a pasted link fills them.
@@ -56,7 +58,9 @@ export function AddEnvironmentScreen() {
   const [scannerPaused, setScannerPaused] = useState(false);
   const connectDisabled = connecting || host.trim() === "";
 
-  const fill = (next: { readonly host: string; readonly code: string }) => {
+  const fill = (value: string) => {
+    const next = parsePairingUrl(value);
+    setOriginalUrl(value);
     setHost(next.host);
     setCode(next.code);
     setFieldsKey((key) => key + 1);
@@ -65,7 +69,7 @@ export function AddEnvironmentScreen() {
   if (linkedPairingUrl !== prefilledFrom) {
     setPrefilledFrom(linkedPairingUrl);
     if (linkedPairingUrl !== "") {
-      fill(parsePairingUrl(linkedPairingUrl));
+      fill(linkedPairingUrl);
       setError(null);
     }
   }
@@ -74,7 +78,7 @@ export function AddEnvironmentScreen() {
     // Split a pasted link only: refilling remounts the fields, which would end typing mid-link.
     const pasted = value.length - host.length > 1;
     const pairing = parsePairingUrl(value);
-    if (pasted && pairing.code) fill(pairing);
+    if (pasted && pairing.code) fill(value);
     else setHost(value);
     setError(null);
   };
@@ -94,12 +98,15 @@ export function AddEnvironmentScreen() {
     if (choice === 1) acvilaPlatform().openAppSettings();
   };
 
+  const submittingScan = useRef(false);
   const onScan = (data: string) => {
-    if (scannerPaused) return;
+    if (scannerPaused || connecting || submittingScan.current) return;
     try {
-      fill(parsePairingUrl(extractPairingUrlFromQrPayload(data)));
+      const url = extractPairingUrlFromQrPayload(data);
+      fill(url);
       setScannerPaused(true);
       setError(null);
+      if (ConnectionOnboarding.scannedMachine(url)) submit(url);
     } catch (scanError) {
       setScannerPaused(true);
       void showAlert(
@@ -111,23 +118,27 @@ export function AddEnvironmentScreen() {
     }
   };
 
-  const submit = () => {
-    if (connectDisabled) return;
+  const submit = (url?: string) => {
+    if (submittingScan.current || (!url && connectDisabled)) return;
+    submittingScan.current = true;
     dismissKeyboard();
     setConnecting(true);
     setError(null);
-    void runAtomCommand(appAtomRegistry, connectPairingUrl, buildPairingUrl(host, code)).then(
-      (result) => {
-        if (!mountedRef.current) return;
-        setConnecting(false);
-        if (result._tag !== "Success") {
-          setError(firstError(result.cause));
-          return;
-        }
-        if (!navigation.isFocused()) return;
-        navigation.goBack();
-      },
-    );
+    void runAtomCommand(
+      appAtomRegistry,
+      connectPairingUrl,
+      url ?? ConnectionOnboarding.pairingFormUrl(originalUrl, buildPairingUrl(host, code)),
+    ).then((result) => {
+      submittingScan.current = false;
+      if (!mountedRef.current) return;
+      setConnecting(false);
+      if (result._tag !== "Success") {
+        setError(firstError(result.cause));
+        return;
+      }
+      if (!navigation.isFocused()) return;
+      navigation.goBack();
+    });
   };
 
   const cameraActive = cameraGranted && !scannerPaused;
@@ -150,7 +161,7 @@ export function AddEnvironmentScreen() {
               systemImage: "checkmark",
             },
           ],
-          onSelect: submit,
+          onSelect: () => submit(),
         }}
       />
       <ScrollPage

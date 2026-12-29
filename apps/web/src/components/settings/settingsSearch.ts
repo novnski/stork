@@ -1571,6 +1571,16 @@ const SETTINGS_SEARCH_ITEMS = [
     localBackendManagementOnly: true,
   },
   {
+    id: "personal-access",
+    title: msg("Remote access"),
+    to: "/settings/access",
+    targetId: "connections-environment",
+    searchTerms: [msg("Cloudflare Tunnel"), msg("Pair phone")],
+    desktopOnly: true,
+    macOnly: true,
+    localBackendManagementOnly: true,
+  },
+  {
     id: "tailscale-https",
     title: msg("Tailscale HTTPS"),
     to: "/settings/access",

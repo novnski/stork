@@ -526,6 +526,24 @@ export const DesktopServerExposureModeSchema = Schema.Literals([
   "network-accessible",
 ]);
 
+export const PersonalAccessCommand = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("enable"),
+    zone: Schema.String,
+    environmentId: Schema.String,
+  }),
+  Schema.Struct({ action: Schema.Literals(["status", "zones", "disable", "remove"]) }),
+]);
+export type PersonalAccessCommand = typeof PersonalAccessCommand.Type;
+
+export const PersonalAccessState = Schema.Struct({
+  phase: Schema.Literals(["off", "starting", "online", "unreachable", "error"]),
+  hostname: Schema.optionalKey(Schema.String),
+  zones: Schema.optionalKey(Schema.Array(Schema.String)),
+  error: Schema.optionalKey(Schema.String),
+});
+export type PersonalAccessState = typeof PersonalAccessState.Type;
+
 export interface DesktopServerExposureState {
   mode: DesktopServerExposureMode;
   endpointUrl: string | null;
@@ -1269,6 +1287,7 @@ export interface DesktopBridge {
   /** Fires with a prompt's request id once it is answered, cancelled, expired or abandoned. */
   onSshPasswordPromptSettled: (listener: (requestId: string) => void) => () => void;
   resolveSshPasswordPrompt: (requestId: string, password: string | null) => Promise<void>;
+  personalAccess?: (input: PersonalAccessCommand) => Promise<PersonalAccessState>;
   getServerExposureState: () => Promise<DesktopServerExposureState>;
   setServerExposureMode: (mode: DesktopServerExposureMode) => Promise<DesktopServerExposureState>;
   setTailscaleServeEnabled: (input: {
