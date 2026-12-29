@@ -92,7 +92,8 @@ The last matching rule in `keybindings.json` wins, even across different command
 - `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages.
 - On desktop, `Ctrl+Tab` (`thread.next`) and `Ctrl+Shift+Tab` (`thread.previous`) cycle through the sidebar in the same order as `mod+1` through `mod+9`. Browsers reserve these shortcuts for tabs.
 - To switch by visit history, assign shortcuts to `thread.recent.next` and `thread.recent.previous` in **Settings → Keybindings**. With a Ctrl shortcut, hold Ctrl to see the list, press Tab to move, then release Ctrl to open the selected thread. Press Escape to cancel.
-- `chat.new` / `chat.newLocal` / `chat.newWithoutProject` (`mod+alt+n`): Start new threads using your [new-thread defaults](./thread-sidebar.md#start-a-thread) or [without a project](./thread-sidebar.md#start-without-a-project).
+- `mod+n` (`chat.new`) opens a blank draft in the current project, checkout and branch. With no thread open, Acvila uses the selected project, the last project you used or the first available project. If none are available, it offers [No project](./thread-sidebar.md#start-without-a-project) where supported.
+- `mod+shift+n` (`chat.newLocal`) uses the project's [new-thread defaults](./thread-sidebar.md#start-a-thread). `mod+alt+n` (`chat.newWithoutProject`) starts without a project.
 
 ## Reserved and platform shortcuts
 

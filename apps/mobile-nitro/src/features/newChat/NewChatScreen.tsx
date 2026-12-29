@@ -178,7 +178,7 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
   const clone = useAtomValue(projectCloneAtom(environmentId, project?.id ?? null));
   const cloning = clone !== null && clone !== "pending" && clone.phase !== "done";
   const environmentReady = environmentId !== null && readEnvironmentReady(environmentId);
-  const gitMenu = useDraftGitMenu(isScratchDraft ? null : project, navigation);
+  const gitMenu = useDraftGitMenu(isScratchDraft ? null : context.checkoutProject, navigation);
   const screenFocused = useIsFocused();
   // The model chip and picker read the draft's project for its default model. A pushed picker may
   // be choosing No project, so the fallback waits until this screen is focused again.
@@ -446,8 +446,14 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
   const workspaceControls = (
     <View layout={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 2 }}>
       <InlineControl
-        icon={<WorkspaceIcon worktree={worktree} />}
-        label={worktree ? m(msg("New worktree")) : m(msg("Current checkout"))}
+        icon={<WorkspaceIcon worktree={worktree || Boolean(draft.worktreePath)} />}
+        label={
+          worktree
+            ? m(msg("New worktree"))
+            : draft.worktreePath
+              ? m(msg("Current worktree"))
+              : m(msg("Current checkout"))
+        }
         {...(context.canWorktree
           ? {
               onPress: () => updateNewChat({ workspaceMode: worktree ? "local" : "worktree" }),

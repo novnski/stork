@@ -122,11 +122,14 @@ export function useNewChatContext(draft: NewChatDraft) {
     (drafts) =>
       drafts[`${draft.environmentId}:${draft.threadId}`]?.newChat?.projectId === draft.projectId,
   );
+  const pinnedProject = hasSavedProject || Boolean(draft.worktreePath);
   const explicitProject =
-    draft.projectId === null || (hasSavedProject && draft.environmentId !== environmentId)
+    draft.projectId === null || (pinnedProject && draft.environmentId !== environmentId)
       ? null
       : (environmentAllProjects.find((entry) => entry.id === draft.projectId) ?? null);
-  const project = explicitProject ?? (hasSavedProject ? null : fallbackProject);
+  const project = explicitProject ?? (pinnedProject ? null : fallbackProject);
+  const checkoutProject =
+    project && draft.worktreePath ? { ...project, workspaceRoot: draft.worktreePath } : project;
   const isScratchDraft =
     project !== null && isScratchProject(project, config?.scratchWorkspaceRoot);
   // The project's name as the thread list groups it (its repository), like apps/mobile's heading.
@@ -150,17 +153,22 @@ export function useNewChatContext(draft: NewChatDraft) {
   const scratchReady = scratchOffered && target?.connected === true;
 
   const branchesResult = useAtomValue(
-    environmentId !== null && project !== null && !isScratchDraft && project.workspaceRoot !== ""
+    environmentId !== null &&
+      checkoutProject !== null &&
+      !isScratchDraft &&
+      checkoutProject.workspaceRoot !== ""
       ? vcsEnvironment.listRefs({
           environmentId,
-          input: { cwd: project.workspaceRoot, limit: 100 },
+          input: { cwd: checkoutProject.workspaceRoot, limit: 100 },
         })
       : NO_RESULT,
   );
   const branchList = AsyncResult.getOrElse(branchesResult, () => null);
   const isGitRepo = !isScratchDraft && (branchList?.isRepo ?? false);
   const currentBranch =
-    branchList?.refs.find((branch) => !branch.isRemote && branch.current)?.name ?? null;
+    branchList === null && draft.workspaceMode === "local"
+      ? draft.baseBranch
+      : (branchList?.refs.find((branch) => !branch.isRemote && branch.current)?.name ?? null);
   // The default may only exist as origin/<default>, so remote refs count too.
   const defaultBranch = branchList?.refs.find((branch) => branch.isDefault)?.name ?? null;
   const repositories = useWorktreeRepositoryChoices(isScratchDraft ? null : project);
@@ -191,6 +199,7 @@ export function useNewChatContext(draft: NewChatDraft) {
     isScratchDraft,
     fallbackProject,
     project,
+    checkoutProject,
     projectLabel,
     branchesResult,
     branchList,

@@ -208,6 +208,7 @@ function showWorkspaceContextMenu(event: ReactMouseEvent, workspacePath: string,
 
 interface RunContextSelectorProps {
   mode?: "toolbar" | "machine" | "workspace";
+  headline?: boolean;
   badgeWorkspaceMode?: boolean;
   workspaceRoot?: string;
   forceNewWorktree: boolean;
@@ -234,6 +235,7 @@ interface RunContextSelectorProps {
 
 const RunContextSelector = memo(function RunContextSelector({
   mode = "toolbar",
+  headline = false,
   badgeWorkspaceMode = false,
   workspaceRoot,
   forceNewWorktree: requestedForceNewWorktree,
@@ -359,7 +361,10 @@ const RunContextSelector = memo(function RunContextSelector({
       {icon}
       <ComposerContextLabel displayMode={isPanel ? "panel" : "toolbar"}>
         {showEnvironmentIndicator ? (
-          <span dir={textDirection(machineLabel)}>{machineLabel}</span>
+          <>
+            <span dir={textDirection(machineLabel)}>{machineLabel}</span>
+            {headline && offersWorkspaceModes ? ` · ${workspaceLabel}` : null}
+          </>
         ) : mode === "toolbar" ? (
           (autoEnvironmentLabel ?? workspaceLabel)
         ) : (
@@ -375,7 +380,7 @@ const RunContextSelector = memo(function RunContextSelector({
       <span
         className={cn(
           "inline-flex h-7 min-w-0 max-w-[48%] flex-initial items-center justify-start gap-1 rounded-md border border-transparent px-1.75 font-normal text-foreground/70 text-sm sm:h-6 sm:text-xs dark:text-muted-foreground",
-          isPanel && "max-w-full",
+          (isPanel || headline) && "max-w-full",
           isPanel && THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS,
         )}
         onContextMenu={handleContextMenu}
@@ -391,7 +396,9 @@ const RunContextSelector = memo(function RunContextSelector({
     <Menu open={menuOpen} onOpenChange={setMenuOpen}>
       <MenuTrigger
         render={isPanel ? <ThreadDetailsControl part="select" /> : <ComposerControl size="xs" />}
-        className={isPanel ? undefined : "min-w-0 max-w-[48%] flex-initial justify-start"}
+        className={
+          isPanel ? undefined : cn("min-w-0 flex-initial justify-start", !headline && "max-w-[48%]")
+        }
         onContextMenu={handleContextMenu}
         onMouseDownCapture={
           isPanel
@@ -943,11 +950,8 @@ export const BranchToolbar = memo(function BranchToolbar({
   if (layout === "headline") {
     return (
       <div className="pointer-events-auto flex min-w-0 max-w-full items-center gap-1 text-sm empty:hidden">
-        {showEnvironmentIndicator ||
-        startsNewWorktree ||
-        activeWorktreePath ||
-        offersRepositoryChoice ? (
-          <RunContextSelector {...runContextProps} />
+        {showEnvironmentIndicator || showGitControls || activeWorktreePath ? (
+          <RunContextSelector {...runContextProps} headline />
         ) : null}
         {branchControl}
       </div>

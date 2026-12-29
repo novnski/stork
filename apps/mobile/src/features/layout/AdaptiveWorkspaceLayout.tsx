@@ -16,6 +16,10 @@ import {
 } from "./adaptive-workspace-context";
 import { threadSelectionDeferral } from "./deferred-navigation";
 import { uuidv4 } from "../../lib/uuid";
+import { scopedProjectKey } from "../../lib/scopedEntities";
+import { getComposerDraftSnapshot } from "../../state/use-composer-drafts";
+import { newTaskFlowKey, readNewTaskFlowState } from "../threads/new-task-flow-state";
+import { newThreadWorkspace } from "@novnski/client-runtime/state/new-thread-project";
 import { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import type { SidebarProjectGroupingMode } from "@novnski/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
@@ -618,7 +622,7 @@ function AdaptiveWorkspaceLayoutContent(
   const compactAndroidSettings =
     Platform.OS === "android" && androidSettingsOpen && !layout.usesSplitView;
   // Reads the open page when pressed, so the layout context doesn't change on every navigation.
-  const handleStartNewTask = () => {
+  const startNewTask = (reuseCheckout: boolean) => {
     const state = rootStackState(navigation);
     const currentRoute = workspaceRoutesOf(
       state?.routes.slice(0, state.index + 1) ?? [],
@@ -632,14 +636,46 @@ function AdaptiveWorkspaceLayoutContent(
     const environmentId = first(params?.environmentId);
     const threadId = first(params?.threadId);
     // The full index, not the sidebar list: subagent and archived threads are current threads too.
-    const projectId =
+    const thread =
       environmentId && threadId
         ? appAtomRegistry
             .get(
               environmentThreadShells.environmentThreadIndexAtom(EnvironmentId.make(environmentId)),
             )
-            .get(ThreadId.make(threadId))?.projectId
+            .get(ThreadId.make(threadId))
         : undefined;
+    const currentProject =
+      thread && environmentId ? { environmentId, projectId: thread.projectId } : undefined;
+    if (reuseCheckout && thread && currentProject) {
+      handleSelectThreadRoute({
+        draft: {
+          requestId: uuidv4(),
+          ...currentProject,
+          workspaceSelection: newThreadWorkspace(thread),
+        },
+      });
+      return;
+    }
+    if (reuseCheckout && currentRoute && params?.draft) {
+      const flowKey = newTaskFlowKey(currentRoute);
+      const flow = flowKey ? readNewTaskFlowState(flowKey) : null;
+      const project =
+        flow &&
+        projects.find(
+          (entry) => scopedProjectKey(entry.environmentId, entry.id) === flow.projectKey,
+        );
+      if (project && flow?.draftKey) {
+        handleSelectThreadRoute({
+          draft: {
+            requestId: uuidv4(),
+            environmentId: project.environmentId,
+            projectId: project.id,
+            workspaceSelection: getComposerDraftSnapshot(flow.draftKey).workspaceSelection,
+          },
+        });
+        return;
+      }
+    }
     const preferences = appAtomRegistry.get(mobilePreferencesAtom);
     const saved = AsyncResult.isSuccess(preferences) ? preferences.value : undefined;
     const listFilters = saved?.threadListFilters;
@@ -658,8 +694,8 @@ function AdaptiveWorkspaceLayoutContent(
     const destination = newTaskDestination({
       projects,
       requestId: uuidv4(),
-      useLastProject: saved?.useLastProjectForNewThreads,
-      currentProject: environmentId && projectId ? { environmentId, projectId } : undefined,
+      useLastProject: reuseCheckout || saved?.useLastProjectForNewThreads,
+      currentProject,
       filteredProject: filteredScope
         ? newTaskFilteredProject(
             filteredScope,
@@ -671,6 +707,19 @@ function AdaptiveWorkspaceLayoutContent(
       lastProject: saved?.lastThreadProject,
       onReadyMachine: readNewThreadProject,
     });
+    if (reuseCheckout && destination.draft.projectId === undefined) {
+      const firstProject = projects.find((project) => project.archivedAt == null);
+      if (firstProject) {
+        handleSelectThreadRoute({
+          draft: {
+            requestId: destination.draft.requestId,
+            environmentId: firstProject.environmentId,
+            projectId: firstProject.id,
+          },
+        });
+        return;
+      }
+    }
     // Without a project the draft would only push the picker over itself a frame later; open it directly.
     if (destination.draft.projectId === undefined) {
       navigation.dispatch(CommonActions.navigate("NewTaskProject"));
@@ -679,8 +728,9 @@ function AdaptiveWorkspaceLayoutContent(
     handleSelectThreadRoute(destination);
   };
 
+  const handleStartNewTask = () => startNewTask(false);
   useHardwareKeyboardCommand("newTask", () => {
-    handleStartNewTask();
+    startNewTask(true);
     return true;
   });
 

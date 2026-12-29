@@ -1,4 +1,8 @@
-import type { EnvironmentProject } from "@novnski/client-runtime/state/shell";
+import type {
+  EnvironmentProject,
+  EnvironmentThreadShell,
+} from "@novnski/client-runtime/state/shell";
+import { newThreadWorkspace } from "@novnski/client-runtime/state/new-thread-project";
 import { managedRuntimeModeDenial } from "@novnski/client-runtime/contract-labels";
 import { deriveThreadTitleSeed } from "@novnski/client-runtime/operations";
 import {
@@ -63,6 +67,7 @@ export type NewChatDraft = {
   readonly projectId: ProjectId | null;
   /** null follows the project's default (`defaultThreadEnvMode`). */
   readonly workspaceMode: "local" | "worktree" | null;
+  readonly worktreePath?: string;
   /** The new worktree's base branch; null takes the checkout's current branch. */
   readonly baseBranch: string | null;
   /** null follows the project's `newWorktreesStartFromOrigin`. */
@@ -215,6 +220,28 @@ export function newChatSent(threadId: ThreadId): Promise<void> {
   );
 }
 
+export function beginNewChatFromContext(thread: EnvironmentThreadShell | null, onDraft: boolean) {
+  if (thread) {
+    const workspace = newThreadWorkspace(thread);
+    appAtomRegistry.set(newChatDraftAtom, {
+      ...freshDraft(),
+      environmentId: thread.environmentId,
+      projectId: thread.projectId,
+      workspaceMode: workspace.mode,
+      ...(workspace.worktreePath ? { worktreePath: workspace.worktreePath } : {}),
+      baseBranch: workspace.branch,
+      startFromOrigin: workspace.startFromOrigin,
+    });
+    return;
+  }
+  const draft = onDraft && appAtomRegistry.get(newChatDraftAtom);
+  if (draft) {
+    appAtomRegistry.set(newChatDraftAtom, { ...draft, threadId: ThreadId.make(randomUUID()) });
+    return;
+  }
+  beginNewChat();
+}
+
 /** Opens a draft: reuses the last project when `useLastProjectForNewThreads` is enabled. */
 export function beginNewChat(): void {
   const preferences = readPreferences();
@@ -257,13 +284,14 @@ export function beginNewChatFromPullRequest(input: {
 export function updateNewChat(patch: Partial<Omit<NewChatDraft, "threadId">>): void {
   const current = appAtomRegistry.get(newChatDraftAtom);
   if (current === null) return;
-  const { pullRequestReference, ...rest } = current;
+  const { pullRequestReference, worktreePath, ...rest } = current;
   // A pull request belongs to the project it was opened on.
   const sameProject =
     (patch.environmentId === undefined || patch.environmentId === current.environmentId) &&
     (patch.projectId === undefined || patch.projectId === current.projectId);
   appAtomRegistry.set(newChatDraftAtom, {
     ...rest,
+    ...(sameProject && worktreePath && patch.workspaceMode !== "worktree" ? { worktreePath } : {}),
     ...(sameProject && pullRequestReference !== undefined ? { pullRequestReference } : {}),
     ...patch,
   });
@@ -403,6 +431,9 @@ export async function startNewChat(input: {
     projectTitle: project.title,
     projectCwd: project.workspaceRoot,
     workspaceMode,
+    ...(workspaceMode === "local" && draft.worktreePath
+      ? { worktreePath: draft.worktreePath }
+      : {}),
     branch,
     startFromOrigin,
     ...(workspaceMode === "worktree" && draft.repositories !== null

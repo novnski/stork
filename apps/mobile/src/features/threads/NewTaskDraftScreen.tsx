@@ -57,6 +57,7 @@ import { threadContextsOutsideEnvironment } from "@novnski/shared/composerContex
 import { makeTurnCommandMetadata } from "../../lib/commandMetadata";
 
 import {
+  type ComposerDraftWorkspaceSelection,
   clearComposerDraftContent,
   getComposerDraftSnapshot,
   updateComposerDraftSettings,
@@ -160,6 +161,7 @@ export function NewTaskDraftScreen(props: {
     readonly projectId?: string;
     readonly branch?: string | null;
     readonly worktreePath?: string | null;
+    readonly workspaceSelection?: ComposerDraftWorkspaceSelection;
     readonly cloning?: boolean;
   };
   readonly draftId?: string;
@@ -470,17 +472,18 @@ export function NewTaskDraftScreen(props: {
           flow.draftKey !== null &&
           selectedProject?.environmentId === directProject.environmentId &&
           selectedProject.id === directProject.id;
-        if (props.initialProjectRef?.branch) {
+        const initial = props.initialProjectRef;
+        if (initial?.workspaceSelection || initial?.branch) {
           if (!showsDirectProject || !flow.draftKey) {
             setProject(directProject);
             return;
           }
           // Checkout completed before mount; local mode reuses it while worktree mode would create another.
           updateComposerDraftSettings(flow.draftKey, {
-            workspaceSelection: {
+            workspaceSelection: initial.workspaceSelection ?? {
               mode: "local",
-              branch: props.initialProjectRef.branch,
-              worktreePath: props.initialProjectRef.worktreePath ?? null,
+              branch: initial.branch ?? null,
+              worktreePath: initial.worktreePath ?? null,
               startFromOrigin: false,
             },
           });

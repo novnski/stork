@@ -4,7 +4,7 @@ import { isProviderDriverKind } from "@novnski/contracts/providerInstance";
 import type { ServerConfig, ServerProvider } from "@novnski/contracts/server";
 import { resolveReportedProviderEnabled } from "@novnski/contracts/settings";
 
-import type { EnvironmentProject } from "./models.ts";
+import type { EnvironmentProject, EnvironmentThreadShell } from "./models.ts";
 import {
   deriveLogicalProjectKeyFromSettings,
   isPickableProjectMember,
@@ -12,6 +12,22 @@ import {
   type ProjectGroupingSettings,
 } from "./projectGrouping.ts";
 import { isProviderSnapshotPickerReady } from "./providerInstanceDisplay.ts";
+
+/** A linked worktree is an existing checkout. Only a draft can request a new one. */
+export function newThreadWorkspace(
+  source: Pick<EnvironmentThreadShell, "branch" | "worktreePath"> & {
+    readonly envMode?: "local" | "worktree";
+    readonly startFromOrigin?: boolean;
+  },
+) {
+  const createWorktree = source.envMode === "worktree" && !source.worktreePath;
+  return {
+    mode: createWorktree ? "worktree" : "local",
+    branch: source.branch,
+    worktreePath: source.worktreePath,
+    startFromOrigin: createWorktree && source.startFromOrigin === true,
+  } as const;
+}
 
 type ProviderSettings = Pick<
   ServerConfig["settings"],

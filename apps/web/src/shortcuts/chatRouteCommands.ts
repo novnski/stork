@@ -1,3 +1,5 @@
+import { scopeProjectRef } from "@novnski/client-runtime/environment";
+import { newThreadWorkspace } from "@novnski/client-runtime/state/new-thread-project";
 import { AuthPreviewOperateScope } from "@novnski/contracts/auth";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@novnski/contracts/environment";
@@ -11,10 +13,7 @@ import { useComposerDraftStore } from "../composerDraftStore";
 import { dispatchPreviewAction, type PreviewAction } from "../components/preview/previewActionBus";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { isBrowserSurfaceFocused, isPanelFindAvailable } from "../lib/previewFocus";
-import {
-  resolveScopedNewThreadProjectRef,
-  shouldCreateNewThreadInCurrentProject,
-} from "../components/Sidebar.logic";
+import { resolveScopedNewThreadProjectRef } from "../components/Sidebar.logic";
 import {
   createNewThreadHandler,
   readLastUsedProjectKey,
@@ -40,6 +39,7 @@ import { environmentPresentations } from "../state/presentation";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { readEnvironmentScope } from "../state/session";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
+import { focusedThreadPopout } from "../threadPopoutStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { useUiStateStore } from "../uiStateStore";
@@ -84,9 +84,7 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
       ? selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, threadRef) === "preview"
       : false;
   };
-  const readThreadContext = () => {
-    const lastUsedProjectKey = readLastUsedProjectKey();
-    const target = readRouteTarget();
+  const readActiveThreads = (target = readRouteTarget()) => {
     const drafts = useComposerDraftStore.getState();
     const activeThread = target?.kind === "server" ? readThreadShell(target.threadRef) : null;
     const activeDraftThread = target
@@ -94,11 +92,14 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
         ? drafts.getDraftThread(target.threadRef)
         : drafts.getDraftSession(target.draftId)
       : null;
+    return { activeDraftThread, activeThread: activeThread ?? undefined };
+  };
+  const readThreadContext = (active = readActiveThreads(), projects = readProjects()) => {
+    const lastUsedProjectKey = readLastUsedProjectKey();
     return {
-      activeDraftThread,
-      activeThread: activeThread ?? undefined,
+      ...active,
       defaultProjectRef: resolveDefaultProjectRef(
-        readProjects(),
+        projects,
         useUiStateStore.getState().projectOrder,
         lastUsedProjectKey,
         appAtomRegistry.get(defaultProjectFallbackReadyAtom(lastUsedProjectKey)),
@@ -149,7 +150,7 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
     {
       "chat.newLocal": startNewLocal,
       "chat.newWithoutProject": (event) => {
-        const { activeThread, activeDraftThread } = readThreadContext();
+        const { activeThread, activeDraftThread } = readActiveThreads();
         const environmentId = scratch.scratchEnvironmentId(
           activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null,
         );
@@ -158,6 +159,19 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
         void scratch.startScratchThread(environmentId);
       },
       "chat.new": (event) => {
+        claim(event);
+        const popout = focusedThreadPopout();
+        const active = readActiveThreads(popout && { kind: "server", threadRef: popout.threadRef });
+        const source = active.activeThread ?? active.activeDraftThread;
+        if (source) {
+          const { mode, ...workspace } = newThreadWorkspace(source);
+          void handleNewThread(scopeProjectRef(source.environmentId, source.projectId), {
+            ...workspace,
+            envMode: mode,
+            environmentSelection: "manual",
+          });
+          return;
+        }
         const { sidebarExcludedEnvironmentIds, sidebarProjectScopeKeys } =
           useUiStateStore.getState();
         const excludedEnvironmentIds = new Set(sidebarExcludedEnvironmentIds);
@@ -168,7 +182,6 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
           keys: sidebarProjectScopeKeys,
           settings: selectProjectGroupingSettings(settings),
         });
-        const { activeThread, activeDraftThread } = readThreadContext();
         const visibleGroups = pickableProjectGroups(groups);
         const hasEnvironmentFilter = excludedEnvironmentIds.size > 0;
         const scopedProjectRef = resolveScopedNewThreadProjectRef({
@@ -179,25 +192,23 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
               : !settings.cardFeedSidebarEnabled
                 ? []
                 : visibleGroups.filter((group) => scopeKeys.includes(group.projectKey)),
-          viewed: activeThread ?? activeDraftThread,
+          viewed: null,
         });
         if (scopedProjectRef) {
-          claim(event);
           void handleNewThread(readNewThreadProjectRef(scopedProjectRef));
           return;
         }
-        if (
-          !shouldCreateNewThreadInCurrentProject(
-            hasEnvironmentFilter,
-            visibleGroups.length,
-            groups.length,
-          )
-        ) {
-          claim(event);
-          openCommandPalette({ open: "new-thread-in" });
+        const context = readThreadContext(
+          active,
+          readProjects().filter((project) => !excludedEnvironmentIds.has(project.environmentId)),
+        );
+        if (context.defaultProjectRef) {
+          void startNewThreadFromContext(context);
           return;
         }
-        startNewLocal(event);
+        const environmentId = scratch.scratchEnvironmentId(null);
+        if (environmentId !== null) void scratch.startScratchThread(environmentId);
+        else openCommandPalette({ open: "add-project" });
       },
       "preview.toggle": (event) => {
         claim(event);

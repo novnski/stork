@@ -191,7 +191,7 @@ function BranchPicker(props: { readonly draft: NewChatDraft }) {
   const m = useMessages();
   const navigation = useNavigation();
   const context = useNewChatContext(props.draft);
-  const { project, workspaceMode } = context;
+  const { checkoutProject: project, workspaceMode } = context;
   const worktree = workspaceMode === "worktree";
   const canSwitch = useEnvironmentScope(context.environmentId, AuthSourceControlWriteScope);
   const [query, setQuery] = useState("");
@@ -301,7 +301,7 @@ function BranchPicker(props: { readonly draft: NewChatDraft }) {
         ) : null}
         {/* One List cell per branch, so a long ref list only mounts the rows on screen. */}
         {branches.map((branch, index) => {
-          // The outbox starts a checkout in the project folder, so another worktree's branch waits.
+          // Git cannot switch to a branch checked out in a different worktree.
           const elsewhere =
             !worktree &&
             branch.worktreePath !== null &&

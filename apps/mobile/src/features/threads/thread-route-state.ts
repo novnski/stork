@@ -1,9 +1,12 @@
+import type { ComposerDraftWorkspaceSelection } from "../../state/use-composer-drafts";
+
 export type NewTaskDraftRouteParams = {
   readonly requestId?: string;
   readonly environmentId?: string | string[];
   readonly projectId?: string | string[];
   readonly branch?: string | null;
   readonly worktreePath?: string | null;
+  readonly workspaceSelection?: ComposerDraftWorkspaceSelection;
   readonly title?: string | string[];
   readonly cloning?: string | string[];
   readonly draftId?: string | string[];

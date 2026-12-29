@@ -16,7 +16,7 @@ import {
   toggleActiveSidebar,
 } from "../../navigation/rootNavigation.ts";
 import { subscribeTabSplitLayout } from "../../navigation/splitView.ts";
-import { beginNewChat } from "../../state/newChat.ts";
+import { beginNewChatFromContext } from "../../state/newChat.ts";
 import { environmentThreadShells } from "../../state/threads.ts";
 import { copyText, hideToast, setHardwareKeyboardCommands, showToast } from "../../ui/uikit.ts";
 import {
@@ -133,7 +133,7 @@ export function HardwareKeyboardCommandProvider() {
       }
 
       if (command === "newTask") {
-        beginNewChat();
+        beginNewChatFromContext(activeThread ?? null, activeRoute.name === "NewChat");
         openNewChatWithDraft();
         return;
       }
@@ -164,7 +164,7 @@ export function HardwareKeyboardCommandProvider() {
         openTabDetail("Chats", "ThreadReview", activeThreadRef);
       }
     },
-    [activeRoute.name, activeThreadRef, copyTarget],
+    [activeRoute.name, activeThread, activeThreadRef, copyTarget],
   );
 
   useEffect(() => {

@@ -200,6 +200,7 @@ export function NewTaskDraftRouteScreen({ route }: StaticScreenProps<NewTaskDraf
     projectId,
     branch: preparedBranch,
     worktreePath: preparedWorktreePath,
+    workspaceSelection: params.workspaceSelection,
     cloning,
   };
   const preparingBranch = checkoutPending || (needsPreparation && result?._tag !== "Success");

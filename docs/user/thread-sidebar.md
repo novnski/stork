@@ -10,6 +10,8 @@ The app remembers your choices on this device. New environments appear by defaul
 
 ## Start a thread
 
+Press `Cmd+N` on Mac or iPad, or `Ctrl+N` on Windows or Linux, to open a blank draft in the same project, checkout and branch. Your unsent text stays in the original thread or draft.
+
 - **Web and desktop**: **New thread** opens the project picker when you have multiple open projects (unless the sidebar is filtered to one project). `Shift`-click to start in the current project. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
 - **Mobile**: **New thread** uses the current, filtered, or last-opened project. Disable **Settings → General → Use last project** to pick every time.
 - **Defaults**: New threads inherit your last model and mode unless the project sets its own model default.
