@@ -1,7 +1,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { rankModelPickerSearch } from "@novnski/client-runtime/model-search";
 import {
-  isReasoningSelect,
+  isReasoningControl,
   selectableProviderOptionChoices,
 } from "@novnski/client-runtime/model-traits";
 import { runAtomCommand } from "@novnski/client-runtime/state/runtime";
@@ -160,7 +160,7 @@ const NO_SETTINGS = Atom.make<ComposerSettings>({});
 export function useModelSummary(ref: ThreadRef) {
   const m = useMessages();
   const { current, selection } = useThreadPicks(ref);
-  const effort = optionDescriptors(current, selection).find(isReasoningSelect);
+  const effort = optionDescriptors(current, selection).find(isReasoningControl);
   return {
     driver: current?.driver ?? null,
     iconUrl: current?.providerIconUrl ?? null,
@@ -304,6 +304,12 @@ function ModelRowView(props: MainRowMap["model"]) {
   const theme = useTheme();
   const m = useMessages();
   const actions = useContext(ActionsContext);
+  const subtitle = [
+    props.showProvider ? props.option.providerLabel : null,
+    props.option.subProvider,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <View layout={{ paddingLeft: 8, paddingRight: 8, paddingBottom: 2 }}>
       <View
@@ -344,7 +350,7 @@ function ModelRowView(props: MainRowMap["model"]) {
             >
               {props.option.label}
             </Text>
-            {props.option.subProvider ? (
+            {subtitle ? (
               <Text
                 fontSize={12}
                 color={theme.secondary}
@@ -352,7 +358,7 @@ function ModelRowView(props: MainRowMap["model"]) {
                 iosRenderer="label"
                 ellipsizeMode="tail"
               >
-                {props.option.subProvider}
+                {subtitle}
               </Text>
             ) : null}
           </View>

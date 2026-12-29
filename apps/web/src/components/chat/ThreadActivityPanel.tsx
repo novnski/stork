@@ -178,6 +178,7 @@ function ActivityTurnCard(props: {
   readonly threadRef: ScopedThreadRef;
   readonly workspaceRoot: string | undefined;
   readonly highlighted: boolean;
+  readonly latest: boolean;
   readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
 }) {
@@ -187,7 +188,7 @@ function ActivityTurnCard(props: {
   const focus = useChatActivityHighlightStore((state) =>
     turn.runId !== null && state.focusedRunId === turn.runId ? state.focusSequence : 0,
   );
-  const [collapsed, setCollapsed] = useState(!focus);
+  const [collapsed, setCollapsed] = useState(!focus && !props.latest);
   const [previousFocus, setPreviousFocus] = useState(focus);
   if (focus !== previousFocus) {
     setPreviousFocus(focus);
@@ -228,27 +229,20 @@ function ActivityTurnCard(props: {
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-            <span>
-              {turn.active ? (
-                <T>
-                  Turn <Var>{turn.turnNumber}</Var> · Live
-                </T>
-              ) : (
+            {turn.active ? (
+              <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
+            ) : null}
+            <span
+              dir={turn.promptPreview ? textDirection(turn.promptPreview) : undefined}
+              className="line-clamp-2 [overflow-wrap:anywhere]"
+            >
+              {turn.promptPreview || (
                 <T>
                   Turn <Var>{turn.turnNumber}</Var>
                 </T>
               )}
             </span>
-            {turn.active ? <span className="size-1.5 rounded-full bg-primary" aria-hidden /> : null}
           </div>
-          {turn.promptPreview ? (
-            <p
-              dir={textDirection(turn.promptPreview)}
-              className="mt-0.5 truncate text-xs text-muted-foreground"
-            >
-              {turn.promptPreview}
-            </p>
-          ) : null}
         </div>
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
           {gt`${plural(
@@ -302,6 +296,11 @@ export function ThreadActivityPanel(props: {
   );
   const setActiveTab = useChatActivityHighlightStore((state) => state.setActiveTab);
   const listContainerRef = useRef<HTMLDivElement>(null);
+  const sections = [
+    ...(details ? [{ id: "details" as const, label: <T>Details</T> }] : []),
+    { id: "activity", label: <T>Activity</T> },
+    { id: "library", label: <T>Library</T> },
+  ] as const;
 
   const visibleTurnItems = thread?.projection.visibleTurnItems ?? [];
   const activeRunId = shell?.source.activeRunId ?? null;
@@ -336,85 +335,87 @@ export function ThreadActivityPanel(props: {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex flex-col items-center gap-4 px-4 pt-4 pb-3 text-center">
-        <div className="flex size-14 items-center justify-center text-foreground">
-          {provider ? (
-            <ProviderInstanceIcon
-              driverKind={provider.driver}
-              displayName={provider.displayName ?? provider.driver}
-              accentColor={provider.accentColor}
-              acpRegistryIconUrl={provider.iconUrl}
-              showBadge={false}
-              iconClassName="size-12"
-            />
-          ) : (
-            <ActivityIcon aria-hidden className="size-10 text-muted-foreground" />
-          )}
-        </div>
-        {shell?.title ? (
-          <SharedTooltipTrigger
-            label={
-              <span className="whitespace-normal [overflow-wrap:anywhere]">{shell.title}</span>
-            }
-            render={
-              <h3
-                dir={textDirection(shell.title)}
-                className="line-clamp-3 max-w-full text-lg leading-snug font-medium [overflow-wrap:anywhere] text-foreground"
+      <div className="flex shrink-0 flex-col items-center gap-3 px-4 pt-2 pb-3">
+        <div className="flex min-w-0 max-w-full items-center gap-2">
+          <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
+            {provider ? (
+              <ProviderInstanceIcon
+                driverKind={provider.driver}
+                displayName={provider.displayName ?? provider.driver}
+                accentColor={provider.accentColor}
+                acpRegistryIconUrl={provider.iconUrl}
+                showBadge={false}
+                iconClassName="size-6"
               />
-            }
-          >
-            {shell.title}
-          </SharedTooltipTrigger>
-        ) : null}
+            ) : (
+              <ActivityIcon aria-hidden className="size-5 text-muted-foreground" />
+            )}
+          </div>
+          {shell?.title ? (
+            <SharedTooltipTrigger
+              label={
+                <span className="whitespace-normal [overflow-wrap:anywhere]">{shell.title}</span>
+              }
+              render={
+                <h3
+                  dir={textDirection(shell.title)}
+                  className="line-clamp-2 min-w-0 text-sm leading-snug font-medium [overflow-wrap:anywhere] text-foreground"
+                />
+              }
+            >
+              {shell.title}
+            </SharedTooltipTrigger>
+          ) : null}
+        </div>
         <div
           role="tablist"
           aria-label={gt`Activity sections`}
-          className="inline-flex max-w-full flex-wrap items-center justify-center gap-1"
+          className="flex w-full max-w-sm flex-wrap items-center justify-center gap-0.5 rounded-xl bg-muted/60 p-1"
         >
-          {details ? (
+          {sections.map(({ id, label }, index) => (
             <button
+              key={id}
               type="button"
               role="tab"
-              aria-selected={activeTab === "details"}
-              onClick={() => setActiveTab("details")}
+              aria-selected={activeTab === id}
+              tabIndex={activeTab === id ? 0 : -1}
+              onClick={() => setActiveTab(id)}
+              onKeyDown={(event) => {
+                if (event.altKey || event.ctrlKey || event.metaKey) return;
+                const count = sections.length;
+                let target;
+                switch (event.key) {
+                  case "ArrowLeft":
+                    target = (index + count - 1) % count;
+                    break;
+                  case "ArrowRight":
+                    target = (index + 1) % count;
+                    break;
+                  case "Home":
+                    target = 0;
+                    break;
+                  case "End":
+                    target = count - 1;
+                    break;
+                  default:
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                const next = sections[target];
+                if (next) setActiveTab(next.id);
+                event.currentTarget.parentElement?.querySelectorAll("button")[target]?.focus();
+              }}
               className={cn(
-                "inline-flex min-h-7 cursor-pointer items-center rounded-full px-2.5 py-1 text-chrome transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                activeTab === "details"
-                  ? "bg-accent text-foreground"
+                "inline-flex min-h-7 flex-auto cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-chrome transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:min-h-9",
+                activeTab === id
+                  ? "bg-background font-medium text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <T>Details</T>
+              {label}
             </button>
-          ) : null}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "activity"}
-            onClick={() => setActiveTab("activity")}
-            className={cn(
-              "inline-flex min-h-7 cursor-pointer items-center rounded-full px-2.5 py-1 text-chrome transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              activeTab === "activity"
-                ? "bg-accent text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <T>Activity</T>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "library"}
-            onClick={() => setActiveTab("library")}
-            className={cn(
-              "inline-flex min-h-7 cursor-pointer items-center rounded-full px-2.5 py-1 text-chrome transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              activeTab === "library"
-                ? "bg-accent text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <T>Library</T>
-          </button>
+          ))}
         </div>
       </div>
 
@@ -440,17 +441,23 @@ export function ThreadActivityPanel(props: {
                 </p>
               </div>
             ) : (
-              activity.turns.map((turn) => (
-                <ActivityTurnCard
-                  key={turn.key}
-                  turn={turn}
-                  onOpenRelatedThread={props.onOpenRelatedThread}
-                  threadRef={threadRef}
-                  workspaceRoot={workspaceRoot}
-                  highlighted={turn.runId !== null && focusedRunId === turn.runId}
-                  onImageExpand={onImageExpand}
-                />
-              ))
+              <>
+                <h4 className="px-1 pt-1 text-chrome font-medium text-muted-foreground">
+                  <T>What the agent did</T>
+                </h4>
+                {activity.turns.toReversed().map((turn, index) => (
+                  <ActivityTurnCard
+                    key={turn.key}
+                    latest={index === 0 && focusedRunId === null}
+                    turn={turn}
+                    onOpenRelatedThread={props.onOpenRelatedThread}
+                    threadRef={threadRef}
+                    workspaceRoot={workspaceRoot}
+                    highlighted={turn.runId !== null && focusedRunId === turn.runId}
+                    onImageExpand={onImageExpand}
+                  />
+                ))}
+              </>
             )
           ) : (
             <>

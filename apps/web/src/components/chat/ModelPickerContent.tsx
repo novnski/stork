@@ -1,3 +1,5 @@
+import * as Schema from "effect/Schema";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { T, useGT, useLocale, useMessages, plural, part } from "gt-react";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
@@ -26,7 +28,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ChevronRightIcon } from "@novnski/icons";
+import { ChevronRightIcon, LayoutGridIcon, HistoryIcon } from "@novnski/icons";
 import { ModelListRow } from "./ModelListRow";
 import { ModelPickerSidebar } from "./ModelPickerSidebar";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
@@ -173,6 +175,8 @@ function adjacentModelPickerProvider(input: {
   ]!;
 }
 
+const RecentModelKeys = Schema.Array(Schema.String);
+const NO_RECENTS: readonly string[] = [];
 const EMPTY_MODEL_JUMP_LABELS = new Map<string, string>();
 const MODEL_LIST_ESTIMATED_ITEM_SIZE = 32;
 const MODEL_LIST_TWO_LINE_ESTIMATED_ITEM_SIZE = 44;
@@ -371,11 +375,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
   /** The owning popup moves focus here when it opens (its `initialFocus`). */
   searchInputRef: RefObject<HTMLInputElement | null>;
-  /** Sits beside an effort column: fills the shared row, and stacks above it on narrow screens. */
+  /** The composer keeps reasoning controls below the list. */
   docked?: boolean;
-  /** Right at the end of the search text moves into the popup's effort column. */
+  /** Right at the end of the search text moves to the effort controls. */
   onFocusEffort?: () => void;
-  /** Closes the list column, inside the popup's fixed height. */
+  /** Below the scrolling model list. */
   listFooter?: ReactNode;
   onAddProvider?: () => void;
 }) {
@@ -394,6 +398,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     onOpenProviderSetup,
   } = props;
   const [searchQuery, setSearchQuery] = useState("");
+  const [browseProviders, setBrowseProviders] = useState(false);
+  const [recentKeys, setRecentKeys] = useLocalStorage(
+    `acvila:recent-models:${props.environmentId ?? "local"}`,
+    NO_RECENTS,
+    RecentModelKeys,
+  );
   const modelListRef = useRef<LegendListRef | null>(null);
   const pickerContentRef = useRef<HTMLDivElement>(null);
   const view = useOwnerWindow();
@@ -506,6 +516,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   };
 
   const handleSelectInstance = (instanceId: ProviderInstanceId | "favorites") => {
+    setBrowseProviders(true);
     setSelectedInstanceId(instanceId);
     // Focusing the search on touch raises the on-screen keyboard on every provider tap.
     if (view.matchMedia("(pointer: coarse)").matches) return;
@@ -555,6 +566,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     if (additive && onToggleModel) {
       onToggleModel(instanceId, resolvedModel);
     } else {
+      if (props.docked) {
+        const picked = modelPickerModelKey(instanceId, resolvedModel);
+        setRecentKeys((previous) =>
+          [...new Set([picked, ...(activeModelKey ? [activeModelKey] : []), ...previous])].slice(
+            0,
+            5,
+          ),
+        );
+      }
       onInstanceModelChange(instanceId, resolvedModel);
     }
     return resolvedModel;
@@ -703,7 +723,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     return [...available, ...disabled];
   })();
-  const showSidebar = !isSearching && sidebarInstanceEntries.length > 0;
+  const quickList =
+    props.docked &&
+    !browseProviders &&
+    !isSearching &&
+    !activeInstanceNeedsSetup &&
+    !activeInstanceHasSelectableUnavailableModel;
+  const showSidebar = !quickList && !isSearching && sidebarInstanceEntries.length > 0;
   const instanceOrder = instanceEntries.map((entry) => entry.instanceId);
 
   const filteredModels = (() => {
@@ -723,6 +749,30 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       }));
     }
 
+    if (quickList) {
+      const recent = new Set([...(activeModelKey ? [activeModelKey] : []), ...recentKeys]);
+      const available = result.filter((model) => matchesLockedProvider(model));
+      const byKey = new Map(
+        available.map((model) => [modelPickerModelKey(model.instanceId, model.slug), model]),
+      );
+      const previous = Array.from(recent).flatMap((key) => {
+        const model = byKey.get(key);
+        return model ? [model] : [];
+      });
+      if (previous.length > 1) return previous.slice(0, 5);
+      const remaining = available.filter(
+        (model) =>
+          !model.isLegacy && !recent.has(modelPickerModelKey(model.instanceId, model.slug)),
+      );
+      return [
+        ...previous,
+        ...sortProviderModelItems(remaining, {
+          favoriteModelKeys: favoritesSet,
+          groupFavorites: true,
+          instanceOrder,
+        }),
+      ].slice(0, 5);
+    }
     if (lockedProvider !== null) {
       result = result.filter((m) => matchesLockedProvider(m));
       if (selectedInstanceId === "favorites") {
@@ -743,8 +793,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     });
   })();
 
+  const showingRecent =
+    quickList &&
+    filteredModels.length > 1 &&
+    filteredModels.every((model) => {
+      const key = modelPickerModelKey(model.instanceId, model.slug);
+      return key === activeModelKey || recentKeys.includes(key);
+    });
+
   const legacySection = (() => {
-    if (isSearching || selectedInstanceId === "favorites") {
+    if (quickList || isSearching || selectedInstanceId === "favorites") {
       return null;
     }
     const currentModels: ModelPickerItem[] = [];
@@ -769,7 +827,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // backend as a collapsible heading. Search and Favorites stay flat.
   const subProviderSections = (() => {
     const subProviders =
-      isSearching || selectedInstanceId === "favorites"
+      quickList || isSearching || selectedInstanceId === "favorites"
         ? undefined
         : subProvidersByInstance.get(selectedInstanceId);
     if (!subProviders || selectedInstanceId === "favorites") return null;
@@ -979,9 +1037,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         ref={pickerContentRef}
         className={cn(
           "relative flex w-screen max-w-110 flex-row overflow-hidden",
-          props.docked ? "max-sm:h-56 max-sm:w-full max-sm:max-w-none" : "max-h-86.5",
+          props.docked ? "h-86.5 min-h-24 w-full max-w-none max-sm:h-72" : "max-h-86.5",
         )}
-        // Docked, the popup sets the height; a minimum here would overflow short windows.
+        // A docked list shares the available height with the reasoning controls.
         style={
           props.docked
             ? undefined
@@ -1158,12 +1216,18 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onTouchStart={(e) => e.stopPropagation()}
             />
 
+            {quickList ? (
+              <div className="px-3 pt-2 text-xs font-medium text-muted-foreground">
+                {showingRecent ? <T>Recent models</T> : <T>Models</T>}
+              </div>
+            ) : null}
             <ModelPickerList
               listRef={modelListRef}
               itemKeys={filteredItemKeys}
               extraData={modelListExtraData}
               estimatedItemSize={
-                !subProviderSections && visibleModels.some((model) => Boolean(model.subProvider))
+                props.docked ||
+                (!subProviderSections && visibleModels.some((model) => Boolean(model.subProvider)))
                   ? MODEL_LIST_TWO_LINE_ESTIMATED_ITEM_SIZE
                   : MODEL_LIST_ESTIMATED_ITEM_SIZE
               }
@@ -1243,6 +1307,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     index={index}
                     slug={model.slug}
                     name={model.name}
+                    showProvider={props.docked}
                     subProvider={rowSubProvider}
                     instanceId={model.instanceId}
                     driverKind={model.driverKind}
@@ -1281,6 +1346,32 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onRequestClose={onRequestClose}
               onOpenProviderSetup={onOpenProviderSetup}
             />
+            {props.docked &&
+            !isSearching &&
+            !activeInstanceNeedsSetup &&
+            !activeInstanceHasSelectableUnavailableModel ? (
+              <div className="flex shrink-0 border-t border-border/70 px-3 py-2 text-sm">
+                <InlineButton
+                  tone="muted"
+                  onClick={() => {
+                    setBrowseProviders(!browseProviders);
+                    if (!view.matchMedia("(pointer: coarse)").matches) focusSearchInput();
+                  }}
+                >
+                  {browseProviders ? (
+                    <>
+                      <HistoryIcon className="mr-1.5 size-4" />
+                      <T>Recent models</T>
+                    </>
+                  ) : (
+                    <>
+                      <LayoutGridIcon className="mr-1.5 size-4" />
+                      <T>All models</T>
+                    </>
+                  )}
+                </InlineButton>
+              </div>
+            ) : null}
             {props.listFooter}
           </div>
         </Combobox>

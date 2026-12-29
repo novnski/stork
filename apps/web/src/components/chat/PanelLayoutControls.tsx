@@ -121,7 +121,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       className="flex h-full shrink-0 items-center gap-2 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
-      {onOpenOverview ? (
+      {onOpenOverview && !rightPanelOpen ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
           label={gt`Overview`}
@@ -142,11 +142,13 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
           label={
-            rightPanelAvailable
-              ? rightPanelShortcutLabel
-                ? gt`Toggle right panel (${{ shortcut: rightPanelShortcutLabel }})`
-                : gt`Toggle right panel`
-              : (rightPanelUnavailableLabel ?? gt`Right panel is unavailable`)
+            rightPanelOpen && onOpenOverview
+              ? gt`Close right panel`
+              : rightPanelAvailable
+                ? rightPanelShortcutLabel
+                  ? gt`Toggle right panel (${{ shortcut: rightPanelShortcutLabel }})`
+                  : gt`Toggle right panel`
+                : (rightPanelUnavailableLabel ?? gt`Right panel is unavailable`)
           }
           side="bottom"
         >
@@ -174,7 +176,11 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             size="titlebar"
             disabled={!rightPanelAvailable}
           >
-            <PanelRightIcon className="size-4.5" />
+            {rightPanelOpen && onOpenOverview ? (
+              <XIcon aria-hidden className="size-5" />
+            ) : (
+              <PanelRightIcon className="size-4.5" />
+            )}
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}

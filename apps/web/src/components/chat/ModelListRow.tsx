@@ -16,6 +16,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   index: number;
   slug: string;
   name: string;
+  showProvider?: boolean | undefined;
   subProvider?: string | undefined;
   instanceId: ProviderInstanceId;
   driverKind: ProviderDriverKind;
@@ -43,7 +44,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
     subProvider: props.subProvider,
   };
 
-  const hasSubProvider = Boolean(props.subProvider);
+  const byline = props.showProvider
+    ? [props.providerDisplayName, props.subProvider].filter(Boolean).join(" · ")
+    : props.subProvider;
   const starAlwaysVisible = props.isFavorite && !props.favoriteStarOnHover;
 
   const row = (
@@ -65,7 +68,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
           className="pointer-events-none absolute inset-y-1.5 start-0 w-0.5 rounded-e-full bg-primary"
         />
       ) : null}
-      {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
       <ProviderInstanceIcon
         driverKind={props.driverKind}
         displayName={props.providerDisplayName}
@@ -79,13 +81,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
         iconClassName="size-4"
         indicatorBackground="var(--popover)"
       />
-      <div
-        className={cn("flex min-w-0 flex-1 flex-col gap-0.5 text-left", hasSubProvider && "py-0.5")}
-      >
+      <div className={cn("flex min-w-0 flex-1 flex-col gap-0.5 text-left", byline && "py-0.5")}>
         <div className="flex min-w-0 items-center gap-1.5">
           <div
             className={cn(
-              "min-w-0 truncate text-sm leading-snug",
+              "min-w-0 text-sm leading-snug",
+              props.showProvider ? "whitespace-normal [overflow-wrap:anywhere]" : "truncate",
               props.isSelected ? "font-medium" : "font-normal",
             )}
             // Names the row in full on hover only when it is cut off.
@@ -96,7 +97,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
           >
             {getDisplayModelName(model)}
             {/* The logo is decorative, so name the provider for screen readers. */}
-            <span className="sr-only">, {props.providerDisplayName}</span>
+            {props.showProvider ? null : (
+              <span className="sr-only">, {props.providerDisplayName}</span>
+            )}
           </div>
           {props.showNewBadge ? (
             <span
@@ -112,15 +115,15 @@ export const ModelListRow = memo(function ModelListRow(props: {
             </Badge>
           ) : null}
         </div>
-        {props.subProvider ? (
+        {byline ? (
           <span
             className="min-w-0 truncate text-xs leading-tight text-muted-foreground/80"
             onPointerEnter={(event) => {
               const label = event.currentTarget;
-              label.title = label.scrollWidth > label.clientWidth ? (props.subProvider ?? "") : "";
+              label.title = label.scrollWidth > label.clientWidth ? byline : "";
             }}
           >
-            {props.subProvider}
+            {byline}
           </span>
         ) : null}
       </div>

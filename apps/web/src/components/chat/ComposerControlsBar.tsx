@@ -54,8 +54,6 @@ export function ComposerControlsBar(props: {
   effortDisplay: EffortDisplay;
   /** The strip under a new thread names the permissions, so the row does not repeat them. */
   permissionsShownInStrip: boolean;
-  /** Keep the permissions chip visible in the balanced composer footer when the draft strip is hidden. */
-  alwaysShowDraftPermissions?: boolean;
   composerAnchor: React.RefObject<HTMLDivElement | null>;
   compatibleRuntimeMode: RuntimeMode;
   defaultRuntimeMode: RuntimeMode | undefined;
@@ -143,9 +141,7 @@ export function ComposerControlsBar(props: {
     overflowShowsPermissions,
     pickerOwnsModeShortcut,
   } = resolveComposerControlsOwnership({
-    matchesDefault: props.alwaysShowDraftPermissions
-      ? props.permissionsShownInStrip
-      : accessMatchesDefault || props.permissionsShownInStrip,
+    matchesDefault: accessMatchesDefault || props.permissionsShownInStrip,
     collapsed: composerControlsCollapsed,
     measuredHiddenBlockCount,
   });

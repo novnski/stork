@@ -135,7 +135,7 @@ export interface BranchToolbarHandle {
 }
 
 interface BranchToolbarProps {
-  layout?: "composer" | "panel";
+  layout?: "composer" | "panel" | "headline";
   panelSection?: "all" | "machine" | "workspace" | "branch";
   /** Marks the machine row's icon with local checkout or worktree, for when no workspace row shows. */
   badgeWorkspaceMode?: boolean;
@@ -916,6 +916,44 @@ export const BranchToolbar = memo(function BranchToolbar({
     );
   }
 
+  const branchControl =
+    showGitControls && showBranchControls ? (
+      <BranchToolbarBranchSelector
+        forceNewWorktree={forceNewWorktree}
+        ref={branchSelectorRef}
+        className={
+          layout === "headline"
+            ? "min-w-0 max-w-52"
+            : "min-w-0 flex-initial justify-end @xl/composer-surface:ml-auto"
+        }
+        environmentId={environmentId}
+        threadId={threadId}
+        {...(draftId ? { draftId } : {})}
+        envLocked={envLocked}
+        effectiveEnvModeOverride={effectiveEnvMode}
+        {...(activeThreadBranchOverride !== undefined ? { activeThreadBranchOverride } : {})}
+        {...(onActiveThreadBranchOverrideChange ? { onActiveThreadBranchOverrideChange } : {})}
+        startFromOrigin={startFromOrigin}
+        onStartFromOriginChange={onStartFromOriginChange}
+        {...(onCheckoutPullRequestRequest ? { onCheckoutPullRequestRequest } : {})}
+        {...(onComposerFocusRequest ? { onComposerFocusRequest } : {})}
+      />
+    ) : null;
+
+  if (layout === "headline") {
+    return (
+      <div className="pointer-events-auto flex min-w-0 max-w-full items-center gap-1 text-sm empty:hidden">
+        {showEnvironmentIndicator ||
+        startsNewWorktree ||
+        activeWorktreePath ||
+        offersRepositoryChoice ? (
+          <RunContextSelector {...runContextProps} />
+        ) : null}
+        {branchControl}
+      </div>
+    );
+  }
+
   return (
     <ComposerSurface.ContextStrip
       ref={attachStrip}
@@ -991,22 +1029,7 @@ export const BranchToolbar = memo(function BranchToolbar({
           </span>
         ) : null
       ) : (
-        <BranchToolbarBranchSelector
-          forceNewWorktree={forceNewWorktree}
-          ref={branchSelectorRef}
-          className="min-w-0 flex-initial justify-end @xl/composer-surface:ml-auto"
-          environmentId={environmentId}
-          threadId={threadId}
-          {...(draftId ? { draftId } : {})}
-          envLocked={envLocked}
-          effectiveEnvModeOverride={effectiveEnvMode}
-          {...(activeThreadBranchOverride !== undefined ? { activeThreadBranchOverride } : {})}
-          {...(onActiveThreadBranchOverrideChange ? { onActiveThreadBranchOverrideChange } : {})}
-          startFromOrigin={startFromOrigin}
-          onStartFromOriginChange={onStartFromOriginChange}
-          {...(onCheckoutPullRequestRequest ? { onCheckoutPullRequestRequest } : {})}
-          {...(onComposerFocusRequest ? { onComposerFocusRequest } : {})}
-        />
+        branchControl
       )}
       {trailing}
     </ComposerSurface.ContextStrip>

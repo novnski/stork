@@ -161,9 +161,18 @@ export function describeComposerEffort(
         )}
       >
         {word ? (
-          <span data-composer-control-label className="max-w-24 truncate">
-            {word}
-          </span>
+          <>
+            <span aria-hidden className="text-muted-foreground/60">
+              ·
+            </span>
+            <span
+              data-composer-control-label
+              data-composer-effort-label
+              className="max-w-24 truncate text-foreground"
+            >
+              {word}
+            </span>
+          </>
         ) : glyph ? (
           <EffortGlyph count={glyph.count} filled={glyph.filled} size={size} />
         ) : null}
@@ -192,7 +201,6 @@ const COLUMN_LABEL = "px-2 pt-1.5 pb-1 font-medium text-muted-foreground text-xs
 
 function ColumnRow(props: {
   label: string;
-  /** Shown on hover; the column is too narrow to print it under the label. */
   description?: string | undefined;
   selected: boolean;
   /** The column's one tab stop: the selected level, else the first when none shows as selected. */
@@ -212,23 +220,20 @@ function ColumnRow(props: {
     "data-effort-level": props.label,
     // Up and Down move between rows.
     tabIndex: props.tabStop ? 0 : -1,
-    className: COLUMN_ROW,
+    className: cn(
+      "flex min-h-8 min-w-0 max-w-full flex-auto cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60",
+      props.selected
+        ? "bg-background font-medium text-foreground shadow-xs"
+        : "text-muted-foreground",
+    ),
     onClick: props.onPick,
   } as const;
   const content = (
     <>
-      <span className="min-w-0 flex-1 truncate">{props.label}</span>
-      {props.selected ? (
-        <>
-          {props.isDefault ? (
-            <span className="sr-only">{gt({ context: "marks the default option" })`Default`}</span>
-          ) : null}
-          <CheckIcon aria-hidden="true" className="size-3.5" />
-        </>
-      ) : props.isDefault ? (
-        <span className="text-muted-foreground/70 text-xs">
-          {gt({ context: "marks the default option" })`Default`}
-        </span>
+      <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{props.label}</span>
+      {props.selected ? <CheckIcon aria-hidden="true" className="size-3.5 shrink-0" /> : null}
+      {props.isDefault ? (
+        <span className="sr-only">{gt({ context: "marks the default option" })`Default`}</span>
       ) : null}
     </>
   );
@@ -246,7 +251,9 @@ function ColumnRow(props: {
 }
 
 function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
-  const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";
+  const level = event.currentTarget.ownerDocument.activeElement?.hasAttribute("data-effort-level");
+  const forward = event.key === "ArrowDown" || (level && event.key === "ArrowRight");
+  const arrow = forward || event.key === "ArrowUp" || (level && event.key === "ArrowLeft");
   if (
     !arrow &&
     (event.key.length !== 1 ||
@@ -269,9 +276,9 @@ function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
     );
   // The typed letter goes first, so a translated level is found by its own first letter.
   const next = arrow
-    ? rows[Math.min(rows.length - 1, Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)))]
+    ? rows[Math.min(rows.length - 1, Math.max(0, index + (forward ? 1 : -1)))]
     : (nextLevel(event.key) ?? nextLevel(surfaceShortcutKey(event.nativeEvent) ?? event.key));
-  if (!next) return;
+  if (!next || (event.key === "ArrowLeft" && index === 0)) return;
   event.preventDefault();
   event.stopPropagation();
   next.focus();
@@ -289,14 +296,14 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
           return value ? (
             <div key={descriptor.id}>
               <div className={COLUMN_LABEL}>{descriptor.label}</div>
-              <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">{value}</div>
+              <div className="w-full px-2 pb-1.5 text-muted-foreground/80 text-xs">{value}</div>
             </div>
           ) : null;
         })}
       </>
     );
   }
-  if (!effort && others.length === 0) return <NoEffortRow />;
+  if (!effort && others.length === 0) return null;
   // Ultrathink in the prompt locks the levels; the first option then holds the tab stop.
   const locked =
     effort?.descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
@@ -339,7 +346,11 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   const { descriptor } = control;
   if (control.kind === "boolean") {
     return (
-      <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
+      <div
+        role="radiogroup"
+        aria-label={descriptor.label}
+        className="flex flex-wrap items-center gap-0.5 rounded-xl bg-muted/70 p-1"
+      >
         {([true, false] as const).map((value) => (
           <ColumnRow
             key={String(value)}
@@ -360,9 +371,13 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   // An "Ultrathink:" prefix selects a level the column does not offer.
   const shown = choices.some((option) => option.id === value);
   return (
-    <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
+    <div
+      role="radiogroup"
+      aria-label={descriptor.label}
+      className="flex flex-wrap items-center gap-0.5 rounded-xl bg-muted/70 p-1"
+    >
       {locked ? (
-        <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">
+        <div className="w-full px-2 pb-1.5 text-muted-foreground/80 text-xs">
           {messages(ULTRATHINK_IN_BODY_NOTE)}
         </div>
       ) : null}
@@ -502,7 +517,7 @@ function OptionMenuRow(props: {
                   ) : null}
                 </span>
                 {choice.isDefault ? (
-                  <span className="text-muted-foreground/70 text-xs">
+                  <span className="sr-only">
                     {gt({ context: "marks the default option" })`Default`}
                   </span>
                 ) : null}
@@ -543,15 +558,6 @@ function OptionSwitchRow(props: {
   );
 }
 
-function NoEffortRow() {
-  return (
-    <div className="flex h-8 items-center px-2 text-muted-foreground text-sm">
-      <T>No effort levels</T>
-    </div>
-  );
-}
-
-/** The model picker's effort column: the selected model's levels and its other options. */
 export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | null }) {
   const gt = useGT();
   const messages = useMessages();
@@ -564,75 +570,42 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
       ? columnControls(visibility.selectDescriptors, visibility.booleanDescriptors)
       : null;
   const selectedModelName = picker.modelFullLabel || picker.modelLabel;
-  const showSelectedModelSummary = !visibility?.modelIsUnavailable && selectedModelName.length > 0;
+  if (
+    !props.traits ||
+    !controls ||
+    (!controls.effort && !controls.others.length && !visibility?.modelIsUnavailable)
+  )
+    return null;
   return (
-    <>
-      {/* Matches the search row's box, so one rule runs across the top of the popup. */}
-      <div className="shrink-0 px-3 pt-2.5">
-        <div className="flex h-8.25 -translate-y-px items-center gap-2 border-b border-border/70 pb-1.5 text-sm">
-          <span dir="auto" className="min-w-0 truncate text-muted-foreground">
-            {controls?.effort?.descriptor.label ??
-              (controls?.others.length
-                ? gt({ context: "heading for model options" })`Options`
-                : gt({ context: "heading for reasoning effort levels" })`Effort`)}
-          </span>
-        </div>
-      </div>
-      {showSelectedModelSummary ? (
-        <SharedTooltipTrigger
-          render={
-            <div
-              data-model-picker-selected-summary
-              className="mx-2 mt-2 mb-0.5 shrink-0 rounded-md border border-border/60 bg-foreground/[0.04] px-2 py-1.5"
-            />
-          }
-          label={
-            picker.subProvider ? `${selectedModelName} · ${picker.subProvider}` : selectedModelName
-          }
-          side="right"
-        >
-          {picker.subProvider ? (
-            <>
+    <div className="flex flex-col gap-2 px-3 py-2" onKeyDownCapture={moveBetweenRows}>
+      <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+        <span className="shrink-0 font-medium">
+          {controls.effort?.descriptor.label ??
+            gt({ context: "heading for model options" })`Options`}
+        </span>
+        {selectedModelName ? (
+          <SharedTooltipTrigger
+            render={
               <div
-                dir="auto"
-                className="line-clamp-3 text-xs font-medium leading-snug text-foreground [overflow-wrap:anywhere]"
-              >
-                {selectedModelName}
-              </div>
-              <div className="mt-1 flex min-w-0 items-center gap-1.5 text-2xs leading-tight text-muted-foreground">
-                {picker.providerIcon}
-                <span dir="auto" className="min-w-0 truncate">
-                  {picker.subProvider}
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="flex min-w-0 items-start gap-1.5">
-              {picker.providerIcon ? (
-                <span className="mt-0.5 shrink-0">{picker.providerIcon}</span>
-              ) : null}
-              <div
-                dir="auto"
-                className="line-clamp-3 min-w-0 flex-1 text-xs font-medium leading-snug text-foreground [overflow-wrap:anywhere]"
-              >
-                {selectedModelName}
-              </div>
-            </div>
-          )}
-        </SharedTooltipTrigger>
-      ) : null}
-      {/* pt-2.5 puts the first level on the same line as the first model when no summary shows. */}
-      <div
-        className={cn(
-          "flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pb-1.5",
-          showSelectedModelSummary ? "pt-1.5" : "pt-2.5",
-        )}
-        // Capture, so Up and Down on an option row move rows instead of opening its menu.
-        onKeyDownCapture={moveBetweenRows}
-      >
-        {props.traits ? <EffortLevels traits={props.traits} /> : <NoEffortRow />}
+                data-model-picker-selected-summary
+                className="ms-auto flex min-w-0 items-center gap-1.5"
+              />
+            }
+            label={
+              picker.subProvider
+                ? `${selectedModelName} · ${picker.subProvider}`
+                : selectedModelName
+            }
+          >
+            {picker.providerIcon}
+            <span className="min-w-0 truncate" dir="auto">
+              {selectedModelName}
+            </span>
+          </SharedTooltipTrigger>
+        ) : null}
       </div>
-    </>
+      <EffortLevels traits={props.traits} />
+    </div>
   );
 }
 
@@ -766,7 +739,7 @@ function PermissionsMenu(props: {
         }
       >
         <CurrentIcon aria-hidden="true" className="size-3.5" />
-        {current.label}
+        {props.runtimeMode === "full-access" ? <T>Permissions</T> : current.label}
         <ChevronUpIcon aria-hidden="true" className="size-3" />
       </MenuTrigger>
       <MenuPopup

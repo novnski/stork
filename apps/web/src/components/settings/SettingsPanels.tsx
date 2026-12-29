@@ -1249,10 +1249,38 @@ export function ChatSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="composer" title={gt`Composer`}>
+      <SettingsSection id="activity" title={gt`Reading`}>
+        <ToolCallVisibilityRow />
+        <SettingsRow
+          {...setting("open-threads-at-last-user-message")}
+          resetAction={
+            settings.openThreadsAtLastUserMessage !==
+            DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset open threads at your last message to default`}
+                onClick={() =>
+                  updateSettings({
+                    openThreadsAtLastUserMessage:
+                      DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.openThreadsAtLastUserMessage}
+              onCheckedChange={(checked) =>
+                updateSettings({ openThreadsAtLastUserMessage: Boolean(checked) })
+              }
+              aria-label={gt`Open threads at your last message`}
+            />
+          }
+        />
+      </SettingsSection>
+      <SettingsSection id="composer" title={gt`Writing`}>
         <SettingsRow
           {...setting("composer-rich-text")}
-          description={gt`Format Markdown live as you type in the prompt box.`}
           resetAction={
             settings.composerRichTextEnabled !==
             DEFAULT_UNIFIED_SETTINGS.composerRichTextEnabled ? (
@@ -1278,7 +1306,6 @@ export function ChatSettingsPanel() {
         />
         <SettingsRow
           {...setting("send-shortcut")}
-          description={gt`Choose whether Enter sends immediately or inserts a new line.`}
           resetAction={
             settings.sendShortcut !== DEFAULT_UNIFIED_SETTINGS.sendShortcut ? (
               <SettingResetButton
@@ -1372,6 +1399,16 @@ export function ChatSettingsPanel() {
             </Select>
           }
         />
+      </SettingsSection>
+      <FoldedSettingsSection
+        id="more-options"
+        targetIds={[
+          setting("resize-image-attachments").id,
+          setting("skills-in-slash-menu").id,
+          setting("proactive-panels").id,
+        ]}
+        title={gt`More options`}
+      >
         <SettingsRow
           {...setting("resize-image-attachments")}
           devicePreference
@@ -1392,49 +1429,16 @@ export function ChatSettingsPanel() {
             />
           }
         />
-        <AdvancedSettings targetIds={[setting("skills-in-slash-menu").id]}>
-          <SettingsRow
-            {...setting("skills-in-slash-menu")}
-            description={gt`Include skills in the / command menu in addition to the $ menu.`}
-            resetAction={
-              settings.showSkillsInSlashMenu !== DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu ? (
-                <SettingResetButton
-                  ariaLabel={gt`Reset skills in slash menu to default`}
-                  onClick={() =>
-                    updateSettings({
-                      showSkillsInSlashMenu: DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu,
-                    })
-                  }
-                />
-              ) : null
-            }
-            control={
-              <Switch
-                checked={settings.showSkillsInSlashMenu}
-                onCheckedChange={(checked) =>
-                  updateSettings({ showSkillsInSlashMenu: Boolean(checked) })
-                }
-                aria-label={gt`Show skills in slash menu`}
-              />
-            }
-          />
-        </AdvancedSettings>
-      </SettingsSection>
-
-      <SettingsSection id="activity" title={gt`Reading & panels`}>
-        <ToolCallVisibilityRow />
         <SettingsRow
-          {...setting("open-threads-at-last-user-message")}
-          description={gt`Scroll to your latest message when opening a thread instead of jumping to the very bottom.`}
+          {...setting("skills-in-slash-menu")}
+          description={gt`Include skills in the / command menu in addition to the $ menu.`}
           resetAction={
-            settings.openThreadsAtLastUserMessage !==
-            DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage ? (
+            settings.showSkillsInSlashMenu !== DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu ? (
               <SettingResetButton
-                ariaLabel={gt`Reset open threads at your last message to default`}
+                ariaLabel={gt`Reset skills in slash menu to default`}
                 onClick={() =>
                   updateSettings({
-                    openThreadsAtLastUserMessage:
-                      DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
+                    showSkillsInSlashMenu: DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu,
                   })
                 }
               />
@@ -1442,11 +1446,11 @@ export function ChatSettingsPanel() {
           }
           control={
             <Switch
-              checked={settings.openThreadsAtLastUserMessage}
+              checked={settings.showSkillsInSlashMenu}
               onCheckedChange={(checked) =>
-                updateSettings({ openThreadsAtLastUserMessage: Boolean(checked) })
+                updateSettings({ showSkillsInSlashMenu: Boolean(checked) })
               }
-              aria-label={gt`Open threads at your last message`}
+              aria-label={gt`Show skills in slash menu`}
             />
           }
         />
@@ -1475,8 +1479,7 @@ export function ChatSettingsPanel() {
             />
           }
         />
-      </SettingsSection>
-
+      </FoldedSettingsSection>
       <FoldedSettingsSection
         id="side-threads"
         targetIds={[setting("side-thread-open-target").id, setting("file-link-open-target").id]}
@@ -1585,7 +1588,7 @@ export function ChatSettingsPanel() {
 }
 
 const TOOL_CALL_VISIBILITY_LABELS: Record<ToolCallVisibility, string | Msg> = {
-  chat: msg({ context: "tool call visibility: clean chat with Activity sidebar" })`Chat`,
+  chat: msg("Right sidebar"),
   showAll: msg("Show all"),
   hideSuccessful: msg("Hide successful"),
   hideAll: msg("Hide all"),

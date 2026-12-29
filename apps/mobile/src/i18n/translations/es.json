@@ -744,7 +744,6 @@
   "92be104537cb5f65": "Iniciando el hilo…",
   "7787148f1b8bc2dd": "Espera a que termine de clonarse el proyecto.",
   "ff8f9123d05a95f9": "Aún se están leyendo las ramas del proyecto.",
-  "90f531e74be9f1ea": ["¿Qué construimos en ", ["project"], "?"],
   "4cea84cc88f5c326": [["term", "select", { "cr": ["De la solicitud de cambios #", ["number"]], "mr": ["De la MR #", ["number"]], "other": ["De la PR #", ["number"]] }]],
   "d7d9a6b08c864eaf": "Elegir rama",
   "9b49799013d1999f": ["Desde ", ["branchName"], " (remota)"],

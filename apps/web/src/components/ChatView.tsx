@@ -2391,15 +2391,15 @@ export default function ChatView(props: ChatViewProps) {
         threadPanelPresentation,
       ),
   );
+  const workspaceInHeading =
+    !embedded &&
+    !isServerThread &&
+    isDraftHeroState &&
+    settings.composerStyle === "balanced" &&
+    !settings.persistComposerContextStrip;
   const showComposerContextStrip =
     !embedded &&
-    !(
-      settings.composerStyle === "balanced" &&
-      isDraftHeroState &&
-      threadPanelPresentation === "inline" &&
-      threadPanelOpen &&
-      !settings.persistComposerContextStrip
-    ) &&
+    !workspaceInHeading &&
     shouldShowComposerContextStrip({
       isDraftHeroState,
       persistInActiveThreads: settings.persistComposerContextStrip,
@@ -4223,6 +4223,70 @@ export default function ChatView(props: ChatViewProps) {
     worktreePath: detailsWorktreePath,
   } = activeThread;
   const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
+  const workspaceControls =
+    showComposerContextStrip || workspaceInHeading ? (
+      <BranchToolbar
+        layout={workspaceInHeading ? "headline" : "composer"}
+        forceNewWorktree={multipleModelSelections !== null}
+        ref={branchToolbarRef}
+        environmentId={activeThread.environmentId}
+        threadId={activeThread.id}
+        projectId={activeThread.projectId}
+        worktreePath={activeThread.worktreePath}
+        isServerThread={isServerThread}
+        showGitControls={workspaceModesOffered}
+        showBranchControls={isGitRepo}
+        {...(routeKind === "draft" && draftId ? { draftId } : {})}
+        onEnvModeChange={onEnvModeChangeStable}
+        startFromOrigin={startFromOrigin}
+        onStartFromOriginChange={onStartFromOriginChange}
+        envMode={envMode}
+        {...(canOverrideServerThreadEnvMode
+          ? {
+              activeThreadBranchOverride: activeThreadBranch,
+              onActiveThreadBranchOverrideChange: setPendingServerThreadBranch,
+            }
+          : {})}
+        envLocked={workspaceLocked}
+        machineLocked={machineLocked}
+        onComposerFocusRequest={scheduleComposerFocusStable}
+        {...(canCheckoutPullRequestIntoThread
+          ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
+          : {})}
+        {...(canChangeEnvironment ? { onEnvironmentChange: onEnvironmentChangeStable } : {})}
+        autoEnvironmentLabel={autoEnvironmentLabel}
+        onAutoEnvironment={
+          draftId &&
+          !machineLocked &&
+          canAutoBalanceEnvironments &&
+          loadBalancingSettings.loadBalancingEnabled
+            ? onAutoEnvironmentStable
+            : undefined
+        }
+        availableEnvironments={logicalProjectEnvironments}
+        {...(isServerThread || workspaceInHeading
+          ? {}
+          : {
+              trailing: (
+                <ComposerContextPermissions
+                  environmentId={environmentId}
+                  runtimeMode={runtimeMode}
+                  supportedRuntimeModes={draftSupportedRuntimeModes(
+                    activeProviderStatus?.supportedRuntimeModes,
+                    multipleModelSelections,
+                    providerStatuses,
+                  )}
+                  instanceId={draftRuntimeModeLimitsInstance(
+                    activeProviderStatus?.instanceId,
+                    multipleModelSelections,
+                  )}
+                  cwd={gitCwd}
+                  onRuntimeModeChange={handleRuntimeModeChangeStable}
+                />
+              ),
+            })}
+      />
+    ) : null;
   const detailsPanel = (
     <ThreadDetailsPanelHost
       inActivity={isServerThread}
@@ -4358,6 +4422,7 @@ export default function ChatView(props: ChatViewProps) {
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
+              simpleDraft={workspaceInHeading}
               activeThreadTitle={activeThread.title}
               provider={selectedProviderEntry}
               activeThreadLinkOrigin={
@@ -4601,6 +4666,7 @@ export default function ChatView(props: ChatViewProps) {
                           draftId={draftId}
                           activeProjectRef={activeProjectRef}
                           activeProjectTitle={activeProject?.title ?? null}
+                          workspace={workspaceInHeading ? workspaceControls : null}
                         />
                       </div>
                     </div>
@@ -4779,9 +4845,6 @@ export default function ChatView(props: ChatViewProps) {
                                 permissionsShownInStrip={
                                   showComposerContextStrip && !isServerThread
                                 }
-                                alwaysShowDraftPermissions={
-                                  settings.composerStyle === "balanced" && isDraftHeroState
-                                }
                                 promptRef={promptRef}
                                 composerImagesRef={composerImagesRef}
                                 composerFilesRef={composerFilesRef}
@@ -4842,71 +4905,7 @@ export default function ChatView(props: ChatViewProps) {
                             className="relative z-0"
                           >
                             {showComposerContextStrip && (
-                              <div className="pointer-events-auto">
-                                <BranchToolbar
-                                  forceNewWorktree={multipleModelSelections !== null}
-                                  ref={branchToolbarRef}
-                                  environmentId={activeThread.environmentId}
-                                  threadId={activeThread.id}
-                                  projectId={activeThread.projectId}
-                                  worktreePath={activeThread.worktreePath}
-                                  isServerThread={isServerThread}
-                                  showGitControls={workspaceModesOffered}
-                                  showBranchControls={isGitRepo}
-                                  {...(routeKind === "draft" && draftId ? { draftId } : {})}
-                                  onEnvModeChange={onEnvModeChangeStable}
-                                  startFromOrigin={startFromOrigin}
-                                  onStartFromOriginChange={onStartFromOriginChange}
-                                  envMode={envMode}
-                                  {...(canOverrideServerThreadEnvMode
-                                    ? {
-                                        activeThreadBranchOverride: activeThreadBranch,
-                                        onActiveThreadBranchOverrideChange:
-                                          setPendingServerThreadBranch,
-                                      }
-                                    : {})}
-                                  envLocked={workspaceLocked}
-                                  machineLocked={machineLocked}
-                                  onComposerFocusRequest={scheduleComposerFocusStable}
-                                  {...(canCheckoutPullRequestIntoThread
-                                    ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
-                                    : {})}
-                                  {...(canChangeEnvironment
-                                    ? { onEnvironmentChange: onEnvironmentChangeStable }
-                                    : {})}
-                                  autoEnvironmentLabel={autoEnvironmentLabel}
-                                  onAutoEnvironment={
-                                    draftId &&
-                                    !machineLocked &&
-                                    canAutoBalanceEnvironments &&
-                                    loadBalancingSettings.loadBalancingEnabled
-                                      ? onAutoEnvironmentStable
-                                      : undefined
-                                  }
-                                  availableEnvironments={logicalProjectEnvironments}
-                                  {...(isServerThread
-                                    ? {}
-                                    : {
-                                        trailing: (
-                                          <ComposerContextPermissions
-                                            environmentId={environmentId}
-                                            runtimeMode={runtimeMode}
-                                            supportedRuntimeModes={draftSupportedRuntimeModes(
-                                              activeProviderStatus?.supportedRuntimeModes,
-                                              multipleModelSelections,
-                                              providerStatuses,
-                                            )}
-                                            instanceId={draftRuntimeModeLimitsInstance(
-                                              activeProviderStatus?.instanceId,
-                                              multipleModelSelections,
-                                            )}
-                                            cwd={gitCwd}
-                                            onRuntimeModeChange={handleRuntimeModeChangeStable}
-                                          />
-                                        ),
-                                      })}
-                                />
-                              </div>
+                              <div className="pointer-events-auto">{workspaceControls}</div>
                             )}
                           </div>
                         </div>

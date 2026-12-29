@@ -136,7 +136,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   /** Composer shortcuts this trigger answers besides the picker's own. */
   triggerShortcuts?: string;
   /**
-   * Docks an effort column beside the list and a footer under both. The popup then stays open
+   * Keeps model options and the footer directly below the list. The popup then stays open
    * until Escape or an outside press, and picking a model moves focus to its levels.
    */
   effortColumn?: ReactNode;
@@ -167,6 +167,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const popupRef = useRef<HTMLDivElement | null>(null);
   // Touch opens on the popup itself so the on-screen keyboard stays down until the search is tapped.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
+  const shortWindow = useMediaQuery("(max-height: 38rem)");
   const size = props.size ?? "sm";
   const docked = props.effortColumn !== undefined;
 
@@ -313,7 +314,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     className: cn(
       "min-w-0 flex-1 overflow-hidden truncate",
       // Long names such as "Fusion (Claude Opus 5.5 Medium + SWE-2 High)" would push the composer.
-      props.composerAnchor && "max-w-56",
+      props.composerAnchor && "max-w-44",
     ),
     "data-chat-provider-model-picker-label": "true",
   } as const;
@@ -497,11 +498,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         initialFocus={isCoarsePointer ? popupRef : searchInputRef}
         anchor={props.composerAnchor}
         align={props.composerAnchor ? "center" : "start"}
-        // Docked, the popup opens above the composer and slides over it when that space is short,
-        // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
+        // A centered draft leaves less room above it. Shrink the list first, and only slide over
+        // the editor in a short window where that would leave no room to pick a model.
         {...(docked
-          ? { side: "top" as const, collisionAvoidance: { side: "shift", align: "shift" } as const }
+          ? {
+              side: "top" as const,
+              collisionAvoidance: { side: shortWindow ? "shift" : "none", align: "shift" } as const,
+            }
           : {})}
+        width={docked ? "lg" : "auto"}
         className="before:hidden"
         padding="none"
         touchBackdrop
@@ -529,14 +534,12 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               ) : null,
             }}
           >
-            <div className="flex max-h-(--available-height) max-w-(--available-width) flex-col">
-              {/* One fixed height, so a model with more options never resizes the popup. Short
-                  windows shrink it and keep the footer. */}
-              <div className="flex h-86.5 min-h-0 max-sm:h-auto max-sm:flex-col">
+            <div className="flex w-full max-h-(--available-height) flex-col">
+              <div className="flex min-h-0 flex-col">
                 {picker}
                 <div
                   data-model-picker-effort
-                  className="flex min-h-0 w-41 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0"
+                  className="flex max-h-[min(--spacing(52),calc(var(--available-height)*0.45))] min-h-0 shrink-0 flex-col overflow-y-auto border-t border-border/70 empty:hidden"
                   onKeyDown={(event) => {
                     if (event.key !== "ArrowLeft" || event.altKey || event.ctrlKey || event.metaKey)
                       return;

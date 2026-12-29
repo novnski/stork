@@ -33,7 +33,11 @@ export function ModelRowContent(
   const badge = props.option.providerBadge;
   const disabled =
     props.option.isUnavailable === true || (props.option.isHidden === true && !props.selected);
-  const providerNameLabel = props.showProvider && badge?.showBadge ? badge.displayName : null;
+  const providerNameLabel = props.showProvider
+    ? badge?.showBadge
+      ? badge.displayName
+      : props.option.providerLabel
+    : null;
   const subtitle = [providerNameLabel, props.option.subtitle].filter(Boolean).join(" · ");
   return (
     <View

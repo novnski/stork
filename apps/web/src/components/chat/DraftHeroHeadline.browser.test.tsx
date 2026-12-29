@@ -48,9 +48,10 @@ it("starting without a project moves focus to the newly mounted No project trigg
 
   await using _app = await openApp(`/draft/${emptyDraft}`);
 
-  const startScratchButton = page.getByRole("button", { name: "or start without a project" });
-  await expect.element(startScratchButton).toBeVisible();
-  startScratchButton.element().focus();
+  await page.getByRole("combobox", { name: "render" }).click();
+  const scratch = page.getByRole("option", { name: "No project" });
+  await expect.element(scratch).toBeVisible();
+  await page.getByRole("combobox", { name: "Search projects" }).fill("No project");
   await userEvent.keyboard("{Enter}");
 
   await expect

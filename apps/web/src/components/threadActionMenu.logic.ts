@@ -27,6 +27,7 @@ export type ThreadActionMenuId =
   | "regenerate-title"
   | "mark-unread"
   | "organize"
+  | "more-actions"
   | "hand-off"
   | "share-guest"
   | "move-workspace"
@@ -167,6 +168,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
   return ![
     "find",
     "organize",
+    "more-actions",
     "hand-off",
     "popout",
     "new-thread-on-branch",
@@ -711,4 +713,68 @@ export function buildThreadActionMenuItems(
   ];
   const items = withShortcutDetails(menuItems, state.shortcutLabel);
   return state.canOperate ? items : lockForReadOnly(items, state.canTriage === true);
+}
+
+// The command palette reads the flat list directly and the sidebar has its own menu.
+export function threadTitleMenu(
+  items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>>,
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  const primary: ContextMenuItem<ThreadActionMenuId>[] = [];
+  const organize: ContextMenuItem<ThreadActionMenuId>[] = [];
+  const more: ContextMenuItem<ThreadActionMenuId>[] = [];
+  for (const item of items) {
+    const { separatorBefore: _, ...entry } = item;
+    switch (item.id) {
+      case "find":
+      case "pin":
+      case "unpin":
+      case "rename":
+      case "copy-thread":
+        primary.push(entry);
+        break;
+      case "popout":
+        if (item === items[0]) primary.push(entry);
+        else more.push(entry);
+        break;
+      case "settle":
+      case "unsettle":
+      case "snooze":
+      case "unsnooze":
+      case "group":
+      case "groups":
+      case "ungroup":
+      case "mark-unread":
+      case "move-workspace":
+      case "archive":
+        organize.push(entry);
+        break;
+      case "delete":
+        more.push({ ...entry, separatorBefore: true });
+        break;
+      default:
+        more.push(entry);
+    }
+  }
+  return joinMenuGroups([
+    primary,
+    [
+      ...submenuOrSingle(
+        {
+          id: "organize",
+          label: resolve(msg({ context: "submenu, organize the thread" })`Organize`),
+          disabled: organize.every((item) => item.disabled),
+        },
+        organize,
+      ),
+      ...submenuOrSingle(
+        {
+          id: "more-actions",
+          label: resolve(msg("More actions")),
+          disabled: more.every((item) => item.disabled),
+        },
+        more,
+      ),
+    ],
+  ]);
 }

@@ -61,6 +61,7 @@ interface ChatHeaderProps {
   provider?: ProviderInstanceEntry | null | undefined;
   activeThreadLinkOrigin?: string | null | undefined;
   isServerThread: boolean;
+  simpleDraft?: boolean;
   activeProject: EnvironmentProject | null;
   /** Where the thread came from: its parent, the thread it was forked from or that launched it. */
   originTitle: string | null;
@@ -91,6 +92,7 @@ export const ChatHeader = memo(function ChatHeader({
   provider,
   activeThreadLinkOrigin,
   isServerThread,
+  simpleDraft,
   activeProject,
   originTitle,
   originDescription,
@@ -311,7 +313,7 @@ export const ChatHeader = memo(function ChatHeader({
         ariaLabel={gt`Thread breadcrumb`}
         className="flex-1 overflow-clip [overflow-clip-margin:2px]"
       >
-        {activeProject ? (
+        {activeProject && !simpleDraft ? (
           <>
             <WorkspaceBreadcrumbItem
               className={
@@ -391,7 +393,7 @@ export const ChatHeader = memo(function ChatHeader({
           current
           className={cn(
             "min-w-10 flex-1",
-            conversationHeader &&
+            (conversationHeader || simpleDraft) &&
               renamingTitle === null &&
               "chat-lane-title absolute -translate-x-1/2 rtl:translate-x-1/2",
           )}
@@ -467,7 +469,11 @@ export const ChatHeader = memo(function ChatHeader({
               render={
                 <h2
                   aria-label={activeThreadTitle}
-                  className="min-w-0 flex-1"
+                  className={cn(
+                    "min-w-0 flex-1",
+                    simpleDraft &&
+                      "flex h-(--workspace-titlebar-control-size) items-center rounded-full border bg-card px-3 text-sm font-medium",
+                  )}
                   dir={textDirection(activeThreadTitle)}
                 />
               }

@@ -744,7 +744,6 @@
   "92be104537cb5f65": "Thread wird gestartet…",
   "7787148f1b8bc2dd": "Warte, bis das Klonen des Projekts abgeschlossen ist.",
   "ff8f9123d05a95f9": "Die Branches des Projekts werden noch gelesen.",
-  "90f531e74be9f1ea": ["Was sollen wir in ", ["project"], " bauen?"],
   "4cea84cc88f5c326": [["term", "select", { "cr": ["Aus Änderungsanfrage #", ["number"]], "mr": ["Aus MR #", ["number"]], "other": ["Aus PR #", ["number"]] }]],
   "d7d9a6b08c864eaf": "Branch wählen",
   "9b49799013d1999f": ["Von ", ["branchName"], " (Remote)"],

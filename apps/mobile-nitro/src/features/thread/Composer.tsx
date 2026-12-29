@@ -497,7 +497,7 @@ function ComposerNotice(props: {
   );
 }
 
-/** The model the next message runs on; opens the picker. Spelled out only on a multi-line draft. */
+/** The compact composer keeps the provider icon and current reasoning level. */
 function ModelChip(props: { readonly threadRef: ScopedThreadRef; readonly compact: boolean }) {
   const theme = useTheme();
   const summary = useModelSummary(props.threadRef);
@@ -513,7 +513,6 @@ function ModelChip(props: { readonly threadRef: ScopedThreadRef; readonly compac
         height: BUTTON,
         paddingLeft: 6,
         paddingRight: 6,
-        // Only the spelled-out label truncates; shrinking the icon-only chip would clip it.
         flexShrink: props.compact ? 0 : 1,
         minWidth: 0,
       }}
@@ -530,9 +529,21 @@ function ModelChip(props: { readonly threadRef: ScopedThreadRef; readonly compac
           ellipsizeMode="tail"
           layout={{ flexShrink: 1 }}
         >
-          {title}
+          {summary.label}
         </Text>
       )}
+      {summary.effortLabel ? (
+        <Text
+          fontSize={12}
+          color={theme.secondary}
+          numberOfLines={1}
+          iosRenderer="core-text"
+          ellipsizeMode="tail"
+          layout={{ maxWidth: 84 }}
+        >
+          {summary.effortLabel}
+        </Text>
+      ) : null}
       <Icon name="chevron.down" size={10} color={theme.secondary} />
     </Pressable>
   );

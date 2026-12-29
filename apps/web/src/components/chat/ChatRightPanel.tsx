@@ -45,11 +45,10 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
   const settingsOpen = useLocation({
     select: (location) => location.pathname.startsWith("/settings/"),
   });
-  const activity =
-    tabs.surfaces.find((surface) => surface.id === tabs.activeSurfaceId)?.kind === "activity";
+  const overviewOnly = tabs.surfaces.length === 1 && tabs.surfaces[0]?.kind === "activity";
   const inlineSize = usePreviewPanelInlineSize({
     container: workspaceLayoutElement,
-    ...(activity
+    ...(overviewOnly
       ? {
           defaultWidth: 320,
           minWidth: 280,

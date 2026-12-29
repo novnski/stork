@@ -744,7 +744,6 @@
   "92be104537cb5f65": "Startar tråden…",
   "7787148f1b8bc2dd": "Vänta tills kloningen av projektet är klar.",
   "ff8f9123d05a95f9": "Läser fortfarande in projektets grenar.",
-  "90f531e74be9f1ea": ["Vad ska vi bygga i ", ["project"], "?"],
   "4cea84cc88f5c326": [["term", "select", { "cr": ["Från ändringsbegäran #", ["number"]], "mr": ["Från MR #", ["number"]], "other": ["Från PR #", ["number"]] }]],
   "d7d9a6b08c864eaf": "Välj gren",
   "9b49799013d1999f": ["Från ", ["branchName"], " (fjärr)"],

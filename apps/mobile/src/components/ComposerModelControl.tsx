@@ -1,9 +1,11 @@
+import { getProviderOptionCurrentLabel } from "@novnski/shared/model";
 import type { ModelSelection } from "@novnski/contracts/modelSelection";
 import type { ProviderDriverKind } from "@novnski/contracts/providerInstance";
 import { useGT, useMessages } from "gt-react-native";
 import {
   buildTraitsTriggerDisplay,
   getPromptControlledTraits,
+  isReasoningControl,
 } from "@novnski/client-runtime/model-traits";
 import type { ModelOption } from "../lib/modelOptions";
 import { resolveProviderOptionDescriptors } from "../lib/providerOptions";
@@ -42,6 +44,12 @@ export function ComposerModelControl(props: {
         m,
       ).label
     : "";
+  const reasoning = descriptors.find(isReasoningControl);
+  const effort =
+    promptTraits.ultrathinkPromptControlled && reasoning === promptTraits.primarySelectDescriptor
+      ? "Ultrathink"
+      : getProviderOptionCurrentLabel(reasoning, props.selection, props.reportedSelection);
+  const compactEffort = props.iconOnly && effort;
   const badge = props.modelOption?.providerBadge;
   const label = props.modelOption?.label ?? props.selection?.model ?? gt`Choose model`;
   const providerNameLabel = badge
@@ -86,12 +94,12 @@ export function ComposerModelControl(props: {
           />
         )
       }
-      label={providerNameLabel ?? shortLabel}
+      label={compactEffort || (providerNameLabel ?? shortLabel)}
       labelEllipsizeMode={providerNameLabel ? "middle" : undefined}
-      iconOnly={props.iconOnly}
-      suffixWidth={providerNameLabel ? 96 : undefined}
+      iconOnly={props.iconOnly && !compactEffort}
+      suffixWidth={!props.iconOnly && providerNameLabel ? 96 : undefined}
       suffix={
-        providerNameLabel ? (
+        props.iconOnly ? undefined : providerNameLabel ? (
           <Text
             className={
               props.size === "large"
@@ -116,7 +124,7 @@ export function ComposerModelControl(props: {
           </Text>
         ) : undefined
       }
-      maxWidth="100%"
+      maxWidth={compactEffort ? 119 : "100%"}
       onPress={props.onPress}
     />
   );

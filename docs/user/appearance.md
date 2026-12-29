@@ -20,7 +20,7 @@ Pick an icon for each mode, or turn on **Use the same icon for both modes** and 
 
 ## Composer context
 
-Git-backed projects show branch and worktree controls below the composer before the first message. Turn on **Settings → Appearance → Composer context** (web and desktop) to keep those controls visible after the thread starts.
+In a new chat, the balanced composer shows the project and branch above the input. Open thread details to change the workspace. Turn on **Settings → Appearance → Composer context** (web and desktop) to keep the workspace controls below the composer, including after the thread starts.
 
 ## Math
 
