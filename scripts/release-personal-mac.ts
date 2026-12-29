@@ -207,6 +207,8 @@ export const releasePersonalMac = Effect.fn("personalRelease.publish")(function*
     path: file,
     sha512,
     releaseDate: DateTime.formatIso(yield* DateTime.now),
+    // GitHub's Atom title can lag the latest tag. Keep the notes tied to this offer.
+    releaseName: `Acvila ${version}`,
     releaseNotes: input.notes,
   };
   const staged = path.join(work, "latest-mac.yml");
