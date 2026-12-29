@@ -7,6 +7,8 @@ import { ReadAloudSettings } from "@novnski/contracts/readAloud";
 import {
   type DarkSurfaceStyle,
   type SidebarProjectGroupingMode,
+  SidebarChatFilters,
+  SidebarStatusPlacement,
   SidebarStatusStyles,
   ToolCallVisibility,
 } from "@novnski/contracts/settings";
@@ -45,6 +47,8 @@ const PREFERENCES_FALLBACK_KEY = "acvila.preferences.fallback";
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export { PullRequestListControls, PullRequestSavedView };
+const isSidebarChatFilters = Schema.is(SidebarChatFilters);
+const isSidebarStatusPlacement = Schema.is(SidebarStatusPlacement);
 const isSidebarStatusStyles = Schema.is(SidebarStatusStyles);
 const isThreadSwipePreferences = Schema.is(ThreadSwipePreferences);
 const isPullRequestSavedView = Schema.is(PullRequestSavedView);
@@ -196,6 +200,8 @@ export interface Preferences {
   readonly toolCallVisibility?: ToolCallVisibility;
   /** Unset means off; on, a thread opens at its last user message instead of its end. */
   readonly openThreadsAtLastUserMessage?: boolean;
+  readonly sidebarChatFilters?: SidebarChatFilters;
+  readonly sidebarStatusPlacement?: SidebarStatusPlacement;
   readonly sidebarStatusStyles?: SidebarStatusStyles;
   readonly threadSwipes?: ThreadSwipePreferences;
   /** Thread list card layout, stored like the web client's `sidebarRowLayout`. */
@@ -322,6 +328,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     projectGroupingMode?: SidebarProjectGroupingMode;
     toolCallVisibility?: ToolCallVisibility;
     openThreadsAtLastUserMessage?: boolean;
+    sidebarChatFilters?: SidebarChatFilters;
+    sidebarStatusPlacement?: SidebarStatusPlacement;
     sidebarStatusStyles?: SidebarStatusStyles;
     threadSwipes?: ThreadSwipePreferences;
     threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
@@ -533,6 +541,10 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (typeof parsed.openThreadsAtLastUserMessage === "boolean") {
     preferences.openThreadsAtLastUserMessage = parsed.openThreadsAtLastUserMessage;
   }
+  if (isSidebarChatFilters(parsed.sidebarChatFilters))
+    preferences.sidebarChatFilters = parsed.sidebarChatFilters;
+  if (isSidebarStatusPlacement(parsed.sidebarStatusPlacement))
+    preferences.sidebarStatusPlacement = parsed.sidebarStatusPlacement;
   if (isSidebarStatusStyles(parsed.sidebarStatusStyles)) {
     preferences.sidebarStatusStyles = parsed.sidebarStatusStyles;
   }

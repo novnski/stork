@@ -4,7 +4,7 @@ Use a separate thread for each task. Choose **New worktree** when a task needs i
 
 ## Filter the thread list
 
-On web and desktop, open **Projects** beside Search. If you have multiple environments, expand **All environments** and uncheck the ones you want to hide. This also hides their drafts and search results. Check **All environments** to show everything again.
+On web and desktop, open **Chats** beside Search. If you have multiple environments, expand **All environments** and uncheck the ones you want to hide. This also hides their drafts and search results. Check **All environments** to show everything again.
 
 The app remembers your choices on this device. New environments appear by default. If you hide the last environment that contains your selected project, the filter switches to **All projects**. If you uncheck every environment, the app remembers the project and restores it when you select an environment that contains it.
 
@@ -49,7 +49,7 @@ If a turn fails because its workspace folder is missing, Acvila pauses sending a
 
 ### Working section (beta)
 
-Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group (beta) stay with their group in Active or Pinned.
+The optional card feed has its own **Working** section. It is enabled by default on each device. Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group (beta) stay with their group in Active or Pinned.
 
 On web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
 
@@ -76,9 +76,15 @@ While the setting is off for a machine, its threads list as normal threads on ev
 
 Mobile cannot start a thread in a group, drag threads, or add several selected threads to a group; use web or desktop for those. Threads on a machine with an older server cannot join a group until you update it. Rename and ungroup do not reach archived threads, or older settled threads this device has not loaded.
 
-### Group threads by project (beta)
+### Find chats that need your attention
 
-Enable **Settings → Labs → Boring sidebar (group by project)** on web, desktop, or mobile (per device) to group active threads into collapsible project folders. Pinned threads stay above; Snoozed and Settled stay below. In this mode, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works). On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project chosen.
+In **All**, questions, approvals, unread replies and work in progress appear under **Priority**. Use the sliders beside the section heading on web and desktop or the **Priority** menu on mobile to choose what goes there. Other active chats stay in **Recent**. Pinned chats keep their place above the list.
+
+Choose **Needs you** to focus on questions, approvals and unread replies across your selected projects. Reading a reply clears its count. A question or approval stays on the list until you respond. Snoozed and settled chats stay out of this view.
+
+Choose **Projects** for collapsible folders. On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project selected.
+
+To move a status indicator from the right side of a row to the provider icon, open **Settings → Appearance → Status badges → Status position**. The chat filters and placement are saved on each device. If you use the optional card feed, switch back to the chat sidebar from the command palette to see the filters.
 
 On web and desktop, set **Settings → General → Project order** to **Manual**, then drag a project heading onto another heading to move the folder and its threads. Pinned projects stay above unpinned projects.
 

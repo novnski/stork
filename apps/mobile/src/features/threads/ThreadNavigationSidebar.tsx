@@ -1,3 +1,4 @@
+import { ChatFilters, ChatSection } from "../threads/ChatFilters";
 import { createListedThreadGroupsCache } from "@novnski/client-runtime/state/thread-groups";
 import {
   THREAD_LIST_SETTLED_INITIAL_COUNT,
@@ -329,6 +330,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     workingShelfEnabled,
     workingShelfExpanded,
     boringSidebarEnabled,
+    chatFilters,
     collapsedProjectFolderKeys,
     toggledGroupKeys,
     toggleThreadGroup,
@@ -337,6 +339,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     toggleWorkingShelf,
     toggleProjectFolder,
   } = useThreadListShelfPreferences();
+  const [viewedKey, setViewedKey] = useState<string | null>(null);
   const [readListedThreadGroups] = useState(createListedThreadGroupsCache);
   const listedThreadGroups = readListedThreadGroups(launchingThreads);
   const {
@@ -381,6 +384,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     olderSettledShelf,
     olderSettledFailed,
   } = useThreadList({
+    chatFilters,
+    viewedKey,
     threads: launchingThreads,
     pendingTasks,
     environmentId: options.selectedEnvironmentId,
@@ -487,6 +492,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   // A row listed for a message match opens the thread at that message, by
   // tap or by shortcut.
   const handleSelectThread = (thread: EnvironmentThreadShell) => {
+    if (chatFilters?.view === "needs")
+      setViewedKey(scopedThreadKey(thread.environmentId, thread.id));
     const key = threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id });
     const messageId = contentOnlyThreadKeys.has(key)
       ? threadSearchMatchByKey.get(key)?.messageId
@@ -626,79 +633,82 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         const rowPermissions =
           rowPermissionsByEnvironmentId.get(thread.environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
         return (
-          <ThreadListRow
-            threadSwipes={threadSwipes}
-            rowLayout={rowLayout}
-            selectionMode={selectionMode}
-            multiSelected={selectedThreadKeys.has(threadKey)}
-            onStartMultiSelect={startSelection}
-            onToggleMultiSelect={toggleSelection}
-            onNewThreadOnBranch={props.onNewThreadOnBranch}
-            thread={thread}
-            variant={item.item.variant}
-            outline={item.item.outline}
-            groupEnd={item.item.groupEnd}
-            groupActive={item.item.groupActive}
-            canGroupThreads={rowPermissions.canGroupThreads}
-            threadGroups={listedThreadGroups}
-            hasQueuedMessages={item.hasQueuedMessages}
-            snoozed={item.item.snoozed}
-            pinned={item.item.pinned}
-            wokeAt={item.item.wokeAt}
-            snoozePresetMinute={snoozePresetMinute}
-            resolvedSnoozePresets={resolvedSnoozePresets.get(thread.environmentId)}
-            snoozeWakeLabelText={item.snoozeWakeLabelText}
-            timeLabel={item.timeLabel}
-            project={projectByKey.get(scopeKey) ?? null}
-            projectIconFallbacks={projectIconFallbacksByKey.get(scopeKey)}
-            providerInstance={resolveProviderInstance(thread)}
-            providers={providersByEnvironmentId.get(thread.environmentId)}
-            environmentLabel={
-              environmentLabelsById.size > 1
-                ? (environmentLabelsById.get(thread.environmentId) ?? null)
-                : null
-            }
-            environmentMachine={machineByEnvironmentId.get(thread.environmentId)}
-            searchMatch={searchMatch}
-            // Only rows that show the query get it, so a new one does not render the others.
-            searchQuery={searchMatch ? threadSearch.query : ""}
-            pane="sidebar"
-            selected={
-              !activeNewTask &&
-              scopedThreadKey(thread.environmentId, thread.id) === selectedThreadKey
-            }
-            fullSwipeWidth={props.width - 20}
-            onSelectThread={handleSelectThread}
-            onOpenThreadPullRequests={handleOpenThreadPullRequests}
-            onDeleteThread={confirmDeleteThread}
-            onArchiveThread={archiveThread}
-            onRenameThread={renameThread}
-            onRegenerateThreadTitle={regenerateThreadTitle}
-            titleRegenerationSupported={titleRegenerationEnvironmentIds.has(thread.environmentId)}
-            canOperateThread={rowPermissions.canOperateThread}
-            triageOnly={rowPermissions.triageOnly}
-            canShareWithGuest={rowPermissions.canShareWithGuest}
-            canMoveThreads={rowPermissions.canMoveThreads}
-            settlementSupported={settlementEnvironmentIds.has(thread.environmentId)}
-            onSettleThread={settleThread}
-            snoozeSupported={snoozeEnvironmentIds.has(thread.environmentId)}
-            snoozePresets={snoozePresetsByEnvironmentId.get(thread.environmentId)}
-            pinningSupported={pinningEnvironmentIds.has(thread.environmentId)}
-            autoSettleOptOutSupported={autoSettleOptOutEnvironmentIds.has(thread.environmentId)}
-            reorderSupported={item.reorderSupported}
-            canMoveUp={item.canMoveUp}
-            canMoveDown={item.canMoveDown}
-            onSnoozeThread={snoozeThread}
-            onUnsnoozeThread={unsnoozeThread}
-            onUnsettleThread={unsettleThread}
-            onPinThread={pinThread}
-            onUnpinThread={unpinThread}
-            onSetThreadAutoSettle={setThreadAutoSettle}
-            onMoveThread={moveThread}
-            onSwipeableClose={handleSwipeableClose}
-            onSwipeableWillOpen={handleSwipeableWillOpen}
-            simultaneousSwipeGesture={sidebarScrollGesture}
-          />
+          <>
+            {item.item.chatHeading ? <ChatSection heading={item.item.chatHeading} /> : null}
+            <ThreadListRow
+              threadSwipes={threadSwipes}
+              rowLayout={rowLayout}
+              selectionMode={selectionMode}
+              multiSelected={selectedThreadKeys.has(threadKey)}
+              onStartMultiSelect={startSelection}
+              onToggleMultiSelect={toggleSelection}
+              onNewThreadOnBranch={props.onNewThreadOnBranch}
+              thread={thread}
+              variant={item.item.variant}
+              outline={item.item.outline}
+              groupEnd={item.item.groupEnd}
+              groupActive={item.item.groupActive}
+              canGroupThreads={rowPermissions.canGroupThreads}
+              threadGroups={listedThreadGroups}
+              hasQueuedMessages={item.hasQueuedMessages}
+              snoozed={item.item.snoozed}
+              pinned={item.item.pinned}
+              wokeAt={item.item.wokeAt}
+              snoozePresetMinute={snoozePresetMinute}
+              resolvedSnoozePresets={resolvedSnoozePresets.get(thread.environmentId)}
+              snoozeWakeLabelText={item.snoozeWakeLabelText}
+              timeLabel={item.timeLabel}
+              project={projectByKey.get(scopeKey) ?? null}
+              projectIconFallbacks={projectIconFallbacksByKey.get(scopeKey)}
+              providerInstance={resolveProviderInstance(thread)}
+              providers={providersByEnvironmentId.get(thread.environmentId)}
+              environmentLabel={
+                environmentLabelsById.size > 1
+                  ? (environmentLabelsById.get(thread.environmentId) ?? null)
+                  : null
+              }
+              environmentMachine={machineByEnvironmentId.get(thread.environmentId)}
+              searchMatch={searchMatch}
+              // Only rows that show the query get it, so a new one does not render the others.
+              searchQuery={searchMatch ? threadSearch.query : ""}
+              pane="sidebar"
+              selected={
+                !activeNewTask &&
+                scopedThreadKey(thread.environmentId, thread.id) === selectedThreadKey
+              }
+              fullSwipeWidth={props.width - 20}
+              onSelectThread={handleSelectThread}
+              onOpenThreadPullRequests={handleOpenThreadPullRequests}
+              onDeleteThread={confirmDeleteThread}
+              onArchiveThread={archiveThread}
+              onRenameThread={renameThread}
+              onRegenerateThreadTitle={regenerateThreadTitle}
+              titleRegenerationSupported={titleRegenerationEnvironmentIds.has(thread.environmentId)}
+              canOperateThread={rowPermissions.canOperateThread}
+              triageOnly={rowPermissions.triageOnly}
+              canShareWithGuest={rowPermissions.canShareWithGuest}
+              canMoveThreads={rowPermissions.canMoveThreads}
+              settlementSupported={settlementEnvironmentIds.has(thread.environmentId)}
+              onSettleThread={settleThread}
+              snoozeSupported={snoozeEnvironmentIds.has(thread.environmentId)}
+              snoozePresets={snoozePresetsByEnvironmentId.get(thread.environmentId)}
+              pinningSupported={pinningEnvironmentIds.has(thread.environmentId)}
+              autoSettleOptOutSupported={autoSettleOptOutEnvironmentIds.has(thread.environmentId)}
+              reorderSupported={item.reorderSupported}
+              canMoveUp={item.canMoveUp}
+              canMoveDown={item.canMoveDown}
+              onSnoozeThread={snoozeThread}
+              onUnsnoozeThread={unsnoozeThread}
+              onUnsettleThread={unsettleThread}
+              onPinThread={pinThread}
+              onUnpinThread={unpinThread}
+              onSetThreadAutoSettle={setThreadAutoSettle}
+              onMoveThread={moveThread}
+              onSwipeableClose={handleSwipeableClose}
+              onSwipeableWillOpen={handleSwipeableWillOpen}
+              simultaneousSwipeGesture={sidebarScrollGesture}
+            />
+          </>
         );
       }
       case "list-group":
@@ -822,6 +832,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     !catalogState.isLoadingConnections &&
     !catalogState.hasReadyEnvironment &&
     !catalogState.hasConnectingEnvironment;
+  const filterBar =
+    chatFilters && !selectionMode && !props.searchQuery.trim() ? (
+      <ChatFilters
+        filters={chatFilters}
+        count={threadListLayout.needsCount ?? 0}
+        onSwitch={() => setViewedKey(null)}
+      />
+    ) : null;
   const listEmpty = (
     <View>
       <Text
@@ -841,9 +859,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 : threadSearch.failed
                   ? gt`Couldn't search thread messages`
                   : gt`No matching threads`
-              : selectedProjectScope !== null
-                ? gt`No threads in ${{ project: selectedProjectScope.title }}`
-                : gt`No threads yet`}
+              : chatFilters?.view === "needs"
+                ? gt`You’re all caught up`
+                : selectedProjectScope !== null
+                  ? gt`No threads in ${{ project: selectedProjectScope.title }}`
+                  : gt`No threads yet`}
       </Text>
       {showAddEnvironment ? (
         <View className={Platform.OS === "android" ? "self-center" : "px-2"}>
@@ -913,6 +933,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
+                ListHeaderComponent={filterBar}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>
@@ -944,6 +965,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           overflow: "hidden",
         }}
       >
+        {filterBar}
         {listItems.length === 0 ? (
           <View className="flex-1 items-center justify-center">{listEmpty}</View>
         ) : (

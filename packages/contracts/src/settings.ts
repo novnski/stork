@@ -426,6 +426,18 @@ export const SidebarWorkingAnimation = Schema.Literals([
 export type SidebarWorkingAnimation = typeof SidebarWorkingAnimation.Type;
 export const DEFAULT_SIDEBAR_WORKING_ANIMATION: SidebarWorkingAnimation = "none";
 
+export const SidebarStatusPlacement = Schema.Literals(["right", "icon"]);
+export type SidebarStatusPlacement = typeof SidebarStatusPlacement.Type;
+export const SidebarChatFilters = Schema.Struct({
+  view: Schema.Literals(["all", "needs", "projects"]),
+  priority: Schema.Array(Schema.Literals(["questions", "approvals", "unread", "working"])),
+});
+export type SidebarChatFilters = typeof SidebarChatFilters.Type;
+export const DEFAULT_SIDEBAR_CHAT_FILTERS: SidebarChatFilters = {
+  view: "all",
+  priority: ["questions", "approvals", "unread", "working"],
+};
+
 export const SidebarStatusStyles = Schema.Record(
   Schema.String,
   Schema.Struct({ display: SidebarStatusDisplay, animation: SidebarWorkingAnimation }),
@@ -785,6 +797,12 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // When `sidebarRowLayout` last changed here or by an agent; only newer agent sets apply.
   sidebarRowLayoutSetAt: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  sidebarChatFilters: SidebarChatFilters.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_CHAT_FILTERS)),
+  ),
+  sidebarStatusPlacement: SidebarStatusPlacement.pipe(
+    Schema.withDecodingDefault(Effect.succeed("right" as const)),
+  ),
   sidebarStatusStyles: SidebarStatusStyles.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   sidebarStatusDisplay: SidebarStatusDisplay.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_STATUS_DISPLAY)),

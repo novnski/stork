@@ -29,6 +29,7 @@ export function StatusBadgesSection() {
     preferences.value,
     setStatus,
     (sidebarStatusStyles) => void save({ sidebarStatusStyles }),
+    (sidebarStatusPlacement) => void save({ sidebarStatusPlacement }),
   );
   return (
     <SettingsSection
@@ -61,12 +62,13 @@ export function StatusBadgesSection() {
           <ThreadStatusBadge status={status} appearance={appearance} />
         </View>
       ) : null}
-      {Object.keys(preferences.value.sidebarStatusStyles ?? {}).length > 0 ? (
+      {preferences.value.sidebarStatusPlacement === "icon" ||
+      Object.keys(preferences.value.sidebarStatusStyles ?? {}).length > 0 ? (
         <Button
           label={gt`Reset status badges`}
           tone="text"
           fullWidth
-          onPress={() => void save({ sidebarStatusStyles: {} })}
+          onPress={() => void save({ sidebarStatusStyles: {}, sidebarStatusPlacement: "right" })}
         />
       ) : null}
     </SettingsSection>

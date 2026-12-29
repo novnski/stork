@@ -182,6 +182,8 @@ export function useThreadList(input: {
   readonly toggledGroupKeys?: ReadonlySet<string>;
   readonly workingShelfEnabled: boolean;
   readonly workingShelfExpanded: boolean;
+  readonly chatFilters?: LayoutInput["chatFilters"];
+  readonly viewedKey?: string | null;
   readonly projectFolders?: ThreadListProjectFolders | null;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
@@ -287,6 +289,8 @@ export function useThreadList(input: {
   const layout = useMemo(
     () =>
       buildThreadListItems({
+        chatFilters: input.chatFilters,
+        viewedKey: input.viewedKey,
         pendingOrder: input.pendingOrder,
         threads: threads.filter((thread) => thread.archivedAt === null),
         environmentId: input.environmentId,
@@ -325,6 +329,8 @@ export function useThreadList(input: {
         ),
       }),
     [
+      input.chatFilters,
+      input.viewedKey,
       input.pendingOrder,
       threads,
       input.environmentId,
@@ -386,7 +392,7 @@ export function useThreadList(input: {
     );
     return buildThreadListRowItems({
       items: layout.items,
-      pendingTasks,
+      pendingTasks: input.chatFilters?.view === "needs" ? [] : pendingTasks,
       projectFolders: layout.projectFolders,
       workingCount: layout.workingCount,
       workingShelfExpanded: input.workingShelfExpanded,
@@ -410,6 +416,7 @@ export function useThreadList(input: {
   }, [
     layout,
     pendingTasks,
+    input.chatFilters,
     input.workingShelfExpanded,
     input.snoozedShelfExpanded,
     input.settledShelfExpanded,

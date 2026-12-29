@@ -2043,9 +2043,7 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push({
     kind: "action",
     value: "action:toggle-boring-sidebar",
-    title: cardFeedSidebarEnabled
-      ? gt`Switch to project folder sidebar`
-      : gt`Switch to card feed sidebar`,
+    title: cardFeedSidebarEnabled ? gt`Switch to chat sidebar` : gt`Switch to card feed sidebar`,
     searchTerms: [
       "toggle card feed sidebar",
       "toggle boring sidebar",

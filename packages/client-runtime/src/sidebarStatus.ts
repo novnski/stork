@@ -1,6 +1,7 @@
 import type {
   ClientSettings,
   SidebarStatusDisplay,
+  SidebarStatusPlacement,
   SidebarStatusStyles,
   SidebarWorkingAnimation,
 } from "@novnski/contracts/settings";
@@ -69,7 +70,11 @@ export function sidebarStatusKey(input: {
 type StatusPreferences = Partial<
   Pick<
     ClientSettings,
-    "sidebarStatusStyles" | "sidebarStatusDisplay" | "sidebarDoneStyle" | "sidebarWorkingAnimation"
+    | "sidebarStatusPlacement"
+    | "sidebarStatusStyles"
+    | "sidebarStatusDisplay"
+    | "sidebarDoneStyle"
+    | "sidebarWorkingAnimation"
   >
 >;
 
@@ -92,6 +97,13 @@ export function sidebarStatusStyle(
   }
   const busy = key === "working" || key === "preparing" || key === "goal";
   return { display, animation: busy ? (settings.sidebarWorkingAnimation ?? "none") : "none" };
+}
+
+export function showStatusOnIcon(
+  placement: SidebarStatusPlacement | undefined,
+  display: SidebarStatusDisplay,
+) {
+  return placement === "icon" && display !== "hidden" && display !== "text";
 }
 
 export function showsStatusText(display: SidebarStatusDisplay) {
@@ -125,11 +137,18 @@ export function sidebarStatusControls(
   settings: StatusPreferences,
   selectStatus: (key: SidebarStatus) => void,
   save: (styles: SidebarStatusStyles) => void,
+  setPlacement: (placement: SidebarStatusPlacement) => void,
 ) {
   const style = sidebarStatusStyle(key, settings);
   const update = (patch: Partial<SidebarStatusStyle>) =>
     save({ ...settings.sidebarStatusStyles, [key]: { ...style, ...patch } });
   return [
+    control(
+      msg("Status position"),
+      { right: msg("On the right"), icon: msg("On the icon") },
+      settings.sidebarStatusPlacement ?? "right",
+      setPlacement,
+    ),
     control(msg("Status"), STATUS_LABELS, key, selectStatus),
     control(msg("Badge style"), BADGE_LABELS, style.display, (display) => update({ display })),
     ...(showsStatusIcon(style.display)

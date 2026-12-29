@@ -1,6 +1,7 @@
 import {
   sidebarStatusKey,
   sidebarStatusStyle,
+  showStatusOnIcon,
   showsStatusText,
   STATUS_LABELS,
 } from "@novnski/client-runtime/sidebar-status";
@@ -2267,6 +2268,24 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     mobilePreferencesAtom,
     (p) => AsyncResult.isSuccess(p) && (p.value.toolCallVisibility ?? "chat") === "chat",
   );
+  const iconPlacement = useAtomValue(mobilePreferencesAtom, (p) =>
+    AsyncResult.isSuccess(p) ? p.value.sidebarStatusPlacement : undefined,
+  );
+  const onIcon =
+    showStatusOnIcon(iconPlacement, appearance.display) &&
+    statusKey &&
+    statusKey !== "woke" &&
+    providerInstance &&
+    !grouped &&
+    !rowLayout.hidden.some((token) => token.id === "agents") ? (
+      <View pointerEvents="none" className="absolute -bottom-0.5 -right-1">
+        <ThreadStatusBadge
+          status={statusKey}
+          appearance={{ display: "dot", animation: "none" }}
+          selected={selected}
+        />
+      </View>
+    ) : null;
   const previewText =
     showPreviews && isDefaultSidebarRowLayout(rowLayout, MOBILE_DEFAULT_STORED_LAYOUT)
       ? resolveThreadPreviewText(thread, m, showsStatusText(appearance.display))
@@ -2294,7 +2313,10 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       !props.preview && !selectionMode && prBadgeLabel
         ? { label: prBadgeLabel, onPress: handleOpenPullRequests }
         : null,
-    environmentLabel: previewText || props.environmentLabel,
+    environmentLabel:
+      previewText && props.project
+        ? `${props.project.title} · ${previewText}`
+        : previewText || props.environmentLabel,
     environmentMachine: previewText ? undefined : props.environmentMachine,
     agents: providerInstance
       ? {
@@ -2302,6 +2324,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           iconUrl: providerIconUrl,
           nameLabel: providerNameLabel,
           earlier: providerStack.slice(0, -1),
+          status: onIcon,
         }
       : null,
     modelLabel: formatModelSlugName(thread.modelSelection.model),
@@ -2445,7 +2468,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           </>
         ) : undefined
       }
-      status={statusNode}
+      status={onIcon ? undefined : statusNode}
       belowTitle={
         props.searchMatch ? (
           <ThreadSearchMatchExcerpt
@@ -2743,9 +2766,10 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
                 showBadge={providerInstance.showBadge}
                 surfaceColor={rowAppearance.providerIconSurfaceColor}
               />
+              {onIcon}
             </View>
           ) : null}
-          {inFolder && statusNode ? (
+          {inFolder && onIcon ? null : inFolder && statusNode ? (
             fadeCard ? (
               <View className="opacity-55">{statusNode}</View>
             ) : (
@@ -2898,6 +2922,7 @@ export interface ThreadRowItemContent {
   readonly environmentLabel: string | null;
   readonly environmentMachine?: EnvironmentMachineKind | undefined;
   readonly agents: {
+    readonly status?: ReactNode;
     readonly instance: ThreadRowProviderInstance;
     readonly iconUrl: string | null | undefined;
     readonly nameLabel: string | null;
@@ -3109,15 +3134,18 @@ export function threadRowItemNode(
               <ProviderIcon provider={provider.driver} iconUrl={provider.iconUrl} size={12} />
             </View>
           ))}
-          <ProviderInstanceIcon
-            iconUrl={agents.iconUrl}
-            provider={agents.instance.driverKind}
-            size={14}
-            displayName={agents.instance.displayName}
-            accentColor={agents.instance.accentColor}
-            showBadge={agents.instance.showBadge}
-            surfaceColor={tone.providerSurfaceColor}
-          />
+          <View>
+            <ProviderInstanceIcon
+              iconUrl={agents.iconUrl}
+              provider={agents.instance.driverKind}
+              size={14}
+              displayName={agents.instance.displayName}
+              accentColor={agents.instance.accentColor}
+              showBadge={agents.instance.showBadge}
+              surfaceColor={tone.providerSurfaceColor}
+            />
+            {agents.status}
+          </View>
           {agents.nameLabel ? (
             <Text
               className={cn("ml-1.5 text-xs", tone.text)}

@@ -7,6 +7,7 @@ import { part, plural, T, useGT } from "gt-react";
 import {
   CheckIcon,
   FolderIcon,
+  MessageCircleIcon,
   FolderPlusIcon,
   ChevronDownIcon,
   SettingsIcon,
@@ -318,9 +319,11 @@ export function SidebarProjectScopeMenu({
             />
           </span>
         ) : (
-          <FolderIcon className="size-4" />
+          <MessageCircleIcon className="size-4" />
         )}
-        <span className="min-w-0 truncate group-data-[searching=true]/sidebar-tools:hidden">{gt`Projects`}</span>
+        <span className="min-w-0 truncate group-data-[searching=true]/sidebar-tools:hidden">
+          {scopedProjectGroups.length === 0 ? gt`Chats` : projectLabel}
+        </span>
         <ChevronDownIcon
           aria-hidden
           className="size-3.5 group-data-[searching=true]/sidebar-tools:hidden"

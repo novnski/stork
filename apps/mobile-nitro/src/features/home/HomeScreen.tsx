@@ -1,3 +1,10 @@
+import {
+  CHAT_HEADINGS,
+  CHAT_VIEWS,
+  PRIORITY_CHOICES,
+  togglePriority,
+  type ChatHeading,
+} from "@novnski/client-runtime/sidebar-chats";
 import { foldSearchText } from "@novnski/shared/path";
 import { useAtomValue } from "@effect/atom-react";
 import type {
@@ -97,6 +104,7 @@ import {
   type ListRenderers,
   type ViewRef,
   View,
+  Text,
 } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
@@ -148,7 +156,13 @@ import {
   useSidebarRowThreadKey,
   useThreadListOnScreen,
 } from "../../state/threads.ts";
-import { type ChipButton, MenuChips } from "../../ui/MenuChips.tsx";
+import {
+  type ChipButton,
+  MenuChips,
+  ChipRow,
+  FilterMenuChip,
+  ButtonChip,
+} from "../../ui/MenuChips.tsx";
 import {
   type FilterGroup,
   filterGroup,
@@ -211,9 +225,62 @@ const SELECTION_DISMISS_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [
 ];
 const NO_HARDWARE_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [];
 
+function ChatFilterRow({ count, clearViewed }: { count: number; clearViewed: () => void }) {
+  const m = useMessages();
+  const filters = useAtomValue(preferencesAtom, (prefs) => prefs.sidebarChatFilters);
+  return (
+    <ChipRow inset={12}>
+      {CHAT_VIEWS.map(({ id, label }) => (
+        <ButtonChip
+          key={id}
+          chip={{
+            id,
+            label: id === "needs" && count > 0 ? `${m(label)}  ${count}` : m(label),
+            plain: true,
+            active: filters.view === id,
+            onPress: () => {
+              clearViewed();
+              void savePreferences({ sidebarChatFilters: { ...filters, view: id } });
+            },
+          }}
+        />
+      ))}
+      {filters.view === "all" ? (
+        <FilterMenuChip
+          label={m(CHAT_HEADINGS.priority)}
+          accessibilityTitle={m(msg("Show in Priority"))}
+          items={PRIORITY_CHOICES.map(({ id, label }) => ({
+            id,
+            title: m(label),
+            group: m(CHAT_HEADINGS.priority),
+            on: filters.priority.includes(id),
+          }))}
+          onSelect={(id) => {
+            const choice = PRIORITY_CHOICES.find((item) => item.id === id);
+            if (choice)
+              void savePreferences({ sidebarChatFilters: togglePriority(filters, choice.id) });
+          }}
+        />
+      ) : null}
+    </ChipRow>
+  );
+}
+function ChatHeadingRow({ heading }: { heading: ChatHeading }) {
+  const m = useMessages();
+  const theme = useTheme();
+  return (
+    <View layout={{ paddingLeft: 20, paddingTop: 10, paddingBottom: 4 }}>
+      <Text color={theme.muted} fontWeight="medium" fontSize={13}>
+        {m(CHAT_HEADINGS[heading])}
+      </Text>
+    </View>
+  );
+}
 // Card and slim rows are different view trees; separate cell types let UIKit reuse a cell that
 // already holds the right one, so React updates it instead of rebuilding it mid-scroll.
 type Rows = {
+  chatFilters: Parameters<typeof ChatFilterRow>[0];
+  chatHeading: { heading: ChatHeading };
   shelfGap: null;
   chips: { readonly groups: ReadonlyArray<FilterGroup | ChipButton> };
   group: Parameters<typeof ThreadGroupHeader>[0] & { readonly sidebarPane: boolean };
@@ -270,6 +337,8 @@ const SHELF_PREFERENCE = {
 } as const;
 
 const chatRenderers: ListRenderers<Rows> = {
+  chatFilters: ({ item }) => <ChatFilterRow {...item.data} />,
+  chatHeading: ({ item }) => <ChatHeadingRow {...item.data} />,
   shelfGap: ({ item }) => <View layout={{ height: item.height }} />,
   chips: ({ item }) => <MenuChips groups={item.data.groups} inset={20} />,
   group: ({ item }) => <ThreadGroupHeader {...item.data} />,
@@ -361,6 +430,8 @@ function measureChatRows(
   }
   const renderers: ListRenderers<Rows> = {
     ...chatRenderers,
+    chatFilters: measured("chatFilters"),
+    chatHeading: measured("chatHeading"),
     chips: measured("chips"),
     group: measured("group"),
     thread: measured("thread"),
@@ -395,6 +466,8 @@ function threadRowCellType(
 }
 
 const rowContent: NonNullable<ListDataSourceConfig<Rows>["isContentEqualByType"]> = {
+  chatFilters: (left, right) => left.data.count === right.data.count,
+  chatHeading: (left, right) => left.data.heading === right.data.heading,
   shelfGap: () => true,
   chips: (left, right) => left.key === right.key,
   group: (left, right) =>
@@ -846,6 +919,8 @@ function ChatsContent() {
   const layoutTime = threadListLayoutTime({ threads, now, searchQuery: query });
   const workingShelfEnabled = preferences.workingShelfEnabled;
   const boringSidebarEnabled = preferences.boringSidebarEnabled;
+  const chatFilters = boringSidebarEnabled ? preferences.sidebarChatFilters : null;
+  const [viewedKey, setViewedKey] = useState<string | null>(null);
   const activeReorderDisabled = workingShelfEnabled || boringSidebarEnabled;
   const [showAllFolderKeys, setShowAllFolderKeys] = useState<ReadonlySet<string>>(() => new Set());
   const { projectFolders, folderScopeByKey } = useMemo(() => {
@@ -964,6 +1039,8 @@ function ChatsContent() {
   const layout = useMemo(
     () =>
       buildThreadListItems({
+        chatFilters,
+        viewedKey,
         pendingOrder,
         threads,
         environmentId: environmentFilter === "all" ? null : environmentFilter,
@@ -993,6 +1070,8 @@ function ChatsContent() {
       threads,
       environmentFilter,
       projectRefs,
+      chatFilters,
+      viewedKey,
       query,
       searchMatches,
       searchProjectTitleByKey,
@@ -1034,7 +1113,7 @@ function ChatsContent() {
     () =>
       buildThreadListRowItems({
         items: layout.items,
-        pendingTasks,
+        pendingTasks: chatFilters?.view === "needs" ? [] : pendingTasks,
         projectFolders: layout.projectFolders,
         workingCount: layout.workingCount,
         workingShelfExpanded,
@@ -1052,6 +1131,7 @@ function ChatsContent() {
       }),
     [
       layout,
+      chatFilters,
       pendingTasks,
       workingShelfExpanded,
       snoozedShelfExpanded,
@@ -1450,7 +1530,10 @@ function ChatsContent() {
     return thread ? { environmentId: thread.environmentId, projectId: thread.projectId } : null;
   }, [selectedThreadKey, threads]);
 
-  const { title: emptyTitle, detail: emptyDetail } = listEmpty;
+  const { title: emptyTitle, detail: emptyDetail } =
+    chatFilters?.view === "needs" && !query
+      ? { title: m(msg("You’re all caught up")), detail: "" }
+      : listEmpty;
   const hiddenSettledCount = layout.hiddenSettledCount;
 
   // Chats stays mounted under a thread. Submit rows only when Chats is visible. A layout effect
@@ -1475,11 +1558,18 @@ function ChatsContent() {
     for (const entry of items) {
       if (entry.type === "list-thread") {
         includesThread = true;
+        if (entry.item.chatHeading)
+          listRows.push({
+            type: "chatHeading",
+            key: "heading:" + entry.item.chatHeading,
+            data: { heading: entry.item.chatHeading },
+          });
         listRows.push({
           type: threadRowCellType(entry.item),
           key: entry.key,
           data: {
             item: entry,
+            onViewed: chatFilters?.view === "needs" ? setViewedKey : undefined,
             context: contextFor(entry),
             jumpHint: jumpHintByKey?.get(entry.key),
           },
@@ -1606,6 +1696,12 @@ function ChatsContent() {
       });
     }
     const next: ListItem<Rows>[] = [...chips, ...listRows];
+    if (chatFilters && !query && !selectionMode)
+      next.unshift({
+        type: "chatFilters",
+        key: "chat-filters",
+        data: { count: layout.needsCount ?? 0, clearViewed: () => setViewedKey(null) },
+      });
     if (gap > 0) {
       const firstShelf = next.findIndex((row) => row.type === "shelf");
       if (firstShelf >= 0) {
@@ -1640,6 +1736,10 @@ function ChatsContent() {
     environmentCount,
     rowChipsKey,
     rowChips,
+    chatFilters,
+    query,
+    selectionMode,
+    layout.needsCount,
     gap,
     items,
     jumpHintByKey,

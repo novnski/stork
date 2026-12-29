@@ -504,7 +504,7 @@ function OpenCommandPaletteContent() {
       kind: "action",
       title: boringSidebarEnabled
         ? m(msg("Switch to card feed sidebar"))
-        : m(msg("Switch to project folder sidebar")),
+        : m(msg("Switch to chat sidebar")),
       searchTerms: [
         "toggle card feed sidebar",
         "toggle boring sidebar",

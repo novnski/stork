@@ -42,6 +42,7 @@ import type { TimestampFormat } from "@novnski/contracts/settings";
 import {
   STATUS_LABELS,
   sidebarStatusKey,
+  showStatusOnIcon,
   showsStatusText,
   type SidebarStatus,
 } from "@novnski/client-runtime/sidebar-status";
@@ -754,6 +755,7 @@ type SidebarThreadRowProps = {
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
+  showChatProject?: boolean;
   variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
@@ -990,6 +992,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     pendingSync,
   );
   const { display: statusDisplay } = useSidebarStatusStyle(topStatus);
+  const statusPlacement = useClientSettings((s) => s.sidebarStatusPlacement);
   const toolCallVisibility = useClientSettings((settings) => settings.toolCallVisibility);
   const shouldRecede = shouldRecedeThreadListRow({
     status,
@@ -1810,16 +1813,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     const harnessStack = resolveThreadProviderStack(thread);
     const activeHarnessEntry =
       props.providerEntryByInstanceId.get(harnessStack[harnessStack.length - 1]!) ?? null;
-    const harnessBadgeDot =
-      status === "working"
-        ? "bg-info"
-        : status === "approval" || status === "input"
-          ? "bg-warning"
-          : status === "failed"
-            ? "bg-destructive"
-            : isUnread
-              ? "bg-success"
-              : null;
+    const statusOnIcon =
+      comfortableChatRow &&
+      showStatusOnIcon(statusPlacement, statusDisplay) &&
+      topStatus !== null &&
+      variantAction !== "unsnooze";
     // The label only steps aside for a control that takes its place.
     const hoverControlRenders =
       variantAction === "unsnooze"
@@ -1931,13 +1929,19 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ) : (
                 <BotIcon className="size-4 text-muted-foreground" />
               )}
-              {harnessBadgeDot && statusDisplay === "icon-and-text" ? (
+              {statusOnIcon && topStatus ? (
                 <span
-                  className={cn(
-                    "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-sidebar",
-                    harnessBadgeDot,
-                  )}
-                />
+                  data-sidebar-status-on-icon
+                  className="absolute -right-1 -bottom-1 flex rounded-full bg-sidebar ring-1 ring-sidebar"
+                >
+                  <ThreadTopStatusLabel
+                    topStatus={topStatus}
+                    status={status}
+                    thread={thread}
+                    compact
+                    showDuration={false}
+                  />
+                </span>
               ) : null}
             </span>
           ) : null}
@@ -2053,7 +2057,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         <AlarmClockIcon aria-hidden className="size-3" />
                         <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                       </span>
-                    ) : comfortableChatRow && !topStatus ? null : (pendingSync ||
+                    ) : comfortableChatRow && (!topStatus || statusOnIcon) ? null : (pendingSync ||
                         comfortableChatRow ||
                         inFolder ||
                         isWokeStatus) &&
@@ -2064,7 +2068,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         topStatus={topStatus}
                         status={status}
                         thread={thread}
-                        compact={outline}
+                        compact={outline || comfortableChatRow}
                         showDuration={false}
                         fallbackTime={
                           outline || !shows("time") ? null : (
@@ -2181,6 +2185,18 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             </div>
             {comfortableChatRow ? (
               <div className="flex min-h-4 min-w-0 items-center gap-1.5 text-chrome leading-snug text-sidebar-muted-foreground">
+                {props.showChatProject && props.projectDisplayName && shows("projectName") ? (
+                  <>
+                    <bdi className="max-w-[45%] shrink-0 truncate">{props.projectDisplayName}</bdi>
+                    {threadPreviewText ||
+                    (activeHarnessEntry && shows("agents")) ||
+                    (shows("branch") && checkoutThread.branch) ? (
+                      <span aria-hidden className="shrink-0 opacity-60">
+                        ·
+                      </span>
+                    ) : null}
+                  </>
+                ) : null}
                 {threadPreviewText ? (
                   <span dir={textDirection(threadPreviewText)} className="min-w-0 flex-1 truncate">
                     {threadPreviewText}

@@ -584,6 +584,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...getChangedTypographySettingLabels(settings, messages),
     ...(!isDefaultSidebarRowLayout(resolveSidebarRowLayout(settings.sidebarRowLayout)) ||
+    settings.sidebarStatusPlacement !== DEFAULT_UNIFIED_SETTINGS.sidebarStatusPlacement ||
     Object.keys(settings.sidebarStatusStyles).length > 0 ||
     settings.sidebarStatusDisplay !== DEFAULT_UNIFIED_SETTINGS.sidebarStatusDisplay ||
     settings.sidebarWorkingAnimation !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingAnimation ||
@@ -810,6 +811,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       threadTitleInstructions: DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions,
       sidebarRowLayout: DEFAULT_UNIFIED_SETTINGS.sidebarRowLayout,
       sidebarRowLayoutSetAt: localSidebarRowLayoutSetAt(),
+      sidebarStatusPlacement: DEFAULT_UNIFIED_SETTINGS.sidebarStatusPlacement,
       sidebarStatusStyles: DEFAULT_UNIFIED_SETTINGS.sidebarStatusStyles,
       sidebarStatusDisplay: DEFAULT_UNIFIED_SETTINGS.sidebarStatusDisplay,
       sidebarWorkingAnimation: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingAnimation,

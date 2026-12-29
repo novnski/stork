@@ -410,9 +410,7 @@ export function CommandPalette(props: {
       actions.push({
         key: "toggleBoringSidebar",
         kind: "action",
-        title: boringSidebarEnabled
-          ? gt`Switch to card feed sidebar`
-          : gt`Switch to project folder sidebar`,
+        title: boringSidebarEnabled ? gt`Switch to card feed sidebar` : gt`Switch to chat sidebar`,
         searchTerms: [
           "toggle card feed sidebar",
           "toggle boring sidebar",

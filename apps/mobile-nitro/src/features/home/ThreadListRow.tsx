@@ -1,6 +1,7 @@
 import {
   sidebarStatusKey,
   sidebarStatusStyle,
+  showStatusOnIcon,
   showsStatusText,
   STATUS_LABELS,
   MOBILE_STATUS_SYMBOLS,
@@ -688,7 +689,16 @@ interface ThreadCardLive {
   readonly onAcknowledgeWoke: () => void;
 }
 
+function StatusDot({ color }: { color: string }) {
+  return (
+    <View
+      layout={{ position: "absolute", right: -3, bottom: -2, width: 7, height: 7 }}
+      style={{ background: color, cornerRadius: 4 }}
+    />
+  );
+}
 interface ThreadCardProps {
+  readonly iconStatus?: string | null;
   readonly previewText?: string | null;
   readonly card: ReturnType<typeof threadCardStatus>;
   readonly thread: EnvironmentThreadShell;
@@ -1014,15 +1024,17 @@ function defaultThreadCard(
               {...(tone.status === null ? {} : { color: tone.status })}
             />
           )}
-          {renderStatusControl({
-            card,
-            environmentId: thread.environmentId,
-            timeLabel: props.timeLabel,
-            tone,
-            theme,
-            m,
-            onAcknowledgeWoke: live.onAcknowledgeWoke,
-          })}
+          {props.iconStatus
+            ? null
+            : renderStatusControl({
+                card,
+                environmentId: thread.environmentId,
+                timeLabel: props.timeLabel,
+                tone,
+                theme,
+                m,
+                onAcknowledgeWoke: live.onAcknowledgeWoke,
+              })}
         </View>
       </View>
       {context.searchMatch === undefined ? null : (
@@ -1050,7 +1062,7 @@ function defaultThreadCard(
           </Text>
         ) : props.previewText ? (
           <Text fontSize={13} color={tone.tertiary} numberOfLines={1} layout={FLEX_ONE_LAYOUT}>
-            {props.previewText}
+            {project ? `${project.title} · ${props.previewText}` : props.previewText}
           </Text>
         ) : context.environmentLabel !== null ? (
           <View layout={ENV_ROW_LAYOUT}>
@@ -1109,15 +1121,18 @@ function defaultThreadCard(
                 <ProviderIcon driver={driver} size={12} opacity={0.3 * fadeOpacity} />
               </View>
             ))}
-            <ProviderInstanceIcon
-              driver={provider.instance.driverKind}
-              size={14}
-              iconUrl={provider.iconUrl}
-              displayName={provider.instance.displayName}
-              accentColor={provider.instance.accentColor}
-              showBadge={provider.instance.showBadge}
-              opacity={fadeOpacity}
-            />
+            <View>
+              <ProviderInstanceIcon
+                driver={provider.instance.driverKind}
+                size={14}
+                iconUrl={provider.iconUrl}
+                displayName={provider.instance.displayName}
+                accentColor={provider.instance.accentColor}
+                showBadge={provider.instance.showBadge}
+                opacity={fadeOpacity}
+              />
+              {props.iconStatus ? <StatusDot color={props.iconStatus} /> : null}
+            </View>
             {provider.nameLabel === null ? null : (
               <Text
                 fontSize={12}
@@ -1172,6 +1187,7 @@ function ThreadGroupRail(props: {
 }
 
 export interface ThreadRowData {
+  readonly onViewed?: ((key: string) => void) | undefined;
   readonly item: ThreadListThreadRow;
   readonly context: ThreadRowContext;
   /** The thread jump shortcut, while its modifier is held. */
@@ -1180,6 +1196,7 @@ export interface ThreadRowData {
 
 export function threadRowsEqual(left: ThreadRowData, right: ThreadRowData): boolean {
   return (
+    left.onViewed === right.onViewed &&
     left.jumpHint === right.jumpHint &&
     threadListRowsAreEqual(left.item, right.item) &&
     threadRowContextsEqual(left.context, right.context)
@@ -1506,6 +1523,7 @@ function ThreadListRowView(props: ThreadRowData) {
   const hostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
   const projectTitle = project?.title ?? "";
   const openThread = () => {
+    props.onViewed?.(`${thread.environmentId}:${thread.id}`);
     rememberActiveThreadSearch();
     const release = warmThread({ environmentId: thread.environmentId, threadId: thread.id });
     selectSplitDetail<DetailRoutes, "Thread">(navigation, splitRole, "Thread", {
@@ -1582,6 +1600,7 @@ function ThreadListRowView(props: ThreadRowData) {
     ids.has(thread.id),
   );
   const card = threadCardStatus(thread, item.item.wokeAt, context, styles, pending);
+  const placement = useAtomValue(preferencesAtom, (p) => p.sidebarStatusPlacement);
   const folderCard = inFolder ? card : null;
   const syncDimmed = card.syncDimmed;
   const syncStyle = syncDimmed ? OPACITY_SYNC_STYLE : OPACITY_FULL_STYLE;
@@ -1595,6 +1614,15 @@ function ThreadListRowView(props: ThreadRowData) {
   const folderProvider =
     inFolder && !context.rowLayout.hidden.some((token) => token.id === "agents")
       ? threadCardProvider(thread, context)
+      : null;
+  const iconStatus =
+    showStatusOnIcon(placement, card.appearance.display) &&
+    !usesCustomLayout &&
+    !outline &&
+    card.key &&
+    card.key !== "woke" &&
+    (inFolder ? folderProvider : context.providerInstance)
+      ? (tone.status ?? statusColor(card.key, theme))
       : null;
   const showsSlimProjectIcon = !context.rowLayout.hidden.some(
     (token) => token.id === "projectIcon",
@@ -1649,6 +1677,7 @@ function ThreadListRowView(props: ThreadRowData) {
         (usesCustomLayout ? threadCardLines : defaultThreadCard)(
           {
             thread,
+            iconStatus,
             previewText:
               showPreviews && !usesCustomLayout
                 ? resolveThreadPreviewText(thread, m, showsStatusText(card.appearance.display))
@@ -1766,9 +1795,10 @@ function ThreadListRowView(props: ThreadRowData) {
               showBadge={folderProvider.instance.showBadge}
               opacity={rowSelected ? 0.85 : 0.65}
             />
+            {iconStatus ? <StatusDot color={iconStatus} /> : null}
           </View>
         )}
-        {folderCard !== null ? (
+        {folderCard !== null && iconStatus ? null : folderCard !== null ? (
           renderStatusControl({
             card: folderCard,
             environmentId: thread.environmentId,

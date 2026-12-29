@@ -249,6 +249,7 @@ export function AppearanceScreen() {
     preferences,
     setStatus,
     (sidebarStatusStyles) => void savePreferences({ sidebarStatusStyles }),
+    (sidebarStatusPlacement) => void savePreferences({ sidebarStatusPlacement }),
   );
   const typography = useAppearanceTypography();
   const theme = useTheme();
@@ -336,11 +337,14 @@ export function AppearanceScreen() {
             />
           </View>
         ) : null}
-        {Object.keys(preferences.sidebarStatusStyles).length > 0 ? (
+        {preferences.sidebarStatusPlacement === "icon" ||
+        Object.keys(preferences.sidebarStatusStyles).length > 0 ? (
           <GroupedRow
             title={m(msg("Reset status badges"))}
             tint={theme.primaryText}
-            onPress={() => void savePreferences({ sidebarStatusStyles: {} })}
+            onPress={() =>
+              void savePreferences({ sidebarStatusStyles: {}, sidebarStatusPlacement: "right" })
+            }
           />
         ) : null}
       </GroupedSection>

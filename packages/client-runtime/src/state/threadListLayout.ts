@@ -19,7 +19,8 @@ import {
   isListedThreadLineage,
   isProviderNativeSubagentThread,
 } from "@novnski/contracts/orchestrationV2";
-import type { SnoozePresetSetting } from "@novnski/contracts/settings";
+import { sidebarChats, type ChatHeading } from "./sidebarChats.ts";
+import type { SidebarChatFilters, SnoozePresetSetting } from "@novnski/contracts/settings";
 import { foldSearchQuery } from "@novnski/shared/paletteSearch";
 import * as Schema from "effect/Schema";
 import { mSource, msg, type M } from "gt-i18n";
@@ -785,6 +786,7 @@ function layoutThreadGroupSection(input: {
 }
 
 export interface ThreadListItem {
+  readonly chatHeading?: ChatHeading | undefined;
   readonly outline?: ThreadGroupRow | undefined;
   /** The last row its group's heading lists. */
   readonly groupEnd?: boolean;
@@ -799,6 +801,7 @@ export interface ThreadListItem {
 }
 
 export interface ThreadListLayout {
+  readonly needsCount?: number;
   readonly items: ThreadListItem[];
   readonly projectFolders?: ReadonlyArray<ThreadListProjectFolder> | null;
   readonly hiddenSettledCount: number;
@@ -991,6 +994,7 @@ export function threadListRowsAreEqual<P extends ThreadListPendingTask>(
       return (
         previous.type === "list-thread" &&
         previous.key === item.key &&
+        previous.item.chatHeading === item.item.chatHeading &&
         previous.item.thread === item.item.thread &&
         groupRowsEqual(previous.item.outline, item.item.outline) &&
         previous.item.groupEnd === item.item.groupEnd &&
@@ -1256,6 +1260,8 @@ let sortSettledThreadsReusingLast:
 const NO_CONTENT_ONLY_KEYS: ReadonlySet<string> = new Set();
 
 export function buildThreadListItems(input: {
+  readonly chatFilters?: SidebarChatFilters | null | undefined;
+  readonly viewedKey?: string | null | undefined;
   readonly pendingOrder?: PendingThreadOrder | null;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly environmentId: EnvironmentId | null;
@@ -1302,11 +1308,15 @@ export function buildThreadListItems(input: {
   const scopedProjectKeys = input.projectRefs
     ? new Set(input.projectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`))
     : null;
-  const projectFolders = input.projectFolders ?? null;
-  const workingShelfEnabled = input.workingShelfEnabled === true && projectFolders === null;
+  const filters = input.chatFilters;
+  const needs = filters?.view === "needs";
+  const projectFolders =
+    filters && filters.view !== "projects" ? null : (input.projectFolders ?? null);
+  const workingShelfEnabled =
+    !filters && input.workingShelfEnabled === true && projectFolders === null;
   sortSettledThreadsReusingLast ??= createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
   sortSectionsReusingLast ??= createMemoizedSectionThreadSorters<EnvironmentThreadShell>();
-  const partition = partitionThreadList({
+  const source = partitionThreadList({
     threads: input.threads,
     now,
     environmentId: input.environmentId,
@@ -1314,13 +1324,31 @@ export function buildThreadListItems(input: {
     delegatedUnderParent: input.delegatedUnderParent,
     queuedThreadKeys: input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined,
     workingShelfEnabled,
-    sortActiveBySend: projectFolders !== null,
+    sortActiveBySend: !!filters || projectFolders !== null,
     isWorking: input.isWorking,
     inboxReturnAt: input.inboxReturnAt,
     sortSettled: sortSettledThreadsReusingLast,
     sortSections: sortSectionsReusingLast,
   });
 
+  const chats = filters
+    ? sidebarChats({
+        filters,
+        active: source.activeThreads,
+        pinned: source.pinnedThreads,
+        viewedKey: input.viewedKey ?? null,
+      })
+    : null;
+  const partition = chats
+    ? {
+        ...source,
+        activeThreads: chats.active,
+        pinnedThreads: chats.pinned,
+        snoozedThreads: needs ? [] : source.snoozedThreads,
+        settledThreads: needs ? [] : source.settledThreads,
+        searchableThreads: needs ? chats.active : source.searchableThreads,
+      }
+    : source;
   if (foldSearchQuery(input.searchQuery).length > 0) {
     // Searching lists every match across shelves, in the order the palette and
     // the web sidebar use. Each row keeps its shelf's look.
@@ -1352,8 +1380,9 @@ export function buildThreadListItems(input: {
     );
     const slim = new Set([...partition.snoozedThreads, ...partition.settledThreads]);
     const snoozedThreads = new Set(partition.snoozedThreads);
-    const pinnedThreads = new Set(partition.pinnedThreads);
+    const pinnedThreads = new Set(source.pinnedThreads);
     return {
+      needsCount: chats?.count ?? 0,
       items: results.map((thread, index) => ({
         thread,
         variant: slim.has(thread) ? "slim" : "card",
@@ -1380,7 +1409,7 @@ export function buildThreadListItems(input: {
     applyPendingThreadOrder(partition.pinnedThreads, "pinned", pending),
   );
   const orderedActive =
-    projectFolders !== null || workingShelfEnabled
+    filters || projectFolders !== null || workingShelfEnabled
       ? partition.activeThreads
       : adjacentGroupMembers(
           applyPendingThreadOrder(partition.activeThreads, "active", pending),
@@ -1398,7 +1427,7 @@ export function buildThreadListItems(input: {
     parkedRouteThreadKey: selectedThreadKey,
     settledLimit: input.settledLimit ?? Number.POSITIVE_INFINITY,
     isListedSettled: input.isListedSettled,
-    unloadedSettledCount: input.unloadedSettledCount,
+    unloadedSettledCount: needs ? 0 : input.unloadedSettledCount,
   });
 
   const items: ThreadListItem[] = [];
@@ -1412,7 +1441,7 @@ export function buildThreadListItems(input: {
   ) => {
     // A closed shelf keeps only the open thread. Its group cannot expand until the shelf opens.
     const grouped =
-      loaded === null || shape.variant === "folder"
+      loaded === null || shape.variant === "folder" || (filters && section === "active")
         ? { threads: listed, outlines: null, headings: [], ends: null, activeIds: null }
         : layoutThreadGroupSection({
             threads: listed,
@@ -1427,12 +1456,13 @@ export function buildThreadListItems(input: {
     for (const thread of grouped.threads) {
       items.push({
         thread,
+        chatHeading: chats?.headings.get(thread),
         outline: grouped.outlines?.get(thread),
         ...(grouped.ends?.has(thread) ? { groupEnd: true } : {}),
         ...(thread.group && grouped.activeIds?.has(thread.group.id) ? { groupActive: true } : {}),
         ...shape,
         // A pinned group brings its unpinned members into Pinned.
-        pinned: shape.pinned && thread.pinnedAt != null,
+        pinned: (shape.pinned || needs) && thread.pinnedAt != null,
         wokeAt: shape.variant !== "slim" ? resolveThreadListWokeAt(thread, { now }) : null,
         isLast: false,
       });
@@ -1480,6 +1510,7 @@ export function buildThreadListItems(input: {
   return {
     items,
     projectFolders: folders,
+    needsCount: chats?.count ?? 0,
     hiddenSettledCount: shelves.hiddenSettledCount,
     listedSettledThreads: shelves.listedSettledThreads,
     workingCount: shelves.workingCount,

@@ -426,7 +426,10 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "sidebar-status-badges",
     title: msg("Status badges"),
     to: "/settings/appearance",
-    searchTerms: [msg("sidebar working animation icon text done error pending approval")],
+    searchTerms: [
+      msg("Status position"),
+      msg("sidebar working animation icon text done error pending approval"),
+    ],
   },
   {
     id: "navigation-entries",

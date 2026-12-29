@@ -1,3 +1,4 @@
+import { DEFAULT_SIDEBAR_CHAT_FILTERS } from "@novnski/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
 import { toggleThreadGroupCollapse } from "@novnski/client-runtime/state/thread-groups";
 import type { ThreadListGroupHeading } from "@novnski/client-runtime/state/thread-list";
@@ -85,6 +86,10 @@ export function useThreadListShelfPreferences() {
     workingShelfEnabled,
     workingShelfExpanded,
     boringSidebarEnabled,
+    chatFilters:
+      boringSidebarEnabled && loaded
+        ? (preferencesResult.value.sidebarChatFilters ?? DEFAULT_SIDEBAR_CHAT_FILTERS)
+        : null,
     collapsedProjectFolderKeys,
     toggledGroupKeys,
     toggleThreadGroup,

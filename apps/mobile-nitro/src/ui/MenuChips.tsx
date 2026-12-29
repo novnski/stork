@@ -131,6 +131,7 @@ export interface ChipButton {
   readonly icon?: string;
   /** Pressing removes what the chip shows, so it carries a cross where a picker has a chevron. */
   readonly dismisses?: boolean;
+  readonly plain?: boolean;
 }
 
 export function ButtonChip(props: { readonly chip: ChipButton }) {
@@ -155,7 +156,7 @@ export function ButtonChip(props: { readonly chip: ChipButton }) {
       >
         {props.chip.label}
       </Text>
-      {hasLeadingIcon && !props.chip.dismisses ? null : (
+      {props.chip.plain || (hasLeadingIcon && !props.chip.dismisses) ? null : (
         <Icon
           name={props.chip.dismisses === true ? "xmark" : "chevron.down"}
           size={11}
