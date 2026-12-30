@@ -371,8 +371,11 @@ export function PersonalAccessRow({
         input.action === "pair" ||
         input.action === "hide-pair")
     ) {
-      if (links.some((item) => item.id === link.id))
-        await revoke({ environmentId, input: { id: link.id } });
+      const result = await revoke({ environmentId, input: { id: link.id } });
+      if (result._tag === "Failure") {
+        setError(gt`Failed to revoke pairing link.`);
+        if (input.action === "pair" || input.action === "hide-pair") return;
+      }
       setLink(undefined);
     }
     if (input.action === "hide-pair") return;
@@ -436,6 +439,18 @@ export function PersonalAccessRow({
   }
 
   if (!state || (state.phase === "off" && !hostname && (!setup || checkingSetup))) {
+    if (displayError) {
+      return (
+        <div className="flex items-center justify-between gap-3 px-3 py-3.5 sm:px-4">
+          <p role="alert" className="text-xs text-destructive">
+            {displayError}
+          </p>
+          <Button size="sm" variant="outline" disabled={busy} onClick={refreshSetup}>
+            <T>Try again</T>
+          </Button>
+        </div>
+      );
+    }
     return (
       <div className="flex items-center gap-2.5 px-3 py-4 text-xs text-muted-foreground sm:px-4">
         <Spinner size="sm" tone="muted" aria-hidden />

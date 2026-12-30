@@ -145,7 +145,7 @@ describe("PersonalAccess", () => {
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-pa-test-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped();
         yield* seedTunnel(baseDir);
 
         let dohCall = 0;
@@ -260,7 +260,7 @@ describe("PersonalAccess", () => {
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "acvila-pa-fallback-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped();
         yield* seedTunnel(baseDir);
 
         let allowDirectSuccess = false;
