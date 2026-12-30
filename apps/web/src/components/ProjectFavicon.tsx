@@ -1,9 +1,15 @@
+import { useAtomValue } from "@effect/atom-react";
+import {
+  configuredProjectIcon,
+  type ProjectFaviconTarget,
+} from "@novnski/client-runtime/project-favicon-cache";
 import type { EnvironmentProject } from "@novnski/client-runtime/state/shell";
 import type { ThreadGroup } from "@novnski/contracts/orchestrationV2";
 import type { ProjectIconOverride } from "@novnski/contracts/project";
 import { FolderCodeIcon, FolderIcon, ListTreeIcon } from "@novnski/icons";
 import type { ComponentType, ReactNode } from "react";
-import { createElement, lazy, Suspense } from "react";
+import { createElement, lazy, Suspense, useState } from "react";
+import { projectFaviconUrlAtom, refreshProjectFaviconUrl } from "../state/assets";
 import { projectIconColorClassName } from "../projectIconColors";
 import { ProjectMonogram } from "./ProjectMonogram";
 import { cn } from "~/lib/utils";
@@ -79,15 +85,48 @@ function renderExplicitProjectIcon(
 }
 
 export function ProjectFavicon(input: ProjectFaviconProps) {
-  const candidates = input.fallbackProjects
-    ? [input.project, ...input.fallbackProjects]
-    : [input.project];
-  for (const candidate of candidates) {
-    const explicit = renderExplicitProjectIcon(candidate.projectIcon, input.className);
-    if (explicit !== null) return explicit;
-  }
+  const icon = configuredProjectIcon(input.project, input.fallbackProjects);
   const FallbackIcon = input.fallbackIcon ?? FolderIcon;
-  return <FallbackIcon className={cn("size-3.5 shrink-0 text-icon-muted", input.className)} />;
+  const fallback = (
+    <FallbackIcon className={cn("size-3.5 shrink-0 text-icon-muted", input.className)} />
+  );
+  return icon?.kind === "file" ? (
+    <ProjectIconFile
+      key={icon.key}
+      target={icon.target}
+      className={input.className}
+      fallback={fallback}
+    />
+  ) : (
+    (renderExplicitProjectIcon(icon, input.className) ?? fallback)
+  );
+}
+
+function ProjectIconFile({
+  target,
+  className,
+  fallback,
+}: {
+  target: ProjectFaviconTarget;
+  className: string | undefined;
+  fallback: ReactNode;
+}) {
+  const src = useAtomValue(projectFaviconUrlAtom(target));
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!src || src === failedUrl) return fallback;
+  return (
+    <img
+      src={src}
+      alt=""
+      className={cn("size-3.5 shrink-0 rounded-[25%] object-contain", className)}
+      onLoad={() => setFailedUrl(null)}
+      onError={() => {
+        setFailedUrl(src);
+        // Refresh an expired signature once. A broken file must not cause a request loop.
+        if (failedUrl === null && !src.startsWith("data:")) refreshProjectFaviconUrl(target);
+      }}
+    />
+  );
 }
 
 export function ProjectIconGlyph(props: { icon: ProjectIconOverride; className: string }) {

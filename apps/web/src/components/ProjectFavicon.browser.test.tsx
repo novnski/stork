@@ -39,7 +39,7 @@ it("asks for a new URL when a remote icon's URL stops loading", async () => {
     environmentId: EnvironmentId.make("test"),
     workspaceRoot: "/project",
     title: "Project",
-    faviconPath: null,
+    faviconPath: "favicon.svg",
     projectIcon: null,
   };
   try {

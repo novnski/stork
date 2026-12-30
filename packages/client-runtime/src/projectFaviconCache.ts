@@ -1,4 +1,5 @@
 import { EnvironmentId } from "@novnski/contracts/baseSchemas";
+import type { ProjectIconOverride } from "@novnski/contracts/project";
 import { mediaMimeType } from "@novnski/shared/mediaPreview";
 import {
   getProjectFaviconCacheKey,
@@ -19,6 +20,31 @@ export interface ProjectFaviconTarget {
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
   readonly faviconPath?: string | null | undefined;
+}
+
+interface ProjectIconSource {
+  readonly environmentId: EnvironmentId;
+  readonly workspaceRoot?: string | null | undefined;
+  readonly projectIcon?: ProjectIconOverride | null | undefined;
+  readonly faviconPath?: string | null | undefined;
+}
+
+/** Leave unconfigured folders local. Only a chosen file needs a signed asset URL. */
+export function configuredProjectIcon(
+  project: ProjectIconSource,
+  fallbacks?: ReadonlyArray<ProjectIconSource>,
+) {
+  const configured = (source: ProjectIconSource) =>
+    source.projectIcon != null || Boolean(source.workspaceRoot && source.faviconPath);
+  const source = configured(project) ? project : fallbacks?.find(configured);
+  if (source?.projectIcon) return source.projectIcon;
+  if (!source?.workspaceRoot || !source.faviconPath) return null;
+  const target = {
+    environmentId: source.environmentId,
+    cwd: source.workspaceRoot,
+    faviconPath: source.faviconPath,
+  };
+  return { kind: "file" as const, target, key: keyFor(target) };
 }
 
 const ImageDataUrl = Schema.String.check(

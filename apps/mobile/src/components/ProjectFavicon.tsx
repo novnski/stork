@@ -1,6 +1,16 @@
+import { useAtomValue } from "@effect/atom-react";
+import {
+  configuredProjectIcon,
+  type ProjectFaviconTarget,
+} from "@novnski/client-runtime/project-favicon-cache";
+import { resolveProjectFaviconColorScheme } from "@novnski/shared/projectFaviconColorScheme";
+import { Image } from "expo-image";
+import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
+import { projectFaviconUrlAtom } from "../state/assets";
+import { useAtomCommand } from "../state/use-atom-command";
 import { SymbolView } from "./ui/AppSymbol";
 import { AppText } from "./ui/AppText";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { View } from "react-native";
 import type { EnvironmentProject } from "@novnski/client-runtime/state/models";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
@@ -25,8 +35,12 @@ export const ProjectFavicon = memo(function ProjectFavicon(props: {
   readonly fallbackProjects?: ReadonlyArray<ProjectFaviconSource>;
 }) {
   const size = props.size ?? 42;
-  const symbol = resolveProjectIconSymbol(props.projectIcon);
-  const glyph = resolveProjectIconGlyph(props.projectIcon, props.projectTitle);
+  const icon = configuredProjectIcon(props, props.fallbackProjects);
+  if (icon?.kind === "file") {
+    return <ProjectFileIcon key={icon.key} target={icon.target} size={size} />;
+  }
+  const symbol = resolveProjectIconSymbol(icon);
+  const glyph = resolveProjectIconGlyph(icon, props.projectTitle);
 
   if (symbol !== null) {
     return (
@@ -43,22 +57,10 @@ export const ProjectFavicon = memo(function ProjectFavicon(props: {
     return <ProjectIconGlyphView glyph={glyph} size={size} />;
   }
 
-  if (props.fallbackProjects?.length) {
-    const explicitFallback = props.fallbackProjects.find(
-      (candidate) => candidate.projectIcon != null,
-    );
-    if (explicitFallback !== undefined) {
-      return (
-        <FallbackProjectFavicon
-          projects={[explicitFallback]}
-          projectTitle={props.projectTitle}
-          size={size}
-          open={props.open}
-        />
-      );
-    }
-  }
+  return <Folder size={size} />;
+});
 
+function Folder({ size }: { size: number }) {
   return (
     <SymbolView
       name="folder"
@@ -67,34 +69,32 @@ export const ProjectFavicon = memo(function ProjectFavicon(props: {
       type="monochrome"
     />
   );
-});
+}
+
+function ProjectFileIcon({ target, size }: { target: ProjectFaviconTarget; size: number }) {
+  const src = useAtomValue(projectFaviconUrlAtom(target));
+  const refresh = useAtomCommand(projectFaviconUrlAtom.refresh, { reportFailure: false });
+  const { themeAppearance } = useAppearancePreferences();
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!src || src === failed) return <Folder size={size} />;
+  return (
+    <Image
+      source={resolveProjectFaviconColorScheme(src, themeAppearance)}
+      style={{ width: size, height: size, borderRadius: size * 0.25 }}
+      contentFit="contain"
+      onLoad={() => setFailed(null)}
+      onError={() => {
+        setFailed(src);
+        if (failed === null && !src.startsWith("data:")) void refresh(target);
+      }}
+    />
+  );
+}
 
 type ProjectFaviconSource = Pick<
   EnvironmentProject,
   "environmentId" | "workspaceRoot" | "faviconPath" | "projectIcon"
 >;
-
-function FallbackProjectFavicon(props: {
-  readonly projects: ReadonlyArray<ProjectFaviconSource>;
-  readonly projectTitle: string;
-  readonly size: number;
-  readonly open: boolean | undefined;
-}) {
-  const [project, ...laterProjects] = props.projects;
-  if (!project) return null;
-  return (
-    <ProjectFavicon
-      environmentId={project.environmentId}
-      workspaceRoot={project.workspaceRoot}
-      faviconPath={project.faviconPath}
-      projectIcon={project.projectIcon}
-      projectTitle={props.projectTitle}
-      size={props.size}
-      fallbackProjects={laterProjects}
-      {...(props.open === undefined ? {} : { open: props.open })}
-    />
-  );
-}
 
 export function ProjectIconGlyphView(props: {
   readonly glyph: ProjectIconGlyph;

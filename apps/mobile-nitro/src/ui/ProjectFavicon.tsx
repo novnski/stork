@@ -1,8 +1,17 @@
+import { useAtomValue } from "@effect/atom-react";
+import {
+  configuredProjectIcon,
+  type ProjectFaviconTarget,
+  PROJECT_FAVICON_THUMBNAIL_SIZE,
+} from "@novnski/client-runtime/project-favicon-cache";
+import { isProjectFaviconFallbackUrl } from "@novnski/shared/projectFavicon";
+import { projectFaviconUrlAtom } from "../state/assets.ts";
+import { imageLoaderFor, svgImageLoaderFor } from "./RemoteImage.tsx";
 import type { EnvironmentProject } from "@novnski/client-runtime/state/shell";
 import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { projectMonogram } from "@novnski/shared/projectMonogram";
 import { memo } from "react";
-import { Text, View } from "nitro-ui-renderer";
+import { Image, Text, View } from "nitro-ui-renderer";
 
 import { Icon } from "./Icon.tsx";
 import { projectChipColors, useTheme } from "./theme.ts";
@@ -59,24 +68,11 @@ function ProjectFaviconView(props: {
   readonly fallbackProjects?: ReadonlyArray<ProjectFaviconSource>;
 }) {
   const theme = useTheme();
-  const icon = props.projectIcon ?? null;
+  const icon = configuredProjectIcon(props, props.fallbackProjects);
+  if (icon?.kind === "file") {
+    return <ProjectFileIcon target={icon.target} size={props.size} opacity={props.opacity} />;
+  }
   if (icon === null) {
-    const explicitFallback = props.fallbackProjects?.find(
-      (candidate) => candidate.projectIcon != null,
-    );
-    if (explicitFallback !== undefined) {
-      return (
-        <ProjectFavicon
-          environmentId={explicitFallback.environmentId}
-          projectTitle={props.projectTitle}
-          workspaceRoot={explicitFallback.workspaceRoot}
-          faviconPath={explicitFallback.faviconPath}
-          projectIcon={explicitFallback.projectIcon}
-          size={props.size}
-          {...(props.opacity === undefined ? {} : { opacity: props.opacity })}
-        />
-      );
-    }
     return (
       <Icon
         name="folder"
@@ -93,6 +89,32 @@ function ProjectFaviconView(props: {
       size={props.size}
       layout={glyphLayoutFor(props.size)}
       opacity={props.opacity}
+    />
+  );
+}
+
+function ProjectFileIcon({
+  target,
+  size,
+  opacity,
+}: {
+  target: ProjectFaviconTarget;
+  size: number;
+  opacity: number | undefined;
+}) {
+  const theme = useTheme();
+  const src = useAtomValue(projectFaviconUrlAtom(target));
+  if (!src || isProjectFaviconFallbackUrl(src))
+    return <Icon name="folder" size={size} color={theme.muted} opacity={opacity} />;
+  const image = target.faviconPath?.toLowerCase().endsWith(".svg")
+    ? svgImageLoaderFor(src, PROJECT_FAVICON_THUMBNAIL_SIZE)
+    : imageLoaderFor(src);
+  return (
+    <Image
+      image={image}
+      layout={glyphLayoutFor(size)}
+      resizeMode="contain"
+      style={{ cornerRadius: size * 0.25, ...leafOpacityStyle(opacity) }}
     />
   );
 }
