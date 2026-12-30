@@ -78,7 +78,6 @@ const layerOrchestration = Layer.mergeAll(
   ),
 );
 
-const layerConnect = (_getHostname: Effect.Effect<string | null>) => Layer.empty;
 const layerProviders = ProviderRegistry.layerEmpty;
 const layerConfig = ServerConfig.layerTest(process.cwd(), { prefix: "acvila-guest-share-" });
 // The real cleanup also closes terminals, previews and devices; these tests only need the files gone.
@@ -114,7 +113,7 @@ const layerAnalytics = Layer.succeed(
 const makeLayerTest = (
   getHostname: Effect.Effect<string | null> = Effect.succeed("env.acvila.test"),
 ) =>
-  GuestShareService.layer.pipe(
+  GuestShareService.layerTest(getHostname).pipe(
     Layer.provideMerge(
       CommandOutputHub.layer.pipe(
         Layer.provideMerge(layerOrchestration.pipe(Layer.provide(layerCleanup))),
@@ -122,7 +121,6 @@ const makeLayerTest = (
     ),
     Layer.provide(layerProviders),
     Layer.provideMerge(ServerSettings.layerTest({ guestSharingEnabled: true })),
-    Layer.provide(layerConnect(getHostname)),
     Layer.provide(layerAnalytics),
     Layer.provide(ServerSecretStore.layer),
     Layer.provide(DocumentText.layer),

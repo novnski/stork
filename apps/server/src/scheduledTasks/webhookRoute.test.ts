@@ -25,9 +25,6 @@ import {
   ScheduledTaskError,
 } from "@novnski/contracts/scheduledTask";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
-const CLOUD_MINT_PUBLIC_KEY = "cloud_mint_public_key";
-const RELAY_ISSUER_SECRET = "relay_issuer";
-const RELAY_URL_SECRET = "relay_url";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
@@ -51,10 +48,9 @@ const mintKeys = NodeCrypto.generateKeyPairSync("ed25519", {
   publicKeyEncoding: { format: "pem", type: "spki" },
 });
 const linkedSecrets: ReadonlyMap<string, string> = new Map([
-  [CLOUD_MINT_PUBLIC_KEY, mintKeys.publicKey],
-  [RELAY_ISSUER_SECRET, relayIssuer],
-  // Nothing listens here, so mint key discovery fails.
-  [RELAY_URL_SECRET, "http://127.0.0.1:9"],
+  ["cloud-mint-ed25519-public-key", mintKeys.publicKey],
+  ["cloud-relay-issuer", relayIssuer],
+  ["cloud-relay-url", "http://127.0.0.1:9"],
 ]);
 
 const relayProof = Effect.fn("relayProof")(function* (claims: {
@@ -210,7 +206,7 @@ describe("webhook route", () => {
     ),
   );
 
-  it.effect("trusts the relay's delivery id and receive time only with its signed proof", () =>
+  it.effect("ignores relay metadata even when an old installation still has a matching key", () =>
     Effect.scoped(
       Effect.gen(function* () {
         const receivedAt = "2026-10-04T10:00:00.000Z";
@@ -259,17 +255,6 @@ describe("webhook route", () => {
           "x-acvila-relay-delivery": proof,
         });
         yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-acvila-relay-delivery": proof });
-        expect(received.map((request) => request.relayDeliveryId)).toEqual([
-          "relay-1",
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-        ]);
-        expect(received[0]?.receivedAt).toBe(receivedAt);
-        expect(received.slice(1).every((request) => request.receivedAt === undefined)).toBe(true);
-
-        // A proof from a key the host cannot look up yet is retried, not demoted to a direct call.
         const rotatedProof = yield* relayProof({
           environmentId,
           deliveryId: "relay-1",
@@ -278,12 +263,16 @@ describe("webhook route", () => {
           privateKey: forged.privateKey,
           kid: "successor-key",
         });
-        const retried = yield* send("/api/hooks/id/tok", {
+        const direct = yield* send("/api/hooks/id/tok", {
           ...relayHeaders,
           "x-acvila-relay-delivery": rotatedProof,
         });
-        expect(retried.status).toBe(503);
-        expect(received).toHaveLength(5);
+        expect(direct.status).toBe(202);
+        expect(received).toHaveLength(6);
+        for (const request of received) {
+          expect(request.relayDeliveryId).toBeUndefined();
+          expect(request.receivedAt).toBeUndefined();
+        }
       }),
     ),
   );

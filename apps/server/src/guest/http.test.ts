@@ -83,16 +83,14 @@ const makeLayerGuest = () => {
       { databaseLayer: layerDatabase, runEffectWorker: false },
     ),
   );
-  const layerConnect = Layer.empty;
   const layerAnalytics = AnalyticsService.layer.pipe(
     Layer.provide(layerPolicy),
     Layer.provide(FetchHttpClient.layer),
   );
-  return GuestShareService.layer.pipe(
+  return GuestShareService.layerTest(Effect.succeed("env.acvila.test")).pipe(
     Layer.provideMerge(CommandOutputHub.layer.pipe(Layer.provideMerge(layerOrchestration))),
     Layer.provide(ProviderRegistry.layerEmpty),
     Layer.provideMerge(ServerSettings.layerTest({ guestSharingEnabled: true })),
-    Layer.provide(layerConnect),
     Layer.provide(layerAnalytics),
     Layer.provide(ServerSecretStore.layer),
     Layer.provide(DocumentText.layer),

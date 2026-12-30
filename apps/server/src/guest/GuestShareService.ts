@@ -257,7 +257,9 @@ const guestTurnItemRow = <Row extends { readonly item: OrchestrationV2TurnItem }
   row: Row,
 ): Row => ({ ...row, item: guestTurnItem(row.item) });
 
-const make = Effect.gen(function* () {
+const make = Effect.fn("GuestShareService.make")(function* (
+  inspectHostname: Effect.Effect<string | null>,
+) {
   const observe = yield* HistoryReads.HistoryReads;
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const commandOutputs = yield* CommandOutputHub.CommandOutputHub;
@@ -333,7 +335,7 @@ const make = Effect.gen(function* () {
     }
     const deferred = Deferred.makeUnsafe<string | null, "retry">();
     inFlightHostname = deferred;
-    return Effect.succeed(null as string | null).pipe(
+    return restore(inspectHostname).pipe(
       Effect.onExit((exit) => {
         inFlightHostname = null;
         return Exit.isSuccess(exit)
@@ -928,4 +930,8 @@ const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(GuestShareService, make);
+// This build has no Connect host. A local or user-supplied address cannot stand in for one.
+export const layer = Layer.effect(GuestShareService, make(Effect.succeed(null)));
+
+export const layerTest = (inspectHostname: Effect.Effect<string | null>) =>
+  Layer.effect(GuestShareService, make(inspectHostname));
