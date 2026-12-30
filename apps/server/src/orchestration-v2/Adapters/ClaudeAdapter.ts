@@ -3208,6 +3208,7 @@ export const CLAUDE_READ_ONLY_ACVILA_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = 
   "mcp__acvila__acvila_preview_list",
   "mcp__acvila__acvila_environment_read",
   "mcp__acvila__acvila_environment_links",
+  "mcp__acvila__acvila_link_status",
   "mcp__acvila__acvila_mcp_servers_read",
   "mcp__acvila__acvila_theme_read",
   "mcp__acvila__acvila_widget_list",

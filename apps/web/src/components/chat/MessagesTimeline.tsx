@@ -663,8 +663,13 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const screenReaderAnnouncements = useClientSettings(
     (settings) => settings.screenReaderAnnouncements,
   );
+  // Read-only timelines have no Activity panel, so their command output must stay reachable inline.
   const toolCallVisibility =
-    findActive && preferredToolCallVisibility === "zen" ? "hideAll" : preferredToolCallVisibility;
+    preferredToolCallVisibility === "chat" && !onOpenActivity
+      ? "showAll"
+      : findActive && preferredToolCallVisibility === "zen"
+        ? "hideAll"
+        : preferredToolCallVisibility;
   const revealedMessageId = citationRequest?.citation.messageId ?? null;
   // Imported turns and post-steer work fold under synthetic keys, not the entries' run ids.
   const findFoldRunIds = findActive
