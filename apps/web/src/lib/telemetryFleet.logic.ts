@@ -8,29 +8,8 @@ import type {
   ServerTelemetryStatus,
 } from "@novnski/contracts/server";
 import type { TelemetryTier } from "@novnski/contracts/settings";
-import { msg } from "gt-react";
-import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-
-import type { EnvironmentPresentation } from "@novnski/client-runtime/connection";
-import type { AtomCommand } from "@novnski/client-runtime/state/runtime";
-
-export const TIERS = ["off", "minimal", "full"] as const satisfies ReadonlyArray<TelemetryTier>;
-
-export const TIER_LABELS = {
-  off: msg({ context: "telemetry level" })`Off`,
-  minimal: msg({ context: "telemetry level" })`Minimal`,
-  full: msg({ context: "telemetry level" })`Full`,
-};
-
-export const TIER_DESCRIPTIONS = {
-  off: msg("Sends no usage data, error reports or diagnostics."),
-  minimal: msg("Sends no usage data, error reports or diagnostics."),
-  full: msg("Sends no usage data, error reports or diagnostics."),
-} satisfies Record<TelemetryTier, string>;
-
-export const OFF_CONFIRMATION = msg("Telemetry is disabled.");
 
 export interface TelemetryChoice {
   readonly tier: TelemetryTier;
@@ -48,28 +27,6 @@ export interface TelemetryHost {
   readonly choice?: TelemetryChoice | undefined;
   readonly status?: ServerTelemetryStatus | undefined;
 }
-
-export const telemetryHostsAtom = (_input: {
-  readonly presentationsAtom: Atom.Atom<ReadonlyMap<EnvironmentId, EnvironmentPresentation>>;
-  readonly sessionStateAtom: (
-    environmentId: EnvironmentId,
-  ) => Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
-}) => Atom.make((): ReadonlyArray<TelemetryHost> => []);
-
-export const telemetryHostWriter =
-  (
-    _registry: AtomRegistry.AtomRegistry,
-    _command: AtomCommand<
-      { readonly environmentId: EnvironmentId; readonly input: ServerSetTelemetryTierInput },
-      ServerTelemetryStatus,
-      unknown
-    >,
-  ) =>
-  async (
-    _environmentId: EnvironmentId,
-    _input: ServerSetTelemetryTierInput,
-  ): Promise<TelemetryTier | undefined> =>
-    undefined;
 
 export const fullTelemetryTargets = (
   _hosts: ReadonlyArray<TelemetryHost>,

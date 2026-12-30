@@ -15,8 +15,6 @@ import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from ".
 import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
 import { startPreviewTitleRecording } from "./browserHistoryStore";
-import { startClientErrorReporting } from "./lib/clientErrorReporting";
-import { startTelemetry } from "./lib/telemetryFleet";
 import {
   dismissChatOverlays,
   retainThreadOverlaysForThread,
@@ -342,8 +340,6 @@ export function startAppServices(): AppRouter {
   startKeybindingsUpdateToasts();
   startThreadNotifications(appAtomRegistry, router);
   startHostEnvironmentLookup();
-  startTelemetry();
-  startClientErrorReporting();
   startEnvironmentThemeRepaint();
   startThemeBackground();
   startBrowserChromeThemeSync(router);

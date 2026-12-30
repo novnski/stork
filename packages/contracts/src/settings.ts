@@ -413,7 +413,7 @@ export const SidebarStatusDisplay = Schema.Literals([
   "hidden",
 ]);
 export type SidebarStatusDisplay = typeof SidebarStatusDisplay.Type;
-export const DEFAULT_SIDEBAR_STATUS_DISPLAY: SidebarStatusDisplay = "icon-and-text";
+const DEFAULT_SIDEBAR_STATUS_DISPLAY: SidebarStatusDisplay = "icon-and-text";
 
 export const SidebarWorkingAnimation = Schema.Literals([
   "spin",
@@ -424,7 +424,7 @@ export const SidebarWorkingAnimation = Schema.Literals([
   "none",
 ]);
 export type SidebarWorkingAnimation = typeof SidebarWorkingAnimation.Type;
-export const DEFAULT_SIDEBAR_WORKING_ANIMATION: SidebarWorkingAnimation = "none";
+const DEFAULT_SIDEBAR_WORKING_ANIMATION: SidebarWorkingAnimation = "none";
 
 export const SidebarStatusPlacement = Schema.Literals(["right", "icon"]);
 export type SidebarStatusPlacement = typeof SidebarStatusPlacement.Type;
@@ -446,7 +446,7 @@ export type SidebarStatusStyles = typeof SidebarStatusStyles.Type;
 
 export const SidebarDoneStyle = Schema.Literals(["badge", "dot", "hidden"]);
 export type SidebarDoneStyle = typeof SidebarDoneStyle.Type;
-export const DEFAULT_SIDEBAR_DONE_STYLE: SidebarDoneStyle = "badge";
+const DEFAULT_SIDEBAR_DONE_STYLE: SidebarDoneStyle = "badge";
 
 export type InterfaceStylePreset = "modern" | "classic" | "custom";
 export const INTERFACE_STYLE_PRESETS = {
@@ -565,16 +565,6 @@ export const TelemetryTier = Schema.Literals(["off", "minimal", "full"]);
 export type TelemetryTier = typeof TelemetryTier.Type;
 export const isTelemetryTier = Schema.is(TelemetryTier);
 export const DEFAULT_TELEMETRY_TIER: TelemetryTier = "minimal";
-
-const TELEMETRY_TIER_RANK = { off: 0, minimal: 1, full: 2 } as const satisfies Record<
-  TelemetryTier,
-  number
->;
-/** The tier that collects less. */
-export const lowerTelemetryTier = (a: TelemetryTier, b: TelemetryTier): TelemetryTier =>
-  TELEMETRY_TIER_RANK[a] <= TELEMETRY_TIER_RANK[b] ? a : b;
-export const isTelemetryTierBelow = (a: TelemetryTier, b: TelemetryTier): boolean =>
-  TELEMETRY_TIER_RANK[a] < TELEMETRY_TIER_RANK[b];
 
 /**
  * A saved tier. Only a missing key reads the default. A value this build cannot read may be a

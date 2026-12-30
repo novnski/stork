@@ -334,7 +334,6 @@ import {
   providersIgnoringCheckedAtAtom,
   serverEnvironment,
 } from "../state/server";
-import { holdBrowserTraceUploads } from "../state/browserTraceUpload";
 import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { FORK_UNAVAILABLE } from "@novnski/client-runtime/state/composer-dispatch";
 import { environmentThreadDetails, threadEnvironment } from "../state/threads";
@@ -762,15 +761,6 @@ export default function ChatView(props: ChatViewProps) {
     status: threadStatus,
     hasError: threadSyncError !== null,
   });
-  const syncingPrimaryThread =
-    environmentId === primaryEnvironment?.environmentId &&
-    threadSyncError === null &&
-    (threadSyncPhase === "loading" || threadSyncPhase === "syncing");
-  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- Keep telemetry off the link while this view catches up.
-  useEffect(
-    () => (syncingPrimaryThread ? holdBrowserTraceUploads() : undefined),
-    [syncingPrimaryThread],
-  );
   const threadDetailLoading = threadSyncPhase === "loading";
   // Held back briefly, so a quick sync does not flash a status line at the end of the timeline.
   const delayedThreadSyncPhase = useDelayedStatus(routeThreadKey, threadSyncPhase);

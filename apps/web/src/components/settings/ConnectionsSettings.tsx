@@ -31,8 +31,6 @@ import {
   AuthAccessReadScope,
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
-  AuthRelayReadScope,
-  AuthRelayWriteScope,
   type AuthConnectDevice,
   type AuthPairingCredentialResult,
 } from "@novnski/contracts/auth";
@@ -160,11 +158,7 @@ import {
 } from "./AuthorizedClientsSettings";
 import { AccessClientsSettings, ALL_CLIENTS_SECTION_ID } from "./AccessClientsSettings";
 import { ITEM_ROW_CLASSNAME } from "./itemRows";
-import {
-  CloudLinkRow,
-  LocalEnvironmentMcpUrlRow,
-  SavedBackendListRow,
-} from "./SavedEnvironmentRows";
+import { SavedBackendListRow } from "./SavedEnvironmentRows";
 import { AddEnvironmentDialog } from "./AddEnvironmentDialog";
 import {
   AccessRevokeDialog,
@@ -496,9 +490,7 @@ function ConnectionsSettingsContent({
   );
   const canReadAccess = useEnvironmentScope(accessEnvironmentId, AuthAccessReadScope);
   const canWriteAccess = useEnvironmentScope(accessEnvironmentId, AuthAccessWriteScope);
-  const canReadRelay = useEnvironmentScope(accessEnvironmentId, AuthRelayReadScope);
   const canMaintain = useEnvironmentScope(accessEnvironmentId, AuthEnvironmentMaintainScope);
-  const canManageRelay = useEnvironmentScope(accessEnvironmentId, AuthRelayWriteScope);
   const canManageLocalBackend = isPrimaryAccess && !isLocalEnvironmentDisabled() && canMaintain;
   const showsAccess = view === "access";
   const authAccessChanges = useEnvironmentQuery(
@@ -1340,13 +1332,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     accessEnvironmentId !== null &&
     canWriteAccess &&
     canReadAccess;
-  const showNetworkSection = canManageLocalBackend || canReadRelay || canManageRelay;
   const hasMachineHeaderBody = Boolean(accessServerConfig?.managedPolicy) || canManageLocalBackend;
   const capabilitiesRows = (
     <>
-      {isPrimaryAccess && accessEnvironment ? (
-        <LocalEnvironmentMcpUrlRow entry={accessEnvironment.entry} />
-      ) : null}
       {accessServerConfig?.environment.capabilities.previewTunnelSetting ? (
         <SettingsRow
           title={searchableSetting("preview-tunnel").title}
@@ -1383,8 +1371,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   );
   const showCapabilitiesSection =
     hasMachineHeaderBody &&
-    ((isPrimaryAccess && accessEnvironment !== null) ||
-      accessServerConfig?.environment.capabilities.previewTunnelSetting === true ||
+    (accessServerConfig?.environment.capabilities.previewTunnelSetting === true ||
       accessEnvironment !== null);
   const primarySettings = (
     <>
@@ -1519,37 +1506,22 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             </SettingsSection>
           ) : null}
 
-          {showNetworkSection ? (
+          {canManageLocalBackend ? (
             <SettingsSection
               id="network-access"
               title={gt`Local & private networks`}
               description={gt`Connect from devices on the same Wi-Fi or your private Tailscale network.`}
             >
-              {canManageLocalBackend && desktopBridge ? (
+              {desktopBridge ? (
                 <>
                   {renderNetworkAccessRow()}
                   {renderEndpointRows()}
                   {renderTailscaleRow()}
                   {renderWslRow()}
                 </>
-              ) : canManageLocalBackend ? (
+              ) : (
                 renderDisabledNetworkAccessRow()
-              ) : null}
-              {canReadRelay || canManageRelay ? (
-                <CloudLinkRow
-                  environmentId={accessEnvironmentId}
-                  canReadRelay={canReadRelay}
-                  canManageRelay={canManageRelay}
-                  connectDeviceApproval={
-                    accessServerConfig?.settings.requireConnectDeviceApproval === undefined
-                      ? null
-                      : {
-                          required: accessServerConfig.settings.requireConnectDeviceApproval,
-                          canManage: canWriteAccess,
-                        }
-                  }
-                />
-              ) : null}
+              )}
             </SettingsSection>
           ) : null}
 

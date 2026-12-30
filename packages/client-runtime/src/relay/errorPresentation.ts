@@ -1,9 +1,8 @@
 import type { DpopFailureReason } from "@novnski/contracts/baseSchemas";
-import type { RelayEnvironmentStatusResponse, RelayProtectedError } from "@novnski/contracts/relay";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
+import type { RelayProtectedError } from "@novnski/contracts/relay";
+import { msg } from "gt-i18n";
 
-import { type MarkedText, resolveMarkedText } from "../errors/translatable.ts";
+import { type MarkedText } from "../errors/translatable.ts";
 
 const DPOP_CLOCK_HINT = msg(
   "Hint: Check that automatic date and time is enabled on both devices, then try again.",
@@ -122,31 +121,4 @@ export function relayRequestFailureText(error: {
   if (error.status !== undefined)
     return [msg`Relay returned an unexpected HTTP ${{ status: error.status }}.`];
   return null;
-}
-
-export function relayRequestFailureDetail(
-  error: {
-    readonly relayError?: RelayProtectedError | undefined;
-    readonly status?: number | undefined;
-  },
-  resolve: M = mSource,
-): string | null {
-  const text = relayRequestFailureText(error);
-  return text === null ? null : resolveMarkedText(text, resolve);
-}
-
-export function relayOfflineReasonMessage(
-  status: Pick<RelayEnvironmentStatusResponse, "offlineReason">,
-  resolve: M = mSource,
-): string | null {
-  switch (status.offlineReason) {
-    case "tunnel_released":
-      return resolve(
-        msg(
-          "Offline for a while, so its Acvila Connect tunnel was removed. Start Acvila on that computer and update it to the latest version to reconnect.",
-        ),
-      );
-    case undefined:
-      return null;
-  }
 }

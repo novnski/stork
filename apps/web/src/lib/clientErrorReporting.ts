@@ -1,4 +1,3 @@
-import type { ClientErrorSource } from "@novnski/contracts/server";
 import { extractAppStackFrames, scrubErrorTag } from "@novnski/shared/telemetryScrub";
 
 /**
@@ -12,9 +11,3 @@ export function describeClientError(error: unknown) {
     appFrames: extractAppStackFrames(error),
   };
 }
-
-/** Outbound client error reporting is disabled. */
-export function reportClientError(_source: ClientErrorSource, _error: unknown): void {}
-
-/** Outbound client error reporting is disabled. */
-export function startClientErrorReporting(): void {}

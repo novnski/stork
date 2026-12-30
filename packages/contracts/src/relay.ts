@@ -824,7 +824,6 @@ export const RelayAccessTokenType = "urn:ietf:params:oauth:token-type:access_tok
 export const RelayPublicClientId = Schema.Literals(["acvila-mobile", "acvila-web"]);
 export type RelayPublicClientId = typeof RelayPublicClientId.Type;
 export const RelayMobileClientId = "acvila-mobile" as const;
-export const RelayWebClientId = "acvila-web" as const;
 
 export const RelayDpopAccessTokenRequest = Schema.Struct({
   grant_type: Schema.Literal(RelayDpopTokenExchangeGrantType),
@@ -1026,8 +1025,6 @@ export const RelayOkResponse = Schema.Struct({
 });
 export type RelayOkResponse = typeof RelayOkResponse.Type;
 
-export const DEFAULT_MANAGED_TUNNEL_LIMIT = 3;
-
 export const RelayPublishResponse = Schema.Struct({
   ok: Schema.Boolean,
   deliveries: Schema.Array(RelayDeliveryResult),
@@ -1068,7 +1065,7 @@ export const RelayCloudMintKeysQuery = Schema.Struct({
   after: Schema.optionalKey(Schema.String),
 });
 
-export const RELAY_CLOUD_MINT_KEYS_PATH = "/v1/cloud-mint-keys";
+const RELAY_CLOUD_MINT_KEYS_PATH = "/v1/cloud-mint-keys";
 
 /**
  * An environment that can verify more than one listed mint key says so, naming the keys by `kid`.

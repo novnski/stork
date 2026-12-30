@@ -1605,14 +1605,6 @@ const SETTINGS_SEARCH_ITEMS = [
     cloudOnly: true,
   },
   {
-    id: "mcp-url",
-    localEnvironmentOnly: true,
-    title: msg("MCP URL"),
-    to: "/settings/access",
-    targetId: "access-capabilities",
-    searchTerms: [msg("outside agents chatgpt claude codex hosted bot oauth server address copy")],
-  },
-  {
     id: "connect-device-approval",
     title: msg("Require approval for new devices"),
     to: "/settings/access",

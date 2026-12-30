@@ -21,8 +21,7 @@ const REMOTE_EDITOR_PROTOCOLS = new Set(
   }),
 );
 
-// "Use Acvila in another app" opens these apps (apps/web/src/components/mcp/mcpApps.ts). Match
-// each exact link shape the wizard sends, never a whole scheme.
+// Only the Grok prompt link may reach the app handler.
 const isAppLaunchUrl = (url: URL) =>
   url.protocol === "grokbot:" &&
   url.host === "app" &&

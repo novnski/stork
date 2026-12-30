@@ -18,7 +18,6 @@ import {
   connectionErrorText,
   connectionStatusText,
   environmentMcpUrl,
-  type ConnectionCatalogEntry,
 } from "@novnski/client-runtime/connection";
 import * as Option from "effect/Option";
 import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
@@ -516,15 +515,4 @@ export function SavedBackendListRow({
       />
     </EnvironmentRow>
   );
-}
-
-/** Copying the host's own MCP address, for hosted agents or agents on this machine. */
-export function LocalEnvironmentMcpUrlRow(_props: { readonly entry: ConnectionCatalogEntry }) {
-  return null;
-}
-export function CloudLinkRow(_props: Record<string, unknown>) {
-  return null;
-}
-export function CloudRemoteEnvironmentRows(_props: Record<string, unknown>) {
-  return null;
 }

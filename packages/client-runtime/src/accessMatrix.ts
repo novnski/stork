@@ -377,7 +377,7 @@ const canOperate = (session: AccessClientSession) =>
   session.scopes.includes(AuthOrchestrationOperateScope);
 
 /** The key of a device's row, for opening its page. */
-export const deviceRowKey = (proofKeyThumbprint: string) => `device:${proofKeyThumbprint}`;
+const deviceRowKey = (proofKeyThumbprint: string) => `device:${proofKeyThumbprint}`;
 
 /** Every client once: what waits for approval, this device, then the others by name. */
 export function buildAccessClientRows(
@@ -547,40 +547,6 @@ const openRequests = (environment: AccessEnvironment, nowMs: number) =>
 
 const waitingRequests = (requests: ReadonlyArray<AccessPairingLink>, serverNowMs: number) =>
   requests.filter((link) => Date.parse(link.expiresAt) > serverNowMs);
-
-/** The devices an environment holds back, each with the code its own screen shows. */
-export const waitingConnectDevices = (
-  requests: ReadonlyArray<AccessPairingLink>,
-  serverNowMs: number,
-  resolve: M,
-): ReadonlyArray<{ readonly id: string; readonly name: string; readonly code: string }> =>
-  waitingRequests(requests, serverNowMs).flatMap(({ id, connectDeviceRequest }) =>
-    connectDeviceRequest === undefined
-      ? []
-      : [
-          {
-            id,
-            name: deviceName(connectDeviceRequest, resolve),
-            code: connectDeviceRequest.verificationCode,
-          },
-        ],
-  );
-
-/** Why a waiting device can't be answered from here, or null when it can. */
-export function waitingDevicesNote(access: {
-  readonly canWrite: boolean;
-  readonly approvalRequired: boolean | undefined;
-}): string | Msg | null {
-  // Turning approval off leaves old requests listed, but no longer holds the device back.
-  if (access.approvalRequired !== true) {
-    return msg(
-      "This environment no longer asks for approval, so a waiting device gets in the next time it connects.",
-    );
-  }
-  return access.canWrite
-    ? null
-    : msg("Only a device that can manage access to this environment can approve it.");
-}
 
 export interface AccessEnvironmentRow {
   readonly environment: AccessEnvironment;

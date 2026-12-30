@@ -62,7 +62,7 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
  * route, starting a machine with no service from Acvila Connect. Any route flag
  * means it asks nothing and keeps the routes not named as they are.
  */
-export const planRoutes = (
+const planRoutes = (
   setup: { readonly installed: boolean; readonly connect: boolean | null; readonly lan: boolean },
   flags: { readonly connect: Option.Option<boolean>; readonly lan: Option.Option<boolean> },
 ) => {
