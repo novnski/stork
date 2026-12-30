@@ -266,6 +266,7 @@ function setup(input: {
       )
     : null;
   useRightPanelStore.setState({ threadPanelVisibilityByThreadKey: {} });
+  if (input.draftId) useRightPanelStore.getState().setThreadPanelOpen(threadRef, "inline", true);
   const anchor = document.createElement("div");
   document.body.append(anchor);
   return {
@@ -325,6 +326,7 @@ function Panel({
         }}
       >
         <ThreadDetailsPanel
+          inActivity={draftEnvMode === undefined}
           anchor={fixture.anchor}
           handle={fixture.handle}
           environmentId={threadRef.environmentId}

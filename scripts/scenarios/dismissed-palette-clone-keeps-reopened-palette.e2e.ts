@@ -30,6 +30,7 @@ test(
             for (const request of [JSON.parse(data)].flat()) {
               if (request?._tag === "Request" && request.tag === "projectClone.start") {
                 starts.set(this, String(request.id));
+                document.documentElement.dataset.scenarioCloneProjectId = request.payload.projectId;
               }
               if (
                 released &&
@@ -95,7 +96,7 @@ test(
       await acvila.open(thread);
       await screen.getByText("Start", { exact: true }).waitFor({ timeout: 30_000 });
       const palette = screen.getByRole("dialog", "Command palette");
-      await browser.keyboard.press("Control+k");
+      await browser.keyboard.press("ControlOrMeta+k");
       await palette.getByRole("combobox").fill("> Add project");
       await palette.getByText("Add project", { exact: true }).tap();
       await palette.getByRole("option", /^Git URL/).tap();
@@ -103,10 +104,12 @@ test(
       await screen.getByRole("button", "Continue (Enter)").tap();
       await palette.getByRole("combobox").fill(`${project}-copy`);
       await palette.getByRole("button", /^(?:Create & )?Clone \(/).tap();
-      await browser.locator("html[data-scenario-clone-reply=ready]").waitFor();
-      await browser.keyboard.press("Escape");
+      const reply = browser.locator("html[data-scenario-clone-reply=ready]");
+      await reply.waitFor();
+      acvila.trackProject((await reply.getAttribute("data-scenario-clone-project-id"))!);
+      await browser.keyboard.press("ControlOrMeta+k");
       await palette.waitFor({ state: "hidden" });
-      await browser.keyboard.press("Control+k");
+      await browser.keyboard.press("ControlOrMeta+k");
       await palette.getByRole("combobox").fill("Current work");
       await browser.evaluate(() => {
         document.dispatchEvent(new Event("release-palette-clone-start"));
