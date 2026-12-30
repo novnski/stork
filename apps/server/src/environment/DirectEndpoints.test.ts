@@ -221,8 +221,7 @@ const serveProbeResponse = (request: HttpClientRequest.HttpClientRequest, status
     new Response(status === 200 ? ACVILA_DESCRIPTOR_BODY : null, { status }),
   );
 
-const layerConnect = (
-  _tunnelWanted: Stream.Stream<boolean> = Stream.empty,
+const layerListener = (
   listen: PrivateNetworkListener.PrivateNetworkListener["Service"]["listen"] = () =>
     Effect.die("unused"),
 ) => Layer.succeed(PrivateNetworkListener.PrivateNetworkListener, { listen });
@@ -265,7 +264,7 @@ describe("DirectEndpoints Tailscale Serve", () => {
           Effect.provide(
             Layer.mergeAll(
               layerServeConfig("192.168.1.10"),
-              layerConnect(),
+              layerListener(),
               NodeFileSystem.layer,
               layerTailscaleUp,
               Layer.succeed(
@@ -335,7 +334,7 @@ describe("DirectEndpoints Tailscale Serve", () => {
           Effect.provide(
             Layer.mergeAll(
               layerServeConfig("0.0.0.0"),
-              layerConnect(),
+              layerListener(),
               Layer.succeed(HostProcess.Platform, "linux"),
               Layer.succeed(HostProcess.NetworkInterfaces, () => currentInterfaces),
               Layer.succeed(
@@ -415,7 +414,9 @@ describe("DirectEndpoints over Acvila Connect", () => {
   ) {
     const tunnelWanted = yield* Queue.unbounded<boolean>();
     const listened = yield* Queue.unbounded<ReadonlyArray<string>>();
-    const service = yield* DirectEndpoints.make.pipe(
+    const service = yield* DirectEndpoints.makeWithTunnelChanges(
+      Stream.fromQueue(tunnelWanted),
+    ).pipe(
       Effect.provide(
         Layer.mergeAll(
           Layer.effect(
@@ -432,7 +433,7 @@ describe("DirectEndpoints over Acvila Connect", () => {
             getDescriptor: Effect.die("unused"),
           }),
           // Another process holds the port on the tailnet address.
-          layerConnect(Stream.fromQueue(tunnelWanted), (addresses) =>
+          layerListener((addresses) =>
             Queue.offer(listened, addresses).pipe(
               Effect.as(new Set(addresses.filter((address) => address === "192.168.1.10"))),
             ),

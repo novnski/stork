@@ -14,6 +14,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as NodeNet from "node:net";
@@ -183,8 +184,9 @@ export const probeCloudMetadata = (host = CLOUD_METADATA_ADDRESS, port = 80) =>
     return Effect.sync(() => socket.destroy());
   });
 
-/** @public */
-export const make = Effect.gen(function* () {
+export const makeWithTunnelChanges = Effect.fn("DirectEndpoints.make")(function* (
+  tunnelChanges?: Stream.Stream<boolean>,
+) {
   const config = yield* ServerConfig.ServerConfig;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const httpClient = yield* HttpClient.HttpClient;
@@ -254,6 +256,15 @@ export const make = Effect.gen(function* () {
     );
     return endpoints.filter((endpoint) => listening.has(new URL(endpoint.httpBaseUrl).hostname));
   }).pipe(connectLock.withPermits(1));
+  if (config.loopbackByDefault && tunnelChanges) {
+    yield* tunnelChanges.pipe(
+      Stream.runForEach((wanted) => {
+        tunnelWanted = wanted;
+        return resolveConnectOnly;
+      }),
+      Effect.forkScoped,
+    );
+  }
 
   const resolveAvailable = Effect.fn("DirectEndpoints.resolveAvailable")(function* () {
     const endpoints = yield* config.loopbackByDefault
@@ -306,6 +317,8 @@ export const make = Effect.gen(function* () {
   });
 });
 
+// With no Connect runtime, production never asks a loopback server to open extra listeners.
+export const make = makeWithTunnelChanges();
 export const layer = Layer.effect(DirectEndpoints, make);
 
 /**

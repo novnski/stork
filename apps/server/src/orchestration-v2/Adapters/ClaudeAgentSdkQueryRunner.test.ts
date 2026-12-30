@@ -560,6 +560,14 @@ const openFakeCli = (cli: string) =>
     });
   });
 
+// macOS hides the environment of /bin/sleep from ps. Open the FIFO in the helper itself
+// so the reader cannot signal readiness before the marked process has finished exec.
+const detachedHelper = [
+  `perl -e 'setpgrp(0,0); exec @ARGV'`,
+  `sh -c 'node -e "$2" "$1/alive" & echo $! > "$1/leftover.pid"' sh "$dir"`,
+  `'require("node:fs").openSync(process.argv[1], "w"); setTimeout(() => {}, 600_000)'`,
+].join(" ");
+
 describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI process", () => {
   const scopes = HostProcess.Platform.defaultValue() === "linux" ? [false, true] : [false];
   it.effect.each(scopes)("stops detached MCP helpers (scope missing: %s)", (missingScope) =>
@@ -575,7 +583,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
           try {
-            process.kill(Number(NodeFS.readFileSync(NodePath.join(dir, "pid"), "utf8")));
+            process.kill(Number(NodeFS.readFileSync(NodePath.join(dir, "leftover.pid"), "utf8")));
           } catch {}
           NodeFS.rmSync(dir, { recursive: true, force: true });
         }),
@@ -649,7 +657,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
       const args = [
         "-c",
         `read -r line
-        perl -e 'setpgrp(0,0); exec @ARGV' sh -c 'sleep 600 > alive & echo $! > pid'
+        dir=.
+        ${detachedHelper}
         echo '{"id":1,"result":{"capabilities":{}}}'
         cat >/dev/null`,
       ];
@@ -814,11 +823,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
   it.effect("stops a job the CLI detached before a poll saw it when the session closes", () =>
     Effect.gen(function* () {
       const cli = fakeClaudeCli(
-        [
-          'dir=$(dirname "$0")',
-          `perl -e 'setpgrp(0, 0); exec @ARGV' sh -c 'sleep 600 > "$1/alive" & echo $! > "$1/leftover.pid"' sh "$dir"`,
-          "cat > /dev/null",
-        ].join("\n"),
+        ['dir=$(dirname "$0")', detachedHelper, "cat > /dev/null"].join("\n"),
       );
       const dir = NodePath.dirname(cli);
       NodeChildProcess.execFileSync("mkfifo", [NodePath.join(dir, "alive")]);
