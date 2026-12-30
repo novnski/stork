@@ -164,7 +164,7 @@ const policies = (): ReadonlyArray<Policy> => [
   {
     id: "Updates",
     title: "Updates",
-    help: "Off stops Acvila from checking for updates, for machines that receive Acvila through device management.\n\nA feed URL makes the desktop app update from your own mirror of the release feed instead of GitHub; it must be https. Unchecking nightly makes the nightly channel unavailable.\n\nDisabled or Not Configured: no restriction.",
+    help: "Off stops Acvila from checking for updates on machines that receive Acvila through device management.\n\nUse an HTTPS feed URL to update the desktop app from your own release mirror. The nightly setting only affects older clients that support that channel.\n\nDisabled or Not Configured: no restriction.",
     elements: [
       {
         kind: "enum",
@@ -180,7 +180,7 @@ const policies = (): ReadonlyArray<Policy> => [
       {
         kind: "checkbox",
         name: "AllowNightly",
-        label: "Allow the nightly channel",
+        label: "Allow the nightly channel on older clients",
         defaultChecked: true,
       },
     ],

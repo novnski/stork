@@ -57,7 +57,7 @@ export const ManagedUpdatesPolicy = Schema.Struct({
   mode: ManagedUpdatesMode,
   /** A generic electron-updater feed the desktop app updates from instead of GitHub. */
   feedUrl: Schema.optionalKey(HttpsUrl),
-  /** `false` makes the nightly channel unavailable. */
+  /** Retained for older clients that still offer the nightly channel. */
   allowNightly: Schema.optionalKey(Schema.Boolean),
 });
 export type ManagedUpdatesPolicy = typeof ManagedUpdatesPolicy.Type;
