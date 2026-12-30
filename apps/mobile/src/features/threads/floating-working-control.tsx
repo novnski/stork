@@ -1,5 +1,5 @@
-import { AgentPortrait } from "./AgentPortrait";
 import type { SubagentPillSegment } from "@novnski/client-runtime/state/thread-subagents";
+import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { GlassContainer, GlassView } from "expo-glass-effect";
 import { useGT, plural, part } from "gt-react-native";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
@@ -25,6 +25,7 @@ import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import { BrowserPreviewButton } from "../browser/browser-preview-button";
 import { DevicePreviewButton } from "../devices/device-preview-button";
 import type { FloatingStatusAction, FloatingWorkingStatus } from "./floating-working-status";
+import { SubagentPillAvatar } from "./SubagentRow";
 import { ShimmeringWorkContent } from "./thread-work-log";
 
 const CONTROL_HEIGHT = 44;
@@ -62,6 +63,7 @@ const CONTROL_OVERLAY_OFFSET = CONTROL_HEIGHT + CONTROL_GAP - COMPOSER_CAPSULE_I
 export const FLOATING_WORKING_CONTROL_COVERAGE = CONTROL_OVERLAY_OFFSET + CONTROL_GAP;
 
 export function FloatingWorkingControl(props: {
+  readonly environmentId: EnvironmentId;
   readonly colorScheme: "light" | "dark";
   readonly status: FloatingWorkingStatus | null;
   readonly extensionStatus?: { readonly label: string; readonly onPress: () => void } | null;
@@ -274,8 +276,13 @@ export function FloatingWorkingControl(props: {
         >
           {hasStatus || hasPreview ? <View className="absolute left-0 h-4 w-px bg-border" /> : null}
           <View className="flex-row items-center">
-            {agents.portraits.map(({ id, portrait }, index) => (
-              <AgentPortrait key={id} portrait={portrait} overlap={index > 0} />
+            {agents.agents.map((agent, index) => (
+              <SubagentPillAvatar
+                key={agent.identity}
+                environmentId={props.environmentId}
+                agent={agent}
+                overlap={index > 0}
+              />
             ))}
           </View>
           <Text className="font-acvila-medium text-xs tabular-nums" numberOfLines={1}>

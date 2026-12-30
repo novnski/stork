@@ -23,9 +23,8 @@ import {
 import {
   agentConversationTitle,
   agentGroupLabel,
-  agentIdentity,
-  agentPortraits,
   groupAgentConversations,
+  resolveSubagentProviderInstanceId,
   type AgentGroup,
   deriveThreadSubagentsOverview,
   type ThreadSubagentOverviewRow,
@@ -96,7 +95,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
-import { AgentAvatar } from "./AgentReplies";
 import { AgentElapsed, WorkflowMemberElapsed } from "./AgentElapsed";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { phaseElapsed } from "./ThreadLineageWorkflowRow";
@@ -125,7 +123,6 @@ interface PanelCtxValue {
   readonly projectsById: ReadonlyMap<string, ReturnType<typeof useProjects>[number]>;
   readonly providers: ReadonlyArray<ServerProvider> | undefined;
   readonly providersByInstanceId: ReadonlyMap<string, ServerProvider>;
-  readonly portraitFor: ReturnType<typeof agentPortraits>;
   readonly openSurfaceIds: ReadonlySet<string>;
   readonly workflowMemberDescendants: ReadonlyMap<
     ThreadId,
@@ -299,7 +296,7 @@ function SubagentRowLayout(props: {
     <div
       data-subagent-panel-row={props.rowId}
       className={ROW_CLASS}
-      style={{ paddingLeft: `${0.5 + clampedDepth * 1.25}rem` }}
+      style={{ paddingLeft: `${0.5 + clampedDepth * 1.5}rem` }}
     >
       {props.rail ? (
         <span aria-hidden className="-ml-2 h-7 w-px shrink-0 bg-border/70" />
@@ -307,7 +304,7 @@ function SubagentRowLayout(props: {
         <span
           aria-hidden
           className="pointer-events-none absolute top-0 h-1/2 w-2 rounded-bl-sm border-b border-l border-border/70"
-          style={{ left: `${1.25 + (clampedDepth - 1) * 1.25}rem` }}
+          style={{ left: `${1.5 + (clampedDepth - 1) * 1.5}rem` }}
         />
       ) : null}
       {props.tooltip ? (
@@ -390,7 +387,13 @@ function RemoteSubagentRow(props: {
         rowId={row.key}
         depth={row.depth}
         avatar={
-          <AgentAvatar portrait={ctx.portraitFor(agentIdentity(subagent))} active={row.active} />
+          <EnvironmentSubagentAvatar
+            environmentId={ctx.threadRef.environmentId}
+            providerInstanceId={resolveSubagentProviderInstanceId(subagent, childShell?.source)}
+            remote={remoteChild}
+            status={row.status}
+            size="md"
+          />
         }
         title={title}
         titleBadge={
@@ -469,8 +472,7 @@ function SubagentRowItem(props: {
   );
   const metadataSelection =
     subagent?.modelSelection ?? (subagent?.model?.trim() ? undefined : childShell?.modelSelection);
-  const providerInstanceId =
-    metadataSelection?.instanceId ?? subagent?.providerInstanceId ?? childShell?.providerInstanceId;
+  const providerInstanceId = resolveSubagentProviderInstanceId(subagent, childShell);
   const provider =
     providerInstanceId !== undefined
       ? ctx.providersByInstanceId.get(providerInstanceId)
@@ -551,14 +553,13 @@ function SubagentRowItem(props: {
                 depth={depth + 1}
                 rail
                 avatar={
-                  providerInstanceId ? (
-                    <EnvironmentSubagentAvatar
-                      environmentId={ctx.threadRef.environmentId}
-                      providerInstanceId={providerInstanceId}
-                      driver={driver}
-                      status={member.status}
-                    />
-                  ) : null
+                  <EnvironmentSubagentAvatar
+                    environmentId={ctx.threadRef.environmentId}
+                    providerInstanceId={providerInstanceId}
+                    driver={driver}
+                    status={member.status}
+                    size="md"
+                  />
                 }
                 title={member.title}
                 titleBadge={openDot(memberThreadId)}
@@ -633,9 +634,12 @@ function SubagentRowItem(props: {
         rowId={childThreadId ?? row.key}
         depth={depth}
         avatar={
-          <AgentAvatar
-            portrait={ctx.portraitFor(childThreadId ?? subagent?.id ?? row.key)}
-            active={active}
+          <EnvironmentSubagentAvatar
+            environmentId={ctx.threadRef.environmentId}
+            providerInstanceId={providerInstanceId}
+            driver={driver}
+            status={status}
+            size="md"
           />
         }
         title={title}
@@ -794,7 +798,7 @@ function SubagentRowItem(props: {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => ctx.setPhaseOpen(row.key, phase.index, !isOpen)}
-                  style={{ paddingLeft: `${0.5 + Math.min(depth + 1, 3) * 1.25}rem` }}
+                  style={{ paddingLeft: `${0.5 + Math.min(depth + 1, 3) * 1.5}rem` }}
                   className="flex h-7 w-full cursor-pointer items-center gap-1.5 rounded-md pr-2 text-left text-2xs font-medium text-muted-foreground hover:bg-accent/50 hover:text-foreground"
                 >
                   <span aria-hidden className="-ml-2 h-5 w-px shrink-0 bg-border/70" />
@@ -994,7 +998,6 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
           projectsById,
           providers,
           providersByInstanceId,
-          portraitFor: agentPortraits(projection?.subagents ?? []),
           openSurfaceIds: new Set(openSurfaces.map((surface) => surface.id)),
           workflowMemberDescendants: overview.workflowMemberDescendants,
           stoppingId,

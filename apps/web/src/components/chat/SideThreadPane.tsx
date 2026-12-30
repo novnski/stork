@@ -6,9 +6,9 @@ import { formatSubagentDisplayTitle } from "@novnski/client-runtime/state/subage
 import { selectLatestSubagentsByChildThread } from "@novnski/client-runtime/state/thread-relationships";
 import {
   agentConversationTitle,
-  agentPortraits,
   normalizeSubagentStatus,
   reconcileProjectedSubagentWithShell,
+  resolveSubagentProviderInstanceId,
 } from "@novnski/client-runtime/state/thread-subagents";
 import {
   isAtomCommandInterrupted,
@@ -67,12 +67,12 @@ import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
-import { AgentAvatar } from "./AgentReplies";
 import { AgentElapsed } from "./AgentElapsed";
 import { BackgroundThreadContext } from "./backgroundThread";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ThreadActivityPanel } from "./ThreadActivityPanel";
 import { threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
+import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 import { closeThreadFindIn } from "./threadFindStore";
 import {
   projectionToTimingSource,
@@ -349,6 +349,10 @@ export default function SideThreadPane(props: {
           )
         : null;
   const subagentRunning = subagentStatus !== null && isOrchestrationV2WorkActive(subagentStatus);
+  const subagentProviderInstanceId = isSideChat
+    ? undefined
+    : (thread?.modelSelection.instanceId ??
+      resolveSubagentProviderInstanceId(matchedSubagent, thread));
   const stopTarget = isSideChat
     ? null
     : resolvePanelSubagentStopTarget({
@@ -502,9 +506,12 @@ export default function SideThreadPane(props: {
           onOpenInMainView={thread !== null ? props.onOpenInMainView : undefined}
           onClose={props.onClose}
           leading={
-            <AgentAvatar
-              portrait={agentPortraits(ownerParentProjection?.subagents ?? [])(threadId)}
-              active={subagentRunning}
+            <EnvironmentSubagentAvatar
+              environmentId={parentRef.environmentId}
+              providerInstanceId={subagentProviderInstanceId}
+              driver={matchedSubagent?.driver}
+              status={subagentStatus ?? undefined}
+              size="md"
             />
           }
           assignment={matchedSubagent?.prompt}

@@ -7,6 +7,7 @@ import type {
 import { ProviderDriverKind, ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 
+import { v2ThreadShell } from "./orchestrationV2TestFixtures.ts";
 import {
   agentRepliesForTurn,
   deriveThreadSubagentsOverview,
@@ -138,10 +139,10 @@ describe("deriveThreadTurnSubagents", () => {
   });
 
   it("keeps the active turn's roster and adds a live agent from an earlier turn", () => {
-    const turn = deriveThreadTurnSubagents({
+    const projection = {
       runs: [run("run-0", "completed"), activeRun],
       subagents: [
-        subagent({ id: "background", runId: RunId.make("run-0") }),
+        subagent({ id: "background", runId: RunId.make("run-0"), model: null }),
         subagent({ id: "earlier-done", runId: RunId.make("run-0"), status: "completed" }),
         subagent({ id: "working", startedAt: at("2026-06-20T00:00:05.000Z") }),
         subagent({
@@ -150,14 +151,28 @@ describe("deriveThreadTurnSubagents", () => {
           startedAt: at("2026-06-20T00:00:06.000Z"),
         }),
       ],
-    });
-
+    };
+    const shells = [
+      {
+        ...v2ThreadShell,
+        id: ThreadId.make("thread-child-background"),
+        lineage: {
+          rootThreadId: ThreadId.make("thread-1"),
+          parentThreadId: ThreadId.make("thread-1"),
+          relationshipToParent: "subagent",
+        },
+        modelSelection: { instanceId: ProviderInstanceId.make("reviewer"), model: "gpt-5.4" },
+      },
+    ] satisfies ReadonlyArray<OrchestrationV2ThreadShell>;
+    const turn = deriveThreadTurnSubagents(projection, { shells });
     expect(turn?.runId).toBe("run-1");
     expect(turn?.turnActive).toBe(true);
     expect(turn?.subagents.map((entry) => entry.id)).toEqual(["background", "working", "done"]);
     const pill = resolveSubagentPillSegment(turn);
     expect(pill?.label).toBe("2 working");
-    expect(pill?.portraits.map((portrait) => portrait.id)).toEqual(["background", "working"]);
+    expect(pill?.agents.map((agent) => agent.id)).toEqual(["background", "working"]);
+    expect(pill?.agents.map((agent) => agent.providerInstanceId)).toEqual(["reviewer", "codex"]);
+    expect(pill?.agents).toEqual(agentRepliesForTurn(turn, shells, new Set(), mSource)?.agents);
   });
 
   it("lists a workflow coordinator's members, which carry no run", () => {
@@ -238,7 +253,14 @@ describe("deriveThreadTurnSubagents", () => {
 
     const replies = agentRepliesForTurn(turn, [], new Set(), mSource);
     expect(replies).toMatchObject({
-      identities: [ThreadId.make("thread-child-run-1")],
+      agents: [
+        {
+          id: NodeId.make("run-1"),
+          identity: ThreadId.make("thread-child-run-1"),
+          providerInstanceId: ProviderInstanceId.make("codex"),
+          driver: ProviderDriverKind.make("codex"),
+        },
+      ],
       count: 1,
       label: "1 agent working",
       status: null,

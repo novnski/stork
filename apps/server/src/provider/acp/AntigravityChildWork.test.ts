@@ -1379,11 +1379,13 @@ it.layer(NodeServices.layer)("readAntigravityChildWork", (it) => {
                     Message: `"# Inventory\\n\\nDetailed\n<truncated 3500 bytes>`,
                   },
                 },
+                { name: "post_message", args: { text: JSON.stringify('"Quoted reply"') } },
               ],
             },
             { step_index: 2, type: "GENERIC", status: "DONE", content: "Message sent." },
+            { step_index: 3, type: "GENERIC", status: "DONE", content: "Message posted." },
             {
-              step_index: 3,
+              step_index: 4,
               type: "PLANNER_RESPONSE",
               status: "DONE",
               content: "Sent report to parent.",
@@ -1404,6 +1406,7 @@ it.layer(NodeServices.layer)("readAntigravityChildWork", (it) => {
                   name: "send_message",
                   args: { Recipient: ROOT, Message: fullBody },
                 },
+                { name: "post_message", args: { text: JSON.stringify('"Quoted reply"') } },
               ],
             },
           ]
@@ -1421,8 +1424,11 @@ it.layer(NodeServices.layer)("readAntigravityChildWork", (it) => {
         expect(withSentMessage.map((entry) => entry.kind)).toEqual([
           "tool",
           "assistant_message",
+          "tool",
+          "assistant_message",
           "assistant_message",
         ]);
+        expect(withSentMessage[3]).toMatchObject({ text: '"Quoted reply"' });
         expect(
           withSentMessage[1]?.kind === "assistant_message"
             ? { text: withSentMessage[1].text, closesReply: withSentMessage[1].closesReply }

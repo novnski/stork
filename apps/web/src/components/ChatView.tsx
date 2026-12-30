@@ -67,7 +67,6 @@ import {
   ThreadWorkspaceMutationIdProvider,
 } from "./chat/ThreadWorkspaceReaders";
 import {
-  agentPortraits,
   agentRepliesForTurn,
   deriveThreadTurnSubagents,
   filterNonRolledBackSubagentShells,
@@ -4010,7 +4009,7 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
         {agentReplies ? (
           <AgentReplies
-            portraitFor={agentPortraits(serverProjection?.subagents ?? [])}
+            environmentId={environmentId}
             replies={agentReplies}
             onOpen={addSubagentsSurfaceStable}
             onStop={stopAgents}

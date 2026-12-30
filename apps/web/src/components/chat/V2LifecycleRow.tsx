@@ -267,32 +267,40 @@ function isoOrNull(value: DateTime.Utc | null | undefined): string | null {
 function SubagentAvatar({
   driver,
   displayName,
+  acpRegistryAgentId,
   iconUrl,
   accentColor,
   showBadge,
   anyInstanceBadge,
   status,
   plain,
+  size = "sm",
+  className,
 }: {
   driver?: ProviderDriverKind | undefined;
   displayName?: string | undefined;
+  acpRegistryAgentId?: string | undefined;
   iconUrl?: string | undefined;
   accentColor?: string | undefined;
   showBadge: boolean;
   anyInstanceBadge: boolean;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   plain?: boolean | undefined;
+  size?: "sm" | "md" | undefined;
+  className?: string | undefined;
 }) {
+  const medium = !plain && size === "md";
   return (
     <span
       aria-hidden
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center",
         // The inset keeps the logo where a centered 16px icon sits in the 24px timeline column.
-        plain && showBadge ? "h-6 min-w-6 pl-1" : "size-6",
+        plain && showBadge ? "h-6 min-w-6 pl-1" : medium ? "size-8" : "size-6",
         !plain && "rounded-full border border-border/70 bg-muted ring-2 ring-background",
         // Room for the account tab, so the next stacked avatar does not cover it.
         driver && showBadge && !plain && "mr-5",
+        className,
       )}
     >
       {driver ? (
@@ -300,22 +308,32 @@ function SubagentAvatar({
           driverKind={driver}
           displayName={displayName ?? driver}
           accentColor={accentColor}
+          acpRegistryAgentId={acpRegistryAgentId}
           acpRegistryIconUrl={iconUrl}
           showBadge={showBadge}
           badgePlacement={plain ? "inline" : "corner"}
           size="compact"
           className="z-auto"
-          iconClassName={plain ? "size-4" : "size-3.5"}
+          iconClassName={plain || medium ? "size-4" : "size-3.5"}
           indicatorBackground={plain ? "var(--background)" : "var(--card)"}
         />
       ) : (
-        <BotIcon className={plain ? "size-4 text-icon-muted" : "size-3.5 text-muted-foreground"} />
+        <BotIcon
+          className={
+            plain
+              ? "size-4 text-icon-muted"
+              : medium
+                ? "size-4 text-muted-foreground"
+                : "size-3.5 text-muted-foreground"
+          }
+        />
       )}
       {status ? (
         <span
           className={cn(
-            "absolute -right-px size-2 rounded-full ring-2 ring-background",
-            anyInstanceBadge ? "-top-px" : "-bottom-px",
+            "absolute rounded-full ring-2 ring-background",
+            medium ? "right-0 size-2.5" : "-right-px size-2",
+            anyInstanceBadge ? (medium ? "top-0" : "-top-px") : medium ? "bottom-0" : "-bottom-px",
             subagentStatusVisual(status).dotClass,
           )}
         />
@@ -333,12 +351,14 @@ export function EnvironmentSubagentAvatar({
   ...props
 }: {
   environmentId: EnvironmentId;
-  providerInstanceId: ProviderInstanceId;
+  providerInstanceId?: ProviderInstanceId | undefined;
   driver?: ProviderDriverKind | undefined;
   /** A task in a linked environment runs a provider instance there; its driver here is only a label. */
   remote?: OrchestrationV2RemoteTaskChild | undefined;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   plain?: boolean | undefined;
+  size?: "sm" | "md" | undefined;
+  className?: string | undefined;
 }) {
   const providerEnvironmentId = remote?.environmentId ?? environmentId;
   const providersAtom = providersIgnoringCheckedAtAtom(providerEnvironmentId);
@@ -347,21 +367,29 @@ export function EnvironmentSubagentAvatar({
     const derived = deriveProviderInstanceEntries(providers);
     return settings ? brandProviderInstanceEntries(derived, settings) : derived;
   };
-  const providerDriver = useAtomValue(
-    providersAtom,
-    (providers) => providers.find((provider) => provider.instanceId === providerInstanceId)?.driver,
+  const providerDriver = useAtomValue(providersAtom, (providers) =>
+    providerInstanceId === undefined
+      ? undefined
+      : providers.find((provider) => provider.instanceId === providerInstanceId)?.driver,
   );
-  const displayName = useAtomValue(
-    providersAtom,
-    (providers) =>
-      entries(providers).find((entry) => entry.instanceId === providerInstanceId)?.displayName,
+  const displayName = useAtomValue(providersAtom, (providers) =>
+    providerInstanceId === undefined
+      ? undefined
+      : entries(providers).find((entry) => entry.instanceId === providerInstanceId)?.displayName,
   );
-  const accentColor = useAtomValue(
-    providersAtom,
-    (providers) =>
-      entries(providers).find((entry) => entry.instanceId === providerInstanceId)?.accentColor,
+  const accentColor = useAtomValue(providersAtom, (providers) =>
+    providerInstanceId === undefined
+      ? undefined
+      : entries(providers).find((entry) => entry.instanceId === providerInstanceId)?.accentColor,
+  );
+  const acpRegistryAgentId = useAtomValue(providersAtom, (providers) =>
+    providerInstanceId === undefined
+      ? undefined
+      : entries(providers).find((entry) => entry.instanceId === providerInstanceId)
+          ?.acpRegistryAgentId,
   );
   const showBadge = useAtomValue(providersAtom, (providers) => {
+    if (providerInstanceId === undefined) return false;
     const all = entries(providers);
     const entry = all.find((candidate) => candidate.instanceId === providerInstanceId);
     return entry !== undefined && shouldShowInstanceBadge(entry, all);
@@ -369,16 +397,19 @@ export function EnvironmentSubagentAvatar({
   const anyInstanceBadge = useAtomValue(providersAtom, (providers) =>
     hasInstanceBadge(entries(providers)),
   );
-  const iconUrl = useAtomValue(
-    providersAtom,
-    (providers) =>
-      providers.find((provider) => provider.instanceId === providerInstanceId)?.iconUrl,
+  const iconUrl = useAtomValue(providersAtom, (providers) =>
+    providerInstanceId === undefined
+      ? undefined
+      : (entries(providers).find((entry) => entry.instanceId === providerInstanceId)
+          ?.acpRegistryIconUrl ??
+        providers.find((provider) => provider.instanceId === providerInstanceId)?.iconUrl),
   );
   return (
     <SubagentAvatar
       {...props}
       driver={providerDriver ?? (remote === undefined ? driver : undefined)}
       displayName={displayName}
+      acpRegistryAgentId={acpRegistryAgentId}
       iconUrl={iconUrl}
       accentColor={accentColor}
       showBadge={showBadge}

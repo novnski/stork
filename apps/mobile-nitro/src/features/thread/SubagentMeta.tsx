@@ -9,6 +9,7 @@ import type { EnvironmentThreadShell } from "@novnski/client-runtime/state/shell
 import { resolveSubagentMetadata } from "@novnski/client-runtime/state/subagent-display";
 import { isActiveSubagentStatus } from "@novnski/client-runtime/state/subagentRuntime";
 import { formatSubagentEffort } from "@novnski/client-runtime/state/thread-execution";
+import type { SubagentAvatarRef } from "@novnski/client-runtime/state/thread-subagents";
 import type { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import type { OrchestrationProjectShell } from "@novnski/contracts/orchestrationProject";
 import type {
@@ -54,6 +55,17 @@ const HALO_LAYOUT = {
   height: 14,
   alignItems: "center",
   justifyContent: "center",
+} as const;
+const PILL_AVATAR_LAYOUT = {
+  width: 20,
+  height: 20,
+  borderWidth: 1,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+const PILL_AVATAR_OVERLAP_LAYOUT = {
+  ...PILL_AVATAR_LAYOUT,
+  marginLeft: -6,
 } as const;
 
 export function toneColor(theme: Theme, tone: SubagentRowTone): string {
@@ -229,12 +241,60 @@ export function useSubagentProvider(
 
 export type SubagentProvider = ReturnType<typeof useSubagentProvider>;
 
-export function SubagentProviderMark(props: {
+export function SubagentProviderIcon(props: {
   readonly provider: SubagentProvider;
   readonly size: number;
 }) {
   const theme = useTheme();
-  const { provider, showBadge, driver } = props.provider;
+  const { provider, driver } = props.provider;
+  return driver === undefined ? (
+    <Icon name="cpu" size={props.size - 1} color={theme.iconMuted} />
+  ) : (
+    <ProviderIcon driver={driver} iconUrl={provider?.iconUrl} size={props.size} />
+  );
+}
+
+export function RemoteSubagentProviderIcon(props: {
+  readonly environmentId: EnvironmentId;
+  readonly subagent: Pick<MetaSubagent, "providerInstanceId" | "remoteChild" | "driver">;
+  readonly size: number;
+}) {
+  return (
+    <SubagentProviderIcon
+      provider={useSubagentProvider(props.environmentId, props.subagent)}
+      size={props.size}
+    />
+  );
+}
+
+export function SubagentPillAvatar(props: {
+  readonly environmentId: EnvironmentId;
+  readonly agent: SubagentAvatarRef;
+  readonly overlap?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      layout={props.overlap ? PILL_AVATAR_OVERLAP_LAYOUT : PILL_AVATAR_LAYOUT}
+      style={{
+        background: theme.groupedCard,
+        borderColor: theme.separator,
+        cornerRadius: 10,
+      }}
+    >
+      <SubagentProviderIcon
+        provider={useSubagentProvider(props.environmentId, props.agent)}
+        size={12}
+      />
+    </View>
+  );
+}
+
+export function SubagentProviderMark(props: {
+  readonly provider: SubagentProvider;
+  readonly size: number;
+}) {
+  const { provider, showBadge } = props.provider;
   const name = provider ? resolveProviderInstanceDisplayName(provider) : null;
   return showBadge && provider && name !== null ? (
     <ProviderInstanceIcon
@@ -245,10 +305,8 @@ export function SubagentProviderMark(props: {
       accentColor={provider.accentColor}
       showBadge
     />
-  ) : driver === undefined ? (
-    <Icon name="cpu" size={props.size - 1} color={theme.iconMuted} />
   ) : (
-    <ProviderIcon driver={driver} iconUrl={provider?.iconUrl} size={props.size} />
+    <SubagentProviderIcon provider={props.provider} size={props.size} />
   );
 }
 

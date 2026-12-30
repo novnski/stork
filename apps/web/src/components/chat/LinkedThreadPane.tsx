@@ -1,12 +1,19 @@
 import { isLinkedThreadWorking, linkedThreadFailure } from "@novnski/client-runtime/linked-thread";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
+import type {
+  OrchestrationV2Subagent,
+  OrchestrationV2ThreadProjection,
+} from "@novnski/contracts/orchestrationV2";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { EyeIcon, PlugIcon } from "@novnski/icons";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { agentPortraits } from "@novnski/client-runtime/state/thread-subagents";
+import {
+  isPreferredRemoteSubagent,
+  resolveSubagentProviderInstanceId,
+} from "@novnski/client-runtime/state/thread-subagents";
 import { useQuietThreadProjection } from "../../state/entities";
-import { AgentAvatar } from "./AgentReplies";
 import { SubagentPaneHeader } from "./SideThreadPane";
+import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { type LinkedThreadSurface, linkedThreadTitle } from "../../linkedThreadSurface";
@@ -90,7 +97,10 @@ export function LinkedThread(props: {
   /** Whether it is showing; the stream runs only while it is. */
   readonly visible: boolean;
   /** What sits above the timeline on the main screen; a tab already names the thread. */
-  readonly renderHeader?: (title: string) => ReactNode;
+  readonly renderHeader?: (
+    title: string,
+    remoteThread: OrchestrationV2ThreadProjection["thread"] | null,
+  ) => ReactNode;
   /** Connect once without being asked; what it cannot do alone is left to the button. */
   readonly autoConnect?: boolean;
 }) {
@@ -199,6 +209,7 @@ export function LinkedThread(props: {
           { title: projection?.thread.title || surface.title },
           gt`Thread on ${{ label }}`,
         ),
+        projection?.thread ?? null,
       )}
       {projection === null ? (
         <>
@@ -282,16 +293,37 @@ export function LinkedThreadPane(props: {
   readonly onClose?: (() => void) | undefined;
 }) {
   const owner = useQuietThreadProjection(props.panelRef);
+  let matchedRemote: OrchestrationV2Subagent | undefined;
+  for (const candidate of owner?.projection.subagents ?? []) {
+    if (
+      candidate.remoteChild?.environmentId !== props.surface.environmentId ||
+      candidate.remoteChild.threadId !== props.surface.threadId
+    ) {
+      continue;
+    }
+    if (matchedRemote === undefined || isPreferredRemoteSubagent(candidate, matchedRemote)) {
+      matchedRemote = candidate;
+    }
+  }
   const renderHeader =
     props.onBackToSubagents || props.onOpenInMainView
-      ? (title: string) => (
+      ? (title: string, remoteThread: OrchestrationV2ThreadProjection["thread"] | null) => (
           <SubagentPaneHeader
             title={title}
             leading={
-              <AgentAvatar
-                portrait={agentPortraits(owner?.projection.subagents ?? [])(
-                  `${props.surface.environmentId}:${props.surface.threadId}`,
-                )}
+              <EnvironmentSubagentAvatar
+                environmentId={props.panelRef.environmentId}
+                providerInstanceId={
+                  remoteThread?.modelSelection.instanceId ??
+                  resolveSubagentProviderInstanceId(matchedRemote, remoteThread)
+                }
+                remote={{
+                  environmentId: props.surface.environmentId,
+                  threadId: props.surface.threadId,
+                  label: props.surface.label,
+                }}
+                status={matchedRemote?.status}
+                size="md"
               />
             }
             onBackToSubagents={props.onBackToSubagents}

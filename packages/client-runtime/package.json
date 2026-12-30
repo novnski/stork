@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./agent-avatars/*": "./assets/agent-avatars/*",
     "./access-matrix": "./src/accessMatrix.ts",
     "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
     "./mobile-thread-title": "./src/mobileThreadTitle.ts",

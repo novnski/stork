@@ -6,6 +6,7 @@ import {
 } from "@novnski/client-runtime/state/provider-instance-display";
 import { resolveSubagentMetadata } from "@novnski/client-runtime/state/subagent-display";
 import { formatSubagentEffort } from "@novnski/client-runtime/state/thread-execution";
+import type { SubagentAvatarRef } from "@novnski/client-runtime/state/thread-subagents";
 import type { EnvironmentId, ProjectId } from "@novnski/contracts/baseSchemas";
 import type { OrchestrationProjectShell } from "@novnski/contracts/orchestrationProject";
 import type {
@@ -207,11 +208,55 @@ export function useSubagentProvider(
 
 export type SubagentProvider = ReturnType<typeof useSubagentProvider>;
 
+export function SubagentProviderIcon(props: {
+  readonly provider: SubagentProvider;
+  readonly size: number;
+}) {
+  const { provider, driver } = props.provider;
+  return driver === undefined ? (
+    <SymbolView name="robot" size={props.size - 1} tintColorClassName="accent-icon-muted" />
+  ) : (
+    <ProviderIcon provider={driver} iconUrl={provider?.iconUrl} size={props.size} />
+  );
+}
+
+export function RemoteSubagentProviderIcon(props: {
+  readonly environmentId: EnvironmentId;
+  readonly subagent: Pick<SubagentRowSubagent, "providerInstanceId" | "remoteChild" | "driver">;
+  readonly size: number;
+}) {
+  return (
+    <SubagentProviderIcon
+      provider={useSubagentProvider(props.environmentId, props.subagent)}
+      size={props.size}
+    />
+  );
+}
+
+export function SubagentPillAvatar(props: {
+  readonly environmentId: EnvironmentId;
+  readonly agent: SubagentAvatarRef;
+  readonly overlap?: boolean;
+}) {
+  return (
+    <View
+      accessible={false}
+      className="size-5 items-center justify-center rounded-full border border-border bg-grouped-card"
+      style={props.overlap ? { marginStart: -6 } : undefined}
+    >
+      <SubagentProviderIcon
+        provider={useSubagentProvider(props.environmentId, props.agent)}
+        size={12}
+      />
+    </View>
+  );
+}
+
 export function SubagentProviderMark(props: {
   readonly provider: SubagentProvider;
   readonly size: number;
 }) {
-  const { provider, showBadge, driver } = props.provider;
+  const { provider, showBadge } = props.provider;
   return showBadge && provider ? (
     <ProviderInstanceIcon
       provider={provider.driver}
@@ -221,10 +266,8 @@ export function SubagentProviderMark(props: {
       accentColor={provider.accentColor}
       showBadge
     />
-  ) : driver === undefined ? (
-    <SymbolView name="robot" size={props.size - 1} tintColorClassName="accent-icon-muted" />
   ) : (
-    <ProviderIcon provider={driver} iconUrl={provider?.iconUrl} size={props.size} />
+    <SubagentProviderIcon provider={props.provider} size={props.size} />
   );
 }
 

@@ -4,10 +4,9 @@ import { LegendList } from "@legendapp/list/react-native";
 import type { EnvironmentThreadShell } from "@novnski/client-runtime/state/shell";
 import {
   agentConversationTitle,
-  agentPortraits,
-  agentIdentity,
   agentGroupLabel,
   groupAgentConversations,
+  resolveSubagentProviderInstanceId,
   type AgentGroup,
   deriveThreadSubagentsOverview,
   deriveThreadTurnSubagents,
@@ -36,7 +35,6 @@ import * as Atom from "effect/reactivity/Atom";
 import * as Haptics from "expo-haptics";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react-native";
 import { use, useRef, useState } from "react";
-import { AgentPortrait } from "./AgentPortrait";
 import { SearchField } from "../../components/ui/SearchField";
 import { Pressable, type TextInputInstance, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -59,7 +57,10 @@ import {
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
 import {
   buildSubagentProviderLookup,
+  RemoteSubagentProviderIcon,
+  resolveSubagentProviderFromLookup,
   SubagentMetadataSegments,
+  SubagentProviderIcon,
   type SubagentProviderLookup,
 } from "./SubagentRow";
 import { SUBAGENT_TONE_TEXT_CLASS } from "./SubagentStatusDot";
@@ -419,7 +420,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   const inputRef = useRef<TextInputInstance>(null);
   const [earlierOpen, setEarlierOpen] = useState(false);
   const tree: AgentTreeContext = {
-    portraitFor: agentPortraits(subagentsSource?.subagents ?? []),
     environmentId: target.environmentId,
     reach,
     tickSeconds: hasLiveAgent,
@@ -564,7 +564,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
 }
 
 type AgentTreeContext = {
-  readonly portraitFor: ReturnType<typeof agentPortraits>;
   readonly environmentId: EnvironmentId;
   readonly reach: ReturnType<typeof useLinkedThreadReach>;
   readonly tickSeconds: boolean;
@@ -672,20 +671,29 @@ function AgentRowBody(props: {
   const gt = useGT();
   const messages = useMessages();
   const displaySubagent =
-    row.subagent ??
-    (row.childShell !== null
+    row.subagent !== null
       ? {
-          threadId: row.parentThreadId,
-          childThreadId: row.childThreadId,
-          model: row.childShell.modelSelection.model,
-          modelSelection: row.childShell.modelSelection,
-          providerInstanceId: row.childShell.providerInstanceId,
-          title: row.childShell.title || null,
-          prompt: "",
-          status: row.status,
-          result: null,
+          ...row.subagent,
+          providerInstanceId:
+            resolveSubagentProviderInstanceId(row.subagent, row.childShell) ??
+            row.subagent.providerInstanceId,
         }
-      : null);
+      : row.childShell !== null
+        ? {
+            threadId: row.parentThreadId,
+            childThreadId: row.childThreadId,
+            model: row.childShell.modelSelection.model,
+            modelSelection: row.childShell.modelSelection,
+            providerInstanceId:
+              resolveSubagentProviderInstanceId(null, row.childShell) ??
+              row.childShell.providerInstanceId,
+            title: row.childShell.title || null,
+            prompt: "",
+            status: row.status,
+            result: null,
+            remoteChild: undefined,
+          }
+        : null;
   if (displaySubagent === null) return null;
 
   const target: SubagentThreadTarget | null =
@@ -708,11 +716,18 @@ function AgentRowBody(props: {
       stem={props.stem}
       trunkLines={props.trunkLines}
       leading={
-        <AgentPortrait
-          portrait={tree.portraitFor(
-            row.subagent ? agentIdentity(row.subagent) : (row.childThreadId ?? row.key),
-          )}
-        />
+        displaySubagent.remoteChild === undefined ? (
+          <SubagentProviderIcon
+            provider={resolveSubagentProviderFromLookup(tree.providerLookup, displaySubagent)}
+            size={16}
+          />
+        ) : (
+          <RemoteSubagentProviderIcon
+            environmentId={tree.environmentId}
+            subagent={displaySubagent}
+            size={16}
+          />
+        )
       }
       title={agentConversationTitle(presentation.title)}
       meta={

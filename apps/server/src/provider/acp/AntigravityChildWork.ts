@@ -780,9 +780,8 @@ function extractOutgoingSubagentMessage(call: NonNullable<TranscriptStep["tool_c
   | undefined {
   const lower = call.name.trim().toLowerCase();
   if (!OUTGOING_MESSAGE_TOOL_NAMES.has(lower)) return undefined;
-  const decodedArgs = toolArguments(call.args);
-  if (!Predicate.isObject(decodedArgs)) return undefined;
-  const record = decodedArgs as Record<string, unknown>;
+  if (!Predicate.isObject(call.args)) return undefined;
+  const record = call.args as Record<string, unknown>;
   const messageKeys =
     lower === "send_message" ? ["Message", "message"] : ["text", "message", "content"];
   let rawMessage: string | undefined;
@@ -980,12 +979,8 @@ export function transcriptToSubagentEntries(
         });
       }
 
-      const compactCalls = step.tool_calls ?? [];
+      const calls = step.tool_calls ?? [];
       const fullCalls = options.fullSteps?.get(step.step_index)?.tool_calls;
-      const calls =
-        fullCalls !== undefined && fullCalls.length === compactCalls.length
-          ? fullCalls
-          : compactCalls;
       if (calls.length > 0) {
         // Pair each tool call 1-to-1 with the following tool-result steps until the next turn boundary.
         const resultSteps: Array<TranscriptStep> = [];
@@ -1004,11 +999,12 @@ export function transcriptToSubagentEntries(
 
         for (let callIndex = 0; callIndex < calls.length; callIndex += 1) {
           const call = calls[callIndex]!;
+          const fullCall = fullCalls?.length === calls.length ? fullCalls[callIndex] : undefined;
           const resultStep = resultSteps[callIndex];
           const itemId = `${prefix}step:${step.step_index}:tool:${callIndex}`;
           const outgoing =
             transcriptStepToolStatus(resultStep, finalize).status === "completed"
-              ? extractOutgoingSubagentMessage(call)
+              ? extractOutgoingSubagentMessage(fullCall?.name === call.name ? fullCall : call)
               : undefined;
           const { toolCall, projectedStatus } = transcriptToolCallToAcpState({
             toolCallId: itemId,

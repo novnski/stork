@@ -1,13 +1,14 @@
-import * as Hash from "effect/Hash";
 import * as DateTime from "effect/DateTime";
 import type { EnvironmentId, NodeId, ThreadId } from "@novnski/contracts/baseSchemas";
 import {
   isOrchestrationV2WorkActive,
+  type OrchestrationV2RemoteTaskChild,
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItemStatus,
 } from "@novnski/contracts/orchestrationV2";
+import type { ProviderDriverKind, ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import { copySorted } from "@novnski/shared/Array";
 
 import { resolveLinkedThreadOpen } from "../linkedThread.ts";
@@ -39,10 +40,43 @@ export interface ThreadTurnSubagents {
   readonly settledCount: number;
 }
 
+export interface SubagentAvatarRef {
+  readonly id: NodeId;
+  readonly identity: string;
+  readonly providerInstanceId: ProviderInstanceId;
+  readonly driver: ProviderDriverKind;
+  readonly remoteChild?: OrchestrationV2RemoteTaskChild | undefined;
+}
+
 export interface SubagentPillSegment {
   readonly label: string;
   readonly accessibilityLabel: string;
-  readonly portraits: ReadonlyArray<{ readonly id: NodeId; readonly portrait: number }>;
+  readonly agents: ReadonlyArray<SubagentAvatarRef>;
+}
+
+export function resolveSubagentProviderInstanceId(
+  subagent: Pick<Subagent, "providerInstanceId" | "modelSelection" | "model"> | null | undefined,
+  childShell?: Pick<OrchestrationV2ThreadShell, "providerInstanceId" | "modelSelection"> | null,
+): ProviderInstanceId | undefined {
+  const metadataSelection =
+    subagent?.modelSelection ?? (subagent?.model?.trim() ? undefined : childShell?.modelSelection);
+  return (
+    metadataSelection?.instanceId ?? subagent?.providerInstanceId ?? childShell?.providerInstanceId
+  );
+}
+
+function toSubagentAvatarRef(
+  agent: Subagent,
+  childShell?: Pick<OrchestrationV2ThreadShell, "providerInstanceId" | "modelSelection"> | null,
+): SubagentAvatarRef {
+  return {
+    id: agent.id,
+    identity: agentIdentity(agent),
+    providerInstanceId:
+      resolveSubagentProviderInstanceId(agent, childShell) ?? agent.providerInstanceId,
+    driver: agent.driver,
+    ...(agent.remoteChild !== undefined ? { remoteChild: agent.remoteChild } : {}),
+  };
 }
 
 function orderKey(subagent: Subagent): number {
@@ -99,13 +133,14 @@ export function deriveThreadTurnSubagents(
     ) {
       return [];
     }
+    const child =
+      subagent.childThreadId === null ? undefined : shellsById?.get(subagent.childThreadId);
+    if (!child) return [subagent];
+    const reconciled = reconcileProjectedSubagentWithShell(subagent, child);
     return [
-      shellsById !== null && subagent.childThreadId !== null
-        ? reconcileProjectedSubagentWithShell(
-            subagent,
-            shellsById.get(subagent.childThreadId) ?? null,
-          )
-        : subagent,
+      !reconciled.modelSelection && !reconciled.model?.trim() && child.modelSelection
+        ? { ...reconciled, modelSelection: child.modelSelection }
+        : reconciled,
     ];
   });
   const [first] = eligible;
@@ -182,12 +217,8 @@ export function resolveSubagentPillSegment(
   if (turn === null) return null;
   const active = turn.subagents.filter((agent) => isActiveSubagentStatus(agent.status));
   if (active.length === 0) return null;
-  const portraitFor = agentPortraits(turn.subagents);
-  const portraits = active
-    .slice(0, 3)
-    .map((agent) => ({ id: agent.id, portrait: portraitFor(agentIdentity(agent)) }));
   return {
-    portraits,
+    agents: active.slice(0, 3).map((agent) => toSubagentAvatarRef(agent)),
     label: resolve(msg`${{ count: active.length }} working`),
     accessibilityLabel: workingAgentsLabel(active.length, resolve),
   };
@@ -222,7 +253,14 @@ export function agentRepliesForTurn(
     ? agentGroupLabel(subagentRequest(attention) === "approval" ? "approval" : "input", resolve)
     : null;
   return {
-    identities: working.slice(0, 3).map(agentIdentity),
+    agents: working
+      .slice(0, 3)
+      .map((agent) =>
+        toSubagentAvatarRef(
+          agent,
+          agent.childThreadId ? (byId.get(agent.childThreadId) ?? null) : null,
+        ),
+      ),
     count: working.length,
     label: attention
       ? agentCountLabel(working.length, resolve)
@@ -232,26 +270,12 @@ export function agentRepliesForTurn(
   };
 }
 
-/** Assign pictures in launch order, independent of status changes and the list's sort order. */
-export function agentPortraits(agents: ReadonlyArray<Subagent>) {
-  const portraits = new Map<string, number>();
-  const byRun = new Map<RunId | null, number>();
-  for (const agent of agents) {
-    const key = agentIdentity(agent);
-    if (portraits.has(key)) continue;
-    const index = byRun.get(agent.runId) ?? 0;
-    portraits.set(key, index % 3);
-    byRun.set(agent.runId, index + 1);
-  }
-  return (identity: string) => portraits.get(identity) ?? Math.abs(Hash.string(identity)) % 3;
-}
-
 export function agentConversationTitle(title: string) {
   const split = title.search(/\s[–—]\s/u);
   return title.length > 54 && split >= 8 ? title.slice(0, split) : title;
 }
 
-export function agentIdentity(agent: Subagent) {
+function agentIdentity(agent: Subagent) {
   return (
     agent.childThreadId ??
     (agent.remoteChild

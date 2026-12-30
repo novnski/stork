@@ -9,10 +9,9 @@ import {
 } from "@novnski/client-runtime/state/subagentRuntime";
 import {
   agentConversationTitle,
-  agentPortraits,
-  agentIdentity,
   agentGroupLabel,
   groupAgentConversations,
+  resolveSubagentProviderInstanceId,
   type AgentGroup,
   deriveThreadSubagentsOverview,
   deriveThreadTurnSubagents,
@@ -38,10 +37,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { msg, part, plural } from "gt-i18n";
 import { useMemo, useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
-import { Image, Text, View } from "nitro-ui-renderer";
-import mountains from "@novnski/client-runtime/agent-avatars/mountains.png";
-import lake from "@novnski/client-runtime/agent-avatars/lake.png";
-import sunset from "@novnski/client-runtime/agent-avatars/sunset.png";
+import { Text, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { useInspectorPane } from "../../navigation/splitView.ts";
@@ -74,7 +70,11 @@ import {
   MetaElapsed,
   MetaSeparator,
   MetaText,
+  RemoteSubagentProviderIcon,
+  resolveSubagentProviderFromLookup,
   SubagentMetadataSegments,
+  SubagentPillAvatar,
+  SubagentProviderIcon,
   type SubagentProviderLookup,
   toneColor,
 } from "./SubagentMeta.tsx";
@@ -83,7 +83,6 @@ import { useThreadInspectorPreviewOpener } from "./threadInspectorContext.ts";
 import { ThreadWorkflowGroup } from "./ThreadWorkflowGroup.tsx";
 import { useSubagentStop } from "./useSubagentStop.ts";
 
-const portraits = [mountains, sunset, lake] as const;
 type Subagent = OrchestrationV2Subagent;
 
 const NO_LINK_NAMES = Atom.make(AsyncResult.initial<{ readonly links: [] }>());
@@ -258,7 +257,6 @@ function agentSections(rows: ReadonlyArray<ThreadSubagentOverviewRow>): AgentSec
 }
 
 type AgentTreeContext = {
-  readonly portraitFor: ReturnType<typeof agentPortraits>;
   readonly environmentId: EnvironmentId;
   readonly reach: ReturnType<typeof useLinkedThreadReach>;
   readonly providerLookup: SubagentProviderLookup;
@@ -363,20 +361,29 @@ function AgentRowBody(props: {
   const { row, tree } = props;
   const { environmentId, reach } = tree;
   const displaySubagent =
-    row.subagent ??
-    (row.childShell !== null
+    row.subagent !== null
       ? {
-          threadId: row.parentThreadId,
-          childThreadId: row.childThreadId,
-          model: row.childShell.modelSelection.model,
-          modelSelection: row.childShell.modelSelection,
-          providerInstanceId: row.childShell.providerInstanceId,
-          title: row.childShell.title || null,
-          prompt: "",
-          status: row.status,
-          result: null,
+          ...row.subagent,
+          providerInstanceId:
+            resolveSubagentProviderInstanceId(row.subagent, row.childShell) ??
+            row.subagent.providerInstanceId,
         }
-      : null);
+      : row.childShell !== null
+        ? {
+            threadId: row.parentThreadId,
+            childThreadId: row.childThreadId,
+            model: row.childShell.modelSelection.model,
+            modelSelection: row.childShell.modelSelection,
+            providerInstanceId:
+              resolveSubagentProviderInstanceId(null, row.childShell) ??
+              row.childShell.providerInstanceId,
+            title: row.childShell.title || null,
+            prompt: "",
+            status: row.status,
+            result: null,
+            remoteChild: undefined,
+          }
+        : null;
   if (displaySubagent === null) return null;
 
   const target: SubagentThreadTarget | null =
@@ -393,17 +400,18 @@ function AgentRowBody(props: {
       branch={props.branch}
       stem={props.stem}
       leading={
-        <Image
-          image={
-            portraits[
-              tree.portraitFor(
-                row.subagent ? agentIdentity(row.subagent) : (row.childThreadId ?? row.key),
-              )
-            ]!
-          }
-          layout={{ width: 20, height: 20 }}
-          resizeMode="contain"
-        />
+        displaySubagent.remoteChild === undefined ? (
+          <SubagentProviderIcon
+            provider={resolveSubagentProviderFromLookup(tree.providerLookup, displaySubagent)}
+            size={16}
+          />
+        ) : (
+          <RemoteSubagentProviderIcon
+            environmentId={environmentId}
+            subagent={displaySubagent}
+            size={16}
+          />
+        )
       }
       title={agentConversationTitle(presentation.title)}
       meta={
@@ -599,7 +607,6 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
   };
 
   const tree: AgentTreeContext = {
-    portraitFor: agentPortraits(subagentsSource?.subagents ?? []),
     environmentId: threadRef.environmentId,
     reach,
     providerLookup,
@@ -759,12 +766,12 @@ export function ThreadStatusPills(props: {
           }}
         >
           <View layout={{ flexDirection: "row", alignItems: "center" }}>
-            {agents.portraits.map(({ id, portrait }, index) => (
-              <Image
-                key={id}
-                image={portraits[portrait]!}
-                layout={{ width: 20, height: 20, marginLeft: index === 0 ? 0 : -6 }}
-                resizeMode="contain"
+            {agents.agents.map((agent, index) => (
+              <SubagentPillAvatar
+                key={agent.identity}
+                environmentId={props.threadRef.environmentId}
+                agent={agent}
+                overlap={index > 0}
               />
             ))}
           </View>

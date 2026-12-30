@@ -1,51 +1,19 @@
-import mountains from "@novnski/client-runtime/agent-avatars/mountains.png";
-import lake from "@novnski/client-runtime/agent-avatars/lake.png";
-import sunset from "@novnski/client-runtime/agent-avatars/sunset.png";
-import {
-  type agentPortraits,
-  type agentRepliesForTurn,
-} from "@novnski/client-runtime/state/thread-subagents";
+import { type agentRepliesForTurn } from "@novnski/client-runtime/state/thread-subagents";
+import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import { ChevronRightIcon } from "@novnski/icons";
 import { T } from "gt-react";
-import { cn } from "~/lib/utils";
 import { InlineButton } from "../ui/button";
 import { AgentElapsed } from "./AgentElapsed";
 import { toSubagentElapsedInput } from "./threadSubagentsPanel.logic";
-
-const portraits = [mountains, sunset, lake];
-
-export function AgentAvatar({
-  portrait,
-  active,
-  small = false,
-}: {
-  portrait: number;
-  active?: boolean;
-  small?: boolean;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "relative shrink-0 rounded-full bg-background ring-2 ring-background",
-        small ? "size-6" : "size-9",
-      )}
-    >
-      <img alt="" className="size-full rounded-full" src={portraits[portrait]} />
-      {active ? (
-        <span className="absolute end-0 bottom-0 size-2.5 rounded-full border-2 border-background bg-info" />
-      ) : null}
-    </span>
-  );
-}
+import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 
 export function AgentReplies({
+  environmentId,
   replies,
-  portraitFor,
   onOpen,
   onStop,
 }: {
-  portraitFor: ReturnType<typeof agentPortraits>;
+  environmentId: EnvironmentId;
   replies: NonNullable<ReturnType<typeof agentRepliesForTurn>>;
   onOpen: () => void;
   onStop: (() => void) | undefined;
@@ -58,9 +26,16 @@ export function AgentReplies({
         onClick={onOpen}
         className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-xl px-2 text-start hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:min-h-11"
       >
-        <span className="flex shrink-0 -space-x-1.5 pe-0.5">
-          {replies.identities.map((identity) => (
-            <AgentAvatar key={identity} portrait={portraitFor(identity)} small />
+        <span className="flex shrink-0 items-center pe-0.5">
+          {replies.agents.map((agent, index) => (
+            <EnvironmentSubagentAvatar
+              key={agent.identity}
+              environmentId={environmentId}
+              providerInstanceId={agent.providerInstanceId}
+              driver={agent.driver}
+              remote={agent.remoteChild}
+              className={index > 0 ? "-ml-1.5" : undefined}
+            />
           ))}
         </span>
         <span className="shrink-0 text-chrome font-medium text-info-foreground">
