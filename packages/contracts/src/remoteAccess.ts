@@ -2,6 +2,8 @@ import * as Schema from "effect/Schema";
 
 import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 
+export const DEFAULT_TAILSCALE_SERVE_PORT = 8443;
+
 export const AdvertisedEndpointProviderKind = Schema.Literals([
   "core",
   "private-network",

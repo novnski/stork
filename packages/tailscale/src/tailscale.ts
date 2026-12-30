@@ -1,4 +1,5 @@
 import { ExecutionEnvironmentDescriptor } from "@novnski/contracts/environment";
+import { DEFAULT_TAILSCALE_SERVE_PORT } from "@novnski/contracts/remoteAccess";
 import * as HostProcess from "@novnski/shared/HostProcess";
 import * as NetService from "@novnski/shared/Net";
 import { isLocalLoopbackHost, normalizeHostname } from "@novnski/shared/hostClassification";
@@ -14,7 +15,8 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-export const DEFAULT_TAILSCALE_SERVE_PORT = 8443;
+export { DEFAULT_TAILSCALE_SERVE_PORT };
+
 /**
  * Bounds `tailscale status` and `tailscale debug prefs`. Allows the 1.8-2.6 s
  * `tailscale status` has been measured at when Acvila spawns it on Windows.

@@ -37,7 +37,10 @@ import {
 import { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { DesktopServerExposureState, DesktopWslState } from "@novnski/contracts/ipc";
 import { allowsPreviewTunnel, isManagedSettingPath } from "@novnski/contracts/managedPolicy";
-import type { AdvertisedEndpoint } from "@novnski/contracts/remoteAccess";
+import {
+  type AdvertisedEndpoint,
+  DEFAULT_TAILSCALE_SERVE_PORT,
+} from "@novnski/contracts/remoteAccess";
 import { resolveEnvironmentMachineKind } from "@novnski/contracts/server";
 import { orderPinnedEnvironmentsFirst } from "@novnski/client-runtime/state/presentation";
 import {
@@ -168,7 +171,6 @@ import {
   sessionRevokeRun,
 } from "./AccessRevokeDialog";
 
-const DEFAULT_TAILSCALE_SERVE_PORT = 443;
 const EMPTY_ADVERTISED_ENDPOINTS: ReadonlyArray<AdvertisedEndpoint> = [];
 
 // Colons are invalid in distro names, keeping picker sentinels collision-free.

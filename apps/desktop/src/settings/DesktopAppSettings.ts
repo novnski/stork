@@ -2,6 +2,7 @@ import {
   DesktopServerExposureModeSchema,
   type DesktopServerExposureMode,
 } from "@novnski/contracts/ipc";
+import { DEFAULT_TAILSCALE_SERVE_PORT } from "@novnski/contracts/remoteAccess";
 import { fromLenientJson } from "@novnski/shared/schemaJson";
 import { resolveSymlinkTarget } from "@novnski/shared/symlink";
 import * as Context from "effect/Context";
@@ -50,7 +51,6 @@ export interface DesktopSettingsChange {
   readonly changed: boolean;
 }
 
-const DEFAULT_TAILSCALE_SERVE_PORT = 8443;
 // Fits half and third tiles of common scaled displays (down to 480x432 DIP) on
 // Wayland, where Electron's client-side frame adds 32x42 DIP to the enforced
 // minimum. The web layout already handles phone widths.
