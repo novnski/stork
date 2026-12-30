@@ -199,7 +199,7 @@ const emitWorkBurst = (input: {
             ordinal: 0,
             status: "completed",
             title: "Ran command",
-            input: "rg -n 530 apps/",
+            input: "API_TOKEN=private-example rg -n 530 apps/",
             output: "found",
             exitCode: 0,
           }),
@@ -285,6 +285,7 @@ describe("RunProgressNarrator", () => {
           const request = yield* Queue.take(calls);
           assert.include(request.userPrompt, "fix remote pairing 530 error");
           assert.include(request.recentActivity, "PersonalAccess.ts");
+          assert.notInclude(request.recentActivity, "private-example");
           assert.include(request.recentActivity, "17 seconds before cloudflared registers");
 
           // Let the commit fiber finish writing to ProjectionStore.
@@ -445,7 +446,11 @@ describe("RunProgressNarrator", () => {
 
       const layer = setupHarness((input) =>
         Queue.offer(calls, input).pipe(
-          Effect.as({ message: "Reviewing the mobile error mapping now." }),
+          Effect.as({
+            message: input.recentActivity.includes("mapping.ts")
+              ? "Reviewing the mobile error mapping now."
+              : "",
+          }),
         ),
       );
 
@@ -483,6 +488,19 @@ describe("RunProgressNarrator", () => {
         yield* TestClock.adjust("95 seconds");
         const request = yield* Queue.take(calls);
         assert.include(request.recentActivity, "errors.ts");
+        yield* TestClock.adjust("4 minutes");
+        assert.strictEqual(yield* Queue.size(calls), 0);
+        yield* emitWorkBurst({
+          threadId: childId,
+          runId,
+          prefix: "more-work",
+          at: yield* DateTime.now,
+          reasoningText: "Reviewing new error mappings.",
+          editedFile: "/workspace/acvila/mapping.ts",
+        });
+        yield* TestClock.adjust("95 seconds");
+        assert.strictEqual(yield* Queue.size(calls), 1);
+        assert.include((yield* Queue.take(calls)).recentActivity, "mapping.ts");
         yield* Scope.close(viewScope, Exit.void);
       }).pipe(Effect.provide(layer));
     }),

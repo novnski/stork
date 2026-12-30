@@ -1368,6 +1368,15 @@ const plainText = (unlinked: string) =>
     .replace(/(^|\W)_(?![\s_])((?:[^_\n]|(?<=\w)_(?=\w))+)(?<![\s_])_(?!\w)/g, "$1$2")
     .replace(/\s+/g, " ");
 
+export function messagePreviewLine(markdown: string): string {
+  const excerpt = markdown
+    .replace(/```[\s\S]*?```/gu, " ")
+    .replace(/^[ \t]*>+[ \t]*/gmu, "")
+    // The server can cut the excerpt in the middle of a link destination.
+    .replace(/!?\[([^\]]+)\]\([^)]*$/u, "$1");
+  return plainText(unlinkedText(excerpt)).trim();
+}
+
 const maxThoughtPrefix = 1024;
 
 function firstSentence(text: string): string | undefined {

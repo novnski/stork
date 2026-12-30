@@ -10,6 +10,7 @@ import { isOrchestrationV2TurnItemVisible } from "@novnski/shared/orchestrationV
 import * as DateTime from "effect/DateTime";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
+import { isSteerIntent } from "../userMessage.ts";
 
 export type ThreadHistoryRow = OrchestrationV2ProjectedTurnItem & {
   /** The disclosure still owns its loaded rows after the last page clears the cursor. */
@@ -807,9 +808,7 @@ export function shouldShowLoadEarlierControl(history: ThreadHistoryMeta): boolea
 function startsTurn(item: OrchestrationV2TurnItem): boolean {
   return (
     item.type === "notification" ||
-    (item.type === "user_message" &&
-      item.inputIntent !== "steer" &&
-      item.inputIntent !== "promoted_queued_to_steer")
+    (item.type === "user_message" && !isSteerIntent(item.inputIntent))
   );
 }
 

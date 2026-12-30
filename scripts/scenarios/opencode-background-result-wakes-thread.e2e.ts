@@ -224,9 +224,14 @@ test(
       const { threadId } = JSON.parse(started) as { threadId: string };
       await acvila.open({ threadId });
 
-      await expect(screen.getByText("PARENT_OK")).toBeVisible({ timeout: 60_000 });
+      const conversation = screen.getByRole("region", "Conversation", { exact: true });
+      await expect(conversation.getByText("PARENT_OK", { exact: true })).toBeVisible({
+        timeout: 60_000,
+      });
       opencode.finishBackgroundTask();
-      await expect(screen.getByText(WAKE_TEXT)).toBeVisible({ timeout: 30_000 });
+      await expect(conversation.getByText(WAKE_TEXT, { exact: true })).toBeVisible({
+        timeout: 30_000,
+      });
       // OpenCode's own turn is a second run, and it settles.
       await expect
         .poll(
@@ -240,6 +245,9 @@ test(
           { timeout: 30_000 },
         )
         .toBe("2 runs, completed");
+      await expect(
+        screen.getByRole("navigation", "Threads").getByText(WAKE_TEXT, { exact: true }),
+      ).toBeVisible();
       await app.screenshot("background-result");
     } finally {
       opencode.server.closeAllConnections();

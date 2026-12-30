@@ -113,7 +113,7 @@ import * as DateTime from "effect/DateTime";
 import { mSource, msg, plural, part, type M, type Msg } from "gt-i18n";
 import type { ChatPresenceIcon, ChatPresencePhase } from "./threadActivity.ts";
 import { runStopReasonLabel } from "../contractLabels.ts";
-import { IDLE_COMPACTION_TITLES, IDLE_COMPACTING_LABELS } from "../userMessage.ts";
+import { IDLE_COMPACTION_TITLES, IDLE_COMPACTING_LABELS, isSteerIntent } from "../userMessage.ts";
 
 export const TOOL_CALL_VISIBILITY_HELP = {
   chat: msg(
@@ -2303,10 +2303,7 @@ function splitTrailingActivityGroup(entry: ThreadFeedActivityGroup) {
 }
 
 function isSteerMessage(message: ThreadFeedMessage): boolean {
-  return (
-    message.role === "user" &&
-    (message.inputIntent === "steer" || message.inputIntent === "promoted_queued_to_steer")
-  );
+  return message.role === "user" && isSteerIntent(message.inputIntent);
 }
 
 function isPendingSteer(message: ThreadFeedMessage): boolean {

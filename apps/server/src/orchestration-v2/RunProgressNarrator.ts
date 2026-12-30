@@ -47,7 +47,6 @@ const MAX_CONCURRENT_NARRATIONS = 2;
 const PROGRESS_UPDATE_TIMEOUT = "30 seconds" as const;
 const MAX_RECENT_ACTIVITY_CHARS = 5_500;
 const MAX_REASONING_SNIPPET_CHARS = 360;
-const MAX_COMMAND_SNIPPET_CHARS = 180;
 const MAX_RECENT_REASONING_ITEMS = 6;
 
 interface TrackedRun {
@@ -58,6 +57,8 @@ interface TrackedRun {
   lastWasNarrated: boolean;
   narratedCount: number;
   readonly seenWorkIds: Set<TurnItemId>;
+  workRevision: number;
+  skippedRevision: number | null;
   readonly streamingAssistantIds: Set<TurnItemId>;
   readonly pendingRequestIds: Set<string>;
   inFlight: boolean;
@@ -169,8 +170,9 @@ function buildRunActivityDigest(input: {
       case "command_execution": {
         if (!isNarratableWorkItem(item)) continue;
         flushReads();
-        const cmd = compactOneLine(item.input, MAX_COMMAND_SNIPPET_CHARS);
-        lines.push(`- Command (${item.status}): ${cmd}`);
+        // The summary model may be a different provider. Shell arguments can contain credentials.
+        const exit = item.exitCode == null ? "" : `, exit ${item.exitCode}`;
+        lines.push(`- Command (${item.status}${exit})`);
         break;
       }
       case "subagent": {
@@ -181,7 +183,7 @@ function buildRunActivityDigest(input: {
       }
       case "error": {
         flushReads();
-        lines.push(`- Error (${item.status}): ${compactOneLine(item.failure.message, 180)}`);
+        lines.push(`- Error (${item.status})`);
         break;
       }
       case "dynamic_tool":
@@ -229,6 +231,7 @@ function buildRunActivityDigest(input: {
 const isSilenceDue = (entry: TrackedRun, nowMs: number): boolean => {
   if (
     entry.inFlight ||
+    entry.skippedRevision === entry.workRevision ||
     entry.streamingAssistantIds.size > 0 ||
     entry.pendingRequestIds.size > 0 ||
     entry.narratedCount >= MAX_UPDATES_PER_RUN ||
@@ -289,6 +292,8 @@ const makeNarrator = Effect.gen(function* () {
       lastWasNarrated: false,
       narratedCount: 0,
       seenWorkIds: new Set(),
+      workRevision: 0,
+      skippedRevision: null,
       streamingAssistantIds: new Set(),
       pendingRequestIds: new Set(),
       inFlight: false,
@@ -362,8 +367,9 @@ const makeNarrator = Effect.gen(function* () {
           else entry.pendingRequestIds.delete(item.id);
           return;
         }
-        if (isNarratableWorkItem(item) && entry.seenWorkIds.size < MAX_TRACKED_WORK_IDS) {
-          entry.seenWorkIds.add(item.id);
+        if (isNarratableWorkItem(item)) {
+          entry.workRevision++;
+          if (entry.seenWorkIds.size < MAX_TRACKED_WORK_IDS) entry.seenWorkIds.add(item.id);
         }
         return;
       }
@@ -423,6 +429,7 @@ const makeNarrator = Effect.gen(function* () {
   );
 
   const narrateRun = Effect.fn("RunProgressNarrator.narrateRun")(function* (entry: TrackedRun) {
+    const workRevision = entry.workRevision;
     const records = yield* projections.getThreadRecords(
       entry.threadId,
       ["runs", "messages", "turnItems", "runtimeRequests"],
@@ -542,7 +549,10 @@ const makeNarrator = Effect.gen(function* () {
 
     if (generated === null) return;
     const messageText = generated.message.trim();
-    if (messageText.length === 0) return;
+    if (messageText.length === 0) {
+      entry.skippedRevision = workRevision;
+      return;
+    }
 
     const sequence = existingNarratedCount + 1;
     const now = yield* DateTime.now;

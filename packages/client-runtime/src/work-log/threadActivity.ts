@@ -6,6 +6,7 @@ import type {
   OrchestrationV2ThreadShell,
   OrchestrationV2TurnItem,
 } from "@novnski/contracts/orchestrationV2";
+import { graphemePrefix } from "@novnski/shared/graphemes";
 import { collectToolFilePaths } from "@novnski/shared/toolActivity";
 import { dynamicToolTitle } from "@novnski/shared/toolActivityCopy";
 import {
@@ -18,10 +19,12 @@ import { mSource, msg, part, plural, type M } from "gt-i18n";
 
 import { turnItemDetailRevision, turnItemOutputText } from "./itemDetail.ts";
 import { turnItemIsWorkspacePreparation } from "../state/turnItemPresentation.ts";
+import { isSteerIntent } from "../userMessage.ts";
 import { commandDisplayText, commandProgramName } from "./commandLabel.ts";
 import {
   callCountLabel,
   liveThoughtLine,
+  messagePreviewLine,
   resolveWorkEntryToolPresentation,
   toolGroupAction,
   workEntryCommandDescription,
@@ -597,11 +600,11 @@ export function deriveThreadActivity(
         if (attachment.type === "image" && attachment.mimeType.startsWith("image/"))
           uploads.set(attachment.id, attachment);
     }
-    if (item.type === "user_message" && item.inputIntent !== "steer") {
+    if (item.type === "user_message" && !isSteerIntent(item.inputIntent)) {
       pendingMessages = [];
       const cleaned = item.text.replace(/\s+/gu, " ").trim();
       pendingPrompt = {
-        text: cleaned.length > 72 ? `${cleaned.slice(0, 71)}…` : cleaned,
+        text: cleaned.length > 72 ? `${graphemePrefix(cleaned, 71)}…` : cleaned,
         createdAt,
       };
       currentKey = item.runId !== null ? `run:${item.runId}` : `turn:${++fallbackIndex}`;
@@ -789,15 +792,9 @@ export function resolveThreadPreviewText(
   }
   const raw = shell.latestVisibleMessage?.text;
   if (raw) {
-    const cleaned = raw
-      .replace(/```[\s\S]*?```/gu, " ")
-      // The server can cut the excerpt in the middle of a link destination.
-      .replace(/\[([^\]]+)\]\([^)]+(?:\)|$)/gu, "$1")
-      .replace(/[*_`#>~]+/gu, "")
-      .replace(/\s+/gu, " ")
-      .trim();
+    const cleaned = messagePreviewLine(raw);
     if (cleaned.length > 0) {
-      return cleaned.length > 96 ? `${cleaned.slice(0, 95)}…` : cleaned;
+      return cleaned.length > 96 ? `${graphemePrefix(cleaned, 95)}…` : cleaned;
     }
   }
   if (shell.activeRunId !== null || shell.status === "running" || shell.status === "starting") {
@@ -805,7 +802,7 @@ export function resolveThreadPreviewText(
   }
   if (shell.lastError?.trim()) {
     const err = shell.lastError.replace(/\s+/gu, " ").trim();
-    return err.length > 96 ? `${err.slice(0, 95)}…` : err;
+    return err.length > 96 ? `${graphemePrefix(err, 95)}…` : err;
   }
   return null;
 }

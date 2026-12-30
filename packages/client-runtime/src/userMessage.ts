@@ -239,7 +239,7 @@ function joinsMcpMessage(
   );
 }
 
-function isSteerIntent(intent: OrchestrationV2UserMessageInputIntent | undefined) {
+export function isSteerIntent(intent: OrchestrationV2UserMessageInputIntent | undefined) {
   return intent === "steer" || intent === "promoted_queued_to_steer";
 }
 
