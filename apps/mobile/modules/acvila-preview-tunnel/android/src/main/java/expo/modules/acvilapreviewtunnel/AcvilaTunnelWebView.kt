@@ -30,7 +30,10 @@ import kotlin.math.abs
  * never reach another's.
  */
 @SuppressLint("SetJavaScriptEnabled")
-class AcvilaTunnelWebView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+class AcvilaTunnelWebView(
+  context: Context,
+  appContext: AppContext
+) : ExpoView(context, appContext) {
   override val shouldUseAndroidLayout = true
 
   private val onAccessRequest by EventDispatcher()

@@ -23,7 +23,10 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-class AcvilaReviewDiffView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+class AcvilaReviewDiffView(
+  context: Context,
+  appContext: AppContext
+) : ExpoView(context, appContext) {
   private val canvasView = DiffCanvasView(context)
   private val onDebug by EventDispatcher()
   private val onVisibleFileChange by EventDispatcher()
@@ -433,7 +436,9 @@ class AcvilaReviewDiffView(context: Context, appContext: AppContext) : ExpoView(
     when (row.kind) {
       "file" -> {
         if (gesture == "longPress" && target == RowTapTarget.VIEWED_CHECKBOX) {
-          onPressLine(mapOf("rowId" to row.id, "fileId" to row.resolvedFileId, "gesture" to "viewedHint"))
+          onPressLine(
+            mapOf("rowId" to row.id, "fileId" to row.resolvedFileId, "gesture" to "viewedHint")
+          )
         }
         if (gesture != "tap") return
         if (target == RowTapTarget.VIEWED_CHECKBOX) {
@@ -805,7 +810,9 @@ private class DiffCanvasView(context: Context) : View(context) {
           } else {
             RowTapTarget.ROW
           }
-          if (gesture == "tap" || target == RowTapTarget.VIEWED_CHECKBOX || hit.row.kind == "line") {
+          if (gesture == "tap" || target == RowTapTarget.VIEWED_CHECKBOX ||
+            hit.row.kind == "line"
+          ) {
             onRowTap?.invoke(hit.row, gesture, target)
           }
         }

@@ -90,7 +90,9 @@ class AcvilaWorkspaceNavigationModule : Module() {
       }
       Prop("rail") { view: AcvilaWorkspaceNavigationView, value: Boolean -> view.rail = value }
       Prop("dark") { view: AcvilaWorkspaceNavigationView, value: Boolean -> view.dark = value }
-      Prop("textScale") { view: AcvilaWorkspaceNavigationView, value: Float -> view.textScale = value }
+      Prop("textScale") { view: AcvilaWorkspaceNavigationView, value: Float ->
+        view.textScale = value
+      }
       Prop("newEnabled") { view: AcvilaWorkspaceNavigationView, value: Boolean ->
         view.newEnabled = value
       }

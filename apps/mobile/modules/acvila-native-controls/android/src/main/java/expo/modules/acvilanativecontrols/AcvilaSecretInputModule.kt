@@ -35,7 +35,9 @@ class AcvilaSecretInputModule : Module() {
       Prop("inputLabel") { view: AcvilaSecretInputView, value: String ->
         view.input.contentDescription = value
       }
-      Prop("textColor") { view: AcvilaSecretInputView, value: Int -> view.input.setTextColor(value) }
+      Prop("textColor") { view: AcvilaSecretInputView, value: Int ->
+        view.input.setTextColor(value)
+      }
       Prop("placeholderColor") { view: AcvilaSecretInputView, value: Int ->
         view.input.setHintTextColor(value)
       }
@@ -43,7 +45,9 @@ class AcvilaSecretInputModule : Module() {
       Prop("fontSize") { view: AcvilaSecretInputView, value: Float ->
         view.input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, value)
       }
-      Prop("editable") { view: AcvilaSecretInputView, value: Boolean -> view.input.isEnabled = value }
+      Prop("editable") { view: AcvilaSecretInputView, value: Boolean ->
+        view.input.isEnabled = value
+      }
       Prop("revealed") { view: AcvilaSecretInputView, value: Boolean -> view.setRevealed(value) }
       Prop("returnKey") { view: AcvilaSecretInputView, value: String ->
         view.input.imeOptions =
@@ -61,7 +65,10 @@ class AcvilaSecretInputModule : Module() {
  * credential autofill, so password managers offer logins above the keyboard; this view owns the
  * EditText so it can.
  */
-class AcvilaSecretInputView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+class AcvilaSecretInputView(
+  context: Context,
+  appContext: AppContext
+) : ExpoView(context, appContext) {
   // Yoga sizes this view; the EditText inside is laid out by Android.
   override val shouldUseAndroidLayout = true
 

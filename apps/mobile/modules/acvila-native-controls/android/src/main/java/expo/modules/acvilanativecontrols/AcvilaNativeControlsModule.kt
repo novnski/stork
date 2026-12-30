@@ -51,7 +51,7 @@ class AcvilaNativeControlsModule : Module() {
 
     AsyncFunction("dpopKeyMatches", AcvilaDpopKeys::matches)
 
-    AsyncFunction("signDpop") { key: ByteArray, input: ByteArray -> AcvilaDpopKeys.sign(key, input) }
+    AsyncFunction("signDpop", AcvilaDpopKeys::sign)
 
     AsyncFunction("compressText", ::compressText)
 
