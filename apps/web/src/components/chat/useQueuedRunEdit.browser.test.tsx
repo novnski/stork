@@ -61,7 +61,8 @@ vi.mock("../../state/use-atom-command", () => ({
         : mocks.editQueuedRun,
 }));
 
-vi.mock("../../hooks/useSettings", () => ({
+vi.mock(import("../../hooks/useSettings"), async (importOriginal) => ({
+  ...(await importOriginal()),
   useEnvironmentIdentificationMode: () => "none",
 }));
 

@@ -62,11 +62,12 @@ describe("environment themes", () => {
     );
     expect(partial?.colors).toEqual({
       ...getStandardThemeColors("dark"),
-      canvas: "#000000",
-      chrome: "#000000",
-      toolbar: "#000000",
-      terminalBackground: "#000000",
-      messageSurface: "#1e1e1e",
+      canvas: "#212124",
+      chrome: "#1a1a1c",
+      toolbar: "#212124",
+      terminalBackground: "#19191c",
+      surfaceRaised: "#2b2b2f",
+      messageSurface: "#2f2f35",
       text: toCanonicalThemeColor("#ffffff"),
     });
     expect(lightVariant?.variants?.light).toEqual({
