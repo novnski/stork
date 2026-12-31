@@ -1,9 +1,11 @@
 import {
   CHAT_HEADINGS,
   CHAT_VIEWS,
+  holdOpenChat,
   PRIORITY_CHOICES,
   togglePriority,
   type ChatHeading,
+  type HeldChat,
 } from "@novnski/client-runtime/sidebar-chats";
 import { foldSearchText } from "@novnski/shared/path";
 import { useAtomValue } from "@effect/atom-react";
@@ -225,7 +227,7 @@ const SELECTION_DISMISS_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [
 ];
 const NO_HARDWARE_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [];
 
-function ChatFilterRow({ count, clearViewed }: { count: number; clearViewed: () => void }) {
+function ChatFilterRow({ count, releaseHeld }: { count: number; releaseHeld: () => void }) {
   const m = useMessages();
   const filters = useAtomValue(preferencesAtom, (prefs) => prefs.sidebarChatFilters);
   return (
@@ -239,7 +241,7 @@ function ChatFilterRow({ count, clearViewed }: { count: number; clearViewed: () 
             plain: true,
             active: filters.view === id,
             onPress: () => {
-              clearViewed();
+              releaseHeld();
               void savePreferences({ sidebarChatFilters: { ...filters, view: id } });
             },
           }}
@@ -626,7 +628,7 @@ function observeInbox(
 }
 
 const tracksInboxReturns = (preferences: Preferences) =>
-  preferences.workingShelfEnabled && !preferences.boringSidebarEnabled;
+  preferences.workingShelfEnabled || preferences.boringSidebarEnabled;
 
 /**
  * Covered Chats holds its rows, but a thread's place in the inbox is set when it is seen to stop
@@ -920,7 +922,11 @@ function ChatsContent() {
   const workingShelfEnabled = preferences.workingShelfEnabled;
   const boringSidebarEnabled = preferences.boringSidebarEnabled;
   const chatFilters = boringSidebarEnabled ? preferences.sidebarChatFilters : null;
-  const [viewedKey, setViewedKey] = useState<string | null>(null);
+  const [heldChat, setHeldChat] = useState<HeldChat | null>(null);
+  const holdChat = useCallback((thread: EnvironmentThreadShell) => {
+    const key = `${thread.environmentId}:${thread.id}`;
+    setHeldChat((held) => holdOpenChat(held, key, [thread]));
+  }, []);
   const activeReorderDisabled = workingShelfEnabled || boringSidebarEnabled;
   const [showAllFolderKeys, setShowAllFolderKeys] = useState<ReadonlySet<string>>(() => new Set());
   const { projectFolders, folderScopeByKey } = useMemo(() => {
@@ -1040,7 +1046,7 @@ function ChatsContent() {
     () =>
       buildThreadListItems({
         chatFilters,
-        viewedKey,
+        heldChat,
         pendingOrder,
         threads,
         environmentId: environmentFilter === "all" ? null : environmentFilter,
@@ -1071,7 +1077,7 @@ function ChatsContent() {
       environmentFilter,
       projectRefs,
       chatFilters,
-      viewedKey,
+      heldChat,
       query,
       searchMatches,
       searchProjectTitleByKey,
@@ -1569,7 +1575,7 @@ function ChatsContent() {
           key: entry.key,
           data: {
             item: entry,
-            onViewed: chatFilters?.view === "needs" ? setViewedKey : undefined,
+            onOpen: chatFilters ? holdChat : undefined,
             context: contextFor(entry),
             jumpHint: jumpHintByKey?.get(entry.key),
           },
@@ -1700,7 +1706,7 @@ function ChatsContent() {
       next.unshift({
         type: "chatFilters",
         key: "chat-filters",
-        data: { count: layout.needsCount ?? 0, clearViewed: () => setViewedKey(null) },
+        data: { count: layout.needsCount ?? 0, releaseHeld: () => setHeldChat(null) },
       });
     if (gap > 0) {
       const firstShelf = next.findIndex((row) => row.type === "shelf");
@@ -1765,6 +1771,7 @@ function ChatsContent() {
     hiddenSettledCount,
     olderSettledState,
     showMoreSettled,
+    holdChat,
     rows,
     inSidebar,
   ]);

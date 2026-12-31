@@ -19,6 +19,7 @@ import {
   createSubagentWakeMatcher,
   waitingOnSubagentsLabel,
 } from "../state/subagentRuntime.ts";
+import { chatTrailGroups, chatTrailKind, insertChatTrail } from "./chatTrail.ts";
 import { extractToolActivityPresentation } from "./toolPresentation.ts";
 import { getQuestionAnswerHistory, getQuestionTextPreview } from "./userInput.ts";
 import {
@@ -111,13 +112,13 @@ import {
 } from "@novnski/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, plural, part, type M, type Msg } from "gt-i18n";
-import type { ChatPresenceIcon, ChatPresencePhase } from "./threadActivity.ts";
+import { chatRequestPresence, type ChatPresencePhase } from "./threadActivity.ts";
 import { runStopReasonLabel } from "../contractLabels.ts";
 import { IDLE_COMPACTION_TITLES, IDLE_COMPACTING_LABELS, isSteerIntent } from "../userMessage.ts";
 
 export const TOOL_CALL_VISIBILITY_HELP = {
   chat: msg(
-    "Show message bubbles and thread previews. Open Activity for steps and Library for images.",
+    "Show messages with the agent's thoughts and the images it viewed. Open Activity for every step.",
   ),
   showAll: msg("Show every tool call and thought preview."),
   hideSuccessful: msg("Keep failed calls and thought previews."),
@@ -332,6 +333,16 @@ type ThreadFeedEntryContent =
       readonly images: ReadonlyArray<ViewedImage>;
     }
   | {
+      /** The agent's thinking between two messages, shown in conversation-first "chat" mode. */
+      readonly type: "thoughts";
+      readonly id: string;
+      readonly createdAt: string;
+      readonly runId: RunId | null;
+      readonly groupId: string;
+      readonly expanded: boolean;
+      readonly activities: ReadonlyArray<ThreadFeedActivity>;
+    }
+  | {
       readonly type: "run-fold";
       readonly callSummary?: string;
       readonly hasToolFailure?: true;
@@ -368,11 +379,16 @@ type ThreadFeedEntryContent =
       readonly runId: RunId | null;
       readonly phase: ChatPresencePhase;
       readonly label: string;
-      readonly icon: ChatPresenceIcon;
-      readonly activeSubagentCount: number;
-      readonly providerStartingDriver?: string;
-      readonly streamingSource?: ThreadFeedStreamingTextSource;
     };
+
+/** Rows the presentation adds; the feed itself never holds one. */
+type PresentedFeedEntryType =
+  | "run-fold"
+  | "work-toggle"
+  | "thinking"
+  | "thoughts"
+  | "viewed-images"
+  | "chat-presence";
 
 export interface ThreadFeedLatestRun {
   readonly runId: RunId;
@@ -1509,20 +1525,27 @@ export function failedFeedRunIds(
   return failed;
 }
 
+/** Whether a row, or the feed entry behind it, shows the message or item with this id. */
 export function threadFeedEntryMatchesSource(
   entry: {
     readonly type: string;
     readonly id: string;
     readonly itemId?: string;
+    readonly message?:
+      | { readonly id: string; readonly projectedItem?: ThreadFeedMessage["projectedItem"] }
+      | undefined;
+    readonly images?: ReadonlyArray<ViewedImage>;
     readonly activities?: ReadonlyArray<ThreadFeedActivity>;
   },
   sourceId: string,
 ): boolean {
-  if (entry.type === "message") return entry.id === sourceId;
+  if (entry.type === "message")
+    return entry.id === sourceId || entry.message?.projectedItem?.item.id === sourceId;
   if (entry.type === "sent-message") return entry.itemId === sourceId;
+  if (entry.type === "viewed-images")
+    return entry.images?.some((image) => image.itemId === sourceId) ?? false;
   if (entry.type !== "activity-group") return false;
-  const item = entry.activities?.[0]?.projectedItem.item;
-  return item?.type === "proposed_plan" && item.id === sourceId;
+  return entry.activities?.some(({ projectedItem }) => projectedItem.item.id === sourceId) ?? false;
 }
 
 /**
@@ -2079,10 +2102,7 @@ const supersededReasoningGroups = new WeakMap<ThreadFeedActivityGroup, ThreadFee
 const trailingReasoningGroups = new WeakMap<ThreadFeedActivityGroup, ThreadFeedActivityGroup>();
 
 function settleSupersededReasoning(
-  entry: Exclude<
-    ThreadFeedEntry,
-    { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" | "chat-presence" }
-  >,
+  entry: Exclude<ThreadFeedEntry, { readonly type: PresentedFeedEntryType }>,
   tail: boolean,
 ) {
   if (entry.type !== "activity-group") return entry;
@@ -2108,6 +2128,12 @@ function settleSupersededReasoning(
   return settled;
 }
 
+/** Feed entry `entry` is a user message whose rows start at `rowsLength`. */
+interface ThreadFeedPresentationRestart {
+  readonly entry: number;
+  readonly rowsLength: number;
+}
+
 interface ThreadFeedPresentationBuild {
   readonly feed: ReadonlyArray<ThreadFeedEntry>;
   readonly latestRun: ThreadFeedLatestRun | null;
@@ -2118,8 +2144,7 @@ interface ThreadFeedPresentationBuild {
   readonly display: ThreadFeedDisplay;
   readonly locale: string | undefined;
   readonly rows: ReadonlyArray<ThreadFeedEntry>;
-  /** Feed entry `entry` is a user message whose rows start at `rowsLength`. */
-  readonly restarts: ReadonlyArray<{ readonly entry: number; readonly rowsLength: number }>;
+  readonly restarts: ReadonlyArray<ThreadFeedPresentationRestart>;
   /** Where each run's entries begin, so a reused prefix never shares a run with the rest. */
   readonly firstEntryByRun: ReadonlyMap<RunId, number>;
   readonly failedRunIds: ReadonlySet<RunId>;
@@ -2240,6 +2265,8 @@ function zenKeepsActivity(activity: ThreadFeedActivity): boolean {
 
 function chatKeepsActivity(activity: ThreadFeedActivity): boolean {
   const item = activity.projectedItem.item;
+  // A finished background job is news for the agent, whose next message says what came of it.
+  if (item.type === "notification") return false;
   return zenKeepsActivity(activity) || item.type === "subagent";
 }
 
@@ -2550,9 +2577,9 @@ export function deriveThreadFeedPresentation(
     locale,
   );
   const start = restart?.entry ?? 0;
-  const result: ThreadFeedEntry[] =
+  let result: ThreadFeedEntry[] =
     restart === null ? [] : previous!.rows.slice(0, restart.rowsLength);
-  const restarts = restart === null ? [] : previous!.restarts.slice(0, restart.index);
+  let restarts = restart === null ? [] : previous!.restarts.slice(0, restart.index);
   const firstEntryByRun = new Map<RunId, number>();
   if (restart !== null) {
     for (const [runId, entry] of previous!.firstEntryByRun) {
@@ -2563,12 +2590,8 @@ export function deriveThreadFeedPresentation(
   const tailStart = result.length;
   const lastEntryByRun = new Map<RunId, number>();
 
-  const retainedFeed: Array<
-    Exclude<
-      ThreadFeedEntry,
-      { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" | "chat-presence" }
-    >
-  > = [];
+  const retainedFeed: Array<Exclude<ThreadFeedEntry, { readonly type: PresentedFeedEntryType }>> =
+    [];
   const retainedFeedIndices: number[] = [];
   const { toolCallVisibility, revealedMessageId } = display;
   const windowsHost = display.windowsHost ?? false;
@@ -2618,6 +2641,7 @@ export function deriveThreadFeedPresentation(
       entry.type === "run-fold" ||
       entry.type === "work-toggle" ||
       entry.type === "thinking" ||
+      entry.type === "thoughts" ||
       entry.type === "viewed-images" ||
       entry.type === "chat-presence"
     )
@@ -2924,6 +2948,15 @@ export function deriveThreadFeedPresentation(
       );
     }
   }
+  if (chatMode) {
+    ({ rows: result, restarts } = withChatTrail(
+      feed.slice(start),
+      result,
+      restarts,
+      tailStart,
+      expandedWorkGroupIds,
+    ));
+  }
   const lastContentRow = result.at(-1);
   if (liveFold !== null && !liveFoldPlaced) result.push(liveFold);
   const latestRow = result.at(-1);
@@ -2931,11 +2964,14 @@ export function deriveThreadFeedPresentation(
     latestRow?.type === "message" &&
     latestRow.message.role === "assistant" &&
     latestRow.message.streaming;
+  let chatPresence: ThreadFeedEntry | null = null;
   if (
     isWorking &&
     activeWorkStartedAt !== null &&
     latestRun?.turnEnded !== true &&
-    !replyIsStreaming &&
+    // The chat view keeps its status row under a streaming reply: a row that left for each message
+    // and came back between two would shift the end of the chat every time.
+    (chatMode || !replyIsStreaming) &&
     (activeRunId === null || !compactionCommandRunIds.has(activeRunId)) &&
     !result.some(
       (row) =>
@@ -2959,18 +2995,20 @@ export function deriveThreadFeedPresentation(
         isLiveSubagentTurnItem(projectedItem.item),
       ).length === waitingOn;
     if (chatMode) {
-      result.push(
-        buildChatPresenceRow({
+      chatPresence = {
+        type: "chat-presence",
+        id: LIVE_ACTIVITY_ROW_ID,
+        createdAt: activeWorkStartedAt,
+        runId: activeRunId,
+        ...chatPresenceStatus({
           feed,
-          createdAt: activeWorkStartedAt,
           runId: activeRunId,
           activeSubagentCount: waitingOn,
+          replyIsStreaming,
           providerStartingLabel,
-          providerStartingDriver: latestRun?.providerStarting?.driver,
-          windowsHost,
           resolve,
         }),
-      );
+      };
     } else if (!waitAlreadyShown || providerStartingLabel !== undefined) {
       const zenPreview = waitingOn > 0 || !zen ? null : liveAnswerPreview(feed);
       result.push(
@@ -3005,6 +3043,8 @@ export function deriveThreadFeedPresentation(
     });
   }
   result.push(...pendingSecrets, ...pendingSteers);
+  // Typing goes last, under a message the agent has yet to read.
+  if (chatPresence !== null) result.push(chatPresence);
   // Reused rows are final: the user message after them never continues a work log.
   for (let index = tailStart; index < result.length; index += 1) {
     const row = result[index]!;
@@ -3053,6 +3093,99 @@ export function deriveThreadFeedPresentation(
     };
   }
   return result;
+}
+
+type ChatTrailRow = Extract<ThreadFeedEntry, { readonly type: "thoughts" | "viewed-images" }>;
+
+// Keyed on the group's first step, so a rebuild of an unchanged group returns the same row.
+const chatTrailRows = new WeakMap<
+  ThreadFeedActivity,
+  { readonly work: ReadonlyArray<ThreadFeedActivity>; readonly row: ChatTrailRow }
+>();
+
+function chatTrailRow(
+  kind: "thoughts" | "images",
+  work: ReadonlyArray<ThreadFeedActivity>,
+  expandedWorkGroupIds: ReadonlySet<string>,
+): ChatTrailRow {
+  const first = work[0]!;
+  const groupId = `work-group:${first.id}`;
+  const expanded = expandedWorkGroupIds.has(groupId);
+  const cached = chatTrailRows.get(first);
+  if (
+    cached !== undefined &&
+    cached.work.length === work.length &&
+    cached.work.every((activity, index) => activity === work[index]) &&
+    (cached.row.type === "viewed-images" || cached.row.expanded === expanded)
+  ) {
+    return cached.row;
+  }
+  const { createdAt, runId } = first;
+  const row: ChatTrailRow =
+    kind === "images"
+      ? {
+          type: "viewed-images",
+          id: `${groupId}:viewed-images`,
+          createdAt,
+          runId,
+          images: workEntriesViewedImages(work.map(({ workEntry }) => workEntry)),
+        }
+      : {
+          type: "thoughts",
+          id: `${groupId}:thoughts`,
+          createdAt,
+          runId,
+          groupId,
+          expanded,
+          activities: work,
+        };
+  chatTrailRows.set(first, { work, row });
+  return row;
+}
+
+/** Adds the thinking and images the chat view keeps to the rows built from `tail`. */
+function withChatTrail(
+  tail: ReadonlyArray<ThreadFeedEntry>,
+  rows: ThreadFeedEntry[],
+  restarts: ReadonlyArray<ThreadFeedPresentationRestart>,
+  tailStart: number,
+  expandedWorkGroupIds: ReadonlySet<string>,
+) {
+  const steps: Array<{ readonly work: ThreadFeedActivity } | { readonly rowId: string }> = [];
+  for (const [index, source] of tail.entries()) {
+    if (source.type !== "activity-group") {
+      steps.push({ rowId: source.id });
+      continue;
+    }
+    const group = settleSupersededReasoning(source, index === tail.length - 1);
+    if (group.type !== "activity-group") continue;
+    for (const activity of group.activities) {
+      if (chatTrailKind(activity.workEntry) !== null) steps.push({ work: activity });
+      else if (chatKeepsActivity(activity)) steps.push({ rowId: group.id }, { rowId: activity.id });
+    }
+  }
+  const tailRows = rows.slice(tailStart);
+  const groups = chatTrailGroups<ThreadFeedActivity>({
+    steps,
+    kindOf: (activity) => chatTrailKind(activity.workEntry),
+    rowIds: tailRows.map((row) => row.id),
+  });
+  if (groups.length === 0) return { rows, restarts: [...restarts] };
+  return {
+    rows: [
+      ...rows.slice(0, tailStart),
+      ...insertChatTrail(tailRows, groups, ({ kind, work }) =>
+        chatTrailRow(kind, work, expandedWorkGroupIds),
+      ),
+    ],
+    // A bookmark points at its user message, which moved down by every row added above it.
+    restarts: restarts.map((restart) => {
+      const at = restart.rowsLength - tailStart;
+      if (at < 0) return restart;
+      const added = groups.filter((group) => group.before <= at).length;
+      return added === 0 ? restart : { ...restart, rowsLength: restart.rowsLength + added };
+    }),
+  };
 }
 
 const continuedWorkLogRows = new WeakMap<ThreadFeedEntry, ThreadFeedEntry>();
@@ -3164,143 +3297,66 @@ function thinkingRow(
   return cachedThinkingRow;
 }
 
-function presenceIconForFeedActivity(activity: ThreadFeedActivity): ChatPresenceIcon {
-  switch (activity.icon) {
-    case "command":
-    case "code":
-      return "command";
-    case "edit":
-      return "edit";
-    case "eye":
-    case "file-text":
-      return "read";
-    case "search":
-      return "search";
-    case "globe":
-    case "browser":
-      return "globe";
-    case "agent":
-      return "agent";
-    default:
-      return "wrench";
-  }
-}
-
-function buildChatPresenceRow(input: {
+/** What the typing bubble says. A thought is not repeated here: it gets a bubble once finished. */
+function chatPresenceStatus(input: {
   readonly feed: ReadonlyArray<ThreadFeedEntry>;
-  readonly createdAt: string;
   readonly runId: RunId | null;
   readonly activeSubagentCount: number;
+  readonly replyIsStreaming: boolean;
   readonly providerStartingLabel: string | undefined;
-  readonly providerStartingDriver: string | undefined;
-  readonly windowsHost: boolean;
   readonly resolve: M;
-}): Extract<ThreadFeedEntry, { readonly type: "chat-presence" }> {
-  const {
-    feed,
-    createdAt,
-    runId,
-    activeSubagentCount,
-    providerStartingLabel,
-    providerStartingDriver,
-    resolve,
-  } = input;
-
+}): { readonly phase: ChatPresencePhase; readonly label: string } {
+  const { feed, runId, activeSubagentCount, providerStartingLabel, resolve } = input;
   if (providerStartingLabel !== undefined) {
-    return {
-      type: "chat-presence",
-      id: LIVE_ACTIVITY_ROW_ID,
-      createdAt,
-      runId,
-      phase: "starting",
-      label: providerStartingLabel,
-      icon: "harness",
-      activeSubagentCount,
-      ...(providerStartingDriver ? { providerStartingDriver } : {}),
-    };
+    return { phase: "starting", label: providerStartingLabel };
   }
+  if (input.replyIsStreaming) return { phase: "writing", label: resolve(msg("Writing")) };
 
-  let runningTool: ThreadFeedActivity | undefined;
-  let latestCompletedTool: ThreadFeedActivity | undefined;
-  for (let index = feed.length - 1; index >= 0; index -= 1) {
-    const entry = feed[index]!;
-    if (entry.type === "message" && entry.message.role === "user") break;
-    if (runId !== null && feedEntryRunId(entry) !== runId) break;
-    if (entry.type !== "activity-group") continue;
-    for (let activityIndex = entry.activities.length - 1; activityIndex >= 0; activityIndex -= 1) {
-      const activity = entry.activities[activityIndex]!;
-      const itemType = activity.workEntry.itemType;
-      if (
-        itemType === "reasoning" ||
-        itemType === "notification" ||
-        itemType === "system_notice" ||
-        activity.projectedItem.item.type === "subagent"
-      ) {
-        continue;
+  const running = runningChatTool(feed, runId);
+  if (running !== undefined) {
+    return (
+      chatRequestPresence(running.workEntry.itemType, resolve) ?? {
+        phase: "tool",
+        label: compactWorkEntryText(
+          workEntryRowLabel(running.workEntry, false, resolve) || running.summary,
+        ),
       }
-      if (activity.lifecycleStatus === "inProgress") {
-        runningTool = activity;
-        break;
-      }
-      latestCompletedTool ??= activity;
-    }
-    if (runningTool !== undefined) break;
-  }
-
-  if (runningTool !== undefined) {
-    const label = compactWorkEntryText(
-      workEntryRowLabel(runningTool.workEntry, false, resolve) || runningTool.summary,
     );
-    return {
-      type: "chat-presence",
-      id: LIVE_ACTIVITY_ROW_ID,
-      createdAt,
-      runId,
-      phase: "tool",
-      label,
-      icon: presenceIconForFeedActivity(runningTool),
-      activeSubagentCount,
-    };
   }
-
   if (activeSubagentCount > 0) {
     return {
-      type: "chat-presence",
-      id: LIVE_ACTIVITY_ROW_ID,
-      createdAt,
-      runId,
       phase: "waiting-subagents",
       label: waitingOnSubagentsLabel(activeSubagentCount, resolve),
-      icon: "agent",
-      activeSubagentCount,
     };
   }
+  return { phase: "thinking", label: resolve(msg("Thinking")) };
+}
 
-  const thought = liveAnswerPreview(feed);
-  const label =
-    thought?.line ??
-    (latestCompletedTool !== undefined
-      ? resolve(msg("Putting it together"))
-      : resolve(msg("Mulling it over")));
-  return {
-    type: "chat-presence",
-    id: LIVE_ACTIVITY_ROW_ID,
-    createdAt,
-    runId,
-    phase: "thinking",
-    label,
-    icon: "dots",
-    activeSubagentCount,
-    ...(thought?.streamingSource ? { streamingSource: thought.streamingSource } : {}),
-  };
+function runningChatTool(
+  feed: ReadonlyArray<ThreadFeedEntry>,
+  runId: RunId | null,
+): ThreadFeedActivity | undefined {
+  for (let index = feed.length - 1; index >= 0; index -= 1) {
+    const entry = feed[index]!;
+    if (entry.type === "message" && entry.message.role === "user") return undefined;
+    if (runId !== null && feedEntryRunId(entry) !== runId) return undefined;
+    if (entry.type !== "activity-group") continue;
+    const running = entry.activities.findLast(
+      ({ lifecycleStatus, workEntry: { itemType }, projectedItem }) =>
+        lifecycleStatus === "inProgress" &&
+        itemType !== "reasoning" &&
+        itemType !== "notification" &&
+        itemType !== "system_notice" &&
+        projectedItem.item.type !== "subagent",
+    );
+    if (running !== undefined) return running;
+  }
+  return undefined;
 }
 
 function appendPresentedFeedEntry(
   result: ThreadFeedEntry[],
-  entry: Exclude<
-    ThreadFeedEntry,
-    { readonly type: "run-fold" | "work-toggle" | "thinking" | "viewed-images" | "chat-presence" }
-  >,
+  entry: Exclude<ThreadFeedEntry, { readonly type: PresentedFeedEntryType }>,
   expandedWorkGroupIds: ReadonlySet<string>,
   activeRunId: RunId | null,
   isWorking: boolean,

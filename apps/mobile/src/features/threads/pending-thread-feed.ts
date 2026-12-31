@@ -6,6 +6,7 @@ import {
   terminalAnswerIds,
   type ThreadFeedEntry,
 } from "@novnski/client-runtime/work-log/thread-feed";
+import type { ToolCallVisibility } from "@novnski/contracts/settings";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { threadHasCaughtUpTo } from "@novnski/client-runtime/state/threads";
 import { resolveUserMessageGrouping } from "@novnski/client-runtime/user-message";
@@ -143,7 +144,7 @@ export function appendGuestPendingMessages(
   const pending = share?.messages.filter((message) => message.status === "pending") ?? [];
   if (share === null || pending.length === 0) return presentedFeed;
   const guestName = share.guestName ?? resolve(msg("Guest"));
-  return [
+  return withTypingLast([
     ...presentedFeed,
     ...pending.map((message): GuestPendingFeedEntry => ({
       type: "guest-pending",
@@ -152,7 +153,13 @@ export function appendGuestPendingMessages(
       guestName,
       message,
     })),
-  ];
+  ]);
+}
+
+/** Typing goes under the messages the agent has yet to read. */
+function withTypingLast<Row extends { readonly type: string }>(rows: ReadonlyArray<Row>) {
+  const index = rows.findIndex((row) => row.type === "chat-presence");
+  return index === -1 ? rows : [...rows.slice(0, index), ...rows.slice(index + 1), rows[index]!];
 }
 
 export function appendPendingThreadMessages(
@@ -164,7 +171,7 @@ export function appendPendingThreadMessages(
   const deliveredIds = new Set(
     feed.flatMap((entry) => (entry.type === "message" ? [entry.message.id] : [])),
   );
-  return [
+  return withTypingLast([
     ...presentedFeed.map((entry): PendingThreadFeedEntry => {
       const pendingMessage = queuedMessages.find(
         (message) => message.creation !== undefined && message.messageId === entry.id,
@@ -192,7 +199,7 @@ export function appendPendingThreadMessages(
           sourceThreadId: pendingMessage.threadId,
         },
       })),
-  ];
+  ]);
 }
 
 /**
@@ -223,9 +230,10 @@ export function appendAcceptedThreadMessages(
 export function createPendingTurnAppender() {
   let fold: PendingFoldFeedEntry | null = null;
   let activity: Extract<ThreadFeedEntry, { readonly type: "thinking" }> | null = null;
+  let typing: Extract<ThreadFeedEntry, { readonly type: "chat-presence" }> | null = null;
   return (
     feed: ReadonlyArray<PendingThreadFeedEntry>,
-    options: { readonly zen: boolean },
+    visibility: ToolCallVisibility | undefined,
     resolve: MessageResolver = mSource,
   ): ReadonlyArray<PendingThreadFeedEntry | PendingFoldFeedEntry> => {
     const last = feed.at(-1);
@@ -238,12 +246,26 @@ export function createPendingTurnAppender() {
       feed.some(
         (entry) =>
           (entry.type === "run-fold" && entry.workingSince !== undefined) ||
-          entry.type === "thinking",
+          entry.type === "thinking" ||
+          entry.type === "chat-presence",
       )
     ) {
       return feed;
     }
     const label = last.acknowledged ? resolve(msg("Starting…")) : resolve(msg("Sending…"));
+    if (visibility === "chat") {
+      if (typing?.createdAt !== last.createdAt || typing.label !== label) {
+        typing = {
+          type: "chat-presence",
+          id: LIVE_ACTIVITY_ROW_ID,
+          createdAt: last.createdAt,
+          runId: null,
+          phase: "starting",
+          label,
+        };
+      }
+      return [...feed, typing];
+    }
     if (activity?.createdAt !== last.createdAt || activity.label !== label) {
       activity = {
         type: "thinking",
@@ -253,7 +275,7 @@ export function createPendingTurnAppender() {
         label,
       };
     }
-    if (options.zen) return [...feed, activity];
+    if (visibility === "zen") return [...feed, activity];
     if (fold?.messageId !== last.id) {
       fold = {
         type: "pending-fold",

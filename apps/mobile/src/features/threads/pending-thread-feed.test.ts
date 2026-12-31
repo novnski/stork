@@ -217,6 +217,16 @@ describe("pending timeline messages", () => {
     );
     expect(entries.map((entry) => entry.id)).toEqual(["thinking", "first", "second"]);
     expect(entries[1]?.pendingMessage?.text).toBe("first");
+    const typing = {
+      ...activity,
+      type: "chat-presence",
+      id: "typing",
+      phase: "thinking",
+      label: "Thinking",
+    } as const;
+    expect(
+      appendPendingThreadMessages([typing], [], [pending("first")]).map((entry) => entry.id),
+    ).toEqual(["first", "typing"]);
   });
 
   it("reuses the message id and suppresses the pending copy when delivery appears", () => {

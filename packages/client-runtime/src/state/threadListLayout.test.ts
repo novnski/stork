@@ -3,8 +3,10 @@ import { ProviderInstanceId } from "@novnski/contracts/providerInstance";
 import { mSource, type M } from "gt-i18n";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { scopedThreadKey, scopeThreadRef } from "../environment/scoped.ts";
 import { editedThreadGroup, groupDraft, threadGroupEdits } from "../threadGroupEditor.ts";
 import { previewThreads } from "../threadRowPreviewThreads.ts";
+import { type HeldChat, holdOpenChat, sidebarChats } from "./sidebarChats.ts";
 import { threadGroupEditTargets } from "./threadGroups.ts";
 import { sortActiveThreadsByOrderKey } from "./threadSort.ts";
 // Import through the same entry as the apps so threadList.ts initializes before threadListLayout.ts.
@@ -59,6 +61,34 @@ it("keeps flat project-folder rows in send order when threads share a hidden gro
     isWorking: () => false,
   });
   expect(activeThreads.map((row) => row.id)).toEqual(["latest", "middle-grouped", "older-grouped"]);
+});
+
+it("keeps the open chat where it was opened until another chat opens", () => {
+  const thread = (id: string, visited: boolean) => ({
+    ...settledOther!,
+    environmentId: active!.environmentId,
+    id: ThreadId.make(id),
+    lastVisitedAt: visited ? "2026-06-03T00:00:00.000Z" : "2026-05-01T00:00:00.000Z",
+  });
+  const rows = (view: "all" | "needs", held: HeldChat | null, aVisited: boolean) => {
+    const { active: chats, count } = sidebarChats({
+      filters: { view, priority: ["unread"] },
+      active: [thread("read", true), thread("a", aVisited), thread("b", false)],
+      pinned: [],
+      held,
+    });
+    return { ids: chats.map((chat) => chat.id), count };
+  };
+  const unread = [thread("a", false), thread("b", false)];
+  const key = (id: string) =>
+    scopedThreadKey(scopeThreadRef(active!.environmentId, ThreadId.make(id)));
+  expect(rows("all", null, false)).toEqual({ ids: ["a", "b", "read"], count: 2 });
+  const openedA = holdOpenChat(null, key("a"), unread);
+  expect(rows("all", openedA, true)).toEqual({ ids: ["a", "b", "read"], count: 1 });
+  expect(rows("needs", openedA, true)).toEqual({ ids: ["a", "b"], count: 1 });
+  const openedB = holdOpenChat(openedA, key("b"), [thread("a", true), thread("b", false)]);
+  expect(rows("all", openedB, true)).toEqual({ ids: ["b", "read", "a"], count: 0 });
+  expect(rows("needs", openedB, true)).toEqual({ ids: ["b"], count: 0 });
 });
 
 it("swaps Snooze into full swipe without promoting the second button when snooze is gated", () => {

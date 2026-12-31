@@ -10,6 +10,12 @@ import {
 import { cn } from "../../lib/utils";
 
 const GroupedRows = createContext(false);
+const NoticeRows = createContext(false);
+
+/** Between chat bubbles, a row is a notice: small, centered and without an icon. */
+export function WorkLogNotice({ children }: { children: ReactNode }) {
+  return <NoticeRows value>{children}</NoticeRows>;
+}
 
 /** Groups may span virtualized timeline items. Each part owns its trailing space. */
 export function WorkLogBlock({
@@ -67,6 +73,21 @@ function WorkLogLine({
   ...lineProps
 }: RowContent & LineProps) {
   const toggleRing = lineProps.role === "button" && focusRingClassName;
+  if (use(NoticeRows)) {
+    return (
+      <div
+        {...lineProps}
+        className={cn(
+          "flex min-h-6 min-w-0 flex-wrap items-center justify-center gap-x-1.5 text-center text-xs text-muted-foreground select-none",
+          toggleRing,
+        )}
+      >
+        <div className="min-w-0 wrap-anywhere">{label}</div>
+        {beside}
+        {trailing}
+      </div>
+    );
+  }
   return (
     <div
       {...(beside ? {} : lineProps)}

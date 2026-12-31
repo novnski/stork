@@ -54,6 +54,22 @@ export function hasUnseenCompletion(thread: ThreadUnseenCompletionInput): boolea
   return completedAtMs > lastVisitedAtMs;
 }
 
+/**
+ * "Mark as unread" rewinds the visit to 1 ms before the latest result, which tells it from a result
+ * the open chat has not reported as seen yet.
+ */
+export function isMarkedUnread(thread: {
+  readonly latestRun: { readonly completedAt: string | null } | null;
+  readonly lastVisitedAt?: string | null | undefined;
+}): boolean {
+  const completedAt = thread.latestRun?.completedAt;
+  return (
+    completedAt != null &&
+    thread.lastVisitedAt != null &&
+    Date.parse(thread.lastVisitedAt) === Date.parse(completedAt) - 1
+  );
+}
+
 /** Input with no question to answer: the agent waits on work only the user can finish. */
 export function waitsOnlyOnUserAction(
   thread: Pick<

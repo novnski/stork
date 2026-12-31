@@ -21,7 +21,6 @@ import {
   CircleAlertIcon,
   FilePenLineIcon,
   FileTextIcon,
-  ImageIcon,
   LayersIcon,
   Minimize2Icon,
   SearchIcon,
@@ -33,8 +32,10 @@ import { use, useLayoutEffect, useRef, useState } from "react";
 
 import {
   ActivityDetailsContext,
+  ActivityWorkContext,
   useChatActivityHighlightStore,
 } from "~/chatActivityHighlightStore";
+import { useClientSettings } from "~/hooks/useSettings";
 import { observeResize } from "~/lib/observeResize";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { environmentThreadDetails, threadEnvironment } from "~/state/threads";
@@ -43,10 +44,12 @@ import { Button } from "../ui/button";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { cn } from "~/lib/utils";
-import { LibraryHtmlRender } from "./HtmlRenderFrame";
+import { ThreadLibrary } from "./ThreadLibrary";
+import { ThreadNow } from "./ThreadNow";
 import { useQuietThreadShell, useThreadHistory } from "~/state/entities";
 import { useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
 import { textDirection } from "~/textDirection";
+import { formatDayAwareTimestamp } from "../../timestampFormat";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ScrollArea } from "../ui/scroll-area";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
@@ -322,11 +325,14 @@ function ActivityRow({
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-        className="flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-chrome text-muted-foreground hover:bg-accent/50 hover:text-foreground pointer-coarse:min-h-11"
+        className="flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-chrome text-muted-foreground hover:bg-accent/50 hover:text-foreground pointer-coarse:min-h-11"
       >
         <LayersIcon aria-hidden className="size-3.5" />
-        {row.label}
-        <ChevronRightIcon aria-hidden className={cn("size-3", expanded && "rotate-90")} />
+        <span className="min-w-0 flex-1 truncate">{row.label}</span>
+        <ChevronRightIcon
+          aria-hidden
+          className={cn("size-3 shrink-0 text-muted-foreground/60", expanded && "rotate-90")}
+        />
       </button>
       {expanded ? (
         <div className="ms-4 border-s border-border ps-1">
@@ -350,6 +356,7 @@ function ActivityTurnCard({
   readonly streams: boolean;
 }) {
   const m = useMessages();
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const [open, setOpen] = useState<boolean | null>(null);
   const expanded = open ?? defaultOpen;
   return (
@@ -398,7 +405,10 @@ function ActivityTurnCard({
         >
           {turn.promptPreview || (
             <T>
-              Turn <Var>{turn.turnNumber}</Var>
+              Turn at{" "}
+              <Var>
+                {formatDayAwareTimestamp(turn.startedAt, timestampFormat, undefined, undefined, m)}
+              </Var>
             </T>
           )}
         </span>
@@ -519,7 +529,7 @@ function ActivityFeed({
 
 export function ThreadActivityPanel(
   props: ActivityProps & {
-    readonly onRevealVisual?: ((id: string) => void) | undefined;
+    readonly onRevealItem?: ((itemId: string) => void) | undefined;
     readonly embedded?:
       | {
           readonly initialTab?: "activity" | "library" | undefined;
@@ -545,6 +555,8 @@ export function ThreadActivityPanel(
   const providers = providersByEnvironment.get(threadRef.environmentId);
   const parentDetails = use(ActivityDetailsContext);
   const details = embedded ? null : parentDetails;
+  const parentWork = use(ActivityWorkContext);
+  const work = embedded ? null : parentWork;
   const storeFocusSequence = useChatActivityHighlightStore((state) => state.focusSequence);
   const storeFocusedRunId = useChatActivityHighlightStore((state) => state.focusedRunId);
   const storeActiveTab = useChatActivityHighlightStore((state) =>
@@ -746,145 +758,21 @@ export function ThreadActivityPanel(
               </>
             )
           ) : (
-            <>
-              {activity.uploads.length > 0 && (
-                <div className="space-y-2">
-                  <p className="px-1 text-chrome text-muted-foreground">
-                    <T>Attachments</T>
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {activity.uploads.map((image) => (
-                      <div
-                        key={image.id}
-                        className="min-w-0 rounded-xl border border-border/70 bg-card p-2"
-                      >
-                        <div className="flex h-28 items-center justify-center">
-                          <ChatMarkdownAssetImage
-                            environmentId={threadRef.environmentId}
-                            resource={{
-                              _tag: "attachment",
-                              attachmentId: image.id,
-                              fileName: image.name,
-                              mimeType: image.mimeType,
-                              disposition: "inline",
-                            }}
-                            alt={image.name}
-                            maxHeightRem={7}
-                            onImageExpand={onImageExpand}
-                          />
-                        </div>
-                        <p className="mt-2 truncate text-xs">{image.name}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between px-1 text-xs font-medium text-muted-foreground">
-                  <span>
-                    <T>Viewed by agent</T>
-                  </span>
-                  <span className="tabular-nums">{activity.viewedImages.length}</span>
-                </div>
-                {activity.viewedImages.length === 0 ? (
-                  <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-border/75 px-4 py-6 text-center">
-                    <ImageIcon aria-hidden className="size-4 text-muted-foreground/70" />
-                    <p className="text-xs text-muted-foreground">
-                      <T>Images the agent reads or captures appear here.</T>
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    {activity.viewedImages.map((entry) => {
-                      const asset = resolveViewedImageAsset(entry.path, {
-                        threadId: threadRef.threadId,
-                        workspaceRoot,
-                      });
-                      if (!asset) return null;
-                      return (
-                        <div
-                          key={entry.id}
-                          className="flex flex-col gap-1.5 rounded-xl border border-border/75 bg-card p-2"
-                        >
-                          <div className="flex h-28 items-center justify-center">
-                            <ChatMarkdownAssetImage
-                              environmentId={threadRef.environmentId}
-                              resource={asset.resource}
-                              pending={entry.pending}
-                              alt={asset.alt}
-                              srcFragment={asset.srcFragment}
-                              knownSize={entry.dimensions}
-                              workspaceRoot={workspaceRoot}
-                              maxHeightRem={7}
-                              onImageExpand={onImageExpand}
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <p dir="ltr" className="truncate text-xs font-medium text-foreground">
-                              {entry.label}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              <T>
-                                Turn <Var>{entry.turnNumber}</Var>
-                              </T>
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {activity.sharedVisuals.length > 0 ? (
-                <div className="space-y-2 pt-2">
-                  <div className="flex items-center justify-between px-1 text-xs font-medium text-muted-foreground">
-                    <span>
-                      <T>Shared visuals</T>
-                    </span>
-                    <span className="tabular-nums">{activity.sharedVisuals.length}</span>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    {activity.sharedVisuals.map((visual) => (
-                      <div
-                        key={visual.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-border/75 bg-background/80 px-3 py-2 text-xs"
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            props.onRevealVisual?.(
-                              visual.kind === "mcp-app" ? "mcp-app:" + visual.id : visual.id,
-                            )
-                          }
-                          className="min-w-0 flex-1 cursor-pointer text-left hover:underline"
-                        >
-                          <span
-                            className="block truncate text-chrome font-medium"
-                            dir={textDirection(visual.title)}
-                          >
-                            {visual.title}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            <T>
-                              Turn <Var>{visual.turnNumber}</Var>
-                            </T>
-                          </span>
-                        </button>
-                        {visual.kind === "html-render" ? (
-                          <LibraryHtmlRender threadRef={threadRef} render={visual.render} />
-                        ) : (
-                          <ChevronRightIcon className="size-4" aria-hidden />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </>
+            <ThreadLibrary
+              activity={activity}
+              threadRef={threadRef}
+              workspaceRoot={workspaceRoot}
+              onImageExpand={onImageExpand}
+              onRevealItem={props.onRevealItem}
+            />
           )}
         </div>
       </ScrollArea>
+      {activeTab === "activity" && work ? (
+        <div className="shrink-0 border-t border-border/60 px-4 pt-2.5 pb-1">
+          <ThreadNow attention={null} work={work} goal={null} />
+        </div>
+      ) : null}
     </div>
   );
 }

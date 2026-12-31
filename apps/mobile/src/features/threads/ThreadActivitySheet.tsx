@@ -7,13 +7,17 @@ import {
   type ThreadActivityRow,
   type ThreadActivityStep,
 } from "@novnski/client-runtime/work-log/thread-activity";
-import type { RunId } from "@novnski/contracts/baseSchemas";
+import type { RunId, TurnItemId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
-import { msg, T, useGT, useMessages, Var } from "gt-react-native";
+import { msg, T, useGT, useMessages } from "gt-react-native";
 import { useNavigation } from "@react-navigation/native";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import {
+  librarySearchAsks,
+  nextLibrarySearch,
+} from "@novnski/client-runtime/work-log/library-search";
 import { resolveViewedImageAsset } from "@novnski/client-runtime/work-log/presentation";
 import { ThreadMarkdownImage, MarkdownImageAvailableWidthContext } from "./ThreadMarkdownImage";
 import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
@@ -26,7 +30,9 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { openSettings } from "../settings/settings-navigation";
 import { Sheet } from "../../components/ui/Sheet";
 import { useTimelineVisibleTurnItems } from "../../state/use-thread-detail";
-import { environmentThreadDetails } from "../../state/threads";
+import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { useMessageTimeFormatter } from "./useMessageTimeFormatter";
 import { useVisibleSecondClock } from "./use-visible-second-clock";
 import { ThreadCommandOutput, useCommandOutputStreaming } from "./thread-command-output";
 
@@ -66,7 +72,7 @@ function ActivityRow({ row, ...props }: RowProps & { row: ThreadActivityRow }) {
         className={
           row.user
             ? "my-1 max-w-[95%] self-end rounded-2xl rounded-br-sm bg-user-bubble px-3 py-2"
-            : "my-1 max-w-[95%] self-start rounded-2xl rounded-bl-sm bg-surface-elevated px-3 py-2"
+            : "my-1 max-w-[95%] self-start rounded-2xl rounded-bl-sm bg-grouped-card px-3 py-2"
         }
       >
         <Text
@@ -120,9 +126,7 @@ function ActivityStep({
   );
   const item = step.projectedItem.item;
   return (
-    <View
-      className={running || expanded ? "my-1 rounded-xl bg-surface-elevated px-2 pb-2" : "px-2"}
-    >
+    <View className={running || expanded ? "my-1 rounded-xl bg-grouped-card px-2 pb-2" : "px-2"}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -175,17 +179,84 @@ function ActivityStep({
   );
 }
 
+/** Names a library image and leads back to the message it belongs to. */
+function LibraryCaption(props: {
+  readonly name: string;
+  readonly time: string;
+  readonly onShowInChat: () => void;
+}) {
+  const gt = useGT();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={gt`Show in chat`}
+      onPress={props.onShowInChat}
+      className="min-h-11 flex-row items-center justify-between gap-2 rounded-lg px-1 active:bg-subtle"
+    >
+      <Text className="min-w-0 flex-1 text-xs text-foreground-muted" numberOfLines={1}>
+        {props.name} · {props.time}
+      </Text>
+      <Text className="font-acvila-medium text-xs text-foreground-secondary">
+        <T>Show in chat</T>
+      </Text>
+    </Pressable>
+  );
+}
+
+function LibraryHistory(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly imageCount: number;
+  readonly loading: boolean;
+  readonly failed: boolean;
+}) {
+  const { imageCount, loading, threadRef } = props;
+  const { environmentId, threadId } = threadRef;
+  const loadEarlierHistory = useAtomCommand(threadEnvironment.loadEarlierHistory, {
+    reportFailure: false,
+  });
+  const [search, setSearch] = useState({ imageCount, loading, pages: 0 });
+  const currentSearch = nextLibrarySearch(search, { imageCount, loading });
+  if (currentSearch !== search) setSearch(currentSearch);
+  // The first images load by themselves; after that the reader asks for more.
+  const waits = props.failed || imageCount > 0 || librarySearchAsks(currentSearch);
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- pages earlier history from the server until the library has something to show
+  useEffect(() => {
+    if (loading || waits) return;
+    void loadEarlierHistory({ environmentId, input: { threadId } });
+  }, [environmentId, loadEarlierHistory, loading, threadId, waits]);
+  return waits && !loading ? (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        setSearch({ imageCount, loading, pages: 0 });
+        void loadEarlierHistory({ environmentId, input: { threadId } });
+      }}
+      className="min-h-11 items-center justify-center rounded-lg active:bg-subtle"
+    >
+      <Text className="font-acvila-medium text-xs text-foreground-secondary">
+        <T>Look further back</T>
+      </Text>
+    </Pressable>
+  ) : (
+    <Text className="py-2 text-center text-xs text-foreground-muted">
+      <T>Looking for earlier images…</T>
+    </Text>
+  );
+}
+
 export function ThreadActivitySheet(props: {
   readonly initialTab: "details" | "activity";
   readonly detailRef: ScopedThreadRef;
   readonly activeRunId: RunId | null;
   readonly isWorking: boolean;
   readonly workspaceRoot?: string | null;
+  readonly onShowInChat: (itemId: TurnItemId) => void;
   readonly onClose: () => void;
 }) {
   const gt = useGT();
   const navigation = useNavigation();
   const m = useMessages();
+  const formatTime = useMessageTimeFormatter();
   const insets = useSafeAreaInsets();
   const [preview, setPreview] = useState<FilePreviewSource | null>(null);
   const [width, setWidth] = useState(0);
@@ -202,6 +273,7 @@ export function ThreadActivitySheet(props: {
     if (tab === "activity" && following.current) scroll.current?.scrollToEnd({ animated: false });
   };
   const visibleTurnItems = useTimelineVisibleTurnItems(props.detailRef);
+  const history = useAtomValue(environmentThreadDetails.historyAtom(props.detailRef));
   const activity = deriveThreadActivity(visibleTurnItems, {
     activeRunId: props.activeRunId,
     isWorking: props.isWorking,
@@ -216,7 +288,7 @@ export function ThreadActivitySheet(props: {
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === "details" }}
           onPress={() => setTab("details")}
-          className={`rounded-full px-3 py-1.5 ${tab === "details" ? "bg-surface-elevated" : "bg-transparent"}`}
+          className={`rounded-full px-3 py-1.5 ${tab === "details" ? "bg-grouped-card" : "bg-transparent"}`}
         >
           <Text
             className={`font-acvila-medium text-xs ${tab === "details" ? "text-foreground" : "text-foreground-muted"}`}
@@ -234,7 +306,7 @@ export function ThreadActivitySheet(props: {
             scroll.current?.scrollToEnd({ animated: false });
           }}
           className={`rounded-full px-3 py-1.5 ${
-            tab === "activity" ? "bg-surface-elevated" : "bg-transparent"
+            tab === "activity" ? "bg-grouped-card" : "bg-transparent"
           }`}
         >
           <Text
@@ -250,7 +322,7 @@ export function ThreadActivitySheet(props: {
           accessibilityState={{ selected: tab === "library" }}
           onPress={() => setTab("library")}
           className={`rounded-full px-3 py-1.5 ${
-            tab === "library" ? "bg-surface-elevated" : "bg-transparent"
+            tab === "library" ? "bg-grouped-card" : "bg-transparent"
           }`}
         >
           <Text
@@ -294,7 +366,7 @@ export function ThreadActivitySheet(props: {
                 {props.workspaceRoot}
               </Text>
             ) : null}
-            <View className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-elevated">
+            <View className="overflow-hidden rounded-2xl border border-border-subtle bg-grouped-card">
               {[
                 {
                   title: gt`Files`,
@@ -335,7 +407,7 @@ export function ThreadActivitySheet(props: {
           props.isWorking && !activity.turns.length ? (
             <Text className="text-sm text-foreground-muted">{m(msg("Working…"))}</Text>
           ) : activity.turns.length === 0 ? (
-            <View className="rounded-2xl border border-border-subtle bg-surface-elevated px-4 py-6">
+            <View className="rounded-2xl border border-border-subtle bg-grouped-card px-4 py-6">
               <Text className="text-center font-sans text-sm text-foreground-muted">
                 <T>Tool calls, file reads, commands, and reasoning will appear here by turn.</T>
               </Text>
@@ -351,7 +423,7 @@ export function ThreadActivitySheet(props: {
                   className={
                     expanded
                       ? "gap-2 py-2"
-                      : "rounded-2xl border border-border-subtle bg-surface-elevated px-3.5"
+                      : "rounded-2xl border border-border-subtle bg-grouped-card px-3.5"
                   }
                 >
                   <Pressable
@@ -365,15 +437,8 @@ export function ThreadActivitySheet(props: {
                     <View className="flex-row items-center justify-between gap-2">
                       <Text className="font-acvila-semibold text-xs text-foreground">
                         {expanded ? "⌄  " : "›  "}
-                        {turn.active ? (
-                          <T>
-                            Turn <Var>{turn.turnNumber}</Var> · Live
-                          </T>
-                        ) : (
-                          <T>
-                            Turn <Var>{turn.turnNumber}</Var>
-                          </T>
-                        )}
+                        {formatTime(turn.startedAt)}
+                        {turn.active ? ` · ${gt`Live`}` : null}
                       </Text>
                       <Text className="font-sans text-xs text-foreground-muted">
                         {activityStepCount(turn.stepCount, m)}
@@ -417,14 +482,16 @@ export function ThreadActivitySheet(props: {
             className="gap-3"
             onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))}
           >
-            <View className="gap-2 rounded-2xl border border-border-subtle bg-surface-elevated p-3.5">
+            <View className="gap-2 rounded-2xl border border-border-subtle bg-grouped-card p-3.5">
               <Text className="font-acvila-semibold text-xs text-foreground">
                 <T>Viewed by agent</T>
               </Text>
               {activity.viewedImages.length === 0 ? (
-                <Text className="font-sans text-xs text-foreground-muted">
-                  <T>Images the agent reads or captures appear here.</T>
-                </Text>
+                history.hasMoreHistory ? null : (
+                  <Text className="font-sans text-xs text-foreground-muted">
+                    <T>Images the agent reads or captures appear here.</T>
+                  </Text>
+                )
               ) : (
                 <MarkdownImageAvailableWidthContext value={Math.max(1, width - 30)}>
                   {width > 0 &&
@@ -444,15 +511,25 @@ export function ThreadActivitySheet(props: {
                               storedSize={image.dimensions}
                               onPressPreview={setPreview}
                             />
-                            <Text className="text-xs text-foreground-muted" numberOfLines={1}>
-                              {image.label}
-                            </Text>
+                            <LibraryCaption
+                              name={image.label}
+                              time={formatTime(image.createdAt)}
+                              onShowInChat={() => props.onShowInChat(image.itemId)}
+                            />
                           </View>
                         )
                       );
                     })}
                 </MarkdownImageAvailableWidthContext>
               )}
+              {history.hasMoreHistory ? (
+                <LibraryHistory
+                  threadRef={props.detailRef}
+                  imageCount={activity.viewedImages.length + activity.uploads.length}
+                  loading={history.loading}
+                  failed={history.error !== null}
+                />
+              ) : null}
             </View>
             {activity.uploads.length > 0 && width > 0 && (
               <View className="gap-2">
@@ -461,25 +538,31 @@ export function ThreadActivitySheet(props: {
                 </Text>
                 <MarkdownImageAvailableWidthContext value={width}>
                   {activity.uploads.map((image) => (
-                    <ThreadMarkdownImage
-                      key={image.id}
-                      environmentId={environmentId}
-                      resource={{
-                        _tag: "attachment",
-                        attachmentId: image.id,
-                        fileName: image.name,
-                        mimeType: image.mimeType,
-                        disposition: "inline",
-                      }}
-                      alt={image.name}
-                      onPressPreview={setPreview}
-                    />
+                    <View key={image.id} className="gap-1">
+                      <ThreadMarkdownImage
+                        environmentId={environmentId}
+                        resource={{
+                          _tag: "attachment",
+                          attachmentId: image.id,
+                          fileName: image.name,
+                          mimeType: image.mimeType,
+                          disposition: "inline",
+                        }}
+                        alt={image.name}
+                        onPressPreview={setPreview}
+                      />
+                      <LibraryCaption
+                        name={image.name}
+                        time={formatTime(image.createdAt)}
+                        onShowInChat={() => props.onShowInChat(image.itemId)}
+                      />
+                    </View>
                   ))}
                 </MarkdownImageAvailableWidthContext>
               </View>
             )}
             {activity.sharedVisuals.length > 0 ? (
-              <View className="gap-2 rounded-2xl border border-border-subtle bg-surface-elevated p-3.5">
+              <View className="gap-2 rounded-2xl border border-border-subtle bg-grouped-card p-3.5">
                 <Text className="font-acvila-semibold text-xs text-foreground">
                   <T>Shared visuals</T>
                 </Text>
@@ -497,9 +580,7 @@ export function ThreadActivitySheet(props: {
                       {visual.title}
                     </Text>
                     <Text className="font-sans text-xs text-foreground-muted">
-                      <T>
-                        Turn <Var>{visual.turnNumber}</Var>
-                      </T>
+                      {formatTime(visual.createdAt)}
                     </Text>
                   </Pressable>
                 ))}
@@ -535,7 +616,7 @@ export function ThreadActivitySheet(props: {
       {away && tab === "activity" ? (
         <Pressable
           accessibilityRole="button"
-          className="absolute right-5 size-11 items-center justify-center rounded-full border border-border-subtle bg-surface-elevated"
+          className="absolute right-5 size-11 items-center justify-center rounded-full border border-border-subtle bg-grouped-card"
           style={{ bottom: Math.max(insets.bottom, 16) }}
           accessibilityLabel={gt`Scroll to end`}
           onPress={() => {

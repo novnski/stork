@@ -793,6 +793,8 @@ export function workEntriesViewedImagePaths(
 
 export interface ViewedImage {
   readonly path: string;
+  /** The latest step that opened it, which the library names to find it in the chat. */
+  readonly itemId?: string;
   /** Only running Reads opened it, so its file may not exist yet; show a placeholder, not a request. */
   readonly pending: boolean;
   readonly dimensions?: AssetImageDimensions;
@@ -812,6 +814,7 @@ export function workEntriesViewedImages(
     const dimensions = workEntryViewedImageDimensions(entry) ?? earlier?.dimensions;
     imagesByPath.set(path, {
       path,
+      itemId: entry.id,
       pending: (earlier?.pending ?? true) && pending,
       ...(dimensions ? { dimensions } : {}),
     });

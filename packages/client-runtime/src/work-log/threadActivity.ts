@@ -155,19 +155,24 @@ function activityRows(entries: readonly ActivityEntry[], resolve: M): ThreadActi
 
 export interface ThreadActivityViewedImage extends ViewedImage {
   readonly id: string;
+  readonly itemId: TurnItemId;
   readonly runId: RunId | null;
   readonly turnKey: string;
-  readonly turnNumber: number;
   readonly createdAt: string;
   readonly label: string;
 }
+
+/** An image the user sent, and the message it came with. */
+export type ThreadActivityUpload = ChatAttachment & {
+  readonly itemId: TurnItemId;
+  readonly createdAt: string;
+};
 
 export type ThreadActivitySharedVisual = {
   readonly id: string;
   readonly title: string;
   readonly runId: RunId | null;
   readonly turnKey: string;
-  readonly turnNumber: number;
   readonly createdAt: string;
 } & (
   | {
@@ -186,7 +191,6 @@ export type ThreadActivitySharedVisual = {
 export interface ThreadActivityTurn {
   readonly key: string;
   readonly runId: RunId | null;
-  readonly turnNumber: number;
   readonly promptPreview: string | null;
   readonly startedAt: string;
   readonly completedAt: string | null;
@@ -201,9 +205,11 @@ export interface ThreadActivityTurn {
 }
 
 export interface ThreadActivitySummary {
-  readonly uploads: ReadonlyArray<ChatAttachment>;
+  /** Newest first, like the rest of the library. */
+  readonly uploads: ReadonlyArray<ThreadActivityUpload>;
   readonly turns: ReadonlyArray<ThreadActivityTurn>;
   readonly turnByRunId: ReadonlyMap<RunId, ThreadActivityTurn>;
+  /** One per file: opening it again shows the same bytes, so only the latest time counts. */
   readonly viewedImages: ReadonlyArray<ThreadActivityViewedImage>;
   readonly sharedVisuals: ReadonlyArray<ThreadActivitySharedVisual>;
   readonly activeTurn: ThreadActivityTurn | null;
@@ -212,22 +218,24 @@ export interface ThreadActivitySummary {
 export type ChatPresencePhase =
   | "starting"
   | "thinking"
+  | "writing"
   | "tool"
   | "waiting-subagents"
+  | "waiting-user"
   | "compacting"
   | "worktree-setup";
 
-export type ChatPresenceIcon =
-  | "harness"
-  | "dots"
-  | "command"
-  | "edit"
-  | "read"
-  | "search"
-  | "globe"
-  | "agent"
-  | "wrench"
-  | "compact";
+/** A question or approval holds the run for the user, so the status names that wait, not a tool. */
+export function chatRequestPresence(itemType: string | undefined, resolve: M) {
+  if (itemType !== "user_input_request" && itemType !== "approval_request") return null;
+  return {
+    phase: "waiting-user",
+    label:
+      itemType === "user_input_request"
+        ? resolve(msg("Waiting for your answer"))
+        : resolve(msg("Approval needed")),
+  } as const;
+}
 
 function itemLifecycleStatus(item: OrchestrationV2TurnItem): WorkLogToolLifecycleStatus {
   switch (item.status) {
@@ -545,7 +553,6 @@ export function deriveThreadActivity(
   interface MutableTurn {
     key: string;
     runId: RunId | null;
-    turnNumber: number;
     promptPreview: string | null;
     startedAt: string;
     lastEndedAt: string;
@@ -556,7 +563,7 @@ export function deriveThreadActivity(
     sharedVisuals: ThreadActivitySharedVisual[];
   }
 
-  const uploads = new Map<string, ChatAttachment>();
+  const uploads = new Map<string, ThreadActivityUpload>();
   const turnsList: MutableTurn[] = [];
   const turnByKey = new Map<string, MutableTurn>();
   let pendingPrompt: { text: string; createdAt: string } | null = null;
@@ -571,7 +578,6 @@ export function deriveThreadActivity(
       turn = {
         key,
         runId,
-        turnNumber: turnsList.length + 1,
         promptPreview: pendingPrompt?.text ?? null,
         startedAt: pendingPrompt?.createdAt ?? createdAt,
         lastEndedAt: createdAt,
@@ -598,7 +604,7 @@ export function deriveThreadActivity(
     if (item.type === "user_message") {
       for (const attachment of item.attachments)
         if (attachment.type === "image" && attachment.mimeType.startsWith("image/"))
-          uploads.set(attachment.id, attachment);
+          uploads.set(attachment.id, { ...attachment, itemId: item.id, createdAt });
     }
     if (item.type === "user_message" && !isSteerIntent(item.inputIntent)) {
       pendingMessages = [];
@@ -622,7 +628,8 @@ export function deriveThreadActivity(
       const message: ThreadActivityMessage = {
         kind: "message",
         id: item.id,
-        text: item.text,
+        // Replies can open with blank lines, which the bubbles here would keep.
+        text: item.text.trim(),
         user: item.type === "user_message",
         streaming,
       };
@@ -663,7 +670,6 @@ export function deriveThreadActivity(
           title: html.title?.trim() || resolve(msg("Visual render")),
           runId: item.runId,
           turnKey: turn.key,
-          turnNumber: turn.turnNumber,
           createdAt,
         });
         continue;
@@ -681,7 +687,6 @@ export function deriveThreadActivity(
           title: item.title?.trim() || item.toolName || resolve(msg("App")),
           runId: item.runId,
           turnKey: turn.key,
-          turnNumber: turn.turnNumber,
           createdAt,
         });
       }
@@ -704,12 +709,12 @@ export function deriveThreadActivity(
       turn.viewedImagesByPath.set(step.viewedImagePath, {
         id: `${turn.key}:${step.viewedImagePath}`,
         path: step.viewedImagePath,
+        itemId: item.id,
         pending: (earlier?.pending ?? true) && pending,
         ...(dimensions ? { dimensions } : {}),
         runId: step.runId,
         turnKey: turn.key,
-        turnNumber: turn.turnNumber,
-        createdAt: earlier?.createdAt ?? createdAt,
+        createdAt,
         label: shortenPath(step.viewedImagePath, options.workspaceRoot),
       });
     }
@@ -717,7 +722,7 @@ export function deriveThreadActivity(
 
   const turns: ThreadActivityTurn[] = [];
   const turnByRunId = new Map<RunId, ThreadActivityTurn>();
-  const allViewedImages: ThreadActivityViewedImage[] = [];
+  const viewedImagesByPath = new Map<string, ThreadActivityViewedImage>();
   const allSharedVisuals: ThreadActivitySharedVisual[] = [];
   let activeTurn: ThreadActivityTurn | null = null;
 
@@ -740,7 +745,6 @@ export function deriveThreadActivity(
     const turn: ThreadActivityTurn = {
       key: mutable.key,
       runId: mutable.runId,
-      turnNumber: mutable.turnNumber,
       promptPreview: mutable.promptPreview,
       startedAt: mutable.startedAt,
       completedAt: active ? null : mutable.lastEndedAt,
@@ -756,16 +760,19 @@ export function deriveThreadActivity(
     turns.push(turn);
     if (turn.runId !== null) turnByRunId.set(turn.runId, turn);
     if (active) activeTurn = turn;
-    allViewedImages.push(...viewedImages);
+    for (const image of viewedImages) {
+      viewedImagesByPath.delete(image.path);
+      viewedImagesByPath.set(image.path, image);
+    }
     allSharedVisuals.push(...mutable.sharedVisuals);
   }
 
   return {
     turns,
     turnByRunId,
-    uploads: [...uploads.values()],
-    viewedImages: allViewedImages,
-    sharedVisuals: allSharedVisuals,
+    uploads: [...uploads.values()].reverse(),
+    viewedImages: [...viewedImagesByPath.values()].reverse(),
+    sharedVisuals: allSharedVisuals.reverse(),
     activeTurn,
   };
 }

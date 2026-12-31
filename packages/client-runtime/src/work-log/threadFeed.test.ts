@@ -3066,28 +3066,73 @@ describe("streamed feed updates", () => {
     byPosition.set(position, cached);
     return cached;
   };
+  // What the chat view shows of the work: a thought and a viewed image after each command.
+  const workByCommand = new Map<OrchestrationV2TurnItem, OrchestrationV2TurnItem[]>();
+  const withThoughtAndImage = (entry: OrchestrationV2TurnItem) => {
+    if (entry.type !== "command_execution") return [entry];
+    const known = workByCommand.get(entry);
+    if (known) return known;
+    const work: OrchestrationV2TurnItem[] = [
+      entry,
+      {
+        ...item(`${entry.id}-thought`, entry.ordinal, entry.runId!),
+        type: "reasoning",
+        text: `After ${entry.id}`,
+        streaming: false,
+      },
+      {
+        ...item(`${entry.id}-image`, entry.ordinal, entry.runId!),
+        type: "dynamic_tool",
+        toolName: "Read",
+        input: {},
+        viewedImagePath: `/repo/${entry.id}.png`,
+      },
+    ];
+    workByCommand.set(entry, work);
+    return work;
+  };
   const present = (
     step: (typeof steps)[number],
     expandedRunIds: ReadonlySet<RunId>,
+    toolCallVisibility: "showAll" | "chat",
     cache?: ThreadFeedCache,
   ) =>
     deriveThreadFeedPresentation(
-      buildThreadFeed(step.items.map(row), cache ? { cache } : {}),
+      buildThreadFeed(step.items.flatMap(withThoughtAndImage).map(row), cache ? { cache } : {}),
       step.latestRun,
       expandedRunIds,
       new Set(),
       step.latestRun.status === "running" ? at(20) : null,
       false,
       cache,
+      { toolCallVisibility, revealedMessageId: null },
     );
 
   it.each([
-    { folds: "collapsed", expandedRunIds: new Set<RunId>() },
-    { folds: "expanded", expandedRunIds: new Set<RunId>(runs) },
-  ])("matches a fresh build after every update with $folds runs", ({ expandedRunIds }) => {
+    { view: "collapsed runs", expandedRunIds: new Set<RunId>(), visibility: "showAll" as const },
+    { view: "expanded runs", expandedRunIds: new Set<RunId>(runs), visibility: "showAll" as const },
+    { view: "the chat view", expandedRunIds: new Set<RunId>(), visibility: "chat" as const },
+  ])("matches a fresh build after every update in $view", ({ expandedRunIds, visibility }) => {
     const cache = createThreadFeedCache();
-    const streamed = steps.map((step) => present(step, expandedRunIds, cache));
-    const fresh = steps.map((step) => present(step, expandedRunIds));
+    const streamed = steps.map((step) => present(step, expandedRunIds, visibility, cache));
+    const fresh = steps.map((step) => present(step, expandedRunIds, visibility));
+    if (visibility === "chat") {
+      expect(fresh[0]!.map((entry) => entry.type)).toEqual([
+        "message",
+        "thoughts",
+        "viewed-images",
+        "message",
+        "message",
+        "thoughts",
+        "viewed-images",
+        "message",
+        "message",
+        "thoughts",
+        "viewed-images",
+        "message",
+        "chat-presence",
+      ]);
+    }
     // Closures on activities are not part of what a row shows.
     const values = (rows: ReadonlyArray<ThreadFeedEntry>) => JSON.parse(JSON.stringify(rows));
     for (const [index, rows] of streamed.entries()) {

@@ -1,3 +1,4 @@
+import { holdOpenChat, type HeldChat } from "@novnski/client-runtime/sidebar-chats";
 import { ChatFilters, ChatSection } from "../threads/ChatFilters";
 import { createListedThreadGroupsCache } from "@novnski/client-runtime/state/thread-groups";
 import {
@@ -494,7 +495,7 @@ export function HomeScreen(props: HomeScreenProps) {
     toggleWorkingShelf,
     toggleProjectFolder,
   } = useThreadListShelfPreferences();
-  const [viewedKey, setViewedKey] = useState<string | null>(null);
+  const [heldChat, setHeldChat] = useState<HeldChat | null>(null);
   const [readListedThreadGroups] = useState(createListedThreadGroupsCache);
   const listedThreadGroups = readListedThreadGroups(props.threads);
   const {
@@ -541,7 +542,7 @@ export function HomeScreen(props: HomeScreenProps) {
     olderSettledFailed,
   } = useThreadList({
     chatFilters,
-    viewedKey,
+    heldChat,
     threads: props.threads,
     pendingTasks: props.pendingTasks,
     environmentId: props.selectedEnvironmentId,
@@ -574,8 +575,10 @@ export function HomeScreen(props: HomeScreenProps) {
   // A row listed for a message match opens the thread at that message, by
   // tap or by shortcut.
   const selectThread = (thread: EnvironmentThreadShell) => {
-    if (chatFilters?.view === "needs")
-      setViewedKey(scopedThreadKey(thread.environmentId, thread.id));
+    if (chatFilters)
+      setHeldChat(
+        holdOpenChat(heldChat, scopedThreadKey(thread.environmentId, thread.id), [thread]),
+      );
     const key = threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id });
     const messageId = contentOnlyThreadKeys.has(key)
       ? threadSearchMatchByKey.get(key)?.messageId
@@ -1037,7 +1040,7 @@ export function HomeScreen(props: HomeScreenProps) {
         <ChatFilters
           filters={chatFilters}
           count={threadListLayout.needsCount ?? 0}
-          onSwitch={() => setViewedKey(null)}
+          onSwitch={() => setHeldChat(null)}
         />
       ) : null}
       {Platform.OS === "ios" && workspace ? (

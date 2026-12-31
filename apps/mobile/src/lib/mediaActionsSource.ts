@@ -17,6 +17,8 @@ export type MediaActionsSource = {
   readonly name: string;
   readonly mimeType: string;
   readonly sourceIdentifier?: string;
+  /** Offered where the media is listed away from the message it belongs to. */
+  readonly onShowInChat?: () => void;
 } & (
   | { readonly uri: string }
   | { readonly attachment: FileBackedComposerAttachment }

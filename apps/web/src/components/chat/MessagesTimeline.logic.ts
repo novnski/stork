@@ -1,5 +1,16 @@
-import { hasChatMessageActions } from "@novnski/client-runtime/work-log/thread-feed";
-import { deriveThreadActivity } from "@novnski/client-runtime/work-log/thread-activity";
+import {
+  conversationGroupStart,
+  hasChatMessageActions,
+} from "@novnski/client-runtime/work-log/thread-feed";
+import {
+  chatRequestPresence,
+  deriveThreadActivity,
+} from "@novnski/client-runtime/work-log/thread-activity";
+import {
+  chatTrailGroups,
+  chatTrailKind,
+  insertChatTrail,
+} from "@novnski/client-runtime/work-log/chat-trail";
 import * as DateTime from "effect/DateTime";
 import { type M, mSource, msg, plural, part } from "gt-react";
 import {
@@ -86,10 +97,7 @@ import {
 import type { WorktreeSetupSnapshot } from "@novnski/contracts/worktreeSetup";
 import type { ThreadRunSummary } from "@novnski/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@novnski/client-runtime/state/threads";
-import type {
-  ChatPresenceIcon,
-  ChatPresencePhase,
-} from "@novnski/client-runtime/work-log/thread-activity";
+import type { ChatPresencePhase } from "@novnski/client-runtime/work-log/thread-activity";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
 import { resolveAcvilaMcpToolDefinition } from "@novnski/shared/acvilaMcpToolPresentation";
 import { compactDynamicToolOutput } from "@novnski/shared/toolOutput";
@@ -602,6 +610,38 @@ export function timelineRowHistoryEndOrdinal(row: MessagesTimelineRow): number |
   }
 }
 
+/** The row that shows an item, or the closest one before it when this view leaves the item out. */
+export function timelineRowIndexOfItem(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  timelineEntries: ReadonlyArray<TimelineEntry>,
+  itemId: string,
+): number {
+  const shown = rows.findIndex((row) =>
+    row.kind === "viewed-images"
+      ? row.images.some((image) => image.itemId === itemId)
+      : row.id === itemId || (row.kind === "message" && row.projectedItem?.item.id === itemId),
+  );
+  if (shown >= 0) return shown;
+  const at = timelineEntryOfItem(timelineEntries, itemId)?.createdAt;
+  return at === undefined
+    ? -1
+    : rows.findLastIndex(
+        (row) => row.createdAt !== null && row.createdAt <= at && row.kind !== "chat-presence",
+      );
+}
+
+export function timelineEntryOfItem(
+  timelineEntries: ReadonlyArray<TimelineEntry>,
+  itemId: string,
+): TimelineEntry | undefined {
+  return timelineEntries.find(
+    (entry) =>
+      entry.id === itemId ||
+      (entry.kind === "work" && entry.entry.id === itemId) ||
+      (entry.kind === "message" && entry.projectedItem?.item.id === itemId),
+  );
+}
+
 function timelineEntryHistoryOrdinal(entry: TimelineEntry | undefined): number | undefined {
   if (entry?.kind === "work") return entry.entry.projectedItem?.item.ordinal;
   if (entry?.kind === "message" || entry?.kind === "event") {
@@ -679,6 +719,17 @@ type MessagesTimelineRowContent =
       id: string;
       createdAt: string;
       images: ReadonlyArray<ViewedImage>;
+    }
+  | {
+      /** The agent's thinking between two messages, shown in conversation-first "chat" mode. */
+      kind: "thoughts";
+      id: string;
+      createdAt: string;
+      entries: ReadonlyArray<WorkLogEntry>;
+      groupId: string;
+      expanded: boolean;
+      groupedWithNext?: boolean;
+      groupedWithPrevious?: boolean;
     }
   | {
       kind: "turn-fold";
@@ -799,9 +850,9 @@ type MessagesTimelineRowContent =
       runId: RunId | null;
       phase: ChatPresencePhase;
       label: string;
-      icon: ChatPresenceIcon;
-      activeSubagentCount: number;
       activeToolEntry?: WorkLogEntry | undefined;
+      groupedWithNext?: boolean;
+      groupedWithPrevious?: boolean;
     };
 
 export interface StableMessagesTimelineRowsState {
@@ -836,6 +887,45 @@ function viewedImagesRows(
   return images.length === 0
     ? []
     : [{ kind: "viewed-images", id: `${groupId}:viewed-images`, createdAt, images }];
+}
+
+/** Adds the thinking and images the chat view keeps to its conversation rows. */
+function withChatTrail(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  timelineEntries: ReadonlyArray<TimelineEntry>,
+  expandedWorkGroupIds: ReadonlySet<string> | undefined,
+): MessagesTimelineRow[] {
+  const groups = chatTrailGroups<WorkLogEntry>({
+    steps: settleSupersededReasoning(timelineEntries).map((entry) =>
+      entry.kind === "work" && chatTrailKind(entry.entry) !== null
+        ? { work: entry.entry }
+        : { rowId: entry.id },
+    ),
+    kindOf: chatTrailKind,
+    rowIds: rows.map((row) => row.id),
+  });
+  return insertChatTrail(rows, groups, ({ kind, work }): MessagesTimelineRow => {
+    const { id, createdAt } = work[0]!;
+    const groupId = workGroupId(id);
+    const historyEndOrdinal = work.at(-1)!.projectedItem?.item.ordinal;
+    return kind === "images"
+      ? {
+          kind: "viewed-images",
+          id: `${groupId}:viewed-images`,
+          createdAt,
+          historyEndOrdinal,
+          images: workEntriesViewedImages(work),
+        }
+      : {
+          kind: "thoughts",
+          id: `${groupId}:thoughts`,
+          createdAt,
+          historyEndOrdinal,
+          entries: work,
+          groupId,
+          expanded: expandedWorkGroupIds?.has(groupId) ?? false,
+        };
+  });
 }
 
 export function resolveAssistantMessageCopyState({
@@ -1931,8 +2021,9 @@ function timelineRowEntries(
   } else if (visibility === "chat") {
     shown = entries.filter((entry) => {
       if (entry.kind === "message") return true;
-      if (entry.kind === "event") return true;
       if (entry.kind !== "work") return true;
+      // A finished background job is news for the agent, whose next message says what came of it.
+      if (entry.entry.itemType === "notification") return false;
       return workShownAsFinalAnswerOnly(entry, input.pendingApprovalRequestIds);
     });
   } else if (visibility !== "showAll") {
@@ -2055,18 +2146,22 @@ export function deriveMessagesTimelineRows(
         availableRevertTurnCounts: input.availableRevertTurnCounts,
       })
     : new Map<MessageId, number>();
-  const nextRows: MessagesTimelineRow[] = [];
+  let nextRows: MessagesTimelineRow[] = [];
   const pendingSecrets: MessagesTimelineRow[] = [];
   const terminalAssistantMessageIds = deriveTerminalAssistantMessageIds(timelineEntries);
   const failedRunIds = failedTimelineRunIds(timelineEntries, input.latestRun ?? null);
   const liveSubagentEntryIds = liveSubagentCardEntryIds(timelineEntries);
   const retainedAssistantReplyIds = retainedAssistantReplyEntryIds(timelineEntries);
-  const supersededFoldsByAnchorEntryId = deriveSupersededAttemptFolds(
-    timelineEntries,
-    failedRunIds,
-    liveSubagentEntryIds,
-    retainedAssistantReplyIds,
-  );
+  const chatMode = input.toolCallVisibility === "chat";
+  // A message already in the chat stays there when a later one cuts its reply off.
+  const supersededFoldsByAnchorEntryId: ReadonlyMap<string, SupersededAttemptFold> = chatMode
+    ? new Map()
+    : deriveSupersededAttemptFolds(
+        timelineEntries,
+        failedRunIds,
+        liveSubagentEntryIds,
+        retainedAssistantReplyIds,
+      );
   const supersededWorkItemIds = new Set(
     [...supersededFoldsByAnchorEntryId.values()].flatMap((fold) => fold.deferredWorkItemIds),
   );
@@ -2080,7 +2175,6 @@ export function deriveMessagesTimelineRows(
     input.latestRun ?? null,
     activeVisualResponseRunIds,
   );
-  const chatMode = input.toolCallVisibility === "chat";
   const activitySummary =
     chatMode && input.activityItems
       ? deriveThreadActivity(input.activityItems, { resolve })
@@ -2984,6 +3078,10 @@ export function deriveMessagesTimelineRows(
     });
   }
 
+  if (chatMode) {
+    nextRows = withChatTrail(nextRows, input.timelineEntries, input.expandedWorkGroupIds);
+  }
+
   const setupHandedOff =
     input.worktreeSetup !== null &&
     input.worktreeSetup !== undefined &&
@@ -3055,11 +3153,14 @@ export function deriveMessagesTimelineRows(
   if (input.isWorking && !hasWorkingRow && activeTurnHeaderIndex === timelineEntries.length) {
     appendWorkingRow();
   }
+  let chatPresence: Extract<MessagesTimelineRow, { kind: "chat-presence" }> | null = null;
   if (
     input.isWorking &&
     input.latestRun?.turnEnded !== true &&
     workingAgents?.expanded !== false &&
-    !replyIsStreaming &&
+    // The chat view keeps its status row under a streaming reply: a row that left for each message
+    // and came back between two would shift the end of the chat every time.
+    (chatMode || !replyIsStreaming) &&
     !setupOwnsWorkingSlot &&
     !hasActiveCompaction &&
     !compactionOnlyRunFinished &&
@@ -3068,8 +3169,6 @@ export function deriveMessagesTimelineRows(
     if (chatMode) {
       const rawTailBoundary = lastResponseBoundaryIndex(input.timelineEntries);
       let runningTool: WorkLogEntry | undefined;
-      let latestCompletedTool: WorkLogEntry | undefined;
-      let latestThought: string | null = null;
       let activeSubagentCount = 0;
       for (let i = input.timelineEntries.length - 1; i > rawTailBoundary; i -= 1) {
         const candidate = input.timelineEntries[i]!;
@@ -3083,78 +3182,38 @@ export function deriveMessagesTimelineRows(
         }
         if (candidate.kind !== "work") continue;
         const w = candidate.entry;
-        if (w.itemType === "reasoning") {
-          if (latestThought === null && w.detail?.trim()) {
-            const line = liveThoughtLine(w.detail);
-            if (line) latestThought = line;
-          }
-          continue;
-        }
+        // A thought becomes a bubble once it is finished; until then the agent is only thinking.
+        if (w.itemType === "reasoning") continue;
         if (w.itemType === "notification" || w.itemType === "system_notice") continue;
-        if (workEntryIsActiveTurnActivity(w) && runningTool === undefined) {
-          runningTool = w;
-        } else if (latestCompletedTool === undefined) {
-          latestCompletedTool = w;
-        }
+        if (workEntryIsActiveTurnActivity(w)) runningTool ??= w;
       }
-      const presence: Extract<MessagesTimelineRow, { kind: "chat-presence" }> = (() => {
+      const status = (): { phase: ChatPresencePhase; label: string } => {
+        if (replyIsStreaming) return { phase: "writing", label: resolve(msg("Writing")) };
         if (runningTool !== undefined) {
-          const action = toolGroupAction(runningTool);
-          const icon: ChatPresenceIcon =
-            runningTool.itemType === "command_execution"
-              ? "command"
-              : action === "edit"
-                ? "edit"
-                : action === "read"
-                  ? "read"
-                  : action === "search" ||
-                      action === "file-search" ||
-                      action === "code-search" ||
-                      action === "unspecified-search"
-                    ? "search"
-                    : runningTool.itemType === "web_search"
-                      ? "globe"
-                      : "wrench";
-          return {
-            kind: "chat-presence",
-            id: LIVE_ACTIVITY_ROW_ID,
-            createdAt: input.activeTurnStartedAt ?? null,
-            runId: unsettledRunId,
-            phase: "tool",
-            label: liveWorkEntryLabel(runningTool, undefined, true, resolve),
-            icon,
-            activeSubagentCount,
-            activeToolEntry: runningTool,
-          };
+          return (
+            chatRequestPresence(runningTool.itemType, resolve) ?? {
+              phase: "tool",
+              label: liveWorkEntryLabel(runningTool, undefined, true, resolve),
+            }
+          );
         }
-        if (activeSubagentCount > 0) {
-          return {
-            kind: "chat-presence",
-            id: LIVE_ACTIVITY_ROW_ID,
-            createdAt: input.activeTurnStartedAt ?? null,
-            runId: unsettledRunId,
-            phase: "waiting-subagents",
-            label: waitingOnSubagentsLabel(activeSubagentCount, resolve),
-            icon: "agent",
-            activeSubagentCount,
-          };
-        }
-        return {
-          kind: "chat-presence",
-          id: LIVE_ACTIVITY_ROW_ID,
-          createdAt: input.activeTurnStartedAt ?? null,
-          runId: unsettledRunId,
-          phase: "thinking",
-          label:
-            latestThought ??
-            (latestCompletedTool !== undefined
-              ? resolve(msg("Putting it together"))
-              : resolve(msg("Mulling it over"))),
-          icon: "dots",
-          activeSubagentCount,
-        };
-      })();
-      nextRows.push(presence);
+        return activeSubagentCount > 0
+          ? {
+              phase: "waiting-subagents",
+              label: waitingOnSubagentsLabel(activeSubagentCount, resolve),
+            }
+          : { phase: "thinking", label: resolve(msg("Thinking")) };
+      };
+      const { phase, label } = status();
+      chatPresence = {
+        kind: "chat-presence",
+        id: LIVE_ACTIVITY_ROW_ID,
+        createdAt: input.activeTurnStartedAt ?? null,
+        runId: unsettledRunId,
+        phase,
+        label,
+        ...(phase === "tool" && runningTool ? { activeToolEntry: runningTool } : {}),
+      };
     } else {
       const failedGroupAnchor = latestToolFailed ? activeWorkAnchor : undefined;
       if (failedGroupAnchor) {
@@ -3200,6 +3259,8 @@ export function deriveMessagesTimelineRows(
       revertTurnCount: revertTurnCountByUserMessageId.get(steer.message.id),
     });
   }
+  // Typing goes last, under a message the agent has yet to read.
+  if (chatPresence !== null) nextRows.push(chatPresence);
   const withSummaries = attachCreatedThreadSummaries(
     nextRows,
     timelineEntries,
@@ -3207,18 +3268,41 @@ export function deriveMessagesTimelineRows(
     terminalAssistantMessageIds,
   );
   const result = chatMode ? withSummaries : attachTrailingToolGroupsToAssistant(withSummaries);
+  const joinsNext = (index: number) =>
+    chatMode &&
+    isAgentBubbleRow(result[index]) &&
+    isAgentBubbleRow(result[index + 1]) &&
+    conversationGroupStart(result, index + 1) === null;
   return result.map((row, index) => {
-    if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
-      return { ...row, continuesWorkLog: true };
+    if (row.kind === "message" && row.message.role === "user") {
+      const grouping = resolveUserMessageGrouping(
+        groupingMessage(row),
+        groupingMessage(result[index - 1]),
+        groupingMessage(result[index + 1]),
+      );
+      return grouping.groupedWithNext || grouping.groupedWithPrevious
+        ? { ...row, ...grouping }
+        : row;
     }
-    if (row.kind !== "message" || row.message.role !== "user") return row;
-    const grouping = resolveUserMessageGrouping(
-      groupingMessage(row),
-      groupingMessage(result[index - 1]),
-      groupingMessage(result[index + 1]),
-    );
-    return grouping.groupedWithNext || grouping.groupedWithPrevious ? { ...row, ...grouping } : row;
+    if (isAgentBubbleRow(row)) {
+      const groupedWithNext = joinsNext(index);
+      const groupedWithPrevious = joinsNext(index - 1);
+      return groupedWithNext || groupedWithPrevious
+        ? { ...row, groupedWithNext, groupedWithPrevious }
+        : row;
+    }
+    return timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])
+      ? { ...row, continuesWorkLog: true }
+      : row;
   });
+}
+
+function isAgentBubbleRow(
+  row: MessagesTimelineRow | undefined,
+): row is Extract<MessagesTimelineRow, { kind: "message" | "thoughts" | "chat-presence" }> {
+  if (row === undefined) return false;
+  if (row.kind === "message") return row.message.role === "assistant";
+  return row.kind === "thoughts" || row.kind === "chat-presence";
 }
 
 function groupingMessage(row: MessagesTimelineRow | undefined) {
@@ -3492,7 +3576,10 @@ function replaceStreamingMessageRows(
   });
   // Only a live row holds thinking without deriving a label from its text. Settled
   // groups, folded turns, and work toggles summarize it, so they need the full rebuild.
-  for (const id of thoughts.keys()) if (!patchedLiveThoughtIds.has(id)) return null;
+  // The chat view shows a thought once it is finished, so its growing text changes no row.
+  if (input.toolCallVisibility !== "chat") {
+    for (const id of thoughts.keys()) if (!patchedLiveThoughtIds.has(id)) return null;
+  }
   return rows;
 }
 
@@ -3634,6 +3721,16 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
     case "proposed-plan":
       return a.proposedPlan === (b as typeof a).proposedPlan;
 
+    case "thoughts": {
+      const bt = b as typeof a;
+      return (
+        a.expanded === bt.expanded &&
+        a.groupedWithNext === bt.groupedWithNext &&
+        a.groupedWithPrevious === bt.groupedWithPrevious &&
+        sameWorkEntries(a.entries, bt.entries)
+      );
+    }
+
     case "viewed-images": {
       const bv = b as typeof a;
       return (
@@ -3642,6 +3739,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.images.every(
           (image, index) =>
             image.path === bv.images[index]?.path &&
+            image.itemId === bv.images[index]?.itemId &&
             image.pending === bv.images[index]?.pending &&
             image.dimensions === bv.images[index]?.dimensions,
         )
@@ -3682,9 +3780,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.runId === bp.runId &&
         a.phase === bp.phase &&
         a.label === bp.label &&
-        a.icon === bp.icon &&
-        a.activeSubagentCount === bp.activeSubagentCount &&
-        a.activeToolEntry === bp.activeToolEntry
+        a.activeToolEntry === bp.activeToolEntry &&
+        a.groupedWithPrevious === bp.groupedWithPrevious
       );
     }
 

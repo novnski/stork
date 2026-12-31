@@ -113,6 +113,8 @@ export interface TimelineRowSharedState {
   chatMode?: boolean;
   onOpenActivity?: ((runId?: RunId | null, tab?: "activity" | "library") => void) | undefined;
   workGroupViewState: WorkGroupViewState;
+  /** The step the reader just jumped to from the library, marked until they move on. */
+  revealedItemId: string | null;
 }
 
 export interface TimelineRowActivityState {

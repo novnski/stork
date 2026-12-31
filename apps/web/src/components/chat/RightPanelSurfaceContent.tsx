@@ -106,7 +106,7 @@ interface RightPanelSurfaceContentProps {
   readonly files: RightPanelFileProps;
   readonly sideChatParentPanel: SideChatParentPanel;
   readonly onOpenRelatedThread?: ((id: ScopedThreadRef["threadId"]) => void) | undefined;
-  readonly onRevealVisual?: ((id: string) => void) | undefined;
+  readonly onRevealItem?: ((itemId: string) => void) | undefined;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onImageExpand?:
     | ((preview: import("./ExpandedImagePreview").ExpandedImagePreview) => void)
@@ -421,7 +421,7 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
           threadRef={threadRef}
           workspaceRoot={props.files.workspaceRoot}
           onOpenRelatedThread={props.onOpenRelatedThread}
-          onRevealVisual={props.onRevealVisual}
+          onRevealItem={props.onRevealItem}
           onImageExpand={props.onImageExpand}
         />
       );

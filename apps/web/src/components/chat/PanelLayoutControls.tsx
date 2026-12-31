@@ -25,6 +25,8 @@ const THREAD_PANEL_HEADER_INSET_PX = 12;
 
 export interface PanelLayoutControlsProps {
   activityOpen?: boolean;
+  /** Commands or tasks still run for the thread, and only the overview lists them. */
+  workInOverview?: boolean | undefined;
   onOpenOverview?: (() => void) | undefined;
   showThreadPanelControl?: boolean;
   showRightPanelControl?: boolean;
@@ -43,6 +45,7 @@ export interface PanelLayoutControlsProps {
 export const PanelLayoutControls = memo(function PanelLayoutControls({
   activityOpen,
   onOpenOverview,
+  workInOverview = false,
   showThreadPanelControl = true,
   showRightPanelControl = true,
   threadPanelOpen,
@@ -124,16 +127,24 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       {onOpenOverview && !rightPanelOpen ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
-          label={gt`Overview`}
+          label={workInOverview ? gt`Overview · work running` : gt`Overview`}
           side="bottom"
         >
           <Button
             variant="titlebar"
             size="icon-titlebar"
             onClick={onOpenOverview}
-            aria-label={gt`Overview`}
+            aria-label={workInOverview ? gt`Overview · work running` : gt`Overview`}
           >
-            <ActivityIcon aria-hidden className="size-4.5" />
+            <span className="relative">
+              <ActivityIcon aria-hidden className="size-4.5" />
+              {workInOverview ? (
+                <span
+                  aria-hidden
+                  className="absolute -end-1 -top-1 size-2 rounded-full bg-info ring-2 ring-background"
+                />
+              ) : null}
+            </span>
           </Button>
         </SharedTooltipTrigger>
       ) : null}

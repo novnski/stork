@@ -108,6 +108,21 @@ export function useAssetUrlRefresh(
   };
 }
 
+/** How many of `resources` the host will not serve, such as files deleted since. */
+export function useRefusedAssetCount(
+  environmentId: EnvironmentId,
+  resources: ReadonlyArray<AssetResource>,
+): number {
+  const connected = usePreparedConnection(environmentId)._tag === "Some";
+  const refused = useAtomValue(
+    assetEnvironment.createUrls({ environmentId, resources }),
+    (results) =>
+      results.filter((result) => AsyncResult.isFailure(result) && !result.waiting).length,
+  );
+  // Without a connection every request fails, which says nothing about the files.
+  return connected ? refused : 0;
+}
+
 export function useAssetUrls(
   environmentId: EnvironmentId,
   resources: ReadonlyArray<AssetResource>,

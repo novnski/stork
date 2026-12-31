@@ -405,7 +405,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
 import { useRemoteOpenState } from "~/remoteOpen";
 import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
 import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
-import { ActivityDetailsContext } from "../chatActivityHighlightStore";
+import { ActivityDetailsContext, ActivityWorkContext } from "../chatActivityHighlightStore";
 import {
   PanelLayoutControls,
   type PanelLayoutControlsProps,
@@ -501,6 +501,7 @@ import {
 } from "./chat/useSystemComposerBanners";
 import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransition";
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
+import { revealTimelineItem } from "./chat/timelineRevealStore";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
 import {
   isCompactCommandMessage,
@@ -2954,7 +2955,8 @@ export default function ChatView(props: ChatViewProps) {
     activeBranchMismatchKey,
     attentionNow,
     stopAgents,
-    workNow,
+    stoppingNow,
+    backgroundNow,
     childInputNow,
     goalNow,
     handleSwitchCheckoutToThread,
@@ -3949,6 +3951,9 @@ export default function ChatView(props: ChatViewProps) {
   ]);
 
   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
+  // Between messages only the typing bubble says that work is running; what runs is in Activity.
+  const workInActivity = useClientSettings((settings) => settings.toolCallVisibility) === "chat";
+  const workNow = stoppingNow ?? (isServerThread && workInActivity ? null : backgroundNow);
   const hasThreadNow =
     agentReplies !== null || attentionNow !== null || workNow !== null || goalNow !== null;
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
@@ -4108,18 +4113,9 @@ export default function ChatView(props: ChatViewProps) {
       onBackToSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined}
       onImageExpand={onExpandTimelineImageStable}
       onOpenRelatedThread={onOpenRelatedThreadStable}
-      onRevealVisual={(id) => {
-        const list = legendListRef.current;
-        if (!list) return;
-        const index = list
-          .getState()
-          .data.findIndex(
-            (row: unknown) =>
-              typeof row === "object" && row !== null && "id" in row && row.id === id,
-          );
-        if (index < 0) return;
+      onRevealItem={(itemId) => {
         if (shouldUsePlanSidebarSheet) closePreviewPanelStable();
-        void list.scrollToIndex({ index, viewPosition: 0.5, animated: false });
+        revealTimelineItem(scopedThreadKey(activeThreadRef), itemId);
       }}
       onOpenInMainView={openSurfaceInMainView}
       terminal={{
@@ -4182,6 +4178,7 @@ export default function ChatView(props: ChatViewProps) {
       showThreadPanelControl={!isServerThread && !inlineRightPanelOwnsTitleBar}
       activityOpen={rightPanelOpen && activeRightPanelSurface?.kind === "activity"}
       onOpenOverview={isServerThread ? () => addActivitySurfaceStable() : undefined}
+      workInOverview={workInActivity && backgroundNow !== null}
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
@@ -4809,7 +4806,7 @@ export default function ChatView(props: ChatViewProps) {
                                 defaultRuntimeMode={defaultRuntimeMode}
                                 lockedProvider={modelPickerLockedProvider}
                                 providerStatuses={providerStatuses as ServerProvider[]}
-                                providerCatalogKnown={serverConfig !== null}
+                                providerCatalogKnown={serverConfig !== null && !threadDetailLoading}
                                 activeProjectDefaultModelSelection={
                                   activeProjectDefaultModelSelection
                                 }
@@ -5057,7 +5054,7 @@ export default function ChatView(props: ChatViewProps) {
           sideChatDisabledReason={sideChatDisabledReason}
         >
           <ActivityDetailsContext value={isServerThread ? detailsPanel : null}>
-            {rightPanelContent}
+            <ActivityWorkContext value={backgroundNow}>{rightPanelContent}</ActivityWorkContext>
           </ActivityDetailsContext>
         </ChatRightPanel>
       ) : null}

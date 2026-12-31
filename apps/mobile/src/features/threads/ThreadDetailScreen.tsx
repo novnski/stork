@@ -63,11 +63,11 @@ import {
 } from "../../lib/reserved-regions";
 import type { AssistantCitation } from "@novnski/contracts/assistantCitations";
 import { AuthOrchestrationOperateScope } from "@novnski/contracts/auth";
-import type {
-  EnvironmentId,
+import {
+  type EnvironmentId,
   MessageId,
-  RuntimeRequestId,
-  RunId,
+  type RuntimeRequestId,
+  type RunId,
 } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import {
@@ -189,6 +189,7 @@ import { scopedThreadKey } from "../../lib/scopedEntities";
 import {
   finishThreadMessageJump,
   pendingThreadMessageJump,
+  requestThreadMessageJump,
   subscribeThreadMessageJump,
 } from "./threadMessageJump";
 import {
@@ -1139,9 +1140,9 @@ function ThreadDetailBody(
     () => (rows: ReadonlyArray<ThreadStructureVisibleTurnItem>) =>
       rows.some(({ item }) => {
         if (item.type === "user_message" || item.type === "assistant_message") {
-          return item.messageId === jumpMessageId;
+          if (item.messageId === jumpMessageId) return true;
         }
-        return item.type === "proposed_plan" && String(item.id) === String(jumpMessageId);
+        return String(item.id) === String(jumpMessageId);
       }),
     [jumpMessageId],
   );
@@ -2427,6 +2428,10 @@ function ThreadDetailBody(
           activeRunId={props.selectedThread.source.activeRunId ?? null}
           isWorking={props.activeThreadBusy}
           workspaceRoot={props.threadCwd}
+          onShowInChat={(itemId) => {
+            setActivitySheetOpen?.(false);
+            requestThreadMessageJump(selectedThreadKey, MessageId.make(itemId));
+          }}
           onClose={() => setActivitySheetOpen?.(false)}
         />
       ) : null}

@@ -19,7 +19,7 @@ import {
   isListedThreadLineage,
   isProviderNativeSubagentThread,
 } from "@novnski/contracts/orchestrationV2";
-import { sidebarChats, type ChatHeading } from "./sidebarChats.ts";
+import { sidebarChats, type ChatHeading, type HeldChat } from "./sidebarChats.ts";
 import type { SidebarChatFilters, SnoozePresetSetting } from "@novnski/contracts/settings";
 import { foldSearchQuery } from "@novnski/shared/paletteSearch";
 import * as Schema from "effect/Schema";
@@ -1261,7 +1261,7 @@ const NO_CONTENT_ONLY_KEYS: ReadonlySet<string> = new Set();
 
 export function buildThreadListItems(input: {
   readonly chatFilters?: SidebarChatFilters | null | undefined;
-  readonly viewedKey?: string | null | undefined;
+  readonly heldChat?: HeldChat | null | undefined;
   readonly pendingOrder?: PendingThreadOrder | null;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly environmentId: EnvironmentId | null;
@@ -1336,7 +1336,11 @@ export function buildThreadListItems(input: {
         filters,
         active: source.activeThreads,
         pinned: source.pinnedThreads,
-        viewedKey: input.viewedKey ?? null,
+        held: input.heldChat,
+        // A phone shows the list or the chat, so a held chat is in view only beside its open thread.
+        heldIsViewed:
+          input.selectedThreadKey != null && input.heldChat?.key === input.selectedThreadKey,
+        isWorking: input.isWorking,
       })
     : null;
   const partition = chats

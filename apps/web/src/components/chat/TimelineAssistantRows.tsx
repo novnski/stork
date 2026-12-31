@@ -37,12 +37,23 @@ import {
 import { readEnvironmentThreadsWithFamily, readThreadTurnItems } from "../../state/entities";
 import { useV2ItemSupport } from "../../state/v2ItemSupport";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
-import { MESSAGE_HEADING_LEVEL, MessageAuthorHeading } from "./TimelineRowParts";
+import {
+  agentBubbleCornerClassName,
+  MESSAGE_HEADING_LEVEL,
+  MessageAuthorHeading,
+} from "./TimelineRowParts";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 function hasWideContent(text: string) {
   return /(^|\n)(?:\s*(?:```|~~~|\|)|.*\|.*\n\s*:?-{3}|!\[)/u.test(text);
 }
+
+// Actions with no room beside a bubble show in its corner on hover: a line of their own would hold
+// the gap to the next bubble open.
+const BUBBLE_ACTIONS_CLASS_NAME =
+  "pointer-fine:absolute pointer-fine:end-2 pointer-fine:bottom-1.5 pointer-fine:mt-0 pointer-fine:rounded-full pointer-fine:border pointer-fine:border-border pointer-fine:bg-popover pointer-fine:px-2 pointer-fine:shadow-sm";
+const NARROW_BUBBLE_ACTIONS_CLASS_NAME =
+  "pointer-fine:@max-[52rem]:absolute pointer-fine:@max-[52rem]:end-2 pointer-fine:@max-[52rem]:bottom-1.5 pointer-fine:@max-[52rem]:mb-0 pointer-fine:@max-[52rem]:rounded-full pointer-fine:@max-[52rem]:border pointer-fine:@max-[52rem]:border-border pointer-fine:@max-[52rem]:bg-popover pointer-fine:@max-[52rem]:px-2 pointer-fine:@max-[52rem]:shadow-sm";
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
@@ -58,12 +69,15 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const messageText = emptyResponse && !row.suppressEmptyResponse ? gt`(empty response)` : text;
   const wideContent = hasWideContent(text);
   const useBubbleCard = ctx.chatMode === true && (!emptyResponse || !row.suppressEmptyResponse);
+  // In a narrow chat a longer reply leaves no room for its actions beside it.
+  const fillsLane = useBubbleCard && text.length > 56;
 
   return (
     <>
       <div
         className={cn(
           "relative min-w-0",
+          fillsLane && "@max-[52rem]:w-fit @max-[52rem]:max-w-full",
           !ctx.chatMode && "px-1 py-0.5",
           useBubbleCard && !wideContent && "flex flex-wrap items-end",
         )}
@@ -73,7 +87,10 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
           data-thread-find-text="true"
           className={cn(
             useBubbleCard &&
-              "chat-response w-fit shrink-0 min-w-0 rounded-3xl rounded-bl-md bg-card px-4 py-3 leading-relaxed",
+              cn(
+                "chat-response w-fit shrink-0 min-w-0 chat-bubble px-4 py-3 leading-relaxed",
+                agentBubbleCornerClassName(row),
+              ),
             useBubbleCard &&
               (wideContent
                 ? "w-full max-w-full"
@@ -147,9 +164,12 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             className={cn(
               "mt-1",
               useBubbleCard &&
-                !wideContent &&
-                row.projectedItem?.item.status === "completed" &&
-                "max-w-full shrink-0 ps-2 pointer-fine:mb-1.5 pointer-fine:mt-0",
+                (wideContent
+                  ? BUBBLE_ACTIONS_CLASS_NAME
+                  : row.projectedItem?.item.status === "completed" && [
+                      "max-w-full shrink-0 ps-2 pointer-fine:mt-0 pointer-fine:mb-1.5",
+                      fillsLane && NARROW_BUBBLE_ACTIONS_CLASS_NAME,
+                    ]),
             )}
             projectedItem={row.projectedItem}
             message={row.message}

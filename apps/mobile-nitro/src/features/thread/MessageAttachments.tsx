@@ -189,6 +189,8 @@ export function UserMessageMedia(props: {
   readonly threadRef: ScopedThreadRef;
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly maxWidth: number;
+  /** A message's media sits on the sender's side; a library lists it from the start. */
+  readonly align?: "flex-start" | "flex-end";
 }) {
   const theme = useTheme();
   const views = useState<ThumbnailViews>(() => new Map())[0];
@@ -244,7 +246,7 @@ export function UserMessageMedia(props: {
   }
 
   return (
-    <View layout={{ alignItems: "flex-end", gap: 8 }}>
+    <View layout={{ alignItems: props.align ?? "flex-end", gap: 8 }}>
       {attachments.map((attachment) =>
         isImageAttachment(attachment) ? (
           <View

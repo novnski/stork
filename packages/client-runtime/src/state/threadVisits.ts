@@ -21,6 +21,7 @@ import * as EnvironmentShells from "./environmentShells.ts";
 import { type AtomCommand, runAtomCommand } from "./runtime.ts";
 import { selectThreadShell } from "./threadShell.ts";
 import { type ThreadOpenLedger, ThreadOpens } from "./threadSearch.ts";
+import { isMarkedUnread } from "./threadStatus.ts";
 
 // During an active turn the thread's updatedAt advances several times per
 // second, and every server-side visit is a full command dispatch plus a
@@ -133,16 +134,9 @@ function startThreadVisitTracker(hooks: ThreadVisitTrackerHooks) {
   };
 
   // A lost-ack open followed by a mark-unread looks like another device's open of an
-  // older shell; only the server's rewind to 1ms before the latest completion tells them apart.
-  const markedUnread = (currentShell: VisitedShell | null) => {
-    const completedAt = currentShell?.latestRun?.completedAt;
-    const lastVisitedAt = currentShell?.lastVisitedAt;
-    return (
-      completedAt != null &&
-      lastVisitedAt != null &&
-      Date.parse(lastVisitedAt) === Date.parse(completedAt) - 1
-    );
-  };
+  // older shell; only the server's rewind tells them apart.
+  const markedUnread = (currentShell: VisitedShell | null) =>
+    currentShell !== null && isMarkedUnread(currentShell);
 
   const openConfirmedByShell = (
     currentShell: VisitedShell | null,

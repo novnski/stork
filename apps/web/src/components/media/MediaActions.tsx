@@ -45,6 +45,8 @@ export interface MediaActionSource {
   readonly reference?: MediaReference;
   readonly asset?: { readonly environmentId: EnvironmentId; readonly resource: AssetResource };
   readonly onOpenFile?: () => void;
+  /** Offered where the media is listed away from the message it belongs to. */
+  readonly onShowInChat?: () => void;
 }
 
 function mediaFileName(source: MediaActionSource): string {
@@ -186,6 +188,7 @@ export function MediaActions({
         Boolean(focusedClipboard()?.write) &&
         typeof ClipboardItem !== "undefined";
       const items: ContextMenuItem<MediaActionId>[] = [];
+      if (source.onShowInChat) items.push({ id: "show-in-chat", label: m(msg("Show in chat")) });
       if (reference?.kind === "file") {
         items.push({ id: "copy-full-path", label: m(msg("Copy full path")) });
         if (reference.relativePath)
@@ -217,6 +220,10 @@ export function MediaActions({
 
       const action = await api.contextMenu.show(items, position, menuSource);
       if (!action) return;
+      if (action === "show-in-chat") {
+        source.onShowInChat?.();
+        return;
+      }
       failureTitle =
         action === "copy-full-path"
           ? m(msg("Could not copy full path"))

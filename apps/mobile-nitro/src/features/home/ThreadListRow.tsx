@@ -1187,7 +1187,7 @@ function ThreadGroupRail(props: {
 }
 
 export interface ThreadRowData {
-  readonly onViewed?: ((key: string) => void) | undefined;
+  readonly onOpen?: ((thread: EnvironmentThreadShell) => void) | undefined;
   readonly item: ThreadListThreadRow;
   readonly context: ThreadRowContext;
   /** The thread jump shortcut, while its modifier is held. */
@@ -1196,7 +1196,7 @@ export interface ThreadRowData {
 
 export function threadRowsEqual(left: ThreadRowData, right: ThreadRowData): boolean {
   return (
-    left.onViewed === right.onViewed &&
+    left.onOpen === right.onOpen &&
     left.jumpHint === right.jumpHint &&
     threadListRowsAreEqual(left.item, right.item) &&
     threadRowContextsEqual(left.context, right.context)
@@ -1523,7 +1523,7 @@ function ThreadListRowView(props: ThreadRowData) {
   const hostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
   const projectTitle = project?.title ?? "";
   const openThread = () => {
-    props.onViewed?.(`${thread.environmentId}:${thread.id}`);
+    props.onOpen?.(thread);
     rememberActiveThreadSearch();
     const release = warmThread({ environmentId: thread.environmentId, threadId: thread.id });
     selectSplitDetail<DetailRoutes, "Thread">(navigation, splitRole, "Thread", {

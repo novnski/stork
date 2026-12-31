@@ -151,10 +151,11 @@ import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAnd
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
 import { readNewThreadProjectRef } from "../lib/newThreadProject";
 import { useClientSettings, updateClientSettings } from "../hooks/useSettings";
-import { sidebarChats } from "@novnski/client-runtime/sidebar-chats";
+import { holdOpenChat, sidebarChats, type HeldChat } from "@novnski/client-runtime/sidebar-chats";
 import type { SidebarChatFilters } from "@novnski/contracts/settings";
 import { SidebarChatTabs, SidebarChatHeading } from "./sidebar/SidebarChatFilters";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
+import { useDocumentViewed } from "../hooks/useDocumentViewed";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import {
   useEnvironmentIdentities,
@@ -452,6 +453,8 @@ interface SidebarThreadPartitionInput {
   readonly workingShelfEnabled: boolean;
   /** Boring mode: folders list active threads by the user's latest message. */
   readonly sortActiveBySend: boolean;
+  /** Whether rows wait out the moment between a run and its continuation. */
+  readonly tracksReturns: boolean;
   // Snooze wakes and the Working shelf's exit grace depend on the clock, so the
   // precise snooze-wake tick and the inbox tracker's expiry version are inputs:
   // a new key repartitions without waking the root on every wall-clock minute.
@@ -536,7 +539,6 @@ function routeThreadOnly(
 // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
 function useSidebarThreads(input: {
   readonly filters: SidebarChatFilters | null;
-  readonly viewedKey: string | null;
   readonly projectScopeKey: string | null;
   readonly scopedProjectKeys: ReadonlySet<string> | null;
   readonly serverConfigs: ReadonlySet<EnvironmentId>;
@@ -616,16 +618,39 @@ function useSidebarThreads(input: {
     optimisticDrop,
     workingShelfEnabled,
     sortActiveBySend: filters !== null || folderGroups !== null,
+    tracksReturns: workingShelfEnabled || filters !== null,
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
+  const documentViewed = useDocumentViewed();
+  const chatOptions = {
+    isWorking: partition.isWorking,
+    ...(localVisits ? { localVisits } : {}),
+  };
+  // Changing the view regroups every chat, so the open one takes its current place again.
+  const [heldChat, setHeldChat] = useState<{
+    readonly view: SidebarChatFilters["view"] | undefined;
+    readonly held: HeldChat | null;
+  }>({ view: filters?.view, held: null });
+  const held = filters
+    ? holdOpenChat(
+        heldChat.view === filters.view ? heldChat.held : null,
+        routeRowThreadKey,
+        threads,
+        chatOptions,
+      )
+    : null;
+  if (held !== heldChat.held || heldChat.view !== filters?.view) {
+    setHeldChat({ view: filters?.view, held });
+  }
   const chats = filters
     ? sidebarChats({
+        ...chatOptions,
         filters,
         active: partition.activeThreads,
         pinned: partition.pinnedThreads,
-        ...(localVisits ? { localVisits } : {}),
-        viewedKey: input.viewedKey === routeRowThreadKey ? input.viewedKey : null,
+        held,
+        heldIsViewed: documentViewed,
       })
     : null;
   const pinnedThreads = chats?.pinned ?? partition.pinnedThreads;
@@ -796,7 +821,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
   } = input;
   const preciseNow = new Date().toISOString();
-  const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
+  const inboxObservation = inboxReturns.observe(input.tracksReturns ? threads : null);
   // Availability gates dragging only; sorting stays consistent across clients.
   const partition = partitionThreadList({
     threads,
@@ -883,6 +908,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     searchableThreads: partition.searchableThreads,
     snoozeNow: preciseNow,
     inboxReturnAt: inboxObservation.returnedAt,
+    isWorking: inboxObservation.isWorking,
   };
 }
 
@@ -1148,7 +1174,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const savedFilters = useClientSettings((settings) => settings.sidebarChatFilters);
   const filters = boringSidebarEnabled ? savedFilters : null;
   const needs = filters?.view === "needs";
-  const [viewedKey, setViewedKey] = useState<string | null>(null);
   const manualProjectOrder = useClientSettings(
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
@@ -1511,6 +1536,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settledThreads,
     visibleThreads,
     inboxReturnAt,
+    isWorking,
     workingShelfEnabled,
     snoozeNow,
     searchableThreads,
@@ -1542,7 +1568,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     activeKeys,
   } = useSidebarThreads({
     filters,
-    viewedKey,
     projectScopeKey,
     scopedProjectKeys,
     serverConfigs,
@@ -1738,7 +1763,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   })();
 
   const navigateToThread = (threadRef: ScopedThreadRef, state?: HistoryState) => {
-    if (needs) setViewedKey(scopedThreadKey(threadRef));
     if (useThreadSelectionStore.getState().selectedThreadKeys.size > 0) {
       clearSelection();
     }
@@ -3897,7 +3921,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 filters={filters}
                 count={chats?.count ?? 0}
                 onChange={(view) => {
-                  setViewedKey(null);
                   clearSelection();
                   scrollSidebarToTop(sidebarContentRef.current);
                   updateClientSettings({ sidebarChatFilters: { ...filters, view } });
@@ -4014,7 +4037,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             )
           ) : null}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
-          {needs && showThreadList && chats?.count === 0 ? (
+          {needs && showThreadList && activeThreads.length === 0 ? (
             <div
               role="status"
               className="px-3 py-6 text-center text-chrome text-sidebar-muted-foreground"
@@ -4137,7 +4160,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const outline = outlines.get(threadKey);
                       const rowVariant = outline
                         ? "outline"
-                        : folderRow || (filters && filters.view !== "projects" && isCard)
+                        : folderRow || (filters && isCard)
                           ? folderRowsMultiline
                             ? "folder-multiline"
                             : "folder"
@@ -4157,11 +4180,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           thread={thread}
                           variant={rowVariant}
                           showChatProject={
-                            !!filters &&
-                            filters.view !== "projects" &&
-                            isCard &&
-                            scopedProjectGroups.length !== 1
+                            !!filters && !folderRow && isCard && scopedProjectGroups.length !== 1
                           }
+                          isFinishing={!!filters && !isThreadWorking(thread) && isWorking(thread)}
                           duplicateTitle={duplicateTitles.has(thread)}
                           lastInGroup={
                             outline?.collapsed === true || outline?.members.at(-1) === thread

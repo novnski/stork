@@ -722,7 +722,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(acvila-m
       rgb(0 0 0 / 92%) 88%,
       black 100%
     ),
-    linear-gradient(black, black), linear-gradient(black, black);
+    linear-gradient(
+      to top,
+      transparent calc(var(--scroll-fade-end, 0px) / 2),
+      black var(--scroll-fade-end, 0px)
+    ),
+    linear-gradient(black, black);
   -webkit-mask-position: top, bottom, right;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size:
@@ -740,7 +745,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(acvila-m
       rgb(0 0 0 / 92%) 88%,
       black 100%
     ),
-    linear-gradient(black, black), linear-gradient(black, black);
+    linear-gradient(
+      to top,
+      transparent calc(var(--scroll-fade-end, 0px) / 2),
+      black var(--scroll-fade-end, 0px)
+    ),
+    linear-gradient(black, black);
   mask-position: top, bottom, right;
   mask-repeat: no-repeat;
   mask-size:
@@ -933,6 +943,45 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(acvila-m
     animation: none;
     opacity: 0;
     will-change: auto;
+  }
+}
+
+@keyframes chat-typing-dot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+/* A light card is as white as the page, which would leave a bubble without an edge. */
+@utility chat-bubble {
+  background-color: color-mix(in srgb, var(--foreground) 7%, var(--background));
+
+  @variant dark {
+    background-color: var(--card);
+  }
+}
+
+@utility chat-bubble-quiet {
+  background-color: color-mix(in srgb, var(--foreground) 4%, var(--background));
+
+  @variant dark {
+    background-color: color-mix(in srgb, var(--card) 60%, transparent);
+  }
+}
+
+@utility chat-typing-dot {
+  animation: chat-typing-dot 1.2s ease-in-out infinite;
+  animation-play-state: var(--visible-animation-state, paused);
+
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    animation: none;
   }
 }
 

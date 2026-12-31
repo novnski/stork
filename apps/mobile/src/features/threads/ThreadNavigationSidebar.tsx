@@ -1,3 +1,4 @@
+import { holdOpenChat, type HeldChat } from "@novnski/client-runtime/sidebar-chats";
 import { ChatFilters, ChatSection } from "../threads/ChatFilters";
 import { createListedThreadGroupsCache } from "@novnski/client-runtime/state/thread-groups";
 import {
@@ -339,7 +340,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     toggleWorkingShelf,
     toggleProjectFolder,
   } = useThreadListShelfPreferences();
-  const [viewedKey, setViewedKey] = useState<string | null>(null);
+  const [heldChat, setHeldChat] = useState<HeldChat | null>(null);
   const [readListedThreadGroups] = useState(createListedThreadGroupsCache);
   const listedThreadGroups = readListedThreadGroups(launchingThreads);
   const {
@@ -385,7 +386,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     olderSettledFailed,
   } = useThreadList({
     chatFilters,
-    viewedKey,
+    heldChat,
     threads: launchingThreads,
     pendingTasks,
     environmentId: options.selectedEnvironmentId,
@@ -492,8 +493,10 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   // A row listed for a message match opens the thread at that message, by
   // tap or by shortcut.
   const handleSelectThread = (thread: EnvironmentThreadShell) => {
-    if (chatFilters?.view === "needs")
-      setViewedKey(scopedThreadKey(thread.environmentId, thread.id));
+    if (chatFilters)
+      setHeldChat(
+        holdOpenChat(heldChat, scopedThreadKey(thread.environmentId, thread.id), [thread]),
+      );
     const key = threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id });
     const messageId = contentOnlyThreadKeys.has(key)
       ? threadSearchMatchByKey.get(key)?.messageId
@@ -837,7 +840,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       <ChatFilters
         filters={chatFilters}
         count={threadListLayout.needsCount ?? 0}
-        onSwitch={() => setViewedKey(null)}
+        onSwitch={() => setHeldChat(null)}
       />
     ) : null;
   const listEmpty = (

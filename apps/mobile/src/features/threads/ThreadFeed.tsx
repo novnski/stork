@@ -350,6 +350,7 @@ import {
   collapsedWorkLogHeight,
   ThreadDisclosureChevron,
   THREAD_DISCLOSURE_TRANSITION_MS,
+  ThreadReasoningGroupEntry,
   ThreadWorkGroupToggle,
   ThreadThinkingRow,
   ThreadWorkLog,
@@ -371,6 +372,8 @@ import type { QueuedThreadMessage } from "../../state/thread-outbox-model";
 import { resolveThreadFeedFixedItemSize } from "./thread-feed-item-size";
 import { htmlRenderFrameHeight } from "@novnski/shared/htmlRender";
 import { htmlRenderRowHeight, ThreadHtmlRender } from "./HtmlRenderWebView";
+import { ThreadThoughtsRow } from "./ThreadThoughtsRow";
+import { ThreadTypingBubble } from "./ThreadTypingBubble";
 import { ThreadMcpApp } from "./McpAppWebView";
 import { assetEnvironment, useAssetUrl, useRefreshAssetUrl } from "../../state/assets";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
@@ -2303,13 +2306,11 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
         <View
           className={
             hasWideBlock
-              ? "w-full"
-              : "max-w-full self-start rounded-3xl border border-border-subtle bg-surface-elevated px-3.5 py-2"
+              ? "w-full rounded-3xl rounded-bl-lg bg-grouped-card px-3.5 py-2"
+              : "max-w-full self-start rounded-3xl rounded-bl-lg bg-grouped-card px-3.5 py-2"
           }
         >
-          <MarkdownImageAvailableWidthContext
-            value={hasWideBlock ? props.markdownContentWidth : props.markdownContentWidth - 30}
-          >
+          <MarkdownImageAvailableWidthContext value={props.markdownContentWidth - 30}>
             <AssistantMarkdownContent
               markdown={shownMarkdown}
               environmentId={props.environmentId}
@@ -2573,47 +2574,7 @@ function renderFeedEntry(
   }
 
   if (entry.type === "chat-presence") {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={entry.label}
-        onPress={props.onOpenActivity}
-        className="my-1 flex-row items-center justify-between gap-2 rounded-full px-1 py-1"
-      >
-        <View className="min-w-0 flex-1 flex-row items-center gap-2">
-          {entry.icon === "dots" ? (
-            <View className="flex-row items-center gap-1 px-0.5">
-              <View className="h-1.5 w-1.5 rounded-full bg-info" />
-              <View className="h-1.5 w-1.5 rounded-full bg-info opacity-60" />
-              <View className="h-1.5 w-1.5 rounded-full bg-info opacity-35" />
-            </View>
-          ) : (
-            <View className="h-2 w-2 rounded-full bg-info" />
-          )}
-          <Text
-            numberOfLines={1}
-            className="shrink font-acvila-medium text-sm text-foreground-muted"
-          >
-            {entry.label}
-          </Text>
-        </View>
-        {entry.activeSubagentCount > 0 ? (
-          <View className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-0.5">
-            <Text className="font-sans text-xs text-foreground-muted">
-              {m(
-                msg`${plural(
-                  { count: entry.activeSubagentCount },
-                  {
-                    one: part`${{ count: entry.activeSubagentCount }} agent`,
-                    other: part`${{ count: entry.activeSubagentCount }} agents`,
-                  },
-                )}`,
-              )}
-            </Text>
-          </View>
-        ) : null}
-      </Pressable>
-    );
+    return <ThreadTypingBubble entry={entry} onPress={props.onOpenActivity} />;
   }
 
   if (entry.type === "html-render") {
@@ -2662,6 +2623,23 @@ function renderFeedEntry(
           </View>
         ) : null}
       </View>
+    );
+  }
+
+  if (entry.type === "thoughts") {
+    return (
+      <ThreadThoughtsRow
+        entry={entry}
+        renderThought={(row) => (
+          <ThreadReasoningGroupEntry
+            row={row}
+            detailRef={props.detailRef}
+            environmentId={props.environmentId}
+            renderReasoning={props.renderReasoning}
+          />
+        )}
+        onToggle={() => props.onToggleWorkGroup(entry.groupId, entry.id)}
+      />
     );
   }
 
@@ -2892,6 +2870,7 @@ function renderFeedEntry(
         continuesSteer: entry.userMessageGrouping.continuesSteer,
       }),
       props.m,
+      props.chatMode,
     );
     const deliveryBadge = intentBadge ? (
       <View
@@ -2899,7 +2878,7 @@ function renderFeedEntry(
         accessibilityLabel={intentBadge.accessibilityLabel}
         className="flex-row items-center gap-1"
       >
-        {intentBadge.label ? (
+        {intentBadge.label && !props.chatMode ? (
           <SymbolView name="arrow.uturn.forward" size={12} tintColor={iconSubtleColor} />
         ) : null}
         <Text className="font-acvila-medium text-xs text-foreground-secondary">
@@ -4802,7 +4781,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const presentedFeed = useMemo(
     () =>
       appendGuestPendingMessages(
-        appendPendingTurn(basePresentedFeed, { zen: props.toolCallVisibility === "zen" }, m),
+        appendPendingTurn(basePresentedFeed, props.toolCallVisibility, m),
         guestShare,
         m,
       ),

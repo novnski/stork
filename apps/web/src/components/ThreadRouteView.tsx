@@ -86,9 +86,12 @@ export function useThreadLoadFailure(
 export function ThreadRouteView({
   target,
   background = false,
+  leaving = false,
 }: {
   target: ThreadRouteTarget;
   background?: boolean;
+  /** The route has moved on from this thread, so it no longer decides where the route goes. */
+  leaving?: boolean;
 }) {
   const navigate = useNavigate();
   // Matches still name the thread being left while a navigation away from it loads.
@@ -182,7 +185,7 @@ export function ThreadRouteView({
 
   // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- clears pending file drops and navigates the router home once a server thread is confirmed missing
   useEffect(() => {
-    if (target.kind !== "server" || !bootstrapComplete) {
+    if (target.kind !== "server" || !bootstrapComplete || leaving) {
       return;
     }
     if (renderState === "missing") {
@@ -193,7 +196,7 @@ export function ThreadRouteView({
         void navigate({ to: "/", replace: true });
       }
     }
-  }, [background, bootstrapComplete, navigate, navigating, renderState, target]);
+  }, [background, bootstrapComplete, leaving, navigate, navigating, renderState, target]);
 
   let view: React.ReactNode = null;
   let redirect: React.ReactNode = null;
@@ -284,7 +287,7 @@ export function ThreadRouteView({
       <BackgroundThreadContext value={background}>
         <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
       </BackgroundThreadContext>
-      {background ? null : redirect}
+      {background || leaving ? null : redirect}
     </SidebarInset>
   );
 }

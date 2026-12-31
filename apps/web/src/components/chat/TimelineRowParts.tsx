@@ -14,6 +14,44 @@ export function MessageAuthorHeading({ children }: { children: string }) {
   return <h3 className="sr-only select-none">{children}</h3>;
 }
 
+/** Corners where two messages from the same sender meet, so a run of them reads as one group. */
+export function agentBubbleCornerClassName(row: {
+  readonly groupedWithNext?: boolean | undefined;
+  readonly groupedWithPrevious?: boolean | undefined;
+}) {
+  return cn(
+    "rounded-3xl",
+    row.groupedWithPrevious && "rounded-tl-lg",
+    row.groupedWithNext ? "rounded-bl-lg" : "rounded-bl-md",
+  );
+}
+
+/** Everything the agent puts in the chat besides its replies: a thought, or what it is doing. */
+export function AgentBubble(props: {
+  readonly quiet?: boolean;
+  readonly groupedWithNext?: boolean | undefined;
+  readonly groupedWithPrevious?: boolean | undefined;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "chat-response w-fit max-w-[min(100%,35rem)] min-w-0 px-4 py-3 leading-relaxed",
+        agentBubbleCornerClassName(props),
+        props.quiet ? "chat-bubble-quiet text-foreground/75" : "chat-bubble",
+        props.className,
+      )}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+// Everything inside takes the bubble's ink: the page's text and link colors vanish on the accent.
+export const OWN_BUBBLE_CLASS_NAME =
+  "bg-primary text-primary-foreground [--chat-link-foreground:var(--primary-foreground)] [--context-chip-message:var(--primary-foreground)] [--contrast-message-foreground:var(--primary-foreground)] [&_.chat-markdown_a:not(.chat-markdown-file-link)]:underline";
+
 export function TimelineRowTimestamp({
   createdAt,
   timestampFormat,

@@ -5564,7 +5564,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   }
                   className={cn(
                     "relative flex min-w-0 flex-1 flex-nowrap items-center gap-2",
-                    compactChat && "max-w-[43%]",
+                    compactChat && "max-w-[55%]",
                     // A collapsed row needs to see the available space to restore its labels.
                     // Otherwise let the editor use everything the controls don't need.
                     compactChat && iconOnlyBlockCount === 0 && "flex-none",

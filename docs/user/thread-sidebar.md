@@ -84,6 +84,8 @@ In **All**, questions, approvals, unread replies and work in progress appear und
 
 Choose **Needs you** to focus on questions, approvals and unread replies across your selected projects. Reading a reply clears its count. A question or approval stays on the list until you respond. Snoozed and settled chats stay out of this view.
 
+The chat you have open keeps its place in the list while you read, answer or wait for it. It moves to where it now belongs once you open another chat.
+
 Choose **Projects** for collapsible folders. On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project selected.
 
 To move a status indicator from the right side of a row to the provider icon, open **Settings → Appearance → Status badges → Status position**. The chat filters and placement are saved on each device. If you use the optional card feed, switch back to the chat sidebar from the command palette to see the filters.

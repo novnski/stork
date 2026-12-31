@@ -2167,6 +2167,7 @@ describe("MessagesTimeline attachments", () => {
             threadRef: { environmentId: ENVIRONMENT_ID, threadId: ThreadId.make("thread-1") },
             workspaceRoot: "/repo",
             onImageExpand,
+            workGroupViewState: { expandedEntries: new Set() },
           } as never
         }
       >

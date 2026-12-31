@@ -54,6 +54,8 @@ import {
   terminalAnswerIds,
   type ThreadFeedEntry,
   type ThreadFeedLatestRun,
+  messageFoldRunId,
+  threadFeedEntryMatchesSource,
   type WorkRowCopyCoordinator,
   threadFeedRunIsUnsettled,
 } from "@novnski/client-runtime/work-log/thread-feed";
@@ -99,6 +101,7 @@ import { usePromptSuggestion } from "./usePromptSuggestion.ts";
 import { useCanMoveThreads } from "../../state/peerLinks.ts";
 import { useServerBrowserEnabled, useThreadServerBrowserTabCount } from "../../state/preview.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
+import { threadRevealAtom } from "../../state/threadReveal.ts";
 import { isScratchProject } from "@novnski/client-runtime/state/projects";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
 import {
@@ -220,6 +223,7 @@ const ENTRY_CELL_TYPES = [
   "thinking",
   "chat-presence",
   "work-toggle",
+  "thoughts",
   "activity-group",
   "sent-message",
   "embed",
@@ -236,6 +240,7 @@ function entryCellType(entry: TimelineRow["entry"]): EntryCellType {
     case "thinking":
     case "chat-presence":
     case "work-toggle":
+    case "thoughts":
     case "activity-group":
     case "sent-message":
       return entry.type;
@@ -254,6 +259,12 @@ type Rows = { [Type in EntryCellType]: TimelineRow } & {
   worktreeSetup: { readonly setup: WorktreeSetupCardProps | null; readonly chipCarried: boolean };
   pendingGuest: { readonly guestName: string; readonly message: ThreadGuestMessage };
   mergeBack: null;
+};
+
+type ListAnchor = {
+  readonly type: keyof Rows;
+  readonly key: string;
+  readonly alignment?: number;
 };
 
 const renderEntry = ({ item }: { readonly item: { readonly data: TimelineRow } }) => (
@@ -1615,6 +1626,16 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
   const [openAnchorKey, setOpenAnchorKey] = useState<string | null | undefined>(() =>
     openAtLastUserMessage ? undefined : null,
   );
+  const revealItemAtom = threadRevealAtom(scopedThreadKey(threadRef));
+  const revealItemId = useAtomValue(revealItemAtom);
+  // The row "Show in chat" landed on takes the list from the opening anchor until a message is sent.
+  const [revealAnchor, setRevealAnchor] = useState<ListAnchor | "released" | null>(null);
+  useEffect(() => {
+    if (revealAnchor === null || revealAnchor === "released") return;
+    // The list holds an anchored row in place; let go so the same row can be asked for again.
+    const timer = setTimeout(() => setRevealAnchor("released"), 1_000);
+    return () => clearTimeout(timer);
+  }, [revealAnchor]);
   const [rows] = useState(
     () =>
       new ListDataSource<Rows>({
@@ -1838,6 +1859,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         },
       });
     }
+    const typing = listed.at(-1)?.type === "chat-presence" ? listed.pop() : undefined;
     if (mergeBackPending) {
       listed.push({ type: "mergeBack", key: `merge-back:${threadId}`, data: null });
     }
@@ -1851,6 +1873,8 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         },
       });
     }
+    // Typing goes last, under messages the agent has yet to read.
+    if (typing) listed.push(typing);
 
     const lastUserMessage = listed.findLast((item) => item.type === "user-message");
     // Setup and pending rows can arrive before the feed; only its own rows decide the anchor.
@@ -1867,6 +1891,26 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     ) {
       // A message sent after opening takes the anchor, so its turn comes into view.
       setOpenAnchorKey(lastUserMessage.key);
+      setRevealAnchor(null);
+    }
+    if (revealItemId !== null) {
+      const revealed = listed.find(
+        (item) =>
+          "entry" in (item.data ?? {}) &&
+          threadFeedEntryMatchesSource((item.data as TimelineRow).entry, revealItemId),
+      );
+      const foldedRunId = revealed
+        ? null
+        : messageFoldRunId(feed, revealItemId, presented, latestRun);
+      const fold = presented.find(
+        (entry) => entry.type === "run-fold" && entry.runId === foldedRunId && !entry.expanded,
+      );
+      if (revealed) setRevealAnchor({ type: revealed.type, key: revealed.key, alignment: 0.3 });
+      if (fold?.type === "run-fold") {
+        void foldExpansion.toggle(fold.runId, fold.deferredWorkItemIds);
+      } else {
+        appAtomRegistry.set(revealItemAtom, null);
+      }
     }
     // Retaining row versions alone still queues a UIKit snapshot.
     let cancelled = false;
@@ -1992,6 +2036,8 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     items,
     openAnchorKey,
     openAtLastUserMessage,
+    revealItemAtom,
+    revealItemId,
     latestRun,
     locale,
     m,
@@ -2071,13 +2117,17 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     [canQuote, cwd, environmentId, foldExpansion, openActivity, openAgents, threadId, threadRef],
   );
 
+  const anchorItem = useMemo<ListAnchor | null>(() => {
+    if (revealAnchor === "released") return null;
+    return revealAnchor ?? (openAnchorKey ? { type: "user-message", key: openAnchorKey } : null);
+  }, [openAnchorKey, revealAnchor]);
   const timeline = useMemo(
     () => (
       <List
         dataSource={rows}
         renderers={renderers}
         estimatedItemSize={140}
-        {...(openAnchorKey ? { anchorItem: { type: "user-message", key: openAnchorKey } } : {})}
+        {...(anchorItem ? { anchorItem } : {})}
         // UIKit insets top/bottom safe area; KeyboardInset covers the composer up to its top edge.
         contentPadding={{
           left: contentSidesLeft,
@@ -2088,7 +2138,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         layout={{ flex: 1 }}
       />
     ),
-    [rows, openAnchorKey, contentSidesLeft, contentSidesRight],
+    [rows, anchorItem, contentSidesLeft, contentSidesRight],
   );
 
   const showEmptyPlaceholder =

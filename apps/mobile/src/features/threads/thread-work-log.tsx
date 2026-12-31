@@ -623,7 +623,7 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
   );
 }
 
-function ThreadReasoningGroupEntry(props: {
+export function ThreadReasoningGroupEntry(props: {
   readonly row: ThreadFeedActivity;
   readonly detailRef?: ScopedThreadRef | null | undefined;
   readonly environmentId: EnvironmentId;

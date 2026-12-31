@@ -14,33 +14,24 @@ import {
   toolCallCounts,
   liveThoughtLine,
   resolveViewedImageAsset,
+  workEntryCommandDescription,
   workEntriesViewedImagePaths,
 } from "@novnski/client-runtime/work-log/presentation";
+import { commandDisplayText } from "@novnski/client-runtime/work-log/command-label";
 import { resolveWorkGroupScrollAnchor } from "@novnski/client-runtime/work-log/scroll-anchor";
 import { useAssetUrls } from "~/assets/assetUrls";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { observeResize } from "~/lib/observeResize";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
-import { T, useGT, useMessages, plural, part } from "gt-react";
+import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { memo, use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
 import { escapeAsterisksOutsideMath } from "~/markdown/wordsHast";
 import { assetMediaActionsSource } from "./ChatMarkdownMedia";
-import {
-  BotIcon,
-  ChevronRightIcon,
-  FilePenLineIcon,
-  FileTextIcon,
-  GlobeIcon,
-  Minimize2Icon,
-  SearchIcon,
-  TerminalIcon,
-  WrenchIcon,
-  XIcon,
-} from "@novnski/icons";
+import { ChevronRightIcon, Minimize2Icon, XIcon } from "@novnski/icons";
 import { Button, InlineButton } from "../ui/button";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import {
@@ -54,6 +45,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Spinner } from "../ui/spinner";
 import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { cn } from "~/lib/utils";
+import type { MessageResolver } from "~/i18n/messages";
 import { textDirection, type TextDirection } from "~/textDirection";
 import { type TimestampFormat } from "@novnski/contracts/settings";
 import {
@@ -61,11 +53,12 @@ import {
   TimelineRowActivityCtx,
   WorkGroupViewCtx,
   type WorkGroupViewedImage,
+  type TimelineRowSharedState,
   type TimelineWorkEntry,
   type TimelineRow,
 } from "./timelineRowContext";
 import { ProviderStartingIcon } from "./ProviderStartingIcon";
-import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
+import { ActivityShimmerOverlay, AgentBubble, TimelineRowTimestamp } from "./TimelineRowParts";
 import {
   failedToolIconClassName,
   toolIconAcceptsTint,
@@ -97,7 +90,7 @@ export const WorkGroupSection = memo(function WorkGroupSection({
   isExpandedToolGroup: boolean;
   displayLabel?: string | undefined;
 }) {
-  const { workspaceRoot, routeThreadKey } = use(TimelineRowCtx);
+  const { workspaceRoot, routeThreadKey, chatMode } = use(TimelineRowCtx);
   const gt = useGT();
   const nonEmptyEntries = groupedEntries.filter(
     (entry) => entry.itemType !== "reasoning" || workEntryIsVisibleInGroup(entry),
@@ -119,8 +112,14 @@ export const WorkGroupSection = memo(function WorkGroupSection({
     );
   }
 
+  const failure = chatMode && nonEmptyEntries.every((entry) => entry.tone === "error");
   return (
-    <section aria-label={gt`Activity`}>
+    <section
+      aria-label={gt`Activity`}
+      className={cn(
+        failure && "chat-bubble w-fit max-w-[min(100%,35rem)] rounded-3xl rounded-bl-md px-3 py-2",
+      )}
+    >
       {nonEmptyEntries.map((workEntry) => (
         <SimpleWorkEntryRow
           key={workEntry.id}
@@ -983,6 +982,19 @@ export function LiveWorkEntryTimelineRow({
   );
 }
 
+/** The bubble has room for the command itself, which says more than the program's name. */
+function presenceToolLabel(
+  entry: TimelineWorkEntry,
+  ctx: TimelineRowSharedState,
+  m: MessageResolver,
+) {
+  const command = entry.command?.trim();
+  return command && !workEntryCommandDescription(entry, m)
+    ? m(msg`Running ${{ program: commandDisplayText(command) }}`)
+    : liveWorkEntryLabel(entry, ctx.workspaceRoot, true, m, ctx.windowsHost);
+}
+
+/** The agent typing: the same three dots whatever it does, with a few words on what that is. */
 export function ChatPresenceTimelineRow({
   row,
 }: {
@@ -991,107 +1003,63 @@ export function ChatPresenceTimelineRow({
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
   const m = useMessages();
-  const { isCompacting, isPreparingWorktree, providerStartingLabel, providerStarting } =
-    use(TimelineRowActivityCtx);
+  const { isCompacting, isPreparingWorktree, providerStartingLabel } = use(TimelineRowActivityCtx);
 
   // Yield while waiting on a pending approval so the indicator doesn't claim active motion.
   if (ctx.pendingApprovals.size > 0) return null;
 
-  const liveLabel = isPreparingWorktree
+  const label = isPreparingWorktree
     ? gt`Setting up worktree…`
     : isCompacting
       ? gt`Compacting context…`
       : providerStartingLabel !== null
         ? m(providerStartingLabel)
         : row.activeToolEntry
-          ? liveWorkEntryLabel(row.activeToolEntry, ctx.workspaceRoot, true, m, ctx.windowsHost)
+          ? presenceToolLabel(row.activeToolEntry, ctx, m)
           : row.label;
-
-  const isStarting = providerStartingLabel !== null && providerStarting !== null;
-  const isDots = !isStarting && !isPreparingWorktree && !isCompacting && row.icon === "dots";
-
-  const iconNode =
-    isStarting && providerStarting ? (
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-info/30 bg-info/15 text-info">
-        <ProviderStartingIcon
-          environmentId={ctx.activeThreadEnvironmentId ?? null}
-          instanceId={providerStarting.instanceId}
-          driver={providerStarting.driver}
-        />
-      </span>
-    ) : isDots ? (
-      <span className="inline-flex items-center gap-1 px-0.5" aria-hidden>
-        <span className="size-1.5 rounded-full bg-info motion-safe:animate-pulse" />
-        <span className="size-1.5 rounded-full bg-info/60 motion-safe:animate-pulse" />
-        <span className="size-1.5 rounded-full bg-info/35 motion-safe:animate-pulse" />
-      </span>
-    ) : (
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-info/25 bg-info/12 text-info">
-        {isCompacting ? (
-          <Minimize2Icon aria-hidden className="size-3" />
-        ) : row.icon === "command" ? (
-          <TerminalIcon aria-hidden className="size-3" />
-        ) : row.icon === "edit" ? (
-          <FilePenLineIcon aria-hidden className="size-3" />
-        ) : row.icon === "read" ? (
-          <FileTextIcon aria-hidden className="size-3" />
-        ) : row.icon === "search" ? (
-          <SearchIcon aria-hidden className="size-3" />
-        ) : row.icon === "globe" ? (
-          <GlobeIcon aria-hidden className="size-3" />
-        ) : row.icon === "agent" ? (
-          <BotIcon aria-hidden className="size-3" />
-        ) : (
-          <WrenchIcon aria-hidden className="size-3" />
-        )}
-      </span>
-    );
+  // The words of the reply being written are right above.
+  const showsLabel = row.phase !== "writing";
 
   return (
-    <div
-      ref={observeVisibleAnimation}
-      className="flex min-w-0 items-center gap-2 px-1 py-1 select-none"
-      data-chat-presence-row="true"
-    >
+    <AgentBubble groupedWithPrevious={row.groupedWithPrevious} className="p-0">
       <button
         type="button"
+        ref={observeVisibleAnimation}
+        aria-label={showsLabel ? undefined : label}
         onClick={() => ctx.onOpenActivity?.(row.runId, "activity")}
-        className="group/presence flex min-w-0 max-w-[min(100%,28rem)] cursor-pointer items-center gap-2 rounded-full px-1.5 py-1 -ms-1.5 text-left text-sm transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className="flex min-h-11 max-w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-[inherit] px-4 text-start text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        data-chat-presence-row="true"
       >
-        {iconNode}
-        <span
-          className="relative min-w-0 truncate text-muted-foreground group-hover/presence:text-foreground"
-          dir={textDirection(liveLabel)}
-        >
-          {liveLabel}
-          <ActivityShimmerOverlay className="truncate">{liveLabel}</ActivityShimmerOverlay>
-        </span>
-        {row.createdAt ? (
-          <span className="shrink-0 text-xs text-muted-foreground/75 tabular-nums">
-            · <WorkingTimer createdAt={row.createdAt} />
+        <TypingDots still={row.phase === "waiting-user"} />
+        {showsLabel ? (
+          <span className="min-w-0 truncate" dir={textDirection(label)}>
+            {label}
+          </span>
+        ) : null}
+        {showsLabel && row.createdAt ? (
+          <span className="shrink-0 text-xs tabular-nums opacity-60">
+            <WorkingTimer createdAt={row.createdAt} />
           </span>
         ) : null}
       </button>
+    </AgentBubble>
+  );
+}
 
-      {row.activeSubagentCount > 0 ? (
-        <button
-          type="button"
-          onClick={() => ctx.onOpenActivity?.(row.runId, "activity")}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border/80 bg-muted/70 px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-ring hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
-        >
-          <span className="size-1.5 rounded-full bg-info" aria-hidden />
-          <span>
-            {gt`${plural(
-              { count: row.activeSubagentCount },
-              {
-                one: part`${{ count: row.activeSubagentCount }} agent working`,
-                other: part`${{ count: row.activeSubagentCount }} agents working`,
-              },
-            )}`}
-          </span>
-        </button>
-      ) : null}
-    </div>
+function TypingDots({ still }: { still: boolean }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1" aria-hidden>
+      {["", "[animation-delay:160ms]", "[animation-delay:320ms]"].map((delay) => (
+        <span
+          key={delay}
+          className={cn(
+            "size-1.75 rounded-full bg-muted-foreground",
+            !still && "chat-typing-dot",
+            delay,
+          )}
+        />
+      ))}
+    </span>
   );
 }
 

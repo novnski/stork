@@ -183,7 +183,7 @@ export function useThreadList(input: {
   readonly workingShelfEnabled: boolean;
   readonly workingShelfExpanded: boolean;
   readonly chatFilters?: LayoutInput["chatFilters"];
-  readonly viewedKey?: string | null;
+  readonly heldChat?: LayoutInput["heldChat"];
   readonly projectFolders?: ThreadListProjectFolders | null;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
@@ -202,10 +202,10 @@ export function useThreadList(input: {
     threadListInboxReturns.subscribe,
     threadListInboxReturns.getSnapshot,
   );
+  const tracksReturns = (workingShelfEnabled && projectFolders === null) || !!input.chatFilters;
   const inbox = useMemo(
-    () =>
-      observeInbox(workingShelfEnabled && projectFolders === null ? threads : null, inboxVersion),
-    [threads, workingShelfEnabled, projectFolders, inboxVersion],
+    () => observeInbox(tracksReturns ? threads : null, inboxVersion),
+    [threads, tracksReturns, inboxVersion],
   );
   // Section order does not depend on reorder permissions, so host readiness updates skip re-sorting.
   const orderedReorderSections = useMemo(
@@ -290,7 +290,7 @@ export function useThreadList(input: {
     () =>
       buildThreadListItems({
         chatFilters: input.chatFilters,
-        viewedKey: input.viewedKey,
+        heldChat: input.heldChat,
         pendingOrder: input.pendingOrder,
         threads: threads.filter((thread) => thread.archivedAt === null),
         environmentId: input.environmentId,
@@ -330,7 +330,7 @@ export function useThreadList(input: {
       }),
     [
       input.chatFilters,
-      input.viewedKey,
+      input.heldChat,
       input.pendingOrder,
       threads,
       input.environmentId,

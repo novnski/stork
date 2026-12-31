@@ -1,8 +1,15 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@novnski/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@novnski/client-runtime/environment";
+import { runAtomCommand } from "@novnski/client-runtime/state/runtime";
+import {
+  librarySearchAsks,
+  nextLibrarySearch,
+} from "@novnski/client-runtime/work-log/library-search";
 import * as Atom from "effect/reactivity/Atom";
 import { toServerClock } from "@novnski/client-runtime/clock";
+import type { TurnItemId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
+import { formatMessageTimestamp } from "@novnski/shared/messageTimestamp";
 import {
   activityStepCount,
   activityStepPresentation,
@@ -13,7 +20,7 @@ import {
 } from "@novnski/client-runtime/work-log/thread-activity";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
 import { msg } from "gt-i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRoute, useNavigation, type StackNavigationProp } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
@@ -25,7 +32,13 @@ import { UserMessageMedia } from "./MessageAttachments.tsx";
 import { useTimelineEmbedWidth } from "./embedWidth.ts";
 import { useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";
-import { environmentThreadDetails, environmentThreadShells } from "../../state/threads.ts";
+import { appAtomRegistry } from "../../state/registry.ts";
+import { threadRevealAtom } from "../../state/threadReveal.ts";
+import {
+  environmentThreadDetails,
+  environmentThreadShells,
+  threadEnvironment,
+} from "../../state/threads.ts";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
@@ -191,6 +204,78 @@ function ActivityStep({
   );
 }
 
+/** Names a library image and leads back to the message it belongs to. */
+function LibraryCaption(props: {
+  readonly name: string;
+  readonly time: string;
+  readonly onShowInChat: () => void;
+}) {
+  const theme = useTheme();
+  const m = useMessages();
+  return (
+    <Pressable
+      onPress={props.onShowInChat}
+      layout={{ minHeight: 44, justifyContent: "center", gap: 2, paddingVertical: 4 }}
+    >
+      <Text fontSize={12} color={theme.muted} numberOfLines={1}>
+        {`${props.name} · ${props.time}`}
+      </Text>
+      <Text fontSize={12} fontWeight="semibold" color={theme.secondary}>
+        {m(msg("Show in chat"))}
+      </Text>
+    </Pressable>
+  );
+}
+
+function LibraryHistory(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly imageCount: number;
+  readonly loading: boolean;
+  readonly failed: boolean;
+}) {
+  const { imageCount, loading, threadRef } = props;
+  const { environmentId, threadId } = threadRef;
+  const theme = useTheme();
+  const m = useMessages();
+  const [search, setSearch] = useState({ imageCount, loading, pages: 0 });
+  const currentSearch = nextLibrarySearch(search, { imageCount, loading });
+  if (currentSearch !== search) setSearch(currentSearch);
+  // The first images load by themselves; after that the reader asks for more.
+  const waits = props.failed || imageCount > 0 || librarySearchAsks(currentSearch);
+  useEffect(() => {
+    if (loading || waits) return;
+    void runAtomCommand(
+      appAtomRegistry,
+      threadEnvironment.loadEarlierHistory,
+      { environmentId, input: { threadId } },
+      { reportFailure: false },
+    );
+  }, [environmentId, loading, threadId, waits]);
+  if (!waits || loading) {
+    return (
+      <Text fontSize={12} color={theme.muted} textAlign="center" layout={{ paddingVertical: 8 }}>
+        {m(msg("Looking for earlier images…"))}
+      </Text>
+    );
+  }
+  return (
+    <Pressable
+      onPress={() => {
+        setSearch({ imageCount, loading, pages: 0 });
+        void runAtomCommand(appAtomRegistry, threadEnvironment.loadEarlierHistory, {
+          environmentId,
+          input: { threadId },
+        });
+      }}
+      layout={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}
+    >
+      <Text fontSize={13} fontWeight="semibold" color={theme.secondary}>
+        {m(msg("Look further back"))}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function ThreadActivitySheet() {
   const theme = useTheme();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
@@ -221,6 +306,12 @@ export function ThreadActivitySheet() {
     workspaceRoot: params.workspaceRoot ?? undefined,
     resolve: m,
   });
+
+  const history = useAtomValue(environmentThreadDetails.historyAtom(threadRef));
+  const showInChat = (itemId: TurnItemId) => {
+    appAtomRegistry.set(threadRevealAtom(scopedThreadKey(threadRef)), itemId);
+    navigation.goBack();
+  };
 
   const width = useTimelineEmbedWidth();
   const [openVisual, setOpenVisual] = useState<string | null>(null);
@@ -385,9 +476,8 @@ export function ThreadActivitySheet() {
                     >
                       <Text fontSize={13} fontWeight="semibold" color={theme.foreground}>
                         {expanded ? "⌄  " : "›  "}
-                        {turn.active
-                          ? m(msg`Turn ${{ turn: turn.turnNumber }} · Live`)
-                          : m(msg`Turn ${{ turn: turn.turnNumber }}`)}
+                        {formatMessageTimestamp(turn.startedAt)}
+                        {turn.active ? ` · ${m(msg("Live"))}` : ""}
                       </Text>
                       <ActivityDuration threadRef={threadRef} turn={turn} />
                     </View>
@@ -427,24 +517,52 @@ export function ThreadActivitySheet() {
               <Text fontSize={13} fontWeight="semibold" color={theme.foreground}>
                 {m(msg("Viewed by agent"))}
               </Text>
-              {activity.viewedImages.length === 0 ? (
+              {activity.viewedImages.length > 0 ? (
+                <ViewedImages
+                  threadRef={threadRef}
+                  images={activity.viewedImages}
+                  renderCaption={(image) => (
+                    <LibraryCaption
+                      name={image.label}
+                      time={formatMessageTimestamp(image.createdAt)}
+                      onShowInChat={() => showInChat(image.itemId)}
+                    />
+                  )}
+                />
+              ) : history.hasMoreHistory ? null : (
                 <Text fontSize={12} color={theme.muted} numberOfLines={0}>
                   {m(msg("Images the agent reads or captures appear here."))}
                 </Text>
-              ) : (
-                <ViewedImages threadRef={threadRef} images={activity.viewedImages} />
               )}
+              {history.hasMoreHistory ? (
+                <LibraryHistory
+                  threadRef={threadRef}
+                  imageCount={activity.viewedImages.length + activity.uploads.length}
+                  loading={history.loading}
+                  failed={history.error !== null}
+                />
+              ) : null}
             </View>
             {activity.uploads.length > 0 && (
               <View layout={{ gap: 8 }}>
                 <Text fontWeight="semibold" fontSize={14} color={theme.foreground}>
                   {m(msg("Attachments"))}
                 </Text>
-                <UserMessageMedia
-                  threadRef={threadRef}
-                  attachments={activity.uploads}
-                  maxWidth={width}
-                />
+                {activity.uploads.map((image) => (
+                  <View key={image.id}>
+                    <UserMessageMedia
+                      threadRef={threadRef}
+                      attachments={[image]}
+                      maxWidth={width}
+                      align="flex-start"
+                    />
+                    <LibraryCaption
+                      name={image.name}
+                      time={formatMessageTimestamp(image.createdAt)}
+                      onShowInChat={() => showInChat(image.itemId)}
+                    />
+                  </View>
+                ))}
               </View>
             )}
             {activity.sharedVisuals.length > 0 ? (
@@ -476,7 +594,7 @@ export function ThreadActivitySheet() {
                         {visual.title}
                       </Text>
                       <Text fontSize={12} color={theme.secondary}>
-                        {m(msg`Turn ${{ turn: visual.turnNumber }}`)}
+                        {formatMessageTimestamp(visual.createdAt)}
                       </Text>
                     </Pressable>
                   </View>

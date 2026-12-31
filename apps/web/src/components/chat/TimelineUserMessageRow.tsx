@@ -107,6 +107,7 @@ import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./time
 import {
   MESSAGE_HEADING_LEVEL,
   MessageAuthorHeading,
+  OWN_BUBBLE_CLASS_NAME,
   OwnerMessageAuthorContext,
   TimelineRowTimestamp,
 } from "./TimelineRowParts";
@@ -508,7 +509,7 @@ function AutomationMessageRow({
 
   return (
     <div className="group flex flex-col items-end gap-1" data-user-message-attribution="automation">
-      <UserMessageDeliveryMarker row={row} />
+      {ctx.chatMode ? null : <UserMessageDeliveryMarker row={row} />}
       <div
         className={cn(
           "min-w-0 max-w-[80%] rounded-3xl bg-message text-message-foreground ring-1 ring-inset ring-black/6 dark:ring-white/10",
@@ -1173,6 +1174,10 @@ function UserTimelineRow({
           "flex justify-end",
           note ? "max-w-full shrink-0" : "w-full max-w-[80%] pe-1",
           floatActions && "@min-[37rem]:hidden",
+          // Below the bubble they would hold its gap to the next one open.
+          ctx.chatMode &&
+            !note &&
+            "pointer-fine:absolute pointer-fine:end-2 pointer-fine:bottom-1.5 pointer-fine:w-auto pointer-fine:rounded-full pointer-fine:border pointer-fine:border-border pointer-fine:bg-popover pointer-fine:px-2 pointer-fine:shadow-sm",
           ACTIONS_REVEAL_CLASS_NAME,
         )}
       >
@@ -1231,7 +1236,7 @@ function UserTimelineRow({
                 !fileCardsOnly &&
                 !audioOnly &&
                 (ctx.chatMode && !folded
-                  ? "max-w-[min(80%,35rem)] bg-primary text-primary-foreground"
+                  ? cn("max-w-[min(80%,35rem)]", !mcp && OWN_BUBBLE_CLASS_NAME)
                   : "bg-message ring-1 ring-inset ring-black/6 shadow-xs dark:ring-white/10 dark:shadow-sm"),
           !folded &&
             !mediaOnly &&
@@ -1446,6 +1451,7 @@ function UserTimelineRow({
           </div>
         ) : null}
       </div>
+      {ctx.chatMode ? <UserMessageDeliveryMarker row={row} /> : null}
       {note ? (
         <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1">
           {footerActions}
@@ -1464,6 +1470,7 @@ const ACTIONS_REVEAL_CLASS_NAME =
 
 function UserMessageDeliveryMarker({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const gt = useGT();
+  const { chatMode } = use(TimelineRowCtx);
   const intent = row.message.inputIntent;
   const delivery = resolveUserMessageDelivery({
     intent,
@@ -1482,6 +1489,8 @@ function UserMessageDeliveryMarker({ row }: { row: Extract<TimelineRow, { kind: 
     <span className="text-destructive">{gt({ context: "steer status" })`Cancelled`}</span>
   ) : null;
   if (!delivery.isSteer) return <div className={className}>{problem}</div>;
+  // As in a messenger, a read message needs no mark; only waiting or a failure does.
+  if (chatMode && !unread && problem === null) return null;
   return (
     <SharedTooltipTrigger
       render={<div className={className} data-user-message-intent={intent} />}
@@ -1497,12 +1506,18 @@ function UserMessageDeliveryMarker({ row }: { row: Extract<TimelineRow, { kind: 
                 : gt`Steered the active turn`
       }
     >
-      <Redo2Icon aria-hidden="true" className="size-3" />
-      {unread
-        ? gt`Steer · waiting to be read`
-        : gt({ context: "noun, a message that steers the running turn" })`Steer`}
-      {problem ? <span aria-hidden="true">·</span> : null}
-      {problem}
+      {chatMode ? (
+        (problem ?? gt`Waiting to be read`)
+      ) : (
+        <>
+          <Redo2Icon aria-hidden="true" className="size-3" />
+          {unread
+            ? gt`Steer · waiting to be read`
+            : gt({ context: "noun, a message that steers the running turn" })`Steer`}
+          {problem ? <span aria-hidden="true">·</span> : null}
+          {problem}
+        </>
+      )}
     </SharedTooltipTrigger>
   );
 }

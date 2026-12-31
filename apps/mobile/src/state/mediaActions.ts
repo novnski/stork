@@ -213,6 +213,15 @@ export function useMediaActions(
   const actions: { id: MediaMenuActionId; title: string; run: () => void; disabled?: boolean }[] =
     source
       ? [
+          ...(source.onShowInChat
+            ? [
+                {
+                  id: "show-in-chat" as const,
+                  title: gt`Show in chat`,
+                  run: source.onShowInChat,
+                },
+              ]
+            : []),
           ...(onAttachFile
             ? [
                 {

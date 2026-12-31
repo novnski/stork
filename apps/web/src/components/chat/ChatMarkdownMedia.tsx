@@ -229,18 +229,39 @@ const CHAT_MARKDOWN_IMAGE_FRAME_CLASS_NAME = cn(
   CHAT_MARKDOWN_MEDIA_FRAME_CLASS_NAME,
 );
 
+interface LoadedImage {
+  readonly src: string;
+  readonly revision: string | undefined;
+}
+
+const REMEMBERED_LOADED_IMAGES = 1_000;
+const loadedImageSources = new Set<string>();
+
+function rememberLoadedImage(src: string) {
+  loadedImageSources.delete(src);
+  loadedImageSources.add(src);
+  if (loadedImageSources.size > REMEMBERED_LOADED_IMAGES) {
+    loadedImageSources.delete(loadedImageSources.values().next().value!);
+  }
+}
+
 /**
  * Callers key this on the file's identity, not its URL: a re-signed URL for
- * the same file keeps the decoded image on screen while the new bytes arrive,
- * and a different file starts from the slot again.
+ * the same revision keeps the picture that already loaded, a new revision
+ * replaces it once its bytes arrive, and a different file starts from the slot
+ * again. A remount of a source that loaded before skips the loading frame.
  */
 export function ChatMarkdownImage(props: {
   readonly src: string | null;
+  /** Names the file's bytes. Unset when a new URL may mean new bytes. */
+  readonly revision?: string | undefined;
   readonly sourceFailed?: boolean | undefined;
   readonly unavailableDetail?: string | undefined;
   readonly alt: string;
   readonly copyMarkdown: string | undefined;
   readonly standalone: boolean;
+  /** A missing file keeps its frame, unless a one-line chip fits or its surroundings say so. */
+  readonly unavailableAs?: "frame" | "chip" | "nothing" | undefined;
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   /** The loading or unavailable frame's size, when it differs from the image's. */
@@ -251,20 +272,47 @@ export function ChatMarkdownImage(props: {
   readonly actionsSource: MediaActionSource;
   readonly originalUrl?: string | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
+  /** Adds "Show in chat" to the image's own menu; the full-size viewer covers the chat. */
+  readonly onShowInChat?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const menuSource = props.onShowInChat
+    ? { ...props.actionsSource, onShowInChat: props.onShowInChat }
+    : props.actionsSource;
+  const { revision } = props;
+  const [loaded, setLoaded] = useState<LoadedImage | null>(() =>
+    props.src !== null && loadedImageSources.has(props.src)
+      ? { src: props.src, revision: props.revision }
+      : null,
+  );
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src = props.src ?? loadedSrc;
-  const failed = props.sourceFailed === true || (src !== null && failedSrc === src);
-  const settled = src !== null && !failed && (!props.standalone || loadedSrc !== null);
+  const keepsLoaded =
+    loaded !== null &&
+    (props.src === null || (revision !== undefined && revision === loaded.revision));
+  const src = keepsLoaded ? loaded.src : props.src;
+  // The host drops a file the agent deleted; a picture already on screen outlives it. Lost access
+  // arrives with a reason and hides the picture.
+  const sourceFailed =
+    props.sourceFailed === true && (loaded === null || props.unavailableDetail !== undefined);
+  const failed = sourceFailed || (src !== null && failedSrc === src);
+  const settled = src !== null && !failed && (!props.standalone || loaded !== null);
+  const markLoaded = (loadedSrc: string) => {
+    rememberLoadedImage(loadedSrc);
+    setLoaded((current) =>
+      // While disconnected the revision is unknown, which does not make the loaded one stale.
+      current?.src === loadedSrc && (revision === undefined || current.revision === revision)
+        ? current
+        : { src: loadedSrc, revision },
+    );
+  };
   // Cached images are complete before `onLoad` can fire.
   const markLoadedIfComplete = (image: HTMLImageElement | null) => {
     if (!image) return;
-    if (image.complete && image.naturalWidth > 0) setLoadedSrc(image.currentSrc || image.src);
+    if (src !== null && image.complete && image.naturalWidth > 0) markLoaded(src);
     markdownImageItems.set(image, {
-      src,
+      // The kept URL can be past its signature by the time the viewer asks for it.
+      src: props.src ?? src,
       name: props.alt.trim() || "image",
       actionsSource: props.actionsSource,
       ...(props.originalUrl ? { originalUrl: props.originalUrl } : {}),
@@ -273,18 +321,19 @@ export function ChatMarkdownImage(props: {
   };
   const imageEvents = (loadingSrc: string) => ({
     onLoad: () => {
-      setLoadedSrc(loadingSrc);
+      markLoaded(loadingSrc);
       setFailedSrc(null);
     },
     onError: () => {
+      loadedImageSources.delete(loadingSrc);
       setFailedSrc(loadingSrc);
-      setLoadedSrc(null);
+      setLoaded(null);
     },
   });
 
   if (settled) {
     return (
-      <MediaActions source={props.actionsSource}>
+      <MediaActions source={menuSource}>
         <img
           {...props.imageProps}
           ref={markLoadedIfComplete}
@@ -292,7 +341,9 @@ export function ChatMarkdownImage(props: {
           alt={props.alt}
           data-markdown-copy={props.copyMarkdown}
           decoding="async"
-          loading="lazy"
+          // A lazy image drops its picture as soon as its source changes; an eager one keeps it
+          // until the new revision has loaded.
+          loading={loaded !== null && loaded.src !== src ? "eager" : "lazy"}
           className={cn(
             CHAT_MARKDOWN_IMAGE_SIZE_CLASS_NAME,
             props.className,
@@ -305,12 +356,13 @@ export function ChatMarkdownImage(props: {
       </MediaActions>
     );
   }
-  if (!props.standalone) {
+  if (failed && props.unavailableAs === "nothing") return null;
+  if (!props.standalone || (failed && props.unavailableAs === "chip")) {
     return failed ? (
       <ChatMarkdownImageFallback
         alt={props.alt}
         copyMarkdown={props.copyMarkdown}
-        actionsSource={props.actionsSource}
+        actionsSource={menuSource}
         detail={props.unavailableDetail}
       />
     ) : (
@@ -324,7 +376,7 @@ export function ChatMarkdownImage(props: {
     );
   }
   return (
-    <MediaActions source={props.actionsSource}>
+    <MediaActions source={menuSource}>
       <span
         id={props.imageProps?.id}
         data-markdown-copy={props.copyMarkdown}
@@ -494,6 +546,7 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
   readonly copyMarkdown?: string;
   readonly srcFragment?: string;
   readonly standalone?: boolean | undefined;
+  readonly unavailableAs?: "frame" | "chip" | "nothing" | undefined;
   readonly maxHeightRem?: number | undefined;
   readonly style?: CSSProperties | undefined;
   /** The image's size known before its asset URL arrives, such as one its message recorded. */
@@ -508,6 +561,7 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
   readonly workspaceRoot?: string | undefined;
   readonly workspaceMutationId?: string | null | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
+  readonly onShowInChat?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const resource = props.resource;
@@ -589,11 +643,19 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
     <ChatMarkdownImage
       key={JSON.stringify([props.environmentId, props.resource, props.srcFragment])}
       src={src}
+      revision={
+        (assetUrl._tag === "Success" ? assetUrl.fileRevision : undefined) ??
+        // An attachment and a tool's output never change under their id.
+        (resource._tag === "attachment" || resource._tag === "tool-output-image"
+          ? "fixed"
+          : undefined)
+      }
       sourceFailed={unavailable}
       unavailableDetail={unavailableDetail}
       alt={props.alt}
       copyMarkdown={props.copyMarkdown}
       standalone={props.standalone ?? true}
+      unavailableAs={props.unavailableAs}
       className={cn(
         props.framed === false ? undefined : CHAT_MARKDOWN_WORKSPACE_IMAGE_CLASS_NAME,
         props.className,
@@ -604,6 +666,7 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
       actionsSource={actionsSource}
       originalUrl={props.originalUrl}
       onImageExpand={props.onImageExpand}
+      onShowInChat={props.onShowInChat}
     />
   );
 });

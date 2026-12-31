@@ -71,6 +71,7 @@ import { AgentElapsed } from "./AgentElapsed";
 import { BackgroundThreadContext } from "./backgroundThread";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ThreadActivityPanel } from "./ThreadActivityPanel";
+import { revealTimelineItem } from "./timelineRevealStore";
 import { threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
 import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 import { closeThreadFindIn } from "./threadFindStore";
@@ -614,6 +615,10 @@ export default function SideThreadPane(props: {
             threadRef={threadRef}
             workspaceRoot={thread?.worktreePath ?? props.workspaceRoot}
             onOpenRelatedThread={props.onOpenRelatedThread}
+            onRevealItem={(itemId) => {
+              setActivityView((current) => ({ ...current, open: false }));
+              revealTimelineItem(scopedThreadKey(threadRef), itemId);
+            }}
             onImageExpand={props.onImageExpand}
             embedded={{
               initialTab: activityView.tab,

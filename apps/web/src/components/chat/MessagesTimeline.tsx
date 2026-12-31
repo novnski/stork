@@ -24,7 +24,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
 import { ThreadFindTimelineContext } from "./ThreadFindProvider";
 import { MarkdownFindContext } from "./markdownFindContext";
 import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
-import { WorkLogBlock, WorkLogRow } from "./WorkLog";
+import { WorkLogBlock, WorkLogNotice, WorkLogRow } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import type { AssistantCitation } from "@novnski/contracts/assistantCitations";
 import {
@@ -119,6 +119,8 @@ import {
   TIMELINE_MINIMAP_TARGET_OFFSET,
   timelineTurnFoldRunIdsByEntryId,
   timelineRowHistoryEndOrdinal,
+  timelineEntryOfItem,
+  timelineRowIndexOfItem,
   liveAnswerPreview,
   type MessagesTimelineRow,
   type TimelineLatestRun,
@@ -161,6 +163,12 @@ import {
   WorkGroupToggleTimelineRow,
 } from "./TimelineWorkGroupRows";
 import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
+import { ThoughtsTimelineRow } from "./TimelineThoughtsRow";
+import {
+  finishTimelineReveal,
+  REVEALED_IMAGE_ID,
+  useTimelineRevealStore,
+} from "./timelineRevealStore";
 import { UserMessageRow } from "./TimelineUserMessageRow";
 import {
   AssistantTimelineRow,
@@ -567,6 +575,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
     () => new Map(),
   );
   const [fullscreenAppRowId, setFullscreenAppRowId] = useState<string | null>(null);
+  const revealRequest = useTimelineRevealStore(({ request }) =>
+    request?.threadKey === routeThreadKey ? request : null,
+  );
+  const [reveal, setReveal] = useState<{
+    readonly request: NonNullable<typeof revealRequest>;
+  } | null>(null);
   let paintedRunFolds = runFolds;
   let paintedExpandedWorkGroupIds = expandedWorkGroupIds;
   let paintedExpandedAttemptIds = expandedAttemptIds;
@@ -587,6 +601,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     // A viewer pinned in another thread must not keep live follow off here,
     // nor when that thread comes back.
     setFullscreenAppRowId(null);
+    setReveal(null);
     paintedRunFolds = rememberedPosition?.disclosures?.runs ?? INITIAL_RUN_FOLDS;
     paintedExpandedWorkGroupIds = rememberedPosition?.disclosures?.workGroups ?? new Set();
     paintedExpandedAttemptIds = rememberedPosition?.disclosures?.attempts ?? new Set();
@@ -743,6 +758,35 @@ const ConversationTimeline = memo(function ConversationTimeline({
       );
     }
   }
+  const revealEntry =
+    revealRequest && reveal?.request !== revealRequest
+      ? timelineEntryOfItem(timelineEntries, revealRequest.itemId)
+      : undefined;
+  if (revealRequest && revealEntry) {
+    const revealRunId = (
+      findFoldRunIds ??
+      timelineTurnFoldRunIdsByEntryId(
+        {
+          timelineEntries,
+          latestRun,
+          runningRunId,
+          isWorking,
+          runlessWorkActive,
+          toolCallVisibility,
+          revealedMessageId,
+        },
+        m,
+      )
+    ).get(revealEntry.id);
+    setReveal({ request: revealRequest });
+    if (revealRunId) setRunFolds((folds) => expandRunFold(folds, revealRunId));
+    const { attempt } = revealEntry;
+    if (attempt?.status === "superseded") {
+      setExpandedAttemptIds((previous) =>
+        previous.has(attempt.id) ? previous : new Set(previous).add(attempt.id),
+      );
+    }
+  }
   const { expandedRunIds } = activeFindRunId
     ? expandRunFold(paintedRunFolds, activeFindRunId)
     : paintedRunFolds;
@@ -791,7 +835,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
     toolCallVisibility,
     revealedMessageId,
   });
-  const rows = useStableRows(rawRows, listIdentityKey);
+  const stableRows = useStableRows(rawRows, listIdentityKey);
+  const lastRow = stableRows.at(-1);
+  // Typing stays the last thing in the chat, so it moves below a footer that holds queued messages.
+  const footerPresence = footer !== null && lastRow?.kind === "chat-presence" ? lastRow : null;
+  const rows = footerPresence === null ? stableRows : stableRows.slice(0, -1);
   // A long turn can page its user message out; that thread opens at the end like any other.
   const anchorLastUserMessage =
     openAtLastUserMessage &&
@@ -1031,6 +1079,23 @@ const ConversationTimeline = memo(function ConversationTimeline({
   useImperativeHandle(turnNavigationRef, () => ({
     step: (direction) => minimapRef.current?.step(direction) ?? false,
   }));
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- a fold that opens for the reveal adds its rows first, and only LegendList can then scroll to one
+  useLayoutEffect(() => {
+    if (!revealRequest || !attachedViewport || reveal?.request !== revealRequest) return;
+    const index = timelineRowIndexOfItem(rows, timelineEntries, revealRequest.itemId);
+    if (index >= 0) {
+      attachedViewport.navigate({ releasesFollow: true });
+      void listRef.current
+        ?.scrollToIndex({ index, viewPosition: 0.5, animated: false })
+        .then(() => {
+          // An album can be taller than the view, so center the image itself.
+          attachedViewport.scrollNode
+            .querySelector(`#${REVEALED_IMAGE_ID}`)
+            ?.scrollIntoView({ block: "center" });
+        });
+    }
+    finishTimelineReveal(revealRequest);
+  }, [attachedViewport, listRef, reveal, revealRequest, rows, timelineEntries]);
   const handleAnchorReady = (info: { anchorIndex: number | undefined }) => {
     if (anchorMessageId !== null && info.anchorIndex !== undefined) {
       onAnchorReady(anchorMessageId, info.anchorIndex);
@@ -1549,6 +1614,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     chatMode: toolCallVisibility === "chat",
     onOpenActivity,
     workGroupViewState,
+    revealedItemId: reveal?.request.itemId ?? null,
   };
   const compactionAwaitingRow =
     isCompacting &&
@@ -1668,6 +1734,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       ? preserveReadingPosition(scrollNode, shouldPreserveReadingPosition)
       : undefined;
     const stopListeningToViewportNavigation = viewport?.subscribe((navigation) => {
+      if (navigation.source !== "command" && navigation.source !== "scroll") setReveal(null);
       if (
         (navigation.source === "wheel" || navigation.source === "key") &&
         navigation.direction === "up" &&
@@ -1855,7 +1922,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       status={footerStatus}
     >
       {gapControls(null)}
-      {footer}
+      {footerPresence ? <div className="pt-2">{footer}</div> : footer}
       {unmatchedPendingApprovals.length > 0 ? (
         <TimelineRowCtx value={sharedState}>
           <div className="messages-timeline-row-frame">
@@ -1865,6 +1932,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
                   <TimelinePendingApprovalRow key={approval.requestId} approval={approval} />
                 ))}
               </WorkLogBlock>
+            </div>
+          </div>
+        </TimelineRowCtx>
+      ) : null}
+      {footerPresence ? (
+        <TimelineRowCtx value={sharedState}>
+          <div className="messages-timeline-row-frame">
+            <div className="chat-content-lane pt-2 pb-2">
+              <ChatPresenceTimelineRow row={footerPresence} />
             </div>
           </div>
         </TimelineRowCtx>
@@ -1970,7 +2046,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
               showsHorizontalScrollIndicator={false}
               className={cn(
                 "messages-timeline-scroll scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain [overflow-anchor:none]",
-                topFadeEnabled && "topbar-scroll-fade",
+                // Rows pass behind the composer, which floats above the window's edge; without the
+                // fade their last lines show again in the strip below it.
+                "topbar-scroll-fade [--scroll-fade-end:2.75rem]",
+                !topFadeEnabled && "[--workspace-titlebar-scroll-fade-height:0px]",
                 // Scrolling to an unmeasured row lands a frame late; don't paint the rows it passes.
                 restoringThreadPosition &&
                   anchorLastUserMessage &&
@@ -2193,7 +2272,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
           ? undefined
           : row.kind === "turn-fold" || row.kind === "working"
             ? "pb-1.5"
-            : row.kind === "message" && row.groupedWithNext
+            : (row.kind === "message" || row.kind === "thoughts") && row.groupedWithNext
               ? "pb-1"
               : row.kind === "message" && row.message.role === "user"
                 ? "pb-2"
@@ -2208,7 +2287,9 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                     row.kind === "sent-message" ||
                     row.kind === "home-widget" ||
                     row.kind === "mcp-app" ||
-                    row.kind === "viewed-images"
+                    row.kind === "viewed-images" ||
+                    row.kind === "thoughts" ||
+                    row.kind === "chat-presence"
                   ? "pb-2"
                   : "pb-4",
         (row.kind === "message" && row.message.role === "assistant") ||
@@ -2250,7 +2331,11 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       ) : null}
       {row.kind === "turn-fold" ? <TurnFoldTimelineRow key={row.id} row={row} /> : null}
       {row.kind === "attempt-fold" ? <AttemptFoldTimelineRow row={row} /> : null}
-      {row.kind === "context-compaction" ? <ContextCompactionTimelineRow row={row} /> : null}
+      {row.kind === "context-compaction" ? (
+        <TimelineNotice>
+          <ContextCompactionTimelineRow row={row} />
+        </TimelineNotice>
+      ) : null}
       {row.kind === "message" && row.message.role === "user" ? <UserMessageRow row={row} /> : null}
       {row.kind === "message" && row.message.role === "assistant" ? (
         <AssistantTimelineRow row={row} />
@@ -2261,14 +2346,24 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "sent-message" ? <SentMessageTimelineRow row={row} /> : null}
       {row.kind === "home-widget" ? <HomeWidgetTimelineRow /> : null}
       {row.kind === "viewed-images" ? <ViewedImagesTimelineRow row={row} /> : null}
+      {row.kind === "thoughts" ? <ThoughtsTimelineRow row={row} /> : null}
       {row.kind === "mcp-app" ? <McpAppTimelineRow row={row} /> : null}
       {row.kind === "working" ? <WorkingTimelineRow row={row} /> : null}
       {row.kind === "chat-presence" ? <ChatPresenceTimelineRow row={row} /> : null}
       {row.kind === "worktree-setup" ? <WorktreeSetupTimelineRow row={row} /> : null}
-      {row.kind === "event" ? <V2EventTimelineRow row={row} /> : null}
+      {row.kind === "event" ? (
+        <TimelineNotice>
+          <V2EventTimelineRow row={row} />
+        </TimelineNotice>
+      ) : null}
     </div>
   );
 });
+
+/** In the chat view an event is a centered notice, apart from what either side said. */
+function TimelineNotice({ children }: { children: ReactNode }) {
+  return use(TimelineRowCtx).chatMode ? <WorkLogNotice>{children}</WorkLogNotice> : children;
+}
 
 function WorktreeSetupTimelineRow({
   row,
@@ -2299,6 +2394,7 @@ function ContextCompactionTimelineRow({
   row: Extract<TimelineRow, { kind: "context-compaction" }>;
 }) {
   const gt = useGT();
+  const { chatMode } = use(TimelineRowCtx);
   const label =
     row.title && row.compacted
       ? row.tokenCounts
@@ -2360,7 +2456,7 @@ function ContextCompactionTimelineRow({
     >
       <div
         ref={row.active ? observeVisibleAnimation : undefined}
-        className="relative w-fit max-w-full overflow-hidden"
+        className={cn("relative w-fit max-w-full overflow-hidden", chatMode && "mx-auto")}
       >
         {renderRow(false)}
         {row.active ? <ActivityShimmerOverlay>{renderRow(true)}</ActivityShimmerOverlay> : null}

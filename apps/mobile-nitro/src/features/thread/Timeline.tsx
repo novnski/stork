@@ -48,6 +48,7 @@ import {
   userInputRequestQuestions,
 } from "@novnski/client-runtime/work-log/user-input";
 import {
+  messagePreviewLine,
   resolveWorkEntryToolPresentation,
   type ToolGroupSummaryKind,
   toolGroupAction,
@@ -68,6 +69,7 @@ import {
 import { replaceComposerContextReferences } from "@novnski/shared/composerContextReferences";
 import { blankCodexQuestionFences } from "@novnski/shared/codexQuestionBlocks";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
+import { graphemePrefix } from "@novnski/shared/graphemes";
 import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "@novnski/shared/proposedPlanText";
 import { hostedThreadLink } from "@novnski/shared/threadLinks";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -139,6 +141,7 @@ import {
 } from "./MessageAttachments.tsx";
 import { SubagentProviderMark, useSubagentProvider, SubagentStatusDot } from "./SubagentMeta.tsx";
 import { resolveSubagentRowPresentation } from "./threadAgentsPresentation.ts";
+import { preferencesAtom } from "../../state/preferences.ts";
 import { useTimelineEmbedWidth } from "./embedWidth.ts";
 import { type WorktreeSetupCardProps, WorktreeSetupFoldChip } from "./WorktreeSetupCard.tsx";
 
@@ -404,6 +407,25 @@ const RUN_FOLD_SKELETON_BARS = [
   { height: 10, width: "33%" },
 ] as const;
 const WORK_TOGGLE_OUTER = { paddingLeft: 20, paddingRight: 16, gap: 2 } as const;
+const AGENT_ASIDE_OUTER = { paddingLeft: 16, paddingRight: 16, paddingBottom: 4 } as const;
+const THOUGHT_BUBBLE = {
+  alignSelf: "flex-start",
+  paddingHorizontal: 14,
+  paddingVertical: 9,
+  gap: 4,
+} as const;
+const THOUGHT_TOGGLE = { minHeight: 32, justifyContent: "center" } as const;
+const TYPING_BUBBLE = {
+  alignSelf: "flex-start",
+  maxWidth: "100%",
+  minHeight: 44,
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 10,
+  paddingHorizontal: 14,
+} as const;
+const TYPING_DOTS = { flexDirection: "row", alignItems: "center", gap: 4 } as const;
+const TYPING_DOT = { width: 7, height: 7 } as const;
 const WORK_TOGGLE_THOUGHT = { flexDirection: "row", alignItems: "flex-start", gap: 6 } as const;
 const WORK_TOGGLE_ROW = {
   minHeight: 32,
@@ -767,6 +789,7 @@ function McpDeliveryBadge({
 }) {
   const theme = useTheme();
   const m = useMessages();
+  const chatMode = useAtomValue(preferencesAtom, (p) => p.toolCallVisibility === "chat");
   const badge = resolveUserMessageIntentBadge(
     message.inputIntent,
     resolveUserMessageDelivery({
@@ -775,6 +798,7 @@ function McpDeliveryBadge({
       continuesSteer: false,
     }),
     m,
+    chatMode,
   );
   if (!badge) return null;
   return (
@@ -1374,69 +1398,44 @@ const ThinkingRow = memo(function ThinkingRow(props: {
   );
 });
 
+function TypingDots(props: { readonly still: boolean }) {
+  const theme = useTheme();
+  const dots = (color: string) => (
+    <View layout={TYPING_DOTS}>
+      {[0, 1, 2].map((dot) => (
+        <View key={dot} layout={TYPING_DOT} style={{ background: color, cornerRadius: 3.5 }} />
+      ))}
+    </View>
+  );
+  return (
+    <Shimmer active={!props.still} base={dots(theme.muted)} highlight={dots(theme.foreground)} />
+  );
+}
+
+/** The agent typing: the same three dots whatever it does, with a few words on what that is. */
 const ChatPresenceRow = memo(function ChatPresenceRow(props: {
   readonly entry: Extract<ThreadFeedEntry, { type: "chat-presence" }>;
 }) {
   const theme = useTheme();
-  const { threadRef, openActivity } = useActions();
-  const { streamingSource } = props.entry;
-  const liveText = useAtomValue(
-    streamingSource !== undefined
-      ? streamingSource.type === "reasoning"
-        ? environmentThreadDetails.reasoningTextAtom(threadRef, streamingSource.itemId)
-        : environmentThreadDetails.assistantMessageTextAtom(threadRef, streamingSource.itemId)
-      : noStreamingText,
-  );
-  const liveLabel = liveText !== null ? formatLiveThoughtPreview(liveText) || undefined : undefined;
-  const label = liveLabel ?? props.entry.label;
-  const icon =
-    props.entry.icon === "command"
-      ? "terminal"
-      : props.entry.icon === "edit"
-        ? "square.and.pencil"
-        : props.entry.icon === "read"
-          ? "doc.text"
-          : props.entry.icon === "search"
-            ? "magnifyingglass"
-            : props.entry.icon === "globe"
-              ? "globe"
-              : props.entry.icon === "agent"
-                ? "robot"
-                : "sparkles";
-
+  const { openActivity } = useActions();
+  const { label, phase } = props.entry;
   return (
-    <Pressable
-      onPress={openActivity}
-      layout={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-        minHeight: 34,
-        paddingHorizontal: 18,
-        paddingVertical: 4,
-      }}
-    >
-      <ShimmerWorkContent active label={label} icon={icon} />
-      {props.entry.activeSubagentCount > 0 ? (
-        <View
-          layout={{
-            paddingHorizontal: 8,
-            paddingVertical: 2,
-            borderWidth: 1,
-          }}
-          style={{
-            background: theme.subtle,
-            cornerRadius: 999,
-            borderColor: theme.border,
-          }}
-        >
-          <Text fontSize={11} color={theme.muted}>
-            {String(props.entry.activeSubagentCount)}
+    <View layout={AGENT_ASIDE_OUTER}>
+      <Pressable
+        onPress={openActivity}
+        accessibilityTitle={label}
+        layout={TYPING_BUBBLE}
+        style={{ background: theme.groupedCard, cornerRadius: 20 }}
+      >
+        <TypingDots still={phase === "waiting-user"} />
+        {/* The words of the reply being written are right above. */}
+        {phase === "writing" ? null : (
+          <Text fontSize={14} color={theme.muted} numberOfLines={1} layout={SHRINK}>
+            {label}
           </Text>
-        </View>
-      ) : null}
-    </Pressable>
+        )}
+      </Pressable>
+    </View>
   );
 });
 
@@ -1483,6 +1482,66 @@ const WorkToggle = memo(function WorkToggle(props: {
     </View>
   );
 });
+
+// Longer than the lines a folded bubble shows, so "Read more" always has more to show.
+const FOLDED_THOUGHT_LENGTH = 220;
+const THOUGHT_PREVIEW_MAX_LENGTH = 500;
+
+/** What the agent was thinking between two messages, as a quieter message of its own. */
+const ThoughtsRow = memo(function ThoughtsRow(props: {
+  readonly entry: Extract<ThreadFeedEntry, { type: "thoughts" }>;
+}) {
+  const theme = useTheme();
+  const m = useMessages();
+  const { toggleGroup } = useActions();
+  const embedWidth = useTimelineEmbedWidth();
+  const { activities, expanded, groupId } = props.entry;
+  const latest = activities.at(-1)!;
+  const detail = latest.workEntry.detail ?? "";
+  const folds =
+    activities.length > 1 || latest.fetchesDetail || detail.trim().length > FOLDED_THOUGHT_LENGTH;
+  return (
+    <View layout={AGENT_ASIDE_OUTER}>
+      <View
+        layout={{ ...THOUGHT_BUBBLE, maxWidth: Math.min(embedWidth, 560) }}
+        style={{ background: colorWithAlpha(theme.groupedCard, 0.6), cornerRadius: 20 }}
+      >
+        <Text fontSize={12} fontWeight="medium" color={theme.muted}>
+          {m(
+            msg`${plural({ count: activities.length }, { one: "Thought", other: part`${{ count: activities.length }} thoughts` })}`,
+          )}
+        </Text>
+        {folds && !expanded ? (
+          <Text fontSize={16} lineHeight={22} color={theme.secondary} numberOfLines={4}>
+            {messagePreviewLine(graphemePrefix(detail, THOUGHT_PREVIEW_MAX_LENGTH))}
+          </Text>
+        ) : (
+          activities.map((activity) => <ThoughtText key={activity.id} activity={activity} />)
+        )}
+        {folds ? (
+          <Pressable onPress={() => toggleGroup(groupId)} layout={THOUGHT_TOGGLE}>
+            <Text fontSize={13} fontWeight="semibold" color={theme.muted}>
+              {expanded ? m(msg("Show less")) : m(msg("Read more"))}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+});
+
+function ThoughtText({ activity }: { readonly activity: ThreadFeedActivity }) {
+  const { threadRef, workspaceRoot } = useActions();
+  return activity.fetchesDetail ? (
+    <FetchedWorkRowDetail row={activity} />
+  ) : (
+    <MessageMarkdown
+      threadRef={threadRef}
+      workspaceRoot={workspaceRoot}
+      text={activity.workEntry.detail ?? ""}
+    />
+  );
+}
 
 function detailTarget(environmentId: EnvironmentId, row: OrchestrationV2ProjectedTurnItem) {
   return orchestrationEnvironment.turnItem({
@@ -2453,6 +2512,8 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
       return <ChatPresenceRow entry={entry} />;
     case "work-toggle":
       return <WorkToggle entry={entry} />;
+    case "thoughts":
+      return <ThoughtsRow entry={entry} />;
     case "activity-group":
       return <ActivityGroup row={props.row} entry={entry} />;
     case "sent-message":

@@ -8,6 +8,7 @@ import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { fileBasename } from "@novnski/shared/path";
 import { msg } from "gt-i18n";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
+import type { ReactNode } from "react";
 import { Image, Text, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
@@ -123,9 +124,11 @@ export function ViewedImage(props: {
 }
 
 /** apps/mobile's viewed-images row: images a tool read, two to a row. */
-export function ViewedImages(props: {
+export function ViewedImages<Entry extends ViewedImageEntry>(props: {
   readonly threadRef: ScopedThreadRef;
-  readonly images: ReadonlyArray<ViewedImageEntry>;
+  readonly images: ReadonlyArray<Entry>;
+  /** Under each image, for a library where it stands apart from its message. */
+  readonly renderCaption?: (image: Entry) => ReactNode;
 }) {
   const theme = useTheme();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
@@ -157,7 +160,8 @@ export function ViewedImages(props: {
         paddingBottom: 8,
       }}
     >
-      {resolved.map(({ path, pending, asset, dimensions }) => {
+      {resolved.map((image) => {
+        const { path, pending, asset, dimensions } = image;
         const galleryIndex =
           asset === null
             ? -1
@@ -210,6 +214,7 @@ export function ViewedImages(props: {
                 <ActivityIndicator />
               </View>
             ) : null}
+            {props.renderCaption?.(image)}
           </View>
         );
       })}

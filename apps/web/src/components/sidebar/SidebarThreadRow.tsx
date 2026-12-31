@@ -11,6 +11,7 @@ import { contextMenuSourceOf } from "../../contextMenuSource";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
+import { useDocumentViewed } from "~/hooks/useDocumentViewed";
 import { resolveThreadCurrentPullRequestLink } from "@novnski/client-runtime/thread-pull-requests";
 import { useDraggable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
@@ -106,6 +107,7 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { AlarmClockFilledIcon } from "../Icons";
 import {
   hasUnseenCompletion,
+  isMarkedUnread,
   resolveThreadListRowStatus,
   shouldRecedeThreadListRow,
   type ThreadListStatus,
@@ -695,9 +697,20 @@ export function resolveSidebarThreadStatus(
   lastVisitedAt: string | undefined,
   wokeAt: string | null,
   pending = false,
+  {
+    isViewed = false,
+    isFinishing = false,
+  }: {
+    /** The user is looking at the thread, so its result is read before the visit reaches the server. */
+    readonly isViewed?: boolean;
+    /** The run just ended and its continuation may be about to start. */
+    readonly isFinishing?: boolean;
+  } = {},
 ) {
-  const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  const visited = { ...thread, lastVisitedAt };
+  const isUnread =
+    !isFinishing && hasUnseenCompletion(visited) && (!isViewed || isMarkedUnread(visited));
+  const status = isFinishing ? "working" : resolveThreadListRowStatus(visited);
   const wokeAtDate = wokeAt === null ? null : parseTimestampDate(wokeAt);
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const isWoke =
@@ -784,6 +797,8 @@ type SidebarThreadRowProps = {
   snoozedUntil: string | null;
   wokeAt: string | null;
   isActive: boolean;
+  /** Keeps reading as working for the moment between a run and its continuation. */
+  isFinishing?: boolean | undefined;
   // Set on the active row only; scrolls it into view when a reveal is owed.
   revealRef?: ((row: HTMLElement, threadKey: string) => (() => void) | undefined) | undefined;
   // Unlike isActive, never true for the ancestor standing in for an open
@@ -985,11 +1000,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
     : null;
 
+  const isViewed = useDocumentViewed(props.isActive);
   const { isUnread, status, isWoke, topStatus } = resolveSidebarThreadStatus(
     thread,
     lastVisitedAt,
     props.wokeAt,
     pendingSync,
+    { isViewed, isFinishing: props.isFinishing === true },
   );
   const { display: statusDisplay } = useSidebarStatusStyle(topStatus);
   const statusPlacement = useClientSettings((s) => s.sidebarStatusPlacement);
@@ -2057,11 +2074,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         <AlarmClockIcon aria-hidden className="size-3" />
                         <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                       </span>
-                    ) : comfortableChatRow && (!topStatus || statusOnIcon) ? null : (pendingSync ||
-                        comfortableChatRow ||
-                        inFolder ||
-                        isWokeStatus) &&
-                      topStatus ? (
+                    ) : (pendingSync || comfortableChatRow || inFolder || isWokeStatus) &&
+                      topStatus &&
+                      !statusOnIcon ? (
                       // Folder rows have no status line, so the status takes the time slot.
                       // Outline rows keep the room for the title and show the icon alone.
                       <ThreadTopStatusLabel

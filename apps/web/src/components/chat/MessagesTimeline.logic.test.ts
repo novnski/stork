@@ -1292,7 +1292,7 @@ describe("deriveMessagesTimelineRows", () => {
     expect(viewedImages(true, new Set([runId]))).toEqual([{ after: "work-toggle", paths }]);
   });
 
-  it("keeps intermediate messages and pins chat-presence at the bottom in chat mode", () => {
+  it("keeps messages, thoughts and viewed images and pins chat-presence last in chat mode", () => {
     const runId = RunId.make("chat-mode-run");
     const ts = (seconds: number) => `2026-03-19T12:00:0${seconds}.000Z`;
     const entries: TimelineEntry[] = [
@@ -1308,6 +1308,21 @@ describe("deriveMessagesTimelineRows", () => {
           updatedAt: ts(0),
           streaming: false,
           runId,
+        },
+      },
+      {
+        id: "thought-1",
+        kind: "work",
+        createdAt: ts(1),
+        entry: {
+          id: "thought-1",
+          createdAt: ts(1),
+          runId,
+          label: "Reasoning",
+          detail: "The build may be stale.",
+          tone: "thinking",
+          itemType: "reasoning",
+          toolLifecycleStatus: "completed",
         },
       },
       {
@@ -1354,6 +1369,22 @@ describe("deriveMessagesTimelineRows", () => {
           toolLifecycleStatus: "inProgress",
         },
       },
+      {
+        id: "u2",
+        kind: "message",
+        createdAt: ts(4),
+        optimistic: true,
+        message: {
+          id: MessageId.make("u2"),
+          role: "user",
+          text: "Also check the docs",
+          inputIntent: "steer",
+          createdAt: ts(4),
+          updatedAt: ts(4),
+          streaming: false,
+          runId,
+        },
+      },
     ];
 
     const rows = deriveMessagesTimelineRows({
@@ -1366,12 +1397,18 @@ describe("deriveMessagesTimelineRows", () => {
       toolCallVisibility: "chat",
     });
 
-    expect(rows.map((row) => row.kind)).toEqual(["message", "message", "chat-presence"]);
+    expect(rows.map((row) => row.kind)).toEqual([
+      "message",
+      "thoughts",
+      "viewed-images",
+      "message",
+      "message",
+      "chat-presence",
+    ]);
     const presence = rows.at(-1);
     expect(presence?.kind).toBe("chat-presence");
     if (presence?.kind === "chat-presence") {
       expect(presence.phase).toBe("tool");
-      expect(presence.icon).toBe("command");
     }
 
     const runlessRows = deriveMessagesTimelineRows({

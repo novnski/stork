@@ -2,7 +2,11 @@ import type { RunId } from "@novnski/contracts/baseSchemas";
 import { createContext, type ReactNode } from "react";
 import { create } from "zustand";
 
+import type { ThreadNowItem } from "./components/chat/ThreadNow";
+
 export const ActivityDetailsContext = createContext<ReactNode>(null);
+/** Commands and tasks still running for the thread, with the controls to stop them. */
+export const ActivityWorkContext = createContext<ThreadNowItem | null>(null);
 export type ActivityPanelTab = "activity" | "library" | "details";
 
 interface ChatActivityHighlightState {

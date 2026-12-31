@@ -217,15 +217,15 @@ describe("workEntriesViewedImages", () => {
         read("again", "/repo/a.png", "inProgress"),
       ]),
     ).toEqual([
-      { path: "/repo/a.png", pending: false },
-      { path: "/repo/b.png", pending: true },
+      { path: "/repo/a.png", itemId: "again", pending: false },
+      { path: "/repo/b.png", itemId: "running", pending: true },
     ]);
     expect(
       workEntriesViewedImages([
         read("running", "/repo/b.png", "inProgress"),
         read("done", "/repo/b.png", "completed"),
       ]),
-    ).toEqual([{ path: "/repo/b.png", pending: false }]);
+    ).toEqual([{ path: "/repo/b.png", itemId: "done", pending: false }]);
   });
 });
 

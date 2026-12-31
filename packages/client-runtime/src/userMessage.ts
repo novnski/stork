@@ -291,11 +291,14 @@ export function resolveUserMessageIntentBadge(
   intent: OrchestrationV2UserMessageInputIntent | undefined,
   delivery: ReturnType<typeof resolveUserMessageDelivery>,
   resolve: M = mSource,
+  chatMode = false,
 ): UserMessageIntentBadgePresentation | null {
-  if (delivery === null) return null;
-  const label = delivery.isSteer
-    ? resolve(msg({ context: "badge, message sent into the running turn" })`Steer`)
-    : null;
+  // As in a messenger, a read message needs no mark; only waiting or a failure does.
+  if (delivery === null || (chatMode && delivery.state === "delivered")) return null;
+  const label =
+    delivery.isSteer && !chatMode
+      ? resolve(msg({ context: "badge, message sent into the running turn" })`Steer`)
+      : null;
   switch (delivery.state) {
     case "failed": {
       const notSent = resolve(msg("Not sent"));
@@ -311,7 +314,9 @@ export function resolveUserMessageIntentBadge(
       };
     case "unread":
       return {
-        label: resolve(msg("Steer · waiting to be read")),
+        label: chatMode
+          ? resolve(msg("Waiting to be read"))
+          : resolve(msg("Steer · waiting to be read")),
         accessibilityLabel: resolve(
           msg("Steer waiting for the agent to read it after the running command finishes"),
         ),
