@@ -51,6 +51,7 @@ import {
   environmentThreadShells,
   threadFamilies,
 } from "../../state/threads.ts";
+import { EmptySection } from "../../ui/EmptySection.tsx";
 import { GlassSurface } from "../../ui/GlassSurface.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
@@ -636,15 +637,24 @@ export function ThreadAgentsScreen(props?: { readonly inspector?: ThreadAgentsIn
         own, so only the ones on screen are mounted; a card's cells join into one card. */}
       <ScrollPage lazy paddingHorizontal={20} paddingTop={8} paddingBottom={24}>
         {sections.length === 0 ? (
-          <Text
-            key="empty"
-            fontSize={14}
-            color={theme.muted}
-            textAlign="center"
-            layout={{ paddingTop: 24 }}
-          >
-            {query.trim() ? m(msg("No matching agents")) : m(msg("No agents yet"))}
-          </Text>
+          query.trim() ? (
+            <Text
+              key="empty"
+              fontSize={14}
+              color={theme.muted}
+              textAlign="center"
+              layout={{ paddingTop: 24 }}
+            >
+              {m(msg("No matching agents"))}
+            </Text>
+          ) : (
+            <EmptySection
+              key="empty"
+              icon="robot"
+              title={m(msg("No agents yet"))}
+              detail={m(msg("Agents this chat hands work to show up here."))}
+            />
+          )
         ) : (
           sections.flatMap((section, sectionIndex) => {
             if (section.kind === "heading") {

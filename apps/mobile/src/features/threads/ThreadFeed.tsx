@@ -2371,6 +2371,7 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
           {receipt ? (
             <TurnReceipt
               receipt={receipt}
+              threadRef={detailRef}
               expanded={props.receiptExpanded}
               minWidth={Math.min(RECEIPT_WIDTH, props.markdownContentWidth - 30)}
               onToggle={() => props.onToggleWorkRow(receiptRowId(message.id), props.rowId)}

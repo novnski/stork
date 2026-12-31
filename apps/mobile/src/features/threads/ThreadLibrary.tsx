@@ -209,6 +209,7 @@ export function ThreadLibrary(props: {
     return (
       <EmptyState
         variant="plain"
+        icon="photo"
         title={gt`No images yet`}
         detail={gt`Pictures you send and everything the agent looks at collect here.`}
       />

@@ -57,7 +57,7 @@ function rowTitle(
 
 function rowTone(status: OrchestrationV2Subagent["status"]): SubagentRowTone {
   if (isActiveSubagentStatus(status)) return "working";
-  if (status === "completed") return "completed";
+  if (status === "completed" || status === "idle") return "completed";
   if (status === "failed") return "failed";
   return "stopped";
 }
@@ -72,8 +72,8 @@ export function subagentStatusLabel(
       return resolve(msg({ context: "agent status" })`Working`);
     case "waiting":
       return resolve(msg({ context: "agent status" })`Waiting`);
+    // An idle agent could still be resumed, but its work is done.
     case "idle":
-      return resolve(msg({ context: "agent status" })`Idle`);
     case "completed":
       return resolve(msg({ context: "agent status" })`Completed`);
     case "failed":

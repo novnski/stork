@@ -1,3 +1,7 @@
+import {
+  deriveAvailableRevertTurnCounts,
+  hasThreadStartCheckpoint,
+} from "@novnski/client-runtime/state/thread-rewind";
 import { deriveRevertTurnCountByUserMessageId } from "../session-logic";
 import { findRevertCheckpoint } from "@novnski/client-runtime/state/thread-checkpoints";
 import { rewindFileRestore } from "@novnski/client-runtime/state/thread-repositories";
@@ -17,8 +21,6 @@ import {
 } from "@novnski/shared/composerContextReferences";
 import {
   planComposerTurn,
-  deriveAvailableRevertTurnCounts,
-  hasThreadStartCheckpoint,
   snapshotComposerSend,
   resolveProactiveSubagentsOfferRevision,
   resolveProactiveTurnDiffRevision,

@@ -1,3 +1,4 @@
+import { composerVisibleLines } from "@novnski/client-runtime/composer-visible-lines";
 import { useAtomValue } from "@effect/atom-react";
 import {
   formatComposerModelMention,
@@ -206,7 +207,7 @@ import {
 } from "./sendPresentation.ts";
 import { resolveComposerSendPresentation } from "./sendPresentation.ts";
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
-import { useThreadContentInsets } from "./embedWidth.ts";
+import { useScreenSize, useThreadContentInsets } from "./embedWidth.ts";
 import { ApprovalRequest, QuestionRequest } from "./ComposerRequest.tsx";
 import { newMessagesBadgeAtom } from "./newMessages.ts";
 import { StopOverlay } from "./RequestCards.tsx";
@@ -215,8 +216,6 @@ import { useBarLineBeside } from "../../ui/bottomInsets.ts";
 
 // apps/mobile's composer: a 44 pt row in a pill (48 pt on phone, 62 pt / r31 on iPad split).
 const BUTTON = 44;
-// About six lines before the draft scrolls inside the composer.
-const MAX_INPUT_HEIGHT = 140;
 // apps/mobile's body role; the inset centres one line on the 44 pt buttons.
 const FONT_SIZE = 16;
 const LINE_HEIGHT = 23;
@@ -1704,11 +1703,10 @@ export const Composer = memo(function Composer(props: {
     keptAttachments.length > 0 ||
     (expanded && attachments.length > 0) ||
     attachments.some((attachment) => voiceMessageDuration(attachment) !== null);
-  const editorHeight = Math.min(
-    MAX_INPUT_HEIGHT,
-    Math.max(BUTTON, textSize.height + 2 * TEXT_INSET),
-  );
-  const editorScrolls = textSize.height + 2 * TEXT_INSET > MAX_INPUT_HEIGHT;
+  const maxInputHeight =
+    composerVisibleLines(useScreenSize().height, LINE_HEIGHT) * LINE_HEIGHT + 2 * TEXT_INSET;
+  const editorHeight = Math.min(maxInputHeight, Math.max(BUTTON, textSize.height + 2 * TEXT_INSET));
+  const editorScrolls = textSize.height + 2 * TEXT_INSET > maxInputHeight;
 
   // apps/mobile's onPasteText: a paste too long for the draft becomes a text attachment.
   const pasteText = async (text: string, state: ComposerEditorState) => {

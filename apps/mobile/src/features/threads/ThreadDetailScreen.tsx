@@ -2417,6 +2417,13 @@ function ThreadDetailBody(
           activeRunId={props.selectedThread.source.activeRunId ?? null}
           isWorking={props.activeThreadBusy}
           workspaceRoot={props.threadCwd}
+          thread={props.selectedThread}
+          provider={
+            props.serverConfig?.providers.find(
+              (provider) => provider.instanceId === props.selectedThread.providerInstanceId,
+            ) ?? null
+          }
+          work={workLine("background", background, true)}
           onShowInChat={(itemId) => {
             setActivitySheetOpen?.(false);
             requestThreadMessageJump(selectedThreadKey, MessageId.make(itemId));

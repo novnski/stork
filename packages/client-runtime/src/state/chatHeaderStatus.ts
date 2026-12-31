@@ -44,6 +44,20 @@ export interface ChatHeaderStatus {
   readonly label: string;
 }
 
+/** `chatHeaderStatus` for a screen of its own, where a side chat has to say that it is one. */
+export function chatScreenStatus(
+  thread: EnvironmentThreadShell,
+  resolve: M,
+  nowMs: number,
+): ChatHeaderStatus {
+  const status = chatHeaderStatus(thread, resolve, nowMs);
+  if (thread.source.lineage.sideChat !== true) return status;
+  return {
+    ...status,
+    label: [resolve(msg("Side chat")), status.label].filter(Boolean).join(" · "),
+  };
+}
+
 /** The line under a chat's name: what its agent is doing, or when it last did something. */
 export function chatHeaderStatus(
   thread: EnvironmentThreadShell,

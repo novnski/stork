@@ -27,7 +27,6 @@ import {
   SYNCING_SHOW_DELAY_MS,
 } from "@novnski/client-runtime/state/shell";
 import {
-  deriveProviderSubagentStatus,
   deriveRunlessWorkStartedAt,
   deriveThreadActivityRun,
   deriveThreadRuntime,
@@ -59,7 +58,7 @@ import {
   type WorkRowCopyCoordinator,
   threadFeedRunIsUnsettled,
 } from "@novnski/client-runtime/work-log/thread-feed";
-import { chatHeaderStatus } from "@novnski/client-runtime/state/chat-header-status";
+import { chatScreenStatus } from "@novnski/client-runtime/state/chat-header-status";
 import { ALBUM_TILE_COUNT } from "@novnski/client-runtime/work-log/image-album";
 import { followChatVisit } from "@novnski/client-runtime/work-log/new-messages";
 import { turnReceipts, turnReceiptsEqual } from "@novnski/client-runtime/work-log/turn-receipt";
@@ -1248,7 +1247,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
           latestRun: null,
           runlessWorkStartedAt: null,
           activeWorkStartedAt: null,
-          providerSubagentStatus: null,
         };
       }
       const latestRun = deriveThreadActivityRun(projection, providers ?? undefined);
@@ -1259,13 +1257,13 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         runlessWorkStartedAt,
         activeWorkStartedAt:
           resolveThreadWorkingStartedAt({ latestRun, runtime }) ?? runlessWorkStartedAt,
-        providerSubagentStatus: deriveProviderSubagentStatus(projection),
       };
     },
     [providers],
   );
-  const { latestRun, runlessWorkStartedAt, activeWorkStartedAt, providerSubagentStatus } =
-    useAtomValue(environmentThreadDetails.structureValueAtom(threadRef, selectActivity));
+  const { latestRun, runlessWorkStartedAt, activeWorkStartedAt } = useAtomValue(
+    environmentThreadDetails.structureValueAtom(threadRef, selectActivity),
+  );
 
   const providerSubagentProvider =
     isProviderSubagent && shell
@@ -1286,7 +1284,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const subtitle =
     gitMenu.busy ??
     ((syncingMessages && m(msg("Syncing messages…"))) ||
-      (chatMode && shell !== null && chatHeaderStatus(shell, m, nowMinuteMs).label) ||
+      (chatMode && shell !== null && chatScreenStatus(shell, m, nowMinuteMs).label) ||
       (environmentLabel !== undefined ? `${projectTitle} · ${environmentLabel}` : projectTitle));
   const header =
     titleMenu && Platform.OS === "ios" && !posture.startsWith("duo")
@@ -1526,7 +1524,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                 shell.modelSelection,
                 providerSubagentProvider?.models,
               )}
-              status={providerSubagentStatus}
               inspect={
                 providerSubagentProvider?.driver === "antigravity"
                   ? { environmentId, threadId }

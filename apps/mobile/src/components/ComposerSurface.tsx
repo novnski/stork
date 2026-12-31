@@ -1,5 +1,6 @@
+import { composerVisibleLines } from "@novnski/client-runtime/composer-visible-lines";
 import { useState, type ReactNode } from "react";
-import { I18nManager, Platform, type ViewStyle } from "react-native";
+import { I18nManager, Platform, useWindowDimensions, type ViewStyle } from "react-native";
 import Animated, {
   FadeIn,
   type LayoutAnimationFunction,
@@ -51,6 +52,7 @@ export function useCompactComposerEditor(
   hasContent: boolean,
   animate: boolean,
 ) {
+  const { height: windowHeight } = useWindowDimensions();
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
   const [compactWidth, setCompactWidth] = useState(0);
   const contentHeight = contentSize.height;
@@ -60,9 +62,10 @@ export function useCompactComposerEditor(
   const inset =
     Platform.OS === "android" ? COLLAPSED_EDITOR_DEFAULT_INSET : collapsedEditorInset(text);
   const minimum = Math.max(INLINE_EDITOR_HEIGHT, Math.ceil(text.lineHeight) + 2 * inset);
+  const visibleLines = composerVisibleLines(windowHeight, text.lineHeight);
   const height = Math.max(
     minimum,
-    Math.min(text.lineHeight * 4 + 2 * inset, contentHeight + 2 * inset),
+    Math.min(text.lineHeight * visibleLines + 2 * inset, contentHeight + 2 * inset),
   );
   // A line that fits the expanded editor may still overflow its compact slot.
   // Compare its measured width too so widening cannot trigger a collapse loop.
@@ -149,7 +152,7 @@ export function useCompactComposerEditor(
     },
     editorProps: {
       singleLineCentered: !isExpanded,
-      scrollEnabled: Platform.OS === "android" || contentHeight >= text.lineHeight * 4,
+      scrollEnabled: Platform.OS === "android" || contentHeight >= text.lineHeight * visibleLines,
       contentInsetVertical: inset,
       onContentSizeChange: (size: { width: number; height: number }) => {
         setContentSize(size);

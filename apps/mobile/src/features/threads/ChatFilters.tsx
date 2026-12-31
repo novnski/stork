@@ -10,6 +10,7 @@ import { useGT, useMessages } from "gt-react-native";
 import { ScrollView, Text, View } from "react-native";
 import { Chip } from "../../components/ui/Chip";
 import { Menu } from "../../components/ui/Menu";
+import { cn } from "../../lib/cn";
 import { saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 
@@ -30,7 +31,7 @@ export function ChatFilters({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 6, gap: 6 }}
+        contentContainerStyle={{ paddingHorizontal: 8, paddingVertical: 6, gap: 6 }}
       >
         {CHAT_VIEWS.map(({ id, label }) => (
           <Chip
@@ -64,12 +65,21 @@ export function ChatFilters({
   );
 }
 
-export function ChatSection({ heading }: { heading: ChatHeading }) {
+export function ChatSection({
+  heading,
+  sidebarPane = false,
+}: {
+  heading: ChatHeading;
+  sidebarPane?: boolean;
+}) {
   const m = useMessages();
   return (
     <Text
       accessibilityRole="header"
-      className="px-4 pt-3 pb-1 text-sm font-acvila-medium text-foreground-muted"
+      className={cn(
+        "pt-3 pb-1 text-sm font-acvila-medium text-foreground-muted",
+        sidebarPane ? "px-3" : "px-5",
+      )}
     >
       {m(CHAT_HEADINGS[heading])}
     </Text>

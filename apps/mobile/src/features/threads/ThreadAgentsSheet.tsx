@@ -43,6 +43,7 @@ import { AppBar } from "../../components/ui/AppBar";
 import { SheetHeader } from "../../components/ui/SheetHeader";
 import { SheetPane } from "../../components/ui/SheetPane";
 import { AppText as Text } from "../../components/ui/AppText";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { TreeBranch, TreeRow } from "../../components/ui/TreeRow";
 import type { TreeRowProps, TreeRowStop } from "../../components/ui/TreeRow.types";
 import { cn } from "../../lib/cn";
@@ -453,9 +454,18 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
         />
       }
       ListEmptyComponent={
-        <Text className="pt-6 text-center text-sm text-foreground-muted">
-          {query.trim() ? gt`No matching agents` : <T>No agents yet</T>}
-        </Text>
+        query.trim() ? (
+          <Text className="pt-6 text-center text-sm text-foreground-muted">
+            <T>No matching agents</T>
+          </Text>
+        ) : (
+          <EmptyState
+            variant="plain"
+            icon="robot"
+            title={gt`No agents yet`}
+            detail={gt`Agents this chat hands work to show up here.`}
+          />
+        )
       }
       extraData={{ tree, selectedPhaseByWorkflow }}
       keyExtractor={(item) => item.key}

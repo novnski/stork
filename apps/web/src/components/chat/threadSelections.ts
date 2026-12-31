@@ -14,10 +14,10 @@ import {
   type ProviderDrivers,
 } from "@novnski/client-runtime/state/thread-execution";
 import { derivePendingThreadRequests } from "@novnski/client-runtime/state/thread-requests";
+import { hasThreadStartCheckpoint } from "@novnski/client-runtime/state/thread-rewind";
 import { stopRequestedRunIds } from "@novnski/client-runtime/state/thread-workflows";
 import { isCompleteTurnItemRow } from "@novnski/client-runtime/state/threads";
 import { workspacePreparationRetryRunIds } from "@novnski/client-runtime/state/turn-item-presentation";
-import { hasThreadStartCheckpoint } from "../ChatView.logic";
 
 // ChatView reads these through useThreadStructureValue and useQuietThreadVisibleTurnItemsValue,
 // which hold each result while it is equal. A tool call's start and finish replace rows and

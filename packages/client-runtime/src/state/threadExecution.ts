@@ -418,7 +418,8 @@ export function formatSelectedEffort(
 }
 
 const SUBAGENT_STATUS_LABELS: Record<OrchestrationV2ExecutionNode["status"], string> = {
-  idle: msg("Idle"),
+  // It could still be resumed, but its work is done.
+  idle: msg("Completed"),
   pending: msg("Working"),
   running: msg("Working"),
   waiting: msg("Waiting"),

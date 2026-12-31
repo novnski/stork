@@ -639,7 +639,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           rowPermissionsByEnvironmentId.get(thread.environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
         return (
           <>
-            {item.item.chatHeading ? <ChatSection heading={item.item.chatHeading} /> : null}
+            {item.item.chatHeading ? (
+              <ChatSection heading={item.item.chatHeading} sidebarPane />
+            ) : null}
             <ThreadListRow
               threadSwipes={threadSwipes}
               rowLayout={rowLayout}

@@ -3,6 +3,7 @@ import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@novnski/contracts/chatAttac
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { ModelSelection } from "@novnski/contracts/modelSelection";
 import {
+  thrownErrorMessage,
   wasBootstrapThreadDeleted,
   wasBootstrapThreadNotCreated,
 } from "@novnski/client-runtime/errors";
@@ -372,7 +373,7 @@ export async function rewindToMessage(input: {
     return { error: null, prompt: nextPrompt };
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : m(msg("Failed to revert thread state.")),
+      error: thrownErrorMessage(error, m) ?? m(msg("Failed to revert thread state.")),
     };
   }
 }

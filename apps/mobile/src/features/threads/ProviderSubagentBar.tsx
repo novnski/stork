@@ -3,17 +3,14 @@ import {
   type ProviderSubagentStatus,
 } from "@novnski/client-runtime/state/thread-execution";
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
-import { isOrchestrationV2WorkActive } from "@novnski/contracts/orchestrationV2";
-import { useGT, useMessages } from "gt-react-native";
+import { T, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { ProviderIcon } from "../../components/ProviderIcon";
 import { Button } from "../../components/ui/Button";
 import { NativeChildWorkSheet } from "./NativeChildWorkSheet";
 import { ReadOnlyComposerBar } from "./ReadOnlyComposerBar";
-import { useVisibleSecondClock } from "./use-visible-second-clock";
 
 export function ProviderSubagentBar(props: {
   readonly provider: { readonly driver: string; readonly iconUrl?: string | undefined } | null;
@@ -28,66 +25,59 @@ export function ProviderSubagentBar(props: {
   const messages = useMessages();
   const [inspecting, setInspecting] = useState(false);
   const { status } = props;
-  const live = status !== null && isOrchestrationV2WorkActive(status.status);
-  const nowMs = useVisibleSecondClock(live);
-  const visibleStatus = formatProviderSubagentStatus(status, nowMs, messages);
-  const statusLabel = live
-    ? formatProviderSubagentStatus({ ...status, startedAt: null }, 0, messages)
-    : visibleStatus;
+  const statusLabel = formatProviderSubagentStatus(
+    status === null ? null : { ...status, startedAt: null },
+    0,
+    messages,
+  );
   const modelDescription =
     props.effortLabel === null ? props.modelLabel : `${props.modelLabel}, ${props.effortLabel}`;
 
   return (
-    <ReadOnlyComposerBar>
-      <View
-        accessible
-        accessibilityLabel={gt`${{ modelDescription }} subagent, ${{ statusLabel }}. It runs on its own and cannot take messages.`}
-        className="min-w-0 flex-1 gap-0.5"
+    <>
+      <ReadOnlyComposerBar
+        actions={
+          <>
+            {props.inspect ? (
+              <Button
+                size="compact"
+                label={gt({ context: "noun, opens the subagent's work log" })`Work`}
+                tone="secondary"
+                onPress={() => setInspecting(true)}
+              />
+            ) : null}
+            {props.onOpenParent ? (
+              <Button
+                size="compact"
+                label={gt`Open parent`}
+                tone="secondary"
+                onPress={props.onOpenParent}
+              />
+            ) : null}
+          </>
+        }
       >
-        <View className="min-w-0 flex-row items-center gap-1.5">
-          {props.provider ? (
-            <ProviderIcon
-              iconUrl={props.provider.iconUrl}
-              provider={props.provider.driver}
-              size={16}
-            />
-          ) : null}
-          <Text
-            numberOfLines={1}
-            className="min-w-0 shrink font-acvila-bold text-sm text-foreground"
-          >
-            {props.modelLabel}
-          </Text>
-          {props.effortLabel === null ? null : (
-            <Text
-              numberOfLines={1}
-              className="shrink-0 font-sans text-sm text-foreground-secondary"
-            >
-              {props.effortLabel}
-            </Text>
-          )}
-        </View>
+        {props.provider ? (
+          <ProviderIcon
+            iconUrl={props.provider.iconUrl}
+            provider={props.provider.driver}
+            size={14}
+          />
+        ) : null}
         <Text
           numberOfLines={1}
-          className="font-sans text-xs text-foreground-secondary"
-          style={{ fontVariant: ["tabular-nums"] }}
+          accessibilityLabel={gt`${{ modelDescription }} subagent, ${{ statusLabel }}. It runs on its own and cannot take messages.`}
+          className="min-w-0 shrink font-sans text-xs text-foreground-muted"
         >
-          {visibleStatus}
+          <Text className="font-acvila-medium text-xs text-foreground">{props.modelLabel}</Text>
+          {props.effortLabel === null ? null : ` ${props.effortLabel}`}
+          {" · "}
+          <T>Runs on its own</T>
         </Text>
-      </View>
-      {props.inspect ? (
-        <Button
-          label={gt({ context: "noun, opens the subagent's work log" })`Work`}
-          tone="secondary"
-          onPress={() => setInspecting(true)}
-        />
-      ) : null}
-      {props.onOpenParent ? (
-        <Button label={gt`Open parent`} tone="secondary" onPress={props.onOpenParent} />
-      ) : null}
+      </ReadOnlyComposerBar>
       {props.inspect && inspecting ? (
         <NativeChildWorkSheet {...props.inspect} onClose={() => setInspecting(false)} />
       ) : null}
-    </ReadOnlyComposerBar>
+    </>
   );
 }

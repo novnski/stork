@@ -24,10 +24,8 @@ import {
   announcedRun,
   isDetailBehindShell,
 } from "@novnski/client-runtime/state/thread-activity-announcement";
-import {
-  deriveAvailableRevertTurnCounts,
-  presentThreadShellFromProjection,
-} from "./ChatView.logic";
+import { deriveAvailableRevertTurnCounts } from "@novnski/client-runtime/state/thread-rewind";
+import { presentThreadShellFromProjection } from "./ChatView.logic";
 import { usePullRequestDraftThread } from "./chat/usePullRequestDraftThread";
 import { usePullRequestLinking } from "../hooks/usePullRequestLinking";
 import { environmentFileUploadLimit } from "./chat/composerAttachmentFiles";

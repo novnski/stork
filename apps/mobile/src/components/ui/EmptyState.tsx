@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import type { ReactNode } from "react";
 
+import { type AppSymbolName, SymbolView } from "./AppSymbol";
 import { AppText as Text } from "./AppText";
 import { Button } from "./Button";
 
@@ -11,10 +12,22 @@ export function EmptyState(props: {
   readonly onAction?: () => void;
   readonly action?: ReactNode;
   readonly variant?: "card" | "plain";
+  /** Shown by the plain variant. */
+  readonly icon?: AppSymbolName;
 }) {
   if (props.variant === "plain") {
     return (
       <View className="items-center px-8 py-8">
+        {props.icon ? (
+          <View className="mb-3 size-14 items-center justify-center rounded-full bg-subtle">
+            <SymbolView
+              name={props.icon}
+              size={24}
+              type="monochrome"
+              tintColorClassName="accent-icon-muted"
+            />
+          </View>
+        ) : null}
         <Text textRole="title" className="text-center font-acvila-bold text-foreground">
           {props.title}
         </Text>

@@ -2,6 +2,7 @@ import {
   receiptFiles,
   type TurnReceipt as TurnReceiptData,
 } from "@novnski/client-runtime/work-log/turn-receipt";
+import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
 import { msg, part, plural } from "gt-i18n";
 import { Text, View } from "nitro-ui-renderer";
@@ -10,6 +11,7 @@ import { useMessages } from "../../i18n/messages.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { colorWithAlpha, useTheme } from "../../ui/theme.ts";
+import { UndoTurnButton } from "./UndoTurnButton.tsx";
 
 const HEADER = {
   flexDirection: "row",
@@ -22,7 +24,6 @@ const COUNTS = { flexDirection: "row", alignItems: "center", gap: 5 } as const;
 const FILES = { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 } as const;
 const FILE = { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 26 } as const;
 const VIEW_CHANGES = {
-  alignSelf: "flex-start",
   minHeight: 34,
   justifyContent: "center",
   paddingHorizontal: 14,
@@ -47,6 +48,7 @@ function LineCounts(props: { readonly additions: number; readonly deletions: num
 /** What a finished turn changed, attached to its last message. */
 export function TurnReceipt(props: {
   readonly receipt: TurnReceiptData;
+  readonly threadRef: ScopedThreadRef;
   readonly open: boolean;
   readonly width: number;
   readonly onToggle: () => void;
@@ -113,15 +115,20 @@ export function TurnReceipt(props: {
           </>
         ) : null}
       </View>
-      <Pressable
-        onPress={props.onViewChanges}
-        layout={VIEW_CHANGES}
-        style={{ background: theme.secondaryButton, cornerRadius: 17 }}
-      >
-        <Text fontSize={14} fontWeight="medium" color={theme.secondaryButtonForeground}>
-          {m(msg("View changes"))}
-        </Text>
-      </Pressable>
+      <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <Pressable
+          onPress={props.onViewChanges}
+          layout={VIEW_CHANGES}
+          style={{ background: theme.secondaryButton, cornerRadius: 17 }}
+        >
+          <Text fontSize={14} fontWeight="medium" color={theme.secondaryButtonForeground}>
+            {m(msg("View changes"))}
+          </Text>
+        </Pressable>
+        {props.receipt.latest ? (
+          <UndoTurnButton threadRef={props.threadRef} runId={summary.runId} />
+        ) : null}
+      </View>
     </View>
   );
 }

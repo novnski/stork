@@ -2,16 +2,19 @@ import {
   receiptFiles,
   type TurnReceipt as TurnReceiptData,
 } from "@novnski/client-runtime/work-log/turn-receipt";
+import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import { formatDuration } from "@novnski/shared/orchestrationTimingCopy";
 import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { Pressable, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
+import { UndoTurnButton } from "./UndoTurnButton";
 
 /** What a finished turn changed, attached to its last message. */
 export function TurnReceipt(props: {
   readonly receipt: TurnReceiptData;
+  readonly threadRef: ScopedThreadRef | null;
   readonly expanded: boolean;
   readonly minWidth: number;
   readonly onToggle: () => void;
@@ -79,15 +82,20 @@ export function TurnReceipt(props: {
           </View>
         ) : null}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => props.onViewChanges(summary)}
-        className="min-h-10 items-center justify-center self-start rounded-full bg-secondary px-4 active:opacity-70 android:min-h-12"
-      >
-        <Text className="font-acvila-medium text-sm text-secondary-foreground">
-          <T>View changes</T>
-        </Text>
-      </Pressable>
+      <View className="flex-row flex-wrap gap-2">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => props.onViewChanges(summary)}
+          className="min-h-10 items-center justify-center rounded-full bg-secondary px-4 active:opacity-70 android:min-h-12"
+        >
+          <Text className="font-acvila-medium text-sm text-secondary-foreground">
+            <T>View changes</T>
+          </Text>
+        </Pressable>
+        {props.receipt.latest && props.threadRef ? (
+          <UndoTurnButton threadRef={props.threadRef} runId={summary.runId} />
+        ) : null}
+      </View>
     </View>
   );
 }

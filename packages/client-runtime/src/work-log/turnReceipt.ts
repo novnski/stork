@@ -6,6 +6,8 @@ import { repositoryFilePath, turnChanges, turnHasChanges } from "../state/thread
 export interface TurnReceipt {
   readonly summary: ThreadCheckpointSummary;
   readonly durationMs: number | null;
+  /** Nothing the user said follows it. */
+  readonly latest: boolean;
   /** Set on the thread's last turn: undoing an earlier one would drop what came after it. */
   readonly undo: { readonly turnCount: number; readonly messageId: MessageId } | null;
 }
@@ -58,6 +60,7 @@ export function turnReceipts(input: {
     receipts.set(message.id, {
       summary,
       durationMs: input.durationOf(summary.runId),
+      latest: latestTurn,
       undo:
         prompt?.revertTurnCount === undefined
           ? null
@@ -70,6 +73,7 @@ export function turnReceipts(input: {
 export const turnReceiptsEqual = (a: TurnReceipt | undefined, b: TurnReceipt | undefined) =>
   a?.summary === b?.summary &&
   a?.durationMs === b?.durationMs &&
+  a?.latest === b?.latest &&
   a?.undo?.turnCount === b?.undo?.turnCount;
 
 const LISTED_FILES = 8;

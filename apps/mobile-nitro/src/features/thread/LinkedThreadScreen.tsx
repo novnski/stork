@@ -23,13 +23,13 @@ import { environmentPresentations } from "../../state/environments.ts";
 import { peerLinkEnvironment } from "../../state/peerLinks.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
-import { GlassSurface } from "../../ui/GlassSurface.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { Markdown } from "../markdown/Markdown.tsx";
 import { useFloatingBottom } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
+import { ReadOnlyComposerBar } from "./ReadOnlyComposerBar.tsx";
 
 /** One feed entry, reading rows only: what needs the thread's environment is left out. */
 function LinkedThreadEntry(props: { readonly entry: ThreadFeedEntry }) {
@@ -246,28 +246,30 @@ export function LinkedThreadScreen(props?: { readonly inspector?: LinkedThreadIn
           </>
         )}
       </ScrollPage>
-      <GlassSurface
-        cornerRadius={22}
+      <View
         layout={{
           marginLeft: insets.left + 12,
           marginRight: insets.right + 12,
           marginBottom: footerBottom,
-          paddingLeft: 16,
-          paddingRight: 16,
-          paddingTop: 12,
-          paddingBottom: 12,
-          gap: 2,
         }}
       >
-        <Text fontSize={14} fontWeight="bold" color={theme.foreground}>
-          {m(msg("Read-only"))}
-        </Text>
-        <Text fontSize={12} color={theme.secondary} numberOfLines={1} iosRenderer="label">
-          {working
-            ? m(msg`On ${{ label: target.label }} via ${{ via }} · Working`)
-            : m(msg`On ${{ label: target.label }} via ${{ via }}`)}
-        </Text>
-      </GlassSurface>
+        <ReadOnlyComposerBar>
+          <Text fontSize={13} fontWeight="medium" color={theme.foreground}>
+            {m(msg("Read-only"))}
+          </Text>
+          <Text
+            fontSize={13}
+            color={theme.secondary}
+            numberOfLines={1}
+            iosRenderer="label"
+            layout={{ flexShrink: 1, minWidth: 0 }}
+          >
+            {working
+              ? m(msg`On ${{ label: target.label }} via ${{ via }} · Working`)
+              : m(msg`On ${{ label: target.label }} via ${{ via }}`)}
+          </Text>
+        </ReadOnlyComposerBar>
+      </View>
     </View>
   );
 }

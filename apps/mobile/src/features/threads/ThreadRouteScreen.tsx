@@ -55,7 +55,7 @@ import { useEnvironmentShellReadiness, useShellRemovedThread } from "../../state
 import { restoredNewTaskDraftKey } from "../../state/new-task-draft-key";
 import { mobilePreferencesAtom, showsChatView } from "../../state/preferences";
 import { useNowMinuteMs } from "../../lib/clock";
-import { chatHeaderStatus } from "@novnski/client-runtime/state/chat-header-status";
+import { chatScreenStatus } from "@novnski/client-runtime/state/chat-header-status";
 import { clearPendingThreadCreationOutcome } from "../../state/pending-thread-creation";
 import { recoverFailedThreadDraft } from "../../state/recover-failed-thread-draft";
 import { useEnvironmentQuery } from "../../state/query";
@@ -734,7 +734,7 @@ function ThreadRouteHeader(
   const chatView = useAtomValue(mobilePreferencesAtom, showsChatView);
   const nowMs = useNowMinuteMs();
   const chatStatus =
-    chatView && headerProps.thread ? chatHeaderStatus(headerProps.thread, m, nowMs) : null;
+    chatView && headerProps.thread ? chatScreenStatus(headerProps.thread, m, nowMs) : null;
   // The bar grows with its second line, so a chat with nothing to report shows where it is.
   const chatLabel = chatStatus?.label || context;
   const [subtitle, subtitleTone] =

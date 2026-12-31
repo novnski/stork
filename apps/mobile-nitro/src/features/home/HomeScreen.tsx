@@ -231,7 +231,7 @@ function ChatFilterRow({ count, releaseHeld }: { count: number; releaseHeld: () 
   const m = useMessages();
   const filters = useAtomValue(preferencesAtom, (prefs) => prefs.sidebarChatFilters);
   return (
-    <ChipRow inset={12}>
+    <ChipRow inset={8}>
       {CHAT_VIEWS.map(({ id, label }) => (
         <ButtonChip
           key={id}

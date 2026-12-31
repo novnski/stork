@@ -1127,6 +1127,7 @@ const AssistantMessage = memo(function AssistantMessage(props: {
           {receipt ? (
             <TurnReceipt
               receipt={receipt}
+              threadRef={threadRef}
               open={props.receiptOpen}
               width={Math.min(embedWidth - 28, 320)}
               onToggle={() => toggleRow(messageFoldRowId(message.id))}

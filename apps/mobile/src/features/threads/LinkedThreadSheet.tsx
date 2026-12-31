@@ -234,18 +234,19 @@ function LinkedThreadComposer(props: {
   return (
     <>
       {props.notice}
-      <ReadOnlyComposerBar>
-        <View accessible className="min-w-0 flex-1 gap-0.5">
-          <Text numberOfLines={1} className="font-acvila-bold text-sm text-foreground">
+      <ReadOnlyComposerBar actions={props.action}>
+        <Text
+          numberOfLines={1}
+          className="min-w-0 shrink font-sans text-xs text-foreground-secondary"
+        >
+          <Text className="font-acvila-medium text-xs text-foreground">
             <T>Read-only</T>
           </Text>
-          <Text numberOfLines={1} className="font-sans text-xs text-foreground-secondary">
-            {props.working
-              ? gt`On ${{ label }} via ${{ via }} · Working`
-              : gt`On ${{ label }} via ${{ via }}`}
-          </Text>
-        </View>
-        {props.action}
+          {" · "}
+          {props.working
+            ? gt`On ${{ label }} via ${{ via }} · Working`
+            : gt`On ${{ label }} via ${{ via }}`}
+        </Text>
       </ReadOnlyComposerBar>
     </>
   );
