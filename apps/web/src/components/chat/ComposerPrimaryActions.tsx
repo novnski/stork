@@ -620,12 +620,14 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         }
       >
         <Minimize2Icon aria-hidden="true" />
-        <span className="@max-[480px]/composer-surface:hidden">
+        <span className="@max-[700px]/composer-surface:hidden">
           {keepFullHistory
             ? gt({ context: "keep full history instead of compacting" })`Keep`
             : gt({ context: "verb, compact history before sending" })`Compact`}
         </span>
-        <span className="text-muted-foreground">{compactTokens}</span>
+        <span className="text-muted-foreground @max-[400px]/composer-surface:hidden">
+          {compactTokens}
+        </span>
       </SharedTooltipTrigger>
       {children}
       {submit}

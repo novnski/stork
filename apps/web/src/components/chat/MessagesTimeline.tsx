@@ -25,6 +25,7 @@ import { ThreadFindTimelineContext } from "./ThreadFindProvider";
 import { MarkdownFindContext } from "./markdownFindContext";
 import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
 import { opensWithNewMessages, readThroughRow, useNewMessages } from "./newMessages";
+import { glideChatWithComposer } from "./composerGrowth";
 import { announceArrivals, playPendingArrival } from "./timelineArrivals";
 import { arrivedRows } from "@novnski/client-runtime/work-log/new-messages";
 import { WorkLogBlock, WorkLogNotice, WorkLogRow } from "./WorkLog";
@@ -1560,6 +1561,23 @@ const ConversationTimeline = memo(function ConversationTimeline({
       flushSync(() => void list.scrollToEnd({ animated: false }));
     });
   });
+  const composerInsetRef = useRef(contentInsetEndAdjustment);
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- keeps the end above a composer that grew or shrank in the same frame, before the list hears of it, and moves the chat along with it
+  useLayoutEffect(() => {
+    const previous = composerInsetRef.current;
+    composerInsetRef.current = contentInsetEndAdjustment;
+    const viewport = listRef.current?.getScrollableNode();
+    const content = viewport?.firstElementChild;
+    const change = contentInsetEndAdjustment - previous;
+    if (!viewport || !content || previous === 0 || change === 0) return;
+    if (maintainScrollAtEnd === false) return;
+    const { scrollTop } = viewport;
+    viewport.scrollTop = viewport.scrollHeight;
+    // The browser has already moved a chat whose end came closer, unless it fits without scrolling.
+    const distance =
+      change > 0 ? viewport.scrollTop - scrollTop : viewport.scrollTop > 0 ? change : 0;
+    if (distance !== 0) glideChatWithComposer(content, distance);
+  }, [contentInsetEndAdjustment, listRef, maintainScrollAtEnd]);
   const pinEndOnViewportResize = useStableCallback(
     (event: { nativeEvent: { layout: { width: number; height: number } } }) => {
       const { width, height } = event.nativeEvent.layout;

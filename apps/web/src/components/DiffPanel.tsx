@@ -19,6 +19,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   Columns2Icon,
+  FileDiffIcon,
   FlaskConicalOffIcon,
   FolderTreeIcon,
   PilcrowIcon,
@@ -64,6 +65,7 @@ import { isTestChangedFile } from "@novnski/shared/changedFileKind";
 import { workspaceRelativeFilePath } from "@novnski/shared/path";
 import { isWorkspaceImagePreviewPath } from "@novnski/shared/mediaPreview";
 import { ChatMarkdownAssetImage } from "./chat/ChatMarkdownMedia";
+import { PanelEmptyState } from "./chat/PanelEmptyState";
 import { workspaceAssetResource } from "./files/filePreviewMode";
 import { useHideTestFiles } from "./diffs/useHideTestFiles";
 import { useRenderedAppearance } from "../hooks/useTheme";
@@ -1963,24 +1965,23 @@ export default function DiffPanel({
   return (
     <DiffPanelShell mode={mode} header={headerRow}>
       {!activeThread ? (
-        <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-muted-foreground/70">
-          <T>Select a thread to inspect turn diffs.</T>
-        </div>
+        <PanelEmptyState
+          icon={FileDiffIcon}
+          title={<T>Select a thread to inspect turn diffs.</T>}
+        />
       ) : !isGitRepo && !hasRepositoryChanges && !toolCallSelection ? (
-        <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-muted-foreground/70">
+        <PanelEmptyState icon={FileDiffIcon} title={<T>No changes to show</T>}>
           <T>Turn diffs are unavailable because this project is not a git repository.</T>
-        </div>
+        </PanelEmptyState>
       ) : selectedRunId !== null && orderedTurnDiffSummaries.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-muted-foreground/70">
-          <T>No completed turns yet.</T>
-        </div>
+        <PanelEmptyState icon={FileDiffIcon} title={<T>No completed turns yet.</T>} />
       ) : isGitSelection && !canReadFiles ? (
         fileAccess.isPending ? (
           <DiffPanelLoadingState label={gt`Checking file access...`} />
         ) : (
-          <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-muted-foreground/70">
+          <PanelEmptyState icon={FileDiffIcon} title={<T>No changes to show</T>}>
             {fileAccess.error ?? gt`This connection cannot read local diffs.`}
-          </div>
+          </PanelEmptyState>
         )
       ) : (
         <>
@@ -2032,13 +2033,11 @@ export default function DiffPanel({
               isLoadingSelectedPatch ? (
                 <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
               ) : (
-                <div className="flex h-full items-center justify-center px-3 py-2 text-xs text-muted-foreground/70">
-                  <p>
-                    {hasNoNetChanges
-                      ? gt`No net changes in this selection.`
-                      : gt`No patch available for this selection.`}
-                  </p>
-                </div>
+                <PanelEmptyState icon={FileDiffIcon} title={<T>No changes to show</T>}>
+                  {hasNoNetChanges
+                    ? gt`No net changes in this selection.`
+                    : gt`No patch available for this selection.`}
+                </PanelEmptyState>
               )
             ) : shownFileEntries.length === 0 && testFileCount > 0 ? (
               <div className="flex h-full flex-wrap items-center justify-center gap-2 px-3 py-2 text-xs text-muted-foreground/70">

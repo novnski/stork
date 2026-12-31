@@ -222,7 +222,7 @@ export function SentMessageTimelineRow({
         className={cn(
           "min-w-0",
           ctx.chatMode
-            ? "chat-response w-fit shrink-0 max-w-[min(100%,35rem)] rounded-3xl border border-border/60 bg-card px-3.5 py-2 [overflow-wrap:anywhere]"
+            ? "chat-response chat-bubble w-fit shrink-0 max-w-[min(100%,35rem)] rounded-3xl px-4 py-3 leading-relaxed [overflow-wrap:anywhere]"
             : "px-1 py-0.5",
         )}
       >

@@ -4,11 +4,17 @@ import {
 } from "@novnski/client-runtime/work-log/library-search";
 import { resolveViewedImageAsset } from "@novnski/client-runtime/work-log/presentation";
 import type { ThreadActivitySummary } from "@novnski/client-runtime/work-log/thread-activity";
-import type { TurnItemId } from "@novnski/contracts/baseSchemas";
+import type { EnvironmentId, TurnItemId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
-import { ChevronRightIcon, ImageIcon } from "@novnski/icons";
+import { AppWindowIcon, ImageIcon, MessageCircleIcon } from "@novnski/icons";
 import { T, useGT, useMessages } from "gt-react";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 import { useClientSettings } from "~/hooks/useSettings";
 import { observeIntersection } from "~/lib/observeIntersection";
@@ -16,6 +22,7 @@ import { useThreadHistory } from "~/state/entities";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { textDirection } from "~/textDirection";
+import { useRefusedAssets } from "../../assets/assetUrls";
 import { formatDayAwareTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -23,6 +30,7 @@ import { Spinner } from "../ui/spinner";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { LibraryHtmlRender } from "./HtmlRenderFrame";
+import { PanelEmptyState } from "./PanelEmptyState";
 
 interface ThreadLibraryProps {
   readonly activity: Pick<ThreadActivitySummary, "uploads" | "viewedImages" | "sharedVisuals">;
@@ -50,12 +58,9 @@ export function ThreadLibrary(props: ThreadLibraryProps) {
 
   if (empty && !history.hasMoreHistory) {
     return (
-      <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-border/75 px-4 py-6 text-center">
-        <ImageIcon aria-hidden className="size-4 text-muted-foreground/70" />
-        <p className="text-xs text-muted-foreground">
-          <T>Images the agent reads or captures appear here.</T>
-        </p>
-      </div>
+      <PanelEmptyState icon={ImageIcon} title={<T>No images yet</T>}>
+        <T>Pictures you send and everything the agent looks at collect here.</T>
+      </PanelEmptyState>
     );
   }
 
@@ -63,99 +68,96 @@ export function ThreadLibrary(props: ThreadLibraryProps) {
     <>
       {activity.sharedVisuals.length > 0 ? (
         <LibrarySection title={<T>Shared visuals</T>} count={activity.sharedVisuals.length}>
-          <div className="flex flex-col gap-1.5">
+          <div className="rounded-2xl border border-border/70 bg-card p-1.5">
             {activity.sharedVisuals.map((visual) => (
               <div
                 key={visual.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-border/75 bg-background/80 px-3 py-2 text-xs"
+                className="flex items-center gap-1 rounded-xl hover:bg-accent/60"
               >
                 <button
                   type="button"
                   onClick={() =>
                     onRevealItem?.(visual.kind === "mcp-app" ? "mcp-app:" + visual.id : visual.id)
                   }
-                  className="min-w-0 flex-1 cursor-pointer text-left hover:underline"
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
                 >
                   <span
-                    className="block truncate text-chrome font-medium"
-                    dir={textDirection(visual.title)}
+                    aria-hidden
+                    className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
                   >
-                    {visual.title}
+                    <AppWindowIcon className="size-4.5" />
                   </span>
-                  <span className="text-xs text-muted-foreground">{time(visual.createdAt)}</span>
+                  <span className="min-w-0">
+                    <span
+                      className="block truncate text-chrome font-medium"
+                      dir={textDirection(visual.title)}
+                    >
+                      {visual.title}
+                    </span>
+                    <span className="block text-xs/4 text-muted-foreground tabular-nums">
+                      {time(visual.createdAt)}
+                    </span>
+                  </span>
                 </button>
                 {visual.kind === "html-render" ? (
-                  <LibraryHtmlRender threadRef={threadRef} render={visual.render} />
-                ) : (
-                  <ChevronRightIcon className="size-4" aria-hidden />
-                )}
+                  <span className="pe-1.5">
+                    <LibraryHtmlRender threadRef={threadRef} render={visual.render} />
+                  </span>
+                ) : null}
               </div>
             ))}
           </div>
         </LibrarySection>
       ) : null}
       {activity.uploads.length > 0 ? (
-        <LibrarySection title={<T>Attachments</T>} count={activity.uploads.length}>
-          <div className="grid grid-cols-2 gap-2" data-image-gallery>
-            {activity.uploads.map((image) => (
-              <LibraryTile
-                key={image.id}
-                name={image.name}
-                detail={time(image.createdAt)}
-                onShowInChat={showInChat(image.itemId)}
-              >
-                <ChatMarkdownAssetImage
-                  environmentId={threadRef.environmentId}
-                  resource={{
-                    _tag: "attachment",
-                    attachmentId: image.id,
-                    fileName: image.name,
-                    mimeType: image.mimeType,
-                    disposition: "inline",
-                  }}
-                  alt={image.name}
-                  maxHeightRem={7}
-                  onImageExpand={onImageExpand}
-                  onShowInChat={showInChat(image.itemId)}
-                />
-              </LibraryTile>
-            ))}
-          </div>
-        </LibrarySection>
+        <LibraryPhotos
+          title={<T>Attachments</T>}
+          environmentId={threadRef.environmentId}
+          workspaceRoot={workspaceRoot}
+          onImageExpand={onImageExpand}
+          photos={activity.uploads.map((image) => ({
+            key: image.id,
+            name: image.name,
+            time: time(image.createdAt),
+            alt: image.name,
+            resource: {
+              _tag: "attachment",
+              attachmentId: image.id,
+              fileName: image.name,
+              mimeType: image.mimeType,
+              disposition: "inline",
+            },
+            srcFragment: "",
+            onShowInChat: showInChat(image.itemId),
+          }))}
+        />
       ) : null}
       {activity.viewedImages.length > 0 ? (
-        <LibrarySection title={<T>Viewed by agent</T>} count={activity.viewedImages.length}>
-          <div className="grid grid-cols-2 gap-2" data-image-gallery>
-            {activity.viewedImages.map((entry) => {
-              const asset = resolveViewedImageAsset(entry.path, {
-                threadId: threadRef.threadId,
-                workspaceRoot,
-              });
-              return asset ? (
-                <LibraryTile
-                  key={entry.path}
-                  name={entry.label}
-                  detail={time(entry.createdAt)}
-                  onShowInChat={showInChat(entry.itemId)}
-                >
-                  <ChatMarkdownAssetImage
-                    environmentId={threadRef.environmentId}
-                    resource={asset.resource}
-                    pending={entry.pending}
-                    alt={asset.alt}
-                    srcFragment={asset.srcFragment}
-                    knownSize={entry.dimensions}
-                    workspaceRoot={workspaceRoot}
-                    maxHeightRem={7}
-                    unavailableAs="chip"
-                    onImageExpand={onImageExpand}
-                    onShowInChat={showInChat(entry.itemId)}
-                  />
-                </LibraryTile>
-              ) : null;
-            })}
-          </div>
-        </LibrarySection>
+        <LibraryPhotos
+          title={<T>Viewed by agent</T>}
+          environmentId={threadRef.environmentId}
+          workspaceRoot={workspaceRoot}
+          onImageExpand={onImageExpand}
+          photos={activity.viewedImages.flatMap((image) => {
+            const asset = resolveViewedImageAsset(image.path, {
+              threadId: threadRef.threadId,
+              workspaceRoot,
+            });
+            return asset
+              ? [
+                  {
+                    key: image.path,
+                    name: image.label,
+                    time: time(image.createdAt),
+                    ...asset,
+                    pending: image.pending,
+                    srcFragment: "",
+                    onShowInChat: showInChat(image.itemId),
+                  },
+                ]
+              : [];
+          })}
+        />
       ) : null}
       {history.hasMoreHistory ? (
         <LibraryHistory
@@ -186,41 +188,90 @@ function LibrarySection(props: {
   );
 }
 
-function LibraryTile(props: {
+const PHOTO_STYLE: CSSProperties = { width: "100%", height: "100%", objectFit: "cover" };
+
+interface LibraryPhoto {
+  readonly key: string;
   readonly name: string;
-  readonly detail: string;
+  readonly time: string;
+  readonly alt: string;
+  readonly resource: ComponentProps<typeof ChatMarkdownAssetImage>["resource"];
+  readonly srcFragment: string;
+  readonly pending?: boolean;
   readonly onShowInChat: (() => void) | undefined;
-  readonly children: ReactNode;
+}
+
+/** A photo grid, as a messaging app keeps the media of a chat. */
+function LibraryPhotos(props: {
+  readonly title: ReactNode;
+  readonly environmentId: EnvironmentId;
+  readonly workspaceRoot: string | undefined;
+  readonly photos: ReadonlyArray<LibraryPhoto>;
+  readonly onImageExpand: ((preview: ExpandedImagePreview) => void) | undefined;
 }) {
   const gt = useGT();
-  const caption = (
-    <>
-      <span dir="ltr" className="block truncate font-medium text-foreground">
-        {props.name}
-      </span>
-      <span className="block truncate text-muted-foreground tabular-nums">{props.detail}</span>
-    </>
+  const refused = useRefusedAssets(
+    props.environmentId,
+    props.photos.map((photo) => photo.resource),
   );
+  const available = props.photos.filter((photo, index) => photo.pending || !refused.has(index));
+  const gone = props.photos.length - available.length;
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-border/75 bg-card p-2 text-xs">
-      <div className="flex h-28 items-center justify-center">{props.children}</div>
-      {props.onShowInChat ? (
-        <SharedTooltipTrigger
-          label={gt`Show in chat`}
-          render={
-            <button
-              type="button"
-              onClick={props.onShowInChat}
-              className="-mx-1 min-w-0 cursor-pointer rounded-md px-1 py-0.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
-            />
-          }
+    <LibrarySection title={props.title} count={available.length}>
+      {available.length > 0 ? (
+        <div
+          className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-1 overflow-hidden rounded-2xl"
+          data-image-gallery
         >
-          {caption}
-        </SharedTooltipTrigger>
-      ) : (
-        <div className="min-w-0 py-0.5">{caption}</div>
-      )}
-    </div>
+          {available.map((photo) => (
+            <div
+              key={photo.key}
+              className="group/photo relative aspect-square min-w-0 overflow-hidden rounded-md bg-muted *:first:size-full"
+            >
+              <ChatMarkdownAssetImage
+                environmentId={props.environmentId}
+                resource={photo.resource}
+                pending={photo.pending}
+                alt={photo.alt}
+                srcFragment={photo.srcFragment}
+                workspaceRoot={props.workspaceRoot}
+                style={PHOTO_STYLE}
+                framed={false}
+                className="max-w-none"
+                onImageExpand={props.onImageExpand}
+                onShowInChat={photo.onShowInChat}
+              />
+              <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col bg-linear-to-t from-black/75 to-transparent px-2 pt-6 pb-1.5 text-2xs/3.5 text-white opacity-0 transition-opacity group-focus-within/photo:opacity-100 group-hover/photo:opacity-100">
+                <span dir="ltr" className="truncate font-medium">
+                  {photo.name}
+                </span>
+                <span className="truncate text-white/75 tabular-nums">{photo.time}</span>
+              </span>
+              {photo.onShowInChat ? (
+                <SharedTooltipTrigger
+                  label={gt`Show in chat`}
+                  render={
+                    <button
+                      type="button"
+                      aria-label={gt`Show ${{ name: photo.name }} in chat`}
+                      onClick={photo.onShowInChat}
+                      className="absolute end-1 top-1 flex size-6 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity outline-none group-hover/photo:opacity-100 hover:bg-black/75 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:size-8 pointer-coarse:opacity-100"
+                    />
+                  }
+                >
+                  <MessageCircleIcon aria-hidden className="size-3.5" />
+                </SharedTooltipTrigger>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {gone > 0 ? (
+        <p className="px-1 text-xs text-muted-foreground">
+          {gt`${{ count: gone }} no longer available`}
+        </p>
+      ) : null}
+    </LibrarySection>
   );
 }
 

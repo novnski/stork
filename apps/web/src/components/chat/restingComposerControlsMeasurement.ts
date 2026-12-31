@@ -37,9 +37,15 @@ function providerModelPickerNaturalWidth(picker: HTMLElement): number {
           ) - label.clientWidth,
         )
       : 0;
+  // A name that does not fit is wrapped below the trigger's visible line.
+  const name = picker.querySelector<HTMLElement>("[data-composer-model-name]");
+  const wrappedNameWidth =
+    name && name.getBoundingClientRect().top >= picker.getBoundingClientRect().bottom - 1
+      ? elementOuterWidth(name)
+      : 0;
   const maxWidth = Number.parseFloat(style.maxWidth);
   const naturalWidth = Math.min(
-    renderedWidth + hiddenLabelWidth,
+    renderedWidth + hiddenLabelWidth + wrappedNameWidth,
     Number.isFinite(maxWidth) ? maxWidth : Number.POSITIVE_INFINITY,
   );
   return naturalWidth + elementInlineMarginWidth(picker);

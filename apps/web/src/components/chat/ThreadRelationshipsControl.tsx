@@ -93,7 +93,11 @@ import { orchestrationEnvironment, threadTitlesRead } from "../../state/orchestr
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useEnvironmentQuery } from "../../state/query";
 import { AgentElapsed } from "./AgentElapsed";
-import { ThreadRelationshipIcon, threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
+import {
+  subagentStatusLabel,
+  ThreadRelationshipIcon,
+  threadRelationshipStatusLabel,
+} from "./ThreadRelationshipIcon";
 import { ThreadLineageWorkflowRow } from "./ThreadLineageWorkflowRow";
 import { reconcileProjectedSubagent } from "./threadSubagentsPanel.logic";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
@@ -1064,7 +1068,10 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                 : `shrink-0 text-2xs ${failed ? "text-destructive" : "text-muted-foreground"} ${trailingVisibilityClass}`
             }
           >
-            {threadRelationshipStatusLabel(parked ? "waiting" : rowStatus, m)}
+            {(isSubagent ? subagentStatusLabel : threadRelationshipStatusLabel)(
+              parked ? "waiting" : rowStatus,
+              m,
+            )}
           </span>
         ) : null}
       </>
@@ -1211,8 +1218,8 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
           headingId="thread-details-lineage-heading"
           title={
             runningCount > 0
-              ? gt`Lineage · ${{ runningCount }} running`
-              : gt({ context: "thread details section: parent and child agents" })`Lineage`
+              ? gt`Agents · ${{ runningCount }} running`
+              : gt({ context: "thread details section: parent and child agents" })`Agents`
           }
           // A lone "Previous agents" row names itself; the heading returns for status or actions.
           showHeading={

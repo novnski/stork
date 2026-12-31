@@ -33,9 +33,8 @@ import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
-import { useProjects, useQuietThreadShell } from "../../state/entities";
-import { useNowMinute } from "../../hooks/useNowMinute";
-import { chatHeaderStatus } from "@novnski/client-runtime/state/chat-header-status";
+import { useProjects } from "../../state/entities";
+import { ConversationStatus } from "./ConversationStatus";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -75,29 +74,6 @@ interface ChatHeaderProps {
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
-}
-
-const CONVERSATION_STATUS_TONES = {
-  live: "text-primary",
-  attention: "text-warning-foreground",
-  problem: "text-destructive-foreground",
-  quiet: "text-muted-foreground",
-};
-
-function ConversationStatus({ threadRef }: { threadRef: ScopedThreadRef }) {
-  const m = useMessages();
-  const nowMinute = useNowMinute();
-  const shell = useQuietThreadShell(threadRef);
-  if (shell === null) return null;
-  const { tone, label } = chatHeaderStatus(shell, m, Date.parse(`${nowMinute}:00.000Z`));
-  return (
-    <span
-      data-conversation-status={tone}
-      className={cn("truncate text-2xs/3.5 font-normal", CONVERSATION_STATUS_TONES[tone])}
-    >
-      {label}
-    </span>
-  );
 }
 
 function resolveRenameCommit(input: {
@@ -206,7 +182,7 @@ export const ChatHeader = memo(function ChatHeader({
       stopObserving();
     };
   }, [
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- title, font and rename changes resize the breadcrumb text without resizing the list, so it re-measures
+    // Title, font and rename changes resize the breadcrumb text without resizing the list, so it re-measures.
     activeProjectName,
     activeThreadTitle,
     originTitle,
@@ -488,7 +464,7 @@ export const ChatHeader = memo(function ChatHeader({
                   >
                     {activeThreadTitle}
                   </h2>
-                  <ConversationStatus threadRef={activeThreadRef} />
+                  <ConversationStatus threadRef={activeThreadRef} className="text-2xs/3.5" />
                 </span>
               ) : (
                 <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>

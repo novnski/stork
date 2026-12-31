@@ -49,6 +49,21 @@ export type ThreadActivityStepKind =
   | "compaction"
   | "todo";
 
+/** The glyph of each kind of step in the mobile apps, by its `@novnski/icons` symbol name. */
+export const ACTIVITY_STEP_SYMBOLS = {
+  tool: "wrench",
+  reasoning: "psychology",
+  command: "terminal",
+  edit: "square.and.pencil",
+  read: "doc.text",
+  search: "magnifyingglass",
+  subagent: "robot",
+  error: "exclamationmark.circle",
+  compaction: "arrow.down.right.and.arrow.up.left",
+  todo: "list.bullet",
+  group: "square.stack.3d.up",
+} as const satisfies Record<ThreadActivityStepKind | "group", string>;
+
 export interface ThreadActivityStep {
   readonly id: string;
   readonly itemId: TurnItemId;
@@ -84,6 +99,25 @@ export type ThreadActivityRow =
       readonly label: string;
       readonly steps: readonly ThreadActivityStep[];
     };
+
+const MESSAGE_PREVIEW_LENGTH = 200;
+
+/** A message as one plain line, cut before it is cleaned because a message can be very long. */
+export function activityMessagePreview(markdown: string): string {
+  const text = messagePreviewLine(markdown.slice(0, 2_000)) || markdown.slice(0, 2_000).trim();
+  return text.length > MESSAGE_PREVIEW_LENGTH
+    ? `${graphemePrefix(text, MESSAGE_PREVIEW_LENGTH - 1)}…`
+    : text;
+}
+
+function lastAgentMessagePreview(entries: readonly ActivityEntry[]): string | null {
+  const message = entries.findLast((entry) => entry.kind === "message" && !entry.user);
+  return message?.kind === "message" ? activityMessagePreview(message.text) : null;
+}
+
+export function activityFailedCount(count: number, resolve: M) {
+  return resolve(msg`${{ count }} failed`);
+}
 
 export function activityStepCount(count: number, resolve: M) {
   return resolve(
@@ -191,7 +225,8 @@ export type ThreadActivitySharedVisual = {
 export interface ThreadActivityTurn {
   readonly key: string;
   readonly runId: RunId | null;
-  readonly promptPreview: string | null;
+  /** What the user asked, or what the agent concluded when it started the turn by itself. */
+  readonly title: string | null;
   readonly startedAt: string;
   readonly completedAt: string | null;
   readonly durationMs: number | null;
@@ -553,7 +588,7 @@ export function deriveThreadActivity(
   interface MutableTurn {
     key: string;
     runId: RunId | null;
-    promptPreview: string | null;
+    title: string | null;
     startedAt: string;
     lastEndedAt: string;
     entries: ActivityEntry[];
@@ -578,7 +613,7 @@ export function deriveThreadActivity(
       turn = {
         key,
         runId,
-        promptPreview: pendingPrompt?.text ?? null,
+        title: pendingPrompt?.text ?? null,
         startedAt: pendingPrompt?.createdAt ?? createdAt,
         lastEndedAt: createdAt,
         entries: pendingMessages,
@@ -608,11 +643,7 @@ export function deriveThreadActivity(
     }
     if (item.type === "user_message" && !isSteerIntent(item.inputIntent)) {
       pendingMessages = [];
-      const cleaned = item.text.replace(/\s+/gu, " ").trim();
-      pendingPrompt = {
-        text: cleaned.length > 72 ? `${graphemePrefix(cleaned, 71)}…` : cleaned,
-        createdAt,
-      };
+      pendingPrompt = { text: activityMessagePreview(item.text), createdAt };
       currentKey = item.runId !== null ? `run:${item.runId}` : `turn:${++fallbackIndex}`;
       if (isWorking && item.runId !== null && item.runId === activeRunId) {
         ensureTurn(item.runId, createdAt);
@@ -745,7 +776,7 @@ export function deriveThreadActivity(
     const turn: ThreadActivityTurn = {
       key: mutable.key,
       runId: mutable.runId,
-      promptPreview: mutable.promptPreview,
+      title: mutable.title || (active ? null : lastAgentMessagePreview(mutable.entries)),
       startedAt: mutable.startedAt,
       completedAt: active ? null : mutable.lastEndedAt,
       durationMs,

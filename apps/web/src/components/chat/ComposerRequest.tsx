@@ -79,7 +79,7 @@ export function ComposerRequestRing() {
     <span
       aria-hidden
       data-composer-request-ring=""
-      className="pointer-events-none absolute inset-0 z-30 rounded-3xl border-2 border-primary ring-4 ring-primary/20 transition-opacity duration-300 starting:opacity-0 in-[html[data-composer-style=classic]]:rounded-2xl"
+      className="pointer-events-none absolute inset-x-0 top-(--composer-grow-top) bottom-(--composer-grow-bottom) z-30 rounded-3xl border-2 border-primary ring-4 ring-primary/20 transition-opacity duration-300 starting:opacity-0 in-[html[data-composer-style=classic]]:rounded-2xl"
     />
   );
 }

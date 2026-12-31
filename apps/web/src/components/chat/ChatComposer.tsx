@@ -178,6 +178,7 @@ import {
 } from "./composerContextUndo";
 import { ComposerBanner } from "./ComposerBanner";
 import { ReadAloudBar } from "./ReadAloudBar";
+import { observeComposerGrowth } from "./composerGrowth";
 import { composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -3559,14 +3560,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const compactChat =
     settings.toolCallVisibility === "chat" &&
     isBalancedComposer &&
-    holdsNoAttachedContext &&
     !isMobileViewport &&
-    (!isComposerApprovalState || composerRequest === "approval") &&
-    !replyTo &&
-    !providerInputSubmissionError &&
-    !composerSubmissionError &&
-    !keys.length &&
-    !speechInput.freezesEditor;
+    (!isComposerApprovalState || composerRequest === "approval");
+  // One line of text sits between the controls, more go above them; the controls keep their place.
   const stackedChatPrompt = compactChat && hasMultilinePrompt;
   const codexFeedbackOffered = selectedProvider === "codex" && multipleModelSelections === null;
   const commandRunsLocally = composerRunsDraftLocally({
@@ -5064,6 +5060,23 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : shortcutLabelForCommand(keybindings, "thread.stop", {
         context: { composerEmpty: true, turnRunning: true },
       });
+  const showsQueuedTiles =
+    !isComposerCollapsedMobile && queuedTiles !== undefined && queuedTiles.length > 0;
+  const composerAttachments =
+    showsQueuedTiles || composerAttachmentMediaRow || composerAttachmentFileList ? (
+      <div className="contents" inert={speechInput.freezesEditor || undefined}>
+        {showsQueuedTiles ? (
+          <ComposerQueuedAttachmentRow
+            attachments={queuedTiles}
+            environmentId={environmentId}
+            onOpen={onFileOpen}
+            onRemove={onRemoveEditingQueuedAttachment}
+          />
+        ) : null}
+        {composerAttachmentMediaRow}
+        {composerAttachmentFileList}
+      </div>
+    ) : null;
   const composerForm = (
     <form
       ref={composerFormRef}
@@ -5153,7 +5166,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           onPickFiles={addComposerAttachmentsAndFocus}
         />
       ) : null}
-      <div className="relative">
+      <div ref={observeComposerGrowth} className="relative">
         <div
           data-chat-composer-main-surface="true"
           className={composerMainSurfaceClassName(composerProviderState.composerFrameClassName)}
@@ -5205,8 +5218,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
               projectSelectionRequired ? "opacity-75" : null,
               composerProviderState.composerSurfaceClassName,
-              compactChat && "flex items-end gap-2 px-2 py-1.5",
-              stackedChatPrompt && "flex-wrap",
+              compactChat && "flex flex-wrap items-end gap-2 px-2 py-1.5",
               composerRequest !== null && "mx-3 mb-3 rounded-2xl border border-border",
             )}
           >
@@ -5294,6 +5306,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               </div>
             ) : null}
 
+            {compactChat ? (
+              <div className="order-first w-full px-2 pt-1.5 empty:hidden">
+                {composerAttachments}
+              </div>
+            ) : null}
+
             <div
               ref={(node) => {
                 setComposerMenuAnchor(node);
@@ -5367,23 +5385,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 />
               </DeferredComposerCommandMenuLayer>
 
-              <div className="contents" inert={speechInput.freezesEditor || undefined}>
-                {!isComposerCollapsedMobile && queuedTiles && queuedTiles.length > 0 && (
-                  <ComposerQueuedAttachmentRow
-                    attachments={queuedTiles}
-                    environmentId={environmentId}
-                    onOpen={onFileOpen}
-                    onRemove={onRemoveEditingQueuedAttachment}
-                  />
-                )}
-                {composerAttachmentMediaRow}
-                {composerAttachmentFileList}
-              </div>
+              {compactChat ? null : composerAttachments}
 
               <div
+                data-composer-part="text"
                 className={cn(
                   "relative transition-opacity duration-150",
                   composerSendHeld && "opacity-65",
+                  // Where the text starts beside the attach button, so it never shifts sideways.
+                  stackedChatPrompt && "ps-8",
                 )}
               >
                 {previewFile && !speechInput.freezesEditor ? (
@@ -5424,7 +5434,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     skills={selectedProviderSkills}
                     className={cn(
                       showMobilePendingAnswerActions && "max-sm:pb-12",
-                      compactChat && "my-0 max-h-[8lh] min-h-0 py-0 leading-6",
+                      compactChat && "my-0 max-h-[min(14lh,40dvh)] min-h-0 py-0 leading-6",
                     )}
                     placeholderClassName={cn(compactChat && "leading-6")}
                     onChange={onPromptChangeStable}
@@ -5522,7 +5532,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             </div>
 
             {keys.length > 0 ? (
-              <div className="px-3 pb-2">
+              <div className={cn("px-3 pb-2", compactChat && "order-first w-full")}>
                 <PastedSecretChips
                   items={keys}
                   savedNames={savedNames}
@@ -5565,6 +5575,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               >
                 {composerAttachButton ? (
                   <div
+                    data-composer-part="attach"
                     className={
                       compactChat
                         ? "order-first flex size-8 shrink-0 items-center justify-center rounded-full bg-muted"
@@ -5587,6 +5598,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   </Button>
                 ) : null}
                 <div
+                  data-composer-part="controls"
                   data-chat-composer-actions="right"
                   data-chat-composer-transition-actions="true"
                   data-chat-composer-primary-actions-compact={

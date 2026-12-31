@@ -5,6 +5,18 @@
 @source "../../../packages/terminal-ghostty/src";
 
 /* Resizing changes this value every frame. Only width consumers opt into inheriting it. */
+/* How much of the composer's card is still to be drawn while it grows; see composerGrowth.ts. */
+@property --composer-grow-top {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --composer-grow-bottom {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --resizable-width {
   syntax: "<length>";
   inherits: false;

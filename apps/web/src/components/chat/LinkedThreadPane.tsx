@@ -5,14 +5,14 @@ import type {
   OrchestrationV2ThreadProjection,
 } from "@novnski/contracts/orchestrationV2";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { EyeIcon, PlugIcon } from "@novnski/icons";
+import { ArrowUpRightIcon, EyeIcon, PlugIcon, XIcon } from "@novnski/icons";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import {
   isPreferredRemoteSubagent,
   resolveSubagentProviderInstanceId,
 } from "@novnski/client-runtime/state/thread-subagents";
 import { useQuietThreadProjection } from "../../state/entities";
-import { SubagentPaneHeader } from "./SideThreadPane";
+import { ConversationPaneHeader } from "./ConversationPaneHeader";
 import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -25,13 +25,10 @@ import {
 } from "../../state/linkedThreadView";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
+import { MenuItem } from "../ui/menu";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
 import { ComposerSurface } from "./ComposerSurface";
-import {
-  ReadOnlyComposerBar,
-  ReadOnlyComposerLead,
-  ReadOnlyComposerStatus,
-} from "./ReadOnlyComposerBar";
+import { ReadOnlyComposerBar } from "./ReadOnlyComposerBar";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
 import type { MessagesTimelineHistoryControls } from "./MessagesTimeline";
@@ -59,17 +56,15 @@ function LinkedThreadComposer(props: {
         <ComposerSurface.Host>
           <div className="relative z-10">
             <ReadOnlyComposerBar actions={props.action}>
-              <ReadOnlyComposerLead>
-                <EyeIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 truncate font-medium text-foreground">
-                  <T>Read-only</T>
-                </span>
-              </ReadOnlyComposerLead>
-              <ReadOnlyComposerStatus role="status">
+              <EyeIcon aria-hidden />
+              <span className="shrink-0 font-medium text-foreground">
+                <T>Read-only</T>
+              </span>
+              <span role="status" className="min-w-0 truncate">
                 {props.working
                   ? gt`On ${{ label }} via ${{ via }} · Working`
                   : gt`On ${{ label }} via ${{ via }}`}
-              </ReadOnlyComposerStatus>
+              </span>
             </ReadOnlyComposerBar>
           </div>
         </ComposerSurface.Host>
@@ -308,9 +303,9 @@ export function LinkedThreadPane(props: {
   const renderHeader =
     props.onBackToSubagents || props.onOpenInMainView
       ? (title: string, remoteThread: OrchestrationV2ThreadProjection["thread"] | null) => (
-          <SubagentPaneHeader
+          <ConversationPaneHeader
             title={title}
-            leading={
+            avatar={
               <EnvironmentSubagentAvatar
                 environmentId={props.panelRef.environmentId}
                 providerInstanceId={
@@ -327,14 +322,24 @@ export function LinkedThreadPane(props: {
               />
             }
             onBackToSubagents={props.onBackToSubagents}
-            onOpenInMainView={props.onOpenInMainView}
-            onClose={props.onClose}
-            trailing={
-              <span className="shrink-0 text-2xs text-muted-foreground">
-                <T>
-                  on <Var>{props.surface.label}</Var>
-                </T>
-              </span>
+            status={
+              <T>
+                on <Var>{props.surface.label}</Var>
+              </T>
+            }
+            menu={
+              <>
+                {props.onOpenInMainView ? (
+                  <MenuItem onClick={props.onOpenInMainView}>
+                    <ArrowUpRightIcon />
+                    <T>Open in main view</T>
+                  </MenuItem>
+                ) : null}
+                <MenuItem onClick={props.onClose}>
+                  <XIcon />
+                  <T>Close</T>
+                </MenuItem>
+              </>
             }
           />
         )

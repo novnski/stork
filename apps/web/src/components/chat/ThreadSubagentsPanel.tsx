@@ -98,7 +98,8 @@ import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/to
 import { AgentElapsed, WorkflowMemberElapsed } from "./AgentElapsed";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { phaseElapsed } from "./ThreadLineageWorkflowRow";
-import { threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
+import { PanelEmptyState } from "./PanelEmptyState";
+import { subagentStatusLabel } from "./ThreadRelationshipIcon";
 import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 import {
   resolvePanelSubagentStopTarget,
@@ -229,7 +230,7 @@ function SubagentRowTrailing(props: {
     >
       {showLabel ? (
         <span className={props.attention ? "font-medium" : undefined}>
-          {props.attention ?? threadRelationshipStatusLabel(props.status, m)}
+          {props.attention ?? subagentStatusLabel(props.status, m)}
         </span>
       ) : null}
       {hasElapsed ? (
@@ -566,14 +567,12 @@ function SubagentRowItem(props: {
                 trailing={
                   <span className={memberFailed ? "text-destructive" : "text-muted-foreground"}>
                     {member.cached ? (
-                      <span className="sr-only">
-                        {threadRelationshipStatusLabel(member.status, m)}
-                      </span>
+                      <span className="sr-only">{subagentStatusLabel(member.status, m)}</span>
                     ) : null}
                     {member.cached || member.startedAt ? (
                       <WorkflowMemberElapsed member={member} compact />
                     ) : (
-                      threadRelationshipStatusLabel(member.status, m)
+                      subagentStatusLabel(member.status, m)
                     )}
                   </span>
                 }
@@ -722,7 +721,7 @@ function SubagentRowItem(props: {
             <TooltipPopup side="left">
               <span className="block font-medium">{title}</span>
               <span className="block text-muted-foreground">
-                {attention ?? threadRelationshipStatusLabel(shownStatus, m)}
+                {attention ?? subagentStatusLabel(shownStatus, m)}
               </span>
             </TooltipPopup>
           )
@@ -952,25 +951,17 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
           (currentShell?.pendingBackgroundTasks.some((task) => task.kind === "subagent") ??
             false)));
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+      <div className="flex h-full flex-col items-center justify-center">
         {loadingEmpty ? (
-          <>
+          <p className="flex items-center gap-2 text-chrome text-muted-foreground">
             <Spinner size="sm" />
-            <p className="text-xs text-muted-foreground">
-              <T>Loading…</T>
-            </p>
-          </>
-        ) : (
-          <>
-            <BotIcon aria-hidden className="size-6 text-muted-foreground/60" />
-            <p className="text-sm font-medium">
-              {familyReadState === "failed" ? (
-                <T>Could not load subagents</T>
-              ) : (
-                <T>No subagents yet</T>
-              )}
-            </p>
-            {familyReadState === "failed" ? (
+            <T>Loading…</T>
+          </p>
+        ) : familyReadState === "failed" ? (
+          <PanelEmptyState
+            icon={BotIcon}
+            title={<T>Could not load subagents</T>}
+            action={
               <Button
                 size="xs"
                 variant="outline"
@@ -978,8 +969,12 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
               >
                 <T>Retry</T>
               </Button>
-            ) : null}
-          </>
+            }
+          />
+        ) : (
+          <PanelEmptyState icon={BotIcon} title={<T>No subagents yet</T>}>
+            <T>Agents this chat hands work to show up here.</T>
+          </PanelEmptyState>
         )}
       </div>
     );

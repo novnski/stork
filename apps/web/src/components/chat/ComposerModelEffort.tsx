@@ -91,10 +91,15 @@ export function describeComposerEffort(
   effortDisplay: EffortDisplay,
   size: ComposerControlSize,
   resolve: MessageResolver = mSource,
-): { suffix: ReactNode; detail: string | null } {
-  if (!traits) return { suffix: null, detail: null };
+): {
+  readonly suffix: ReactNode;
+  /** The suffix is a word, so a dot separates it from the model name. */
+  readonly named: boolean;
+  readonly detail: string | null;
+} {
+  if (!traits) return { suffix: null, named: false, detail: null };
   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
-  if (!visibility.hasAnyControls) return { suffix: null, detail: null };
+  if (!visibility.hasAnyControls) return { suffix: null, named: false, detail: null };
   const modelSelection =
     traits.instanceId && traits.model
       ? { instanceId: traits.instanceId, model: traits.model, options: traits.modelOptions ?? [] }
@@ -149,9 +154,10 @@ export function describeComposerEffort(
       traits.reportedModelSelection,
     );
   if (!word && !glyph && !display.speedIcon && !display.ultracode && !contextWindow)
-    return { suffix: null, detail: display.label };
+    return { suffix: null, named: false, detail: display.label };
   return {
     detail: display.label,
+    named: Boolean(word),
     suffix: (
       <span
         className={cn(
@@ -161,18 +167,13 @@ export function describeComposerEffort(
         )}
       >
         {word ? (
-          <>
-            <span aria-hidden className="text-muted-foreground/60">
-              ·
-            </span>
-            <span
-              data-composer-control-label
-              data-composer-effort-label
-              className="max-w-24 truncate text-foreground"
-            >
-              {word}
-            </span>
-          </>
+          <span
+            data-composer-control-label
+            data-composer-effort-label
+            className="max-w-24 truncate text-foreground"
+          >
+            {word}
+          </span>
         ) : glyph ? (
           <EffortGlyph count={glyph.count} filled={glyph.filled} size={size} />
         ) : null}

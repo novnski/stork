@@ -84,6 +84,7 @@ export function AttachmentImage(props: {
   readonly size?: { readonly width: number | undefined; readonly height: number };
   readonly cornerRadius: number;
   readonly background: string;
+  readonly resizeMode?: "contain" | "cover";
 }) {
   const { attachment, views } = props;
   const open = useOpenAttachment(props.threadRef);
@@ -142,7 +143,7 @@ export function AttachmentImage(props: {
             };
           }}
           image={loader}
-          resizeMode="contain"
+          resizeMode={props.resizeMode ?? "contain"}
           layout={{ ...layout, overflow: "hidden" }}
           style={style}
         />

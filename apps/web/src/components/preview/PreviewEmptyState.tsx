@@ -5,7 +5,7 @@ import { parseUrl } from "@novnski/shared/url";
 import { Globe, History, RadioTower } from "@novnski/icons";
 
 import type { BrowserHistoryEntry } from "~/browserHistoryStore";
-import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
+import { PanelEmptyState } from "../chat/PanelEmptyState";
 import { DiscoveryList } from "../ui/discovery-list";
 
 import { PreviewLocalServerCard } from "./PreviewLocalServerCard";
@@ -41,20 +41,14 @@ export function PreviewEmptyState({
 
   if (servers.length === 0 && recents.length === 0) {
     return (
-      <Empty>
-        <EmptyMedia variant="icon">
-          <Globe className="size-4.5 text-muted-foreground" />
-        </EmptyMedia>
-        <EmptyTitle>
-          <T>No preview yet</T>
-        </EmptyTitle>
-        <EmptyDescription>
+      <div className="flex h-full min-h-0 overflow-y-auto">
+        <PanelEmptyState icon={Globe} title={<T>No preview yet</T>}>
           <T>
             Type a URL above, or run a dev script. Local servers this thread starts will show up
             here automatically.
           </T>
-        </EmptyDescription>
-      </Empty>
+        </PanelEmptyState>
+      </div>
     );
   }
 

@@ -34,11 +34,9 @@ export function NativeChildWorkDialog(props: {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+      <Button size="xs-pill" variant="ghost" onClick={() => setOpen(true)}>
         <ListTreeIcon />
-        <span className="@max-[420px]/composer-surface:sr-only">
-          <T>Subagent work</T>
-        </span>
+        <T>Subagent work</T>
       </Button>
       <DialogPopup className="max-w-2xl">
         <DialogHeader>

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { observeResize } from "../../lib/observeResize";
 
 function measureComposerMultilinePrompt(
@@ -55,7 +56,8 @@ export function useComposerMultilinePrompt(): readonly [
       if (frame !== null) return;
       frame = requestAnimationFrame(() => {
         frame = null;
-        measure();
+        // The layout has to be final before resize observers report the composer's height.
+        flushSync(measure);
       });
     };
     scheduleMeasure();

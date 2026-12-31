@@ -625,6 +625,8 @@ function createPromptHistoryReader(input: {
 
 const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
   shell?.worktreePath ?? null;
+const selectShellProviderInstanceId = (shell: EnvironmentThreadShell | null) =>
+  shell?.providerInstanceId;
 
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
@@ -2126,12 +2128,19 @@ export default function ChatView(props: ChatViewProps) {
     activeProviderStatus,
   );
   const providerStatusDismissed = useProviderStatusBannerDismissed(providerStatusDismissalKey);
-  const visibleProviderStatus = shouldShowProviderStatusBanner(
-    activeProviderStatus,
-    providerStatusDismissed,
-  )
-    ? activeProviderStatus
-    : null;
+  const hostProviderInstanceId = useQuietThreadShellSelector(
+    parentPanel?.hostRef ?? null,
+    selectShellProviderInstanceId,
+  );
+  // The chat beside a side chat already says what is wrong with the provider they share.
+  const hostShowsProviderStatus =
+    hostProviderInstanceId !== undefined &&
+    hostProviderInstanceId === activeProviderStatus?.instanceId;
+  const visibleProviderStatus =
+    !hostShowsProviderStatus &&
+    shouldShowProviderStatusBanner(activeProviderStatus, providerStatusDismissed)
+      ? activeProviderStatus
+      : null;
   const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
@@ -4715,12 +4724,6 @@ export default function ChatView(props: ChatViewProps) {
                                   ) : null
                                 }
                               />
-                            ) : null}
-                            {composerMounted &&
-                            embedded &&
-                            sideThreadKind === "side-chat" &&
-                            serverThread ? (
-                              <p className="mb-1 truncate px-2 text-xs text-muted-foreground">{gt`Message side chat · ${{ title: serverThread.title }}`}</p>
                             ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer

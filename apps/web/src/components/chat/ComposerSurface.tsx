@@ -18,9 +18,9 @@ function Shell({
         "in-[html[data-dark-surface=black]]:dark:[--chat-composer-highlight:rgb(255_255_255/3%)] in-[html[data-dark-surface=black]]:dark:[--chat-composer-outline:color-mix(in_srgb,var(--color-white)_5%,transparent)]",
         "[html[data-theme-id]_&]:[--chat-composer-glass-surface:var(--app-theme-surface-raised)] [html[data-theme-id]_&]:[--chat-composer-outline:var(--app-theme-toolbar-border)]",
         "dark:[html[data-theme-id]_&]:[--chat-composer-highlight:color-mix(in_srgb,var(--app-theme-input)_12%,transparent)] dark:[html[data-theme-id]_&]:[--chat-composer-outline:color-mix(in_srgb,var(--app-theme-input)_30%,var(--background))]",
-        "before:pointer-events-none before:absolute before:inset-0 before:z-0 before:rounded-3xl in-[html[data-composer-style=classic]]:before:rounded-2xl before:bg-(--chat-composer-glass-surface)/(--glass-opacity) before:glass-backdrop",
+        "before:pointer-events-none before:absolute before:inset-x-0 before:top-(--composer-grow-top) before:bottom-(--composer-grow-bottom) before:z-0 before:rounded-3xl in-[html[data-composer-style=classic]]:before:rounded-2xl before:bg-(--chat-composer-glass-surface)/(--glass-opacity) before:glass-backdrop",
         "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-glass-surface)",
-        "has-data-[composer-banner-surface=attached]:before:hidden",
+        "has-data-[composer-banner-surface=attached]:before:hidden has-data-composer-read-only:before:hidden",
         // With a context row below, the card paints its own glass (see Host) so the row stays bare.
         "data-context-row:before:hidden",
         className,
@@ -31,19 +31,19 @@ function Shell({
 }
 
 const outlineClasses =
-  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--chat-composer-contrast-outline) dark:after:inset-shadow-2xs dark:after:inset-shadow-(color:--chat-composer-highlight)";
+  "after:pointer-events-none after:absolute after:inset-x-0 after:top-(--composer-grow-top) after:bottom-(--composer-grow-bottom) after:rounded-[inherit] after:border after:border-(--chat-composer-contrast-outline) dark:after:inset-shadow-2xs dark:after:inset-shadow-(color:--chat-composer-highlight)";
 
 function Host({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="composer-host"
       className={cn(
-        "relative z-10 w-full rounded-3xl shadow-composer after:z-1 dark:shadow-composer-dark in-[html[data-composer-style=classic]]:rounded-2xl in-[html[data-dark-surface=black]]:dark:shadow-none",
-        "group-data-context-row/composer-surface:before:pointer-events-none group-data-context-row/composer-surface:before:absolute group-data-context-row/composer-surface:before:inset-0 group-data-context-row/composer-surface:before:-z-1",
+        "relative z-10 w-full rounded-3xl after:z-1 after:shadow-composer dark:after:shadow-composer-dark in-[html[data-composer-style=classic]]:rounded-2xl in-[html[data-dark-surface=black]]:dark:after:shadow-none",
+        "group-data-context-row/composer-surface:before:pointer-events-none group-data-context-row/composer-surface:before:absolute group-data-context-row/composer-surface:before:inset-x-0 group-data-context-row/composer-surface:before:top-(--composer-grow-top) group-data-context-row/composer-surface:before:bottom-(--composer-grow-bottom) group-data-context-row/composer-surface:before:-z-1",
         "group-data-context-row/composer-surface:before:rounded-3xl in-[html[data-composer-style=classic]]:group-data-context-row/composer-surface:before:rounded-2xl",
         "group-data-context-row/composer-surface:before:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-data-context-row/composer-surface:before:glass-backdrop",
         outlineClasses,
-        "group-has-data-[composer-banner-surface=attached]/composer-surface:shadow-none group-has-data-[composer-banner-surface=attached]/composer-surface:before:hidden group-has-data-[composer-banner-surface=attached]/composer-surface:after:hidden",
+        "group-has-data-[composer-banner-surface=attached]/composer-surface:before:hidden group-has-data-[composer-banner-surface=attached]/composer-surface:after:hidden has-data-composer-read-only:after:hidden",
         className,
       )}
       {...props}

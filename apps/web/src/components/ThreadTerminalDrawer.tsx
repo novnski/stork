@@ -1513,7 +1513,14 @@ interface ThreadTerminalDrawerProps {
   terminalLaunchLocationsById?: ReadonlyMap<string, TerminalLaunchLocation>;
 }
 
-function FloatingTerminalToolbar({ children }: { children: ReactNode }) {
+/** A panel has room for a row of its own; a drawer is short, so its toolbar floats over the output. */
+function TerminalToolbar({ docked, children }: { docked: boolean; children: ReactNode }) {
+  if (docked)
+    return (
+      <div className="flex h-9 shrink-0 items-center gap-0.5 ps-1.5 pe-2 [&>[data-toolbar-divider]]:hidden [&>button]:rounded-md [&>button]:p-1.5">
+        {children}
+      </div>
+    );
   return (
     <div className="pointer-events-none absolute right-2 top-2 z-20">
       <div className="pointer-events-auto inline-flex items-center overflow-hidden rounded-md border border-border/80 bg-background shadow-xs">
@@ -2167,7 +2174,7 @@ export default function ThreadTerminalDrawer({
       >
         {resizeHandle}
         {hideTerminalButton && (
-          <FloatingTerminalToolbar>{hideTerminalButton}</FloatingTerminalToolbar>
+          <TerminalToolbar docked={isPanel}>{hideTerminalButton}</TerminalToolbar>
         )}
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center text-sm text-muted-foreground">
           <p>
@@ -2198,8 +2205,13 @@ export default function ThreadTerminalDrawer({
       {resizeHandle}
 
       {!hasTerminalSidebar && (
-        <FloatingTerminalToolbar>
-          <span className="hidden max-w-44 truncate px-1.5 text-xs text-muted-foreground @min-[28rem]/terminal:block">
+        <TerminalToolbar docked={isPanel}>
+          <span
+            className={cn(
+              "truncate px-1.5 text-xs text-muted-foreground",
+              isPanel ? "min-w-0 flex-1" : "hidden max-w-44 @min-[28rem]/terminal:block",
+            )}
+          >
             {activeLabel} · <bdi dir="ltr">{fileDisplayName(directory)}</bdi>
           </span>
           <TerminalActionButton
@@ -2214,7 +2226,7 @@ export default function ThreadTerminalDrawer({
           >
             <SquareSplitHorizontal className="size-3.25" />
           </TerminalActionButton>
-          <div className="h-4 w-px bg-border/80" />
+          <div data-toolbar-divider className="h-4 w-px bg-border/80" />
           <TerminalActionButton
             disabled={!canOperateTerminal}
             className={`p-1 text-foreground/90 transition-colors ${
@@ -2227,7 +2239,7 @@ export default function ThreadTerminalDrawer({
           >
             <SquareSplitVertical className="size-3.25" />
           </TerminalActionButton>
-          <div className="h-4 w-px bg-border/80" />
+          <div data-toolbar-divider className="h-4 w-px bg-border/80" />
           <TerminalActionButton
             disabled={!canOperateTerminal}
             className="p-1 text-foreground/90 transition-colors hover:bg-accent"
@@ -2236,7 +2248,7 @@ export default function ThreadTerminalDrawer({
           >
             <Plus className="size-3.25" />
           </TerminalActionButton>
-          <div className="h-4 w-px bg-border/80" />
+          <div data-toolbar-divider className="h-4 w-px bg-border/80" />
           <TerminalSessionMenu
             label={activeLabel}
             directory={directory}
@@ -2245,9 +2257,9 @@ export default function ThreadTerminalDrawer({
               canOperateTerminal ? () => confirmCloseTerminal(resolvedActiveTerminalId) : undefined
             }
           />
-          {hideTerminalButton && <div className="h-4 w-px bg-border/80" />}
+          {hideTerminalButton && <div data-toolbar-divider className="h-4 w-px bg-border/80" />}
           {hideTerminalButton}
-        </FloatingTerminalToolbar>
+        </TerminalToolbar>
       )}
 
       <div className="min-h-0 w-full flex-1">

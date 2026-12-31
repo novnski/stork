@@ -286,17 +286,18 @@ function SubagentAvatar({
   anyInstanceBadge: boolean;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   plain?: boolean | undefined;
-  size?: "sm" | "md" | undefined;
+  size?: "sm" | "md" | "lg" | undefined;
   className?: string | undefined;
 }) {
   const medium = !plain && size === "md";
+  const large = !plain && size === "lg";
   return (
     <span
       aria-hidden
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center",
         // The inset keeps the logo where a centered 16px icon sits in the 24px timeline column.
-        plain && showBadge ? "h-6 min-w-6 pl-1" : medium ? "size-8" : "size-6",
+        plain && showBadge ? "h-6 min-w-6 pl-1" : large ? "size-14" : medium ? "size-8" : "size-6",
         !plain && "rounded-full border border-border/70 bg-muted ring-2 ring-background",
         // Room for the account tab, so the next stacked avatar does not cover it.
         driver && showBadge && !plain && "mr-5",
@@ -314,7 +315,7 @@ function SubagentAvatar({
           badgePlacement={plain ? "inline" : "corner"}
           size="compact"
           className="z-auto"
-          iconClassName={plain || medium ? "size-4" : "size-3.5"}
+          iconClassName={large ? "size-7" : plain || medium ? "size-4" : "size-3.5"}
           indicatorBackground={plain ? "var(--background)" : "var(--card)"}
         />
       ) : (
@@ -322,9 +323,11 @@ function SubagentAvatar({
           className={
             plain
               ? "size-4 text-icon-muted"
-              : medium
-                ? "size-4 text-muted-foreground"
-                : "size-3.5 text-muted-foreground"
+              : large
+                ? "size-6 text-muted-foreground"
+                : medium
+                  ? "size-4 text-muted-foreground"
+                  : "size-3.5 text-muted-foreground"
           }
         />
       )}
@@ -357,7 +360,7 @@ export function EnvironmentSubagentAvatar({
   remote?: OrchestrationV2RemoteTaskChild | undefined;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   plain?: boolean | undefined;
-  size?: "sm" | "md" | undefined;
+  size?: "sm" | "md" | "lg" | undefined;
   className?: string | undefined;
 }) {
   const providerEnvironmentId = remote?.environmentId ?? environmentId;

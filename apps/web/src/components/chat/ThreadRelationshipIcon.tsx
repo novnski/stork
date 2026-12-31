@@ -53,6 +53,11 @@ export function threadRelationshipStatusLabel(
   }
 }
 
+/** A subagent that could still be resumed has finished as far as its reader is concerned. */
+export function subagentStatusLabel(status: string | null, resolve?: MessageResolver): string {
+  return threadRelationshipStatusLabel(status === "idle" ? "completed" : status, resolve);
+}
+
 export function ThreadRelationshipIcon({
   driver,
   provider,

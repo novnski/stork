@@ -22,16 +22,8 @@ import { isOrchestrationV2WorkActive } from "@novnski/contracts/orchestrationV2"
 import { threadContextRecord } from "@novnski/shared/composerContextReferences";
 import { deriveSubagentElapsedMs } from "@novnski/shared/orchestrationTiming";
 import { T, useGT, useMessages } from "gt-react";
-import {
-  ActivityIcon,
-  ArrowLeftIcon,
-  ArrowUpRightIcon,
-  ChevronDownIcon,
-  SquareIcon,
-  Trash2Icon,
-  XIcon,
-} from "@novnski/icons";
-import { useEffect, useState, type ReactNode } from "react";
+import { ActivityIcon, ArrowUpRightIcon, SquareIcon, Trash2Icon, XIcon } from "@novnski/icons";
+import { useEffect, useState } from "react";
 
 import { useClosedViewStore } from "../../closedViewStore";
 import { useComposerDraftStore } from "../../composerDraftStore";
@@ -66,13 +58,16 @@ import { PoppedOutThreadState } from "../ThreadPopoutHost";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
-import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { cn } from "~/lib/utils";
+import { MenuItem, MenuSeparator } from "../ui/menu";
 import { AgentElapsed } from "./AgentElapsed";
+import { ConversationPaneHeader, PaneHeaderAction } from "./ConversationPaneHeader";
+import { ConversationStatus } from "./ConversationStatus";
 import { BackgroundThreadContext } from "./backgroundThread";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ThreadActivityPanel } from "./ThreadActivityPanel";
 import { revealTimelineItem } from "./timelineRevealStore";
-import { threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
+import { subagentStatusLabel } from "./ThreadRelationshipIcon";
 import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 import { closeThreadFindIn } from "./threadFindStore";
 import {
@@ -81,92 +76,6 @@ import {
   toSubagentElapsedInput,
 } from "./threadSubagentsPanel.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-
-export function SubagentPaneHeader(props: {
-  readonly title: string;
-  readonly context?: ReactNode;
-  readonly leading?: ReactNode;
-  readonly assignment?: string | undefined;
-  readonly status?: ReactNode;
-  readonly trailing?: ReactNode;
-  readonly onBackToSubagents?: (() => void) | undefined;
-  readonly onOpenInMainView?: (() => void) | undefined;
-  readonly onClose?: (() => void) | undefined;
-}) {
-  const gt = useGT();
-  return (
-    <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-border/60 px-2 py-1.5">
-      {props.onBackToSubagents ? (
-        <SharedTooltipTrigger
-          render={
-            <Button
-              variant="ghost-muted"
-              size="icon-xs"
-              aria-label={gt`Back to subagents`}
-              onClick={props.onBackToSubagents}
-            >
-              <ArrowLeftIcon />
-            </Button>
-          }
-          label={gt`Back to subagents`}
-          side="bottom"
-        />
-      ) : null}
-      {props.leading}
-      <div className="min-w-0 flex-1">
-        <Popover>
-          <PopoverTrigger
-            render={
-              <button
-                type="button"
-                className="flex max-w-full cursor-pointer items-center gap-1 rounded-md text-start text-sm font-medium hover:text-info-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              />
-            }
-          >
-            <span className="truncate" dir={textDirection(props.title)}>
-              {agentConversationTitle(props.title)}
-            </span>
-            <ChevronDownIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-          </PopoverTrigger>
-          <PopoverPopup width="md" padding="compact" align="start">
-            <div className="flex max-h-80 flex-col gap-2 overflow-auto text-sm wrap-anywhere">
-              <strong dir={textDirection(props.title)}>{props.title}</strong>
-              {props.assignment && props.assignment !== props.title ? (
-                <p dir="auto" className="whitespace-pre-wrap text-muted-foreground">
-                  {props.assignment}
-                </p>
-              ) : null}
-              {props.context}
-            </div>
-          </PopoverPopup>
-        </Popover>
-        {props.status}
-      </div>
-      {props.trailing}
-      {props.onOpenInMainView ? (
-        <SharedTooltipTrigger
-          render={
-            <Button
-              variant="ghost-muted"
-              size="icon-xs"
-              aria-label={gt`Open in main view`}
-              onClick={props.onOpenInMainView}
-            >
-              <ArrowUpRightIcon />
-            </Button>
-          }
-          label={gt`Open in main view`}
-          side="bottom"
-        />
-      ) : null}
-      {props.onClose ? (
-        <Button variant="ghost-muted" size="icon-xs" aria-label={gt`Close`} onClick={props.onClose}>
-          <XIcon />
-        </Button>
-      ) : null}
-    </div>
-  );
-}
 
 /**
  * A side chat or a subagent as a tab: the thread's own chat, which decides its bottom, the
@@ -414,25 +323,22 @@ export default function SideThreadPane(props: {
         ? thread.title
         : formatSubagentDisplayTitle(thread.title);
 
-  const context = parentTitle ? (
-    <div className="flex min-w-0 items-center gap-1.5 px-3 pt-1.5 text-xs text-muted-foreground">
-      <span className="shrink-0">{isSideChat ? gt`Side chat` : gt`Subagent`}</span>
-      <span aria-hidden>·</span>
-      <button
-        type="button"
-        onClick={(event) => {
-          const doc = event.currentTarget.ownerDocument;
-          closeRightPanel(parentRef, surface);
-          requestWorkspaceContentFocus(doc);
-        }}
-        dir={textDirection(parentTitle)}
-        aria-label={gt`Return to ${{ title: parentTitle }}`}
-        className="truncate rounded-sm hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        <bdi>{parentTitle}</bdi>
-      </button>
-    </div>
+  const returnToParent = parentTitle ? (
+    <button
+      type="button"
+      onClick={(event) => {
+        const doc = event.currentTarget.ownerDocument;
+        closeRightPanel(parentRef, surface);
+        requestWorkspaceContentFocus(doc);
+      }}
+      dir={textDirection(parentTitle)}
+      aria-label={gt`Return to ${{ title: parentTitle }}`}
+      className="w-fit max-w-full cursor-pointer truncate rounded-sm text-start text-muted-foreground hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      {isSideChat ? gt`Side chat` : gt`Subagent`} · <bdi>{parentTitle}</bdi>
+    </button>
   ) : null;
+  const assignment = matchedSubagent?.prompt;
 
   return (
     <div
@@ -440,159 +346,133 @@ export default function SideThreadPane(props: {
       data-testid="side-thread-pane"
       className="flex h-full min-h-0 flex-col"
     >
-      {isSideChat ? context : null}
-      {isSideChat ? (
-        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pr-1 pl-3">
-          <h2 className="min-w-0 flex-1 truncate text-xs font-medium" dir={textDirection(title)}>
-            {title}
-          </h2>
-          {thread !== null ? (
-            <SharedTooltipTrigger
-              render={
-                <Button
-                  variant={activityView.open ? "secondary" : "ghost"}
-                  size="icon-xs"
-                  aria-label={activityView.open ? gt`Back to chat` : gt`Activity`}
-                  aria-pressed={activityView.open}
-                  onClick={toggleActivityView}
-                >
-                  <ActivityIcon />
-                </Button>
-              }
-              label={activityView.open ? gt`Back to chat` : gt`Activity`}
-              side="bottom"
-            />
-          ) : null}
-          <SharedTooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-disabled={!canAddToChat || undefined}
-                onClick={addToChat}
-              >
-                <T>Add to chat</T>
-              </Button>
+      <ConversationPaneHeader
+        title={isSideChat ? title : agentConversationTitle(title)}
+        onBackToSubagents={isSideChat ? undefined : props.onBackToSubagents}
+        avatar={
+          <EnvironmentSubagentAvatar
+            environmentId={parentRef.environmentId}
+            providerInstanceId={
+              isSideChat ? thread?.modelSelection.instanceId : subagentProviderInstanceId
             }
-            label={
-              canAddToChat
-                ? gt`Adds this side chat to the main thread's next message.`
-                : gt`Available after the first message.`
-            }
-            side="bottom"
+            driver={matchedSubagent?.driver}
+            status={subagentStatus ?? undefined}
+            size="md"
           />
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={gt`Delete side chat`}
-            disabled={!canOperate || shell === null || deleting}
-            onClick={() => void deleteSideChat()}
-          >
-            <Trash2Icon />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={gt`Close side chat`}
-            onClick={props.onClose}
-          >
-            <XIcon />
-          </Button>
-        </div>
-      ) : (
-        <SubagentPaneHeader
-          title={title}
-          context={context}
-          onBackToSubagents={props.onBackToSubagents}
-          onOpenInMainView={thread !== null ? props.onOpenInMainView : undefined}
-          onClose={props.onClose}
-          leading={
-            <EnvironmentSubagentAvatar
-              environmentId={parentRef.environmentId}
-              providerInstanceId={subagentProviderInstanceId}
-              driver={matchedSubagent?.driver}
-              status={subagentStatus ?? undefined}
-              size="md"
-            />
-          }
-          assignment={matchedSubagent?.prompt}
-          status={
-            subagentStatus !== null ? (
-              <span className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
-                <span
-                  className={
-                    subagentRunning
-                      ? "text-info-foreground"
-                      : subagentStatus === "failed"
-                        ? "text-destructive"
-                        : undefined
-                  }
-                >
-                  {threadRelationshipStatusLabel(subagentStatus, m)}
-                </span>
-                {showSubagentElapsed && subagentTiming !== null ? (
-                  <>
-                    <span aria-hidden>·</span>
-                    <AgentElapsed agent={subagentTiming} compact />
-                  </>
-                ) : null}
-              </span>
-            ) : null
-          }
-          trailing={
+        }
+        status={
+          isSideChat ? (
             <>
-              {thread !== null ? (
-                <SharedTooltipTrigger
-                  render={
-                    <Button
-                      variant={activityView.open ? "secondary" : "ghost-muted"}
-                      size="xs"
-                      aria-pressed={activityView.open}
-                      onClick={toggleActivityView}
-                    >
-                      <ActivityIcon aria-hidden />
-                      <T>Activity</T>
-                    </Button>
-                  }
-                  label={activityView.open ? gt`Back to chat` : gt`Activity`}
-                  side="bottom"
-                />
-              ) : null}
-              {stopTarget !== null ? (
-                <SharedTooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost-muted"
-                      size="icon-xs"
-                      aria-label={
-                        stopTarget.kind === "workflow"
-                          ? gt`Stop entire workflow`
-                          : gt`Stop subagent`
-                      }
-                      disabled={stopping}
-                      onClick={() => void stopSubagent()}
-                    >
-                      {stopping ? (
-                        <Spinner size="xs" />
-                      ) : (
-                        <SquareIcon className="size-3 fill-current text-destructive" />
-                      )}
-                    </Button>
-                  }
-                  label={
-                    stopTarget.kind === "workflow" ? (
-                      <T>Stop entire workflow</T>
-                    ) : (
-                      <T>Stop subagent</T>
-                    )
-                  }
-                  side="bottom"
-                />
+              <span className="shrink-0">
+                <T>Side chat</T> ·
+              </span>
+              <ConversationStatus threadRef={threadRef} />
+            </>
+          ) : subagentStatus !== null ? (
+            <>
+              <span
+                className={cn(
+                  subagentRunning && "text-primary",
+                  subagentStatus === "failed" && "text-destructive-foreground",
+                )}
+              >
+                {subagentStatusLabel(subagentStatus, m)}
+              </span>
+              {showSubagentElapsed && subagentTiming !== null ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <AgentElapsed agent={subagentTiming} compact />
+                </>
               ) : null}
             </>
-          }
-        />
-      )}
+          ) : null
+        }
+        details={
+          <>
+            {assignment && assignment !== title ? (
+              <p dir="auto" className="whitespace-pre-wrap text-muted-foreground">
+                {assignment}
+              </p>
+            ) : null}
+            {returnToParent}
+          </>
+        }
+        actions={
+          <>
+            {isSideChat ? (
+              <SharedTooltipTrigger
+                render={
+                  <Button
+                    variant="secondary"
+                    size="sm-pill"
+                    aria-disabled={!canAddToChat || undefined}
+                    onClick={addToChat}
+                  >
+                    <T>Add to chat</T>
+                  </Button>
+                }
+                label={
+                  canAddToChat
+                    ? gt`Adds this side chat to the main thread's next message.`
+                    : gt`Available after the first message.`
+                }
+                side="bottom"
+              />
+            ) : null}
+            {stopTarget !== null ? (
+              <PaneHeaderAction
+                label={
+                  stopTarget.kind === "workflow" ? gt`Stop entire workflow` : gt`Stop subagent`
+                }
+                disabled={stopping}
+                onClick={() => void stopSubagent()}
+              >
+                {stopping ? (
+                  <Spinner size="xs" />
+                ) : (
+                  <SquareIcon className="size-3 fill-current text-destructive" />
+                )}
+              </PaneHeaderAction>
+            ) : null}
+            {thread !== null ? (
+              <PaneHeaderAction
+                label={activityView.open ? gt`Back to chat` : gt`Activity`}
+                aria-pressed={activityView.open}
+                onClick={toggleActivityView}
+              >
+                <ActivityIcon />
+              </PaneHeaderAction>
+            ) : null}
+          </>
+        }
+        menu={
+          <>
+            {thread !== null && props.onOpenInMainView ? (
+              <MenuItem onClick={props.onOpenInMainView}>
+                <ArrowUpRightIcon />
+                <T>Open in main view</T>
+              </MenuItem>
+            ) : null}
+            <MenuItem onClick={props.onClose}>
+              <XIcon />
+              {isSideChat ? <T>Close side chat</T> : <T>Close</T>}
+            </MenuItem>
+            {isSideChat ? (
+              <>
+                <MenuSeparator />
+                <MenuItem
+                  variant="destructive"
+                  disabled={!canOperate || shell === null || deleting}
+                  onClick={() => void deleteSideChat()}
+                >
+                  <Trash2Icon />
+                  <T>Delete side chat</T>
+                </MenuItem>
+              </>
+            ) : null}
+          </>
+        }
+      />
       {renderState === "missing" ? (
         <p className="p-3 text-xs text-muted-foreground">
           {isSideChat ? (

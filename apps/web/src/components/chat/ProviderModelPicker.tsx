@@ -131,6 +131,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
   /** Shown after the model name inside the same trigger, such as the effort level. */
   triggerSuffix?: ReactNode;
+  /** The suffix is a word, so a dot separates it from the model name. */
+  triggerSuffixNamed?: boolean;
   /** Names the suffix for the tooltip and screen readers. */
   triggerDetail?: string | null;
   /** Composer shortcuts this trigger answers besides the picker's own. */
@@ -311,11 +313,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
 
   const triggerText = props.triggerLabel ?? multipleLabel ?? triggerTitle;
   const triggerTextProps = {
-    className: cn(
-      "min-w-0 flex-1 overflow-hidden truncate",
-      // Long names such as "Fusion (Claude Opus 5.5 Medium + SWE-2 High)" would push the composer.
-      props.composerAnchor && "max-w-44",
-    ),
+    className: props.composerAnchor
+      ? // Long names such as "Fusion (Claude Opus 5.5 Medium + SWE-2 High)" would push the composer.
+        "min-w-0 max-w-44 truncate"
+      : "min-w-0 flex-1 truncate",
     "data-chat-provider-model-picker-label": "true",
   } as const;
 
@@ -467,7 +468,26 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             </span>
           ) : null}
           {props.composerAnchor ? (
-            <span {...triggerTextProps}>{triggerText}</span>
+            // A label that does not fit wraps out of the one visible line instead of being cut to a
+            // letter or running into its neighbours: the model name first, then the effort.
+            <span className="flex h-5 min-w-0 flex-1 flex-row-reverse flex-wrap items-center justify-end overflow-hidden">
+              <span className="h-5 w-0" />
+              {props.triggerSuffix}
+              <span
+                data-composer-model-name
+                className={cn(
+                  "flex h-5 min-w-0 shrink-0 items-center",
+                  props.triggerSuffix && "me-1.5",
+                )}
+              >
+                <span {...triggerTextProps}>{triggerText}</span>
+                {props.triggerSuffixNamed ? (
+                  <span aria-hidden className="ms-1.5 text-muted-foreground/60">
+                    ·
+                  </span>
+                ) : null}
+              </span>
+            </span>
           ) : (
             <SharedTooltipTrigger
               render={<span {...triggerTextProps} />}
@@ -476,7 +496,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               {triggerText}
             </SharedTooltipTrigger>
           )}
-          {props.triggerSuffix}
+          {props.composerAnchor ? null : props.triggerSuffix}
           {selectedModel?.isUnavailable && !selectedEntries && props.triggerLabel === undefined ? (
             <Badge variant="outline" size="sm">
               <T context="badge on a model that cannot be selected">Unavailable</T>
