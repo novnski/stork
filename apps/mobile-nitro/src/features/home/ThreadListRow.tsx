@@ -335,7 +335,7 @@ const SELECTION_ICON_CHECKBOX_LAYOUT = {
   alignItems: "center" as const,
   justifyContent: "center" as const,
 };
-const CHAT_AVATAR_SIZE = 40;
+const CHAT_AVATAR_SIZE = 28;
 const CHAT_PREVIEW_LINE_HEIGHT = 18;
 const CHAT_CARD_LAYOUT = {
   flexDirection: "row" as const,
@@ -344,7 +344,7 @@ const CHAT_CARD_LAYOUT = {
 };
 const CHAT_AVATAR_LAYOUT = {
   width: CHAT_AVATAR_SIZE,
-  height: CHAT_AVATAR_SIZE,
+  height: 40,
   alignItems: "center" as const,
   justifyContent: "center" as const,
 };
@@ -1281,7 +1281,7 @@ function chatThreadCard(
             <View>
               <ProviderInstanceIcon
                 driver={provider.instance.driverKind}
-                size={28}
+                size={CHAT_AVATAR_SIZE}
                 iconUrl={provider.iconUrl}
                 displayName={provider.instance.displayName}
                 accentColor={provider.instance.accentColor}

@@ -5307,7 +5307,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             ) : null}
 
             {compactChat ? (
-              <div className="order-first w-full px-2 pt-1.5 empty:hidden">
+              <div className="order-first w-full px-2.5 pt-1.5 empty:hidden">
                 {composerAttachments}
               </div>
             ) : null}
@@ -5325,7 +5325,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               className={cn(
                 "relative px-4",
                 stackedChatPrompt
-                  ? "order-first w-full min-w-0 px-2 pt-2 pb-1"
+                  ? "order-first w-full min-w-0 px-2.5 pt-2 pb-1"
                   : compactChat
                     ? "min-w-0 flex-1 px-0 py-1"
                     : isBalancedComposer
@@ -5392,8 +5392,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 className={cn(
                   "relative transition-opacity duration-150",
                   composerSendHeld && "opacity-65",
-                  // Where the text starts beside the attach button, so it never shifts sideways.
-                  stackedChatPrompt && "ps-8",
                 )}
               >
                 {previewFile && !speechInput.freezesEditor ? (
@@ -5436,7 +5434,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       showMobilePendingAnswerActions && "max-sm:pb-12",
                       compactChat && "my-0 max-h-[min(14lh,40dvh)] min-h-0 py-0 leading-6",
                     )}
-                    placeholderClassName={cn(compactChat && "leading-6")}
+                    placeholderClassName={cn(compactChat && "truncate leading-6")}
                     onChange={onPromptChangeStable}
                     onCommandKeyDown={onComposerCommandKeyStable}
                     onPageScrollKeyDown={onPageScrollKeyDown}
@@ -5606,7 +5604,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   }
                   className={cn(
                     "relative flex min-w-0 flex-1 flex-nowrap items-center gap-2",
-                    compactChat && "max-w-[55%]",
+                    compactChat && "max-w-[max(55%,10.5rem)]",
                     // A collapsed row needs to see the available space to restore its labels.
                     // Otherwise let the editor use everything the controls don't need.
                     compactChat && iconOnlyBlockCount === 0 && "flex-none",

@@ -1913,7 +1913,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   ? "flex flex-col justify-center px-2.5 py-1.5 ps-3"
                   : comfortableChatRow
                     ? cn(
-                        "flex items-center gap-2.5 rounded-xl px-2.5 py-1.5",
+                        "flex items-center gap-3 rounded-xl px-3 py-1.5",
                         rowMark === "question" &&
                           !props.isActive &&
                           !isSelected &&

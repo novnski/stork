@@ -19,7 +19,7 @@ const NOTHING_ASKED = Atom.make<string | null>(null).pipe(
   Atom.withLabel("mobile:chat-row:nothing-asked"),
 );
 
-const AVATAR_SIZE = 36;
+const AVATAR_HEIGHT = 36;
 export const CHAT_ROW_PROVIDER_ICON_SIZE = 26;
 
 const directionStyle = (text: string) => {
@@ -58,7 +58,7 @@ export function ChatRowLines(props: {
     <View className="flex-row items-center gap-3">
       <View
         className="items-center justify-center"
-        style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
+        style={{ width: CHAT_ROW_PROVIDER_ICON_SIZE, height: AVATAR_HEIGHT }}
       >
         {props.avatar}
       </View>

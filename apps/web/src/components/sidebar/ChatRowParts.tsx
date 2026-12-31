@@ -25,7 +25,7 @@ export function ChatRowAvatar(props: {
   readonly status: ReactNode;
 }) {
   return (
-    <span aria-hidden className="relative flex size-9 shrink-0 items-center justify-center">
+    <span aria-hidden className="relative flex h-9 w-7 shrink-0 items-center justify-center">
       {props.children}
       {props.status ? (
         <span

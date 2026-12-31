@@ -9,7 +9,7 @@ interface ComposerGeometry {
   readonly width: number;
   readonly top: number;
   readonly bottom: number;
-  readonly text: { readonly top: number; readonly height: number };
+  readonly text: { readonly left: number; readonly top: number; readonly height: number };
   readonly controlsTop: number;
 }
 
@@ -17,6 +17,7 @@ interface ComposerGeometry {
 interface GrowthOffset {
   readonly cardTop: number;
   readonly cardBottom: number;
+  readonly textLeft: number;
   readonly textTop: number;
   /** Lines at the end of the text that are not uncovered yet. */
   readonly textHidden: number;
@@ -26,6 +27,7 @@ interface GrowthOffset {
 const AT_REST: GrowthOffset = {
   cardTop: 0,
   cardBottom: 0,
+  textLeft: 0,
   textTop: 0,
   textHidden: 0,
   controlsTop: 0,
@@ -60,7 +62,7 @@ export function observeComposerGrowth(form: HTMLElement | null): (() => void) | 
       width: card.width,
       top: card.top,
       bottom: card.bottom,
-      text: { top: words.top, height: words.height },
+      text: { left: words.left, top: words.top, height: words.height },
       controlsTop: controls.getBoundingClientRect().top,
     };
   };
@@ -74,6 +76,7 @@ export function observeComposerGrowth(form: HTMLElement | null): (() => void) | 
     return {
       cardTop: from.cardTop * left,
       cardBottom: from.cardBottom * left,
+      textLeft: from.textLeft * left,
       textTop: from.textTop * left,
       textHidden: from.textHidden * left,
       controlsTop: from.controlsTop * left,
@@ -92,10 +95,13 @@ export function observeComposerGrowth(form: HTMLElement | null): (() => void) | 
     const next = read(text, controls);
     last = next;
     if (moved || !previous || previous.width !== next.width || reducedMotion.matches) return;
+    // A sent message leaves the placeholder behind, which has nowhere to come from.
+    const empty = !text.querySelector("[contenteditable]")?.textContent;
     const from: GrowthOffset = {
       cardTop: previous.top - next.top + rest.cardTop,
       cardBottom: next.bottom - previous.bottom + rest.cardBottom,
-      textTop: previous.text.top - next.text.top + rest.textTop,
+      textLeft: empty ? 0 : previous.text.left - next.text.left + rest.textLeft,
+      textTop: empty ? 0 : previous.text.top - next.text.top + rest.textTop,
       textHidden: Math.max(0, next.text.height - previous.text.height + rest.textHidden),
       controlsTop: previous.controlsTop - next.controlsTop + rest.controlsTop,
     };
@@ -107,21 +113,20 @@ export function observeComposerGrowth(form: HTMLElement | null): (() => void) | 
       },
       GROWTH_TIMING,
     );
-    // Only up and down: ChatComposer keeps where a line starts the same in either layout.
-    const slide = (element: HTMLElement, y: number) =>
-      element.animate({ transform: [`translateY(${y}px)`, "none"] }, GROWTH_TIMING);
+    const slide = (element: HTMLElement, x: number, y: number) =>
+      element.animate({ transform: [`translate(${x}px, ${y}px)`, "none"] }, GROWTH_TIMING);
     running = {
       clock,
       from,
       animations: [
         clock,
-        slide(text, from.textTop),
+        slide(text, from.textLeft, from.textTop),
         text.animate(
           { clipPath: [`inset(-0.5rem -0.5rem ${from.textHidden}px)`, "inset(-0.5rem)"] },
           GROWTH_TIMING,
         ),
         ...[part("attach"), controls].flatMap((element) =>
-          element ? [slide(element, from.controlsTop)] : [],
+          element ? [slide(element, 0, from.controlsTop)] : [],
         ),
       ],
     };

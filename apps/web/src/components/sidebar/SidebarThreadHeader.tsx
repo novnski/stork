@@ -67,7 +67,7 @@ export function SidebarThreadHeader({
 
   return (
     <div
-      className="group/sidebar-tools relative isolate flex min-w-0 items-center gap-2 px-1 py-1.5 not-pointer-fine:pb-2.5"
+      className="group/sidebar-tools relative isolate flex min-w-0 items-center gap-2 ps-1 py-1.5 not-pointer-fine:pb-2.5"
       data-searching={expanded || undefined}
     >
       {hasProjects ? <div className="me-auto flex min-w-0 items-center">{projectScope}</div> : null}

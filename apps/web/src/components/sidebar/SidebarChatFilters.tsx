@@ -27,7 +27,7 @@ export function SidebarChatTabs({
     <div
       role="group"
       aria-label={gt`Filter chats`}
-      className="flex min-w-0 items-center gap-1 overflow-x-auto px-1 pt-0.5 pb-1.5 [scrollbar-width:none]"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto pt-0.5 pb-1.5 [scrollbar-width:none]"
     >
       {CHAT_VIEWS.map(({ id, label }) => (
         <button
@@ -36,7 +36,7 @@ export function SidebarChatTabs({
           data-chat-view={id}
           aria-pressed={filters.view === id}
           onClick={() => onChange(id)}
-          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-2.5 text-chrome font-medium whitespace-nowrap text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-sidebar-border aria-pressed:bg-sidebar-row-active aria-pressed:text-sidebar-foreground"
+          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-2.75 text-chrome font-medium whitespace-nowrap text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-sidebar-border aria-pressed:bg-sidebar-row-active aria-pressed:text-sidebar-foreground"
         >
           {m(label)}
           {id === "needs" && count > 0 ? (
@@ -62,7 +62,7 @@ export function SidebarChatHeading({
   const gt = useGT();
   const m = useMessages();
   return (
-    <div className="flex h-9 items-center justify-between px-2.5 text-chrome font-medium text-sidebar-muted-foreground">
+    <div className="flex h-9 items-center justify-between px-3 text-chrome font-medium text-sidebar-muted-foreground">
       {m(CHAT_HEADINGS[heading])}
       {adjustable ? (
         <Menu>
