@@ -53,6 +53,7 @@ import {
   type ToolGroupSummaryKind,
   toolGroupAction,
 } from "@novnski/client-runtime/work-log/presentation";
+import type { TurnReceipt as TurnReceiptData } from "@novnski/client-runtime/work-log/turn-receipt";
 import type { AssistantCitation } from "@novnski/contracts/assistantCitations";
 import { type EnvironmentId, type RunId, MessageId } from "@novnski/contracts/baseSchemas";
 import type { ChatAttachment } from "@novnski/contracts/chatAttachment";
@@ -75,10 +76,19 @@ import { hostedThreadLink } from "@novnski/shared/threadLinks";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, plural, part } from "gt-i18n";
-import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  memo,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSecondClock } from "../../lib/useSecondClock.ts";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { Text, View, type ViewRef } from "nitro-ui-renderer";
 import type { View as NativeView } from "nitro-ui-renderer/hybrids";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
@@ -97,6 +107,7 @@ import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { Shimmer } from "../../ui/Shimmer.tsx";
+import { TypingDots } from "../../ui/TypingDots.tsx";
 import { colorWithAlpha, type Theme, useTheme } from "../../ui/theme.ts";
 import { alert, prompt } from "../../ui/uikit.ts";
 import { AgentRequestCard, isAgentRequestActivityGroup } from "./AgentRequestCards.tsx";
@@ -130,6 +141,9 @@ import {
   ThreadModelSwitchNote,
   ThreadMovedDivider,
 } from "./ThreadHandoffRow.tsx";
+import { ImageAlbum } from "./ImageAlbum.tsx";
+import { useRowArrival } from "./timelineArrivals.ts";
+import { TurnReceipt } from "./TurnReceipt.tsx";
 import { ViewedImages } from "./ViewedImages.tsx";
 import {
   AttachmentFileCard,
@@ -161,6 +175,10 @@ export interface TimelineActions {
   readonly openAgents: () => void;
   readonly toggleFold: (runId: RunId, deferredWorkItemIds?: ReadonlyArray<string>) => void;
   readonly loadEarlier: () => void;
+  /** Opens the review of what one turn changed. */
+  readonly openTurnChanges: (turnCount: number) => void;
+  /** The rows on screen by id, for finding how far the user has read. */
+  readonly rowViews: Map<string, ViewRef>;
 }
 
 export const TimelineContext = createContext<TimelineActions | null>(null);
@@ -195,6 +213,10 @@ export interface TimelineRow {
   readonly showAssistantMeta: boolean;
   readonly continuesMcp?: boolean;
   readonly groupStart?: string | null;
+  /** The "New messages" line stands above this row. */
+  readonly startsNewMessages?: boolean;
+  /** On the last message of a finished turn that changed files, in "chat" mode. */
+  readonly receipt?: TurnReceiptData | undefined;
   readonly compactionActive: boolean;
   readonly foldLoadFailed?: boolean;
   readonly worktreeSetupFold?: WorktreeSetupCardProps | null;
@@ -424,8 +446,6 @@ const TYPING_BUBBLE = {
   gap: 10,
   paddingHorizontal: 14,
 } as const;
-const TYPING_DOTS = { flexDirection: "row", alignItems: "center", gap: 4 } as const;
-const TYPING_DOT = { width: 7, height: 7 } as const;
 const WORK_TOGGLE_THOUGHT = { flexDirection: "row", alignItems: "flex-start", gap: 6 } as const;
 const WORK_TOGGLE_ROW = {
   minHeight: 32,
@@ -1059,10 +1079,13 @@ const noStreamingText = Atom.make<string | null>(null);
 const AssistantMessage = memo(function AssistantMessage(props: {
   readonly entry: Extract<ThreadFeedEntry, { type: "message" }>;
   readonly showMeta: boolean;
+  readonly receipt: TurnReceiptData | undefined;
+  readonly receiptOpen: boolean;
 }) {
   const theme = useTheme();
   const m = useMessages();
-  const { threadRef, workspaceRoot, canQuote, onQuote } = useActions();
+  const { threadRef, workspaceRoot, canQuote, onQuote, toggleRow, openTurnChanges } = useActions();
+  const { receipt } = props;
   const { message } = props.entry;
   const embedWidth = useTimelineEmbedWidth();
   const views = useState(() => new Map<string, NativeView>())[0];
@@ -1077,10 +1100,10 @@ const AssistantMessage = memo(function AssistantMessage(props: {
   const shownText = useMemo(() => blankCodexQuestionFences(text), [text]);
   const attachments = message.attachments ?? [];
   const hasText = text.trim().length > 0;
-  if (!hasText && attachments.length === 0) return null;
+  if (!hasText && attachments.length === 0 && !receipt) return null;
   return (
     <View layout={props.showMeta ? ASSISTANT_OUTER_META : ASSISTANT_OUTER_COMPACT}>
-      {hasText ? (
+      {hasText || receipt ? (
         <View
           layout={{
             paddingHorizontal: 14,
@@ -1090,15 +1113,26 @@ const AssistantMessage = memo(function AssistantMessage(props: {
           }}
           style={{ background: theme.groupedCard, cornerRadius: 20 }}
         >
-          <MessageMarkdown
-            threadRef={threadRef}
-            workspaceRoot={workspaceRoot}
-            text={shownText}
-            streaming={message.streaming}
-            mediaSizes={message.mediaSizes}
-            onCite={onCite}
-            reply={message.projectedItem}
-          />
+          {hasText ? (
+            <MessageMarkdown
+              threadRef={threadRef}
+              workspaceRoot={workspaceRoot}
+              text={shownText}
+              streaming={message.streaming}
+              mediaSizes={message.mediaSizes}
+              onCite={onCite}
+              reply={message.projectedItem}
+            />
+          ) : null}
+          {receipt ? (
+            <TurnReceipt
+              receipt={receipt}
+              open={props.receiptOpen}
+              width={Math.min(embedWidth - 28, 320)}
+              onToggle={() => toggleRow(messageFoldRowId(message.id))}
+              onViewChanges={() => openTurnChanges(receipt.summary.checkpointTurnCount)}
+            />
+          ) : null}
         </View>
       ) : null}
       {attachments.map((attachment) =>
@@ -1398,20 +1432,6 @@ const ThinkingRow = memo(function ThinkingRow(props: {
   );
 });
 
-function TypingDots(props: { readonly still: boolean }) {
-  const theme = useTheme();
-  const dots = (color: string) => (
-    <View layout={TYPING_DOTS}>
-      {[0, 1, 2].map((dot) => (
-        <View key={dot} layout={TYPING_DOT} style={{ background: color, cornerRadius: 3.5 }} />
-      ))}
-    </View>
-  );
-  return (
-    <Shimmer active={!props.still} base={dots(theme.muted)} highlight={dots(theme.foreground)} />
-  );
-}
-
 /** The agent typing: the same three dots whatever it does, with a few words on what that is. */
 const ChatPresenceRow = memo(function ChatPresenceRow(props: {
   readonly entry: Extract<ThreadFeedEntry, { type: "chat-presence" }>;
@@ -1427,7 +1447,11 @@ const ChatPresenceRow = memo(function ChatPresenceRow(props: {
         layout={TYPING_BUBBLE}
         style={{ background: theme.groupedCard, cornerRadius: 20 }}
       >
-        <TypingDots still={phase === "waiting-user"} />
+        <TypingDots
+          color={theme.muted}
+          highlight={theme.foreground}
+          still={phase === "waiting-user"}
+        />
         {/* The words of the reply being written are right above. */}
         {phase === "writing" ? null : (
           <Text fontSize={14} color={theme.muted} numberOfLines={1} layout={SHRINK}>
@@ -2463,25 +2487,69 @@ const UNDIMMED_STYLE = { opacity: 1 } as const;
 export const TimelineEntry = memo(function TimelineEntry(props: { readonly row: TimelineRow }) {
   const theme = useTheme();
   const m = useMessages();
+  const { rowViews } = useActions();
+  const { entry } = props.row;
+  const viewRef = useRef<ViewRef | null>(null);
+  useLayoutEffect(() => {
+    const view = viewRef.current;
+    if (view === null) return;
+    rowViews.set(entry.id, view);
+    return () => {
+      if (rowViews.get(entry.id) === view) rowViews.delete(entry.id);
+    };
+  }, [rowViews, entry.id]);
+  useRowArrival(viewRef, entry.id, entry.type === "message" && entry.message.role === "user");
   // Always wrapped, so a sync that starts or ends does not rebuild the cell.
   return (
-    <View style={props.row.dimmed ? SYNC_DIMMED_STYLE : UNDIMMED_STYLE}>
+    <View ref={viewRef} style={props.row.dimmed ? SYNC_DIMMED_STYLE : UNDIMMED_STYLE}>
       {props.row.groupStart ? (
         <Text fontSize={12} color={theme.muted} textAlign="center" layout={{ paddingVertical: 12 }}>
           {conversationGroupLabel(props.row.groupStart, formatMessageTimestamp, m)}
         </Text>
       ) : null}
+      {props.row.startsNewMessages ? <NewMessagesLine /> : null}
       <TimelineEntryContent row={props.row} />
     </View>
   );
 });
+
+const NEW_MESSAGES_LINE = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 12,
+  paddingHorizontal: 16,
+  paddingVertical: 12,
+} as const;
+const RULE = { flex: 1, height: 1 } as const;
+
+function NewMessagesLine() {
+  const theme = useTheme();
+  const m = useMessages();
+  const rule = { background: colorWithAlpha(theme.primaryText, 0.25) };
+  return (
+    <View layout={NEW_MESSAGES_LINE}>
+      <View layout={RULE} style={rule} />
+      <Text fontSize={12} fontWeight="medium" color={theme.primaryText}>
+        {m(msg("New messages"))}
+      </Text>
+      <View layout={RULE} style={rule} />
+    </View>
+  );
+}
 
 function TimelineEntryContent(props: { readonly row: TimelineRow }) {
   const { entry } = props.row;
   switch (entry.type) {
     case "message":
       if (entry.message.role !== "user") {
-        return <AssistantMessage entry={entry} showMeta={props.row.showAssistantMeta} />;
+        return (
+          <AssistantMessage
+            entry={entry}
+            showMeta={props.row.showAssistantMeta}
+            receipt={props.row.receipt}
+            receiptOpen={props.row.expandedRowIds.includes(messageFoldRowId(entry.message.id))}
+          />
+        );
       }
       if (isAutomationMessage(entry.message)) {
         return (
@@ -2521,7 +2589,9 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
         <SentMessageEntry itemId={entry.itemId} text={entry.text} createdAt={entry.createdAt} />
       );
     case "viewed-images":
-      return <ViewedImagesEntry images={entry.images} />;
+      return (
+        <ViewedImagesEntry entry={entry} expanded={props.row.expandedRowIds.includes(entry.id)} />
+      );
     case "html-render":
       return <HtmlRenderEntry entry={entry} />;
     case "home-widget":
@@ -2579,10 +2649,22 @@ function SentMessageEntry(props: {
 }
 
 function ViewedImagesEntry(props: {
-  readonly images: Extract<ThreadFeedEntry, { type: "viewed-images" }>["images"];
+  readonly entry: Extract<ThreadFeedEntry, { type: "viewed-images" }>;
+  readonly expanded: boolean;
 }) {
-  const { threadRef } = useActions();
-  return <ViewedImages threadRef={threadRef} images={props.images} />;
+  const { threadRef, toggleRow } = useActions();
+  const chatMode = useAtomValue(preferencesAtom, (p) => p.toolCallVisibility === "chat");
+  const { id, images } = props.entry;
+  return chatMode ? (
+    <ImageAlbum
+      threadRef={threadRef}
+      images={images}
+      expanded={props.expanded}
+      onToggle={() => toggleRow(id)}
+    />
+  ) : (
+    <ViewedImages threadRef={threadRef} images={images} />
+  );
 }
 
 function HtmlRenderEntry(props: {

@@ -89,6 +89,29 @@ export function useShownAssetUrl(
   return { state: state._tag === "Success" ? state : (next?.state ?? state), refused };
 }
 
+/** Which of `resources`, by index, the host will not serve, such as files deleted since. */
+export function useRefusedAssets(
+  environmentId: EnvironmentId,
+  resources: ReadonlyArray<AssetResource>,
+): ReadonlySet<number> {
+  const connected = useAtomValue(
+    environmentSession.preparedConnectionValueAtom(environmentId),
+    (connection) => connection._tag === "Some",
+  );
+  // A string keeps the selection equal while the answer is.
+  const refused = useAtomValue(
+    assetEnvironment.createUrls({ environmentId, resources }),
+    (results) =>
+      results
+        .flatMap((result, index) =>
+          AsyncResult.isFailure(result) && !result.waiting ? [index] : [],
+        )
+        .join(","),
+  );
+  // Without a connection every request fails, which says nothing about the files.
+  return new Set(connected && refused !== "" ? refused.split(",").map(Number) : []);
+}
+
 /** {@link useShownAssetUrl} for an image, which draws its own failure. */
 export function useImageAssetUrlState(
   environmentId: EnvironmentId | null,

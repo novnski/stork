@@ -191,13 +191,6 @@ it("lets active option digits answer the question before type-to-focus types int
 
   expect(onToggleOption.mock.calls).toEqual([["question", "Incremental"]]);
   expect(composerKeys).toEqual(["2", "a"]);
-
-  await userEvent.click(screen.getByTitle("Hide the question and its options"));
-  await userEvent.click(screen.getByLabelText("Timeline"));
-  await userEvent.keyboard("1");
-
-  expect(onToggleOption.mock.calls).toEqual([["question", "Incremental"]]);
-  expect(composerKeys).toEqual(["2", "a", "1"]);
 });
 
 it("shows the next question from the top after the previous one was scrolled", async () => {
@@ -229,7 +222,9 @@ it("shows the next question from the top after the previous one was scrolled", a
   );
   await using screen = await render(tallPanel(0));
   await expect.element(screen.getByText("Question 1 text")).toBeVisible();
-  const viewport = document.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
+  const scroller = () =>
+    document.querySelector<HTMLElement>("[data-composer-request] > .overflow-y-auto")!;
+  const viewport = scroller();
   expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
   viewport.scrollTop = viewport.scrollHeight;
   expect(viewport.scrollTop).toBeGreaterThan(0);
@@ -237,6 +232,5 @@ it("shows the next question from the top after the previous one was scrolled", a
   await screen.rerender(tallPanel(1));
   await expect.element(screen.getByText("Question 2 text")).toBeInTheDocument();
 
-  const current = document.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
-  expect(current.scrollTop).toBe(0);
+  expect(scroller().scrollTop).toBe(0);
 });

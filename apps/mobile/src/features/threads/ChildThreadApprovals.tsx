@@ -33,7 +33,7 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
         environmentId={entry.thread.environmentId}
         canOperateThread={canRespond}
         approval={entry.approval}
-        respondingApprovalId={responding ? entry.approval.requestId : null}
+        responding={responding}
         onRespond={async (requestId, decision) => {
           if (!canRespond || responding) return;
           setResponding(true);

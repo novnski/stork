@@ -125,6 +125,10 @@ const mobilePreferencesRuntime = Atom.runtime(Runtime.layer);
 const mobilePreferencesState = createMobilePreferencesState(mobilePreferencesRuntime);
 
 export const mobilePreferencesAtom = mobilePreferencesState.preferencesAtom;
+
+/** Selects whether chats show as conversations, the default; false until preferences load. */
+export const showsChatView = (preferences: Atom.Type<typeof mobilePreferencesAtom>) =>
+  AsyncResult.isSuccess(preferences) && (preferences.value.toolCallVisibility ?? "chat") === "chat";
 export const saveMobilePreferences = mobilePreferencesState.savePreferences;
 export const usageLimitsShowUsedAtom = Atom.make((get): boolean | null => {
   const preferences = get(mobilePreferencesAtom);

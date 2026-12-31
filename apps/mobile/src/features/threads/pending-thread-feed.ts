@@ -6,6 +6,11 @@ import {
   terminalAnswerIds,
   type ThreadFeedEntry,
 } from "@novnski/client-runtime/work-log/thread-feed";
+import {
+  turnReceiptsEqual,
+  type TurnReceipt,
+  type turnReceipts,
+} from "@novnski/client-runtime/work-log/turn-receipt";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { threadHasCaughtUpTo } from "@novnski/client-runtime/state/threads";
@@ -27,7 +32,7 @@ export interface GuestPendingFeedEntry {
   readonly id: string;
   readonly createdAt: string;
   readonly guestName: string;
-  readonly message: ThreadGuestMessage;
+  readonly guestMessage: ThreadGuestMessage;
 }
 
 export type PendingThreadFeedEntry = ThreadFeedEntry & {
@@ -75,6 +80,8 @@ export type GroupedThreadFeedRow = ThreadFeedRow & {
   readonly terminalAssistant: boolean;
   readonly failedRun: boolean;
   readonly userMessageGrouping: ReturnType<typeof resolveUserMessageGrouping>;
+  /** What the finished turn changed, on the turn's last message in the chat view. */
+  readonly receipt?: TurnReceipt | undefined;
 };
 
 export function createThreadFeedGrouping() {
@@ -87,6 +94,7 @@ export function createThreadFeedGrouping() {
       readonly setupAnchorIndex?: number;
       readonly unfoldedFeed?: ReadonlyArray<ThreadFeedEntry>;
       readonly failedRunIds?: ReadonlySet<RunId>;
+      readonly receipts?: ReturnType<typeof turnReceipts> | null;
     },
   ): ReadonlyArray<GroupedThreadFeedRow> => {
     // Folding can hide the last answer. Only that answer owns the response's footer.
@@ -119,16 +127,24 @@ export function createThreadFeedGrouping() {
         terminalAssistant &&
         assistant.runId !== null &&
         options.failedRunIds?.has(assistant.runId) === true;
+      const receipt = assistant === null ? undefined : options.receipts?.get(assistant.id);
       const previous = rows.get(entry);
       if (
         previous?.terminalAssistant === terminalAssistant &&
         previous.failedRun === failedRun &&
+        turnReceiptsEqual(previous.receipt, receipt) &&
         previous.userMessageGrouping.groupedWithPrevious === grouping.groupedWithPrevious &&
         previous.userMessageGrouping.groupedWithNext === grouping.groupedWithNext &&
         previous.userMessageGrouping.continuesSteer === grouping.continuesSteer
       )
         return previous;
-      const row = { ...entry, userMessageGrouping: grouping, terminalAssistant, failedRun };
+      const row = {
+        ...entry,
+        userMessageGrouping: grouping,
+        terminalAssistant,
+        failedRun,
+        receipt,
+      };
       rows.set(entry, row);
       return row;
     });
@@ -151,7 +167,7 @@ export function appendGuestPendingMessages(
       id: `guest-pending:${message.id}`,
       createdAt: message.submittedAt,
       guestName,
-      message,
+      guestMessage: message,
     })),
   ]);
 }

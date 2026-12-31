@@ -1,5 +1,6 @@
 import {
   buildPendingUserInputAnswers,
+  type PendingUserInputAnswer,
   type PendingUserInputDraftAnswer,
   setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
@@ -45,6 +46,25 @@ export const userInputDraftsAtom = Atom.make<
 export const respondingRequestsAtom = Atom.make<Readonly<Record<string, true>>>({}).pipe(
   Atom.keepAlive,
 );
+
+/**
+ * Questions and approvals the user put off with "Later". The composer goes back to writing messages
+ * and keeps a reminder until each one is answered. Request ids are never reused, so none is removed.
+ */
+export const postponedRequestIdsAtom = Atom.make<ReadonlySet<string>>(new Set<string>()).pipe(
+  Atom.keepAlive,
+);
+
+export function postponeRequest(requestId: RuntimeRequestId) {
+  const ids = appAtomRegistry.get(postponedRequestIdsAtom);
+  appAtomRegistry.set(postponedRequestIdsAtom, new Set(ids).add(requestId));
+}
+
+export function resumeRequest(requestId: RuntimeRequestId) {
+  const ids = new Set(appAtomRegistry.get(postponedRequestIdsAtom));
+  ids.delete(requestId);
+  appAtomRegistry.set(postponedRequestIdsAtom, ids);
+}
 
 // Another device, an interrupt or the turn ending can resolve a request; its drafts go with it.
 // Stop, expiry or dismissal sent nothing, so typed answers move to the thread's composer first.
@@ -186,9 +206,15 @@ export function submitUserInput(ref: ThreadRef, request: ThreadPendingUserInput)
     request.questions,
     userInputDrafts(appAtomRegistry.get(userInputDraftsAtom), ref, request),
   );
-  if (answers === null || request.responseCapability === "not_resumable") {
-    return Promise.resolve(undefined);
-  }
+  return answers === null ? Promise.resolve(undefined) : answerUserInput(ref, request, answers);
+}
+
+export function answerUserInput(
+  ref: ThreadRef,
+  request: ThreadPendingUserInput,
+  answers: Record<string, PendingUserInputAnswer>,
+) {
+  if (request.responseCapability === "not_resumable") return Promise.resolve(undefined);
   const thread = appAtomRegistry.get(environmentThreadDetails.threadAtom(ref));
   const pick = appAtomRegistry.get(composerSettingsAtom(ref)).modelSelection;
   const selection = questionAnswerModel(request, thread?.projection.thread.modelSelection, pick);

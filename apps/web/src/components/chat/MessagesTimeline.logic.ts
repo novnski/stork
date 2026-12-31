@@ -98,6 +98,11 @@ import type { WorktreeSetupSnapshot } from "@novnski/contracts/worktreeSetup";
 import type { ThreadRunSummary } from "@novnski/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@novnski/client-runtime/state/threads";
 import type { ChatPresencePhase } from "@novnski/client-runtime/work-log/thread-activity";
+import {
+  type TurnReceipt,
+  turnReceipts,
+  turnReceiptsEqual,
+} from "@novnski/client-runtime/work-log/turn-receipt";
 import type { ToolCallVisibility } from "@novnski/contracts/settings";
 import { resolveAcvilaMcpToolDefinition } from "@novnski/shared/acvilaMcpToolPresentation";
 import { compactDynamicToolOutput } from "@novnski/shared/toolOutput";
@@ -787,6 +792,8 @@ type MessagesTimelineRowContent =
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
       activityRunId?: RunId | null | undefined;
+      /** On the last message of a finished turn that changed files, in "chat" mode. */
+      receipt?: TurnReceipt;
     }
   | {
       kind: "assistant-meta";
@@ -887,6 +894,24 @@ function viewedImagesRows(
   return images.length === 0
     ? []
     : [{ kind: "viewed-images", id: `${groupId}:viewed-images`, createdAt, images }];
+}
+
+/** Hangs each finished turn's changes on its last message. */
+function withTurnReceipts(
+  rows: MessagesTimelineRow[],
+  input: Omit<Parameters<typeof turnReceipts>[0], "messages">,
+): MessagesTimelineRow[] {
+  const receipts = turnReceipts({
+    ...input,
+    messages: rows.flatMap((row) =>
+      row.kind === "message" ? [{ ...row.message, revertTurnCount: row.revertTurnCount }] : [],
+    ),
+  });
+  if (receipts.size === 0) return rows;
+  return rows.map((row) => {
+    const receipt = row.kind === "message" ? receipts.get(row.message.id) : undefined;
+    return receipt ? { ...row, receipt } : row;
+  });
 }
 
 /** Adds the thinking and images the chat view keeps to its conversation rows. */
@@ -3079,6 +3104,11 @@ export function deriveMessagesTimelineRows(
   }
 
   if (chatMode) {
+    nextRows = withTurnReceipts(nextRows, {
+      summaries: input.turnDiffSummaries,
+      unsettledRunId,
+      durationOf: (runId) => activitySummary?.turnByRunId.get(runId)?.durationMs ?? null,
+    });
     nextRows = withChatTrail(nextRows, input.timelineEntries, input.expandedWorkGroupIds);
   }
 
@@ -3846,6 +3876,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
         a.continuesSteer === bm.continuesSteer &&
+        turnReceiptsEqual(a.receipt, bm.receipt) &&
         a.activityRunId === bm.activityRunId
       );
     }

@@ -26,6 +26,7 @@ import { HomeScreen } from "./features/home/HomeScreen.tsx";
 import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
+import { WaitingChatCards } from "./features/thread/WaitingChatCards.tsx";
 import { SettingsTab } from "./features/settings/SettingsTab.tsx";
 import { installIncomingShareRuntime } from "./features/sharing/incomingShareRuntime.ts";
 import { installAgentThreadRowLayout } from "./features/home/agentThreadRowLayout.ts";
@@ -209,6 +210,7 @@ export function App() {
           <RootStack.Screen name="Tabs" component={TabsScreen} options={{ headerShown: false }} />
         </RootStack.Navigator>
       </NavigationContainer>
+      <WaitingChatCards />
       <WelcomeCoordinator />
       <GlobalVoiceInputControl />
       <HardwareKeyboardCommandProvider />

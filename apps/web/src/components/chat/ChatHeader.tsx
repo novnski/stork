@@ -33,7 +33,9 @@ import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
-import { useProjects } from "../../state/entities";
+import { useProjects, useQuietThreadShell } from "../../state/entities";
+import { useNowMinute } from "../../hooks/useNowMinute";
+import { chatHeaderStatus } from "@novnski/client-runtime/state/chat-header-status";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -73,6 +75,29 @@ interface ChatHeaderProps {
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
+}
+
+const CONVERSATION_STATUS_TONES = {
+  live: "text-primary",
+  attention: "text-warning-foreground",
+  problem: "text-destructive-foreground",
+  quiet: "text-muted-foreground",
+};
+
+function ConversationStatus({ threadRef }: { threadRef: ScopedThreadRef }) {
+  const m = useMessages();
+  const nowMinute = useNowMinute();
+  const shell = useQuietThreadShell(threadRef);
+  if (shell === null) return null;
+  const { tone, label } = chatHeaderStatus(shell, m, Date.parse(`${nowMinute}:00.000Z`));
+  return (
+    <span
+      data-conversation-status={tone}
+      className={cn("truncate text-2xs/3.5 font-normal", CONVERSATION_STATUS_TONES[tone])}
+    >
+      {label}
+    </span>
+  );
 }
 
 function resolveRenameCommit(input: {
@@ -181,7 +206,7 @@ export const ChatHeader = memo(function ChatHeader({
       stopObserving();
     };
   }, [
-    // Title, font and rename changes resize the breadcrumb text without resizing the list, so it re-measures.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- title, font and rename changes resize the breadcrumb text without resizing the list, so it re-measures
     activeProjectName,
     activeThreadTitle,
     originTitle,
@@ -432,7 +457,7 @@ export const ChatHeader = memo(function ChatHeader({
                   className={cn(
                     "group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     conversationHeader &&
-                      "h-(--workspace-titlebar-control-size) gap-1.5 rounded-full border bg-card px-2 shadow-xs @md/thread-heading:px-3",
+                      "h-(--workspace-titlebar-control-size) gap-1.5 rounded-full border bg-card px-2 shadow-xs @md/thread-heading:min-w-48 @md/thread-heading:px-3",
                   )}
                 />
               }
@@ -455,9 +480,21 @@ export const ChatHeader = memo(function ChatHeader({
                   )}
                 </span>
               )}
-              <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
-                <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
-              </h2>
+              {conversationHeader ? (
+                <span className="flex min-w-0 flex-1 flex-col leading-none">
+                  <h2
+                    className="truncate text-sm/4 font-medium"
+                    dir={textDirection(activeThreadTitle)}
+                  >
+                    {activeThreadTitle}
+                  </h2>
+                  <ConversationStatus threadRef={activeThreadRef} />
+                </span>
+              ) : (
+                <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
+                  <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
+                </h2>
+              )}
               <ChevronDownIcon
                 aria-hidden
                 data-thread-title-chevron

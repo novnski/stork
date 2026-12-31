@@ -16,6 +16,7 @@ import {
   createThreadFeedGrouping,
   selectPendingAcknowledgedMessages,
 } from "./pending-thread-feed";
+import { createFeedArrivals } from "./feedArrivals";
 
 const pending = (id: string): QueuedThreadMessage => ({
   environmentId: EnvironmentId.make("env"),
@@ -25,6 +26,32 @@ const pending = (id: string): QueuedThreadMessage => ({
   text: id,
   attachments: [],
   createdAt: "2026-09-06T10:00:00.000Z",
+});
+
+describe("feed arrivals", () => {
+  const sent = (...ids: string[]) => appendPendingThreadMessages([], [], ids.map(pending));
+  // As the server's copies: nothing marks them as this device's own.
+  const received = (...ids: string[]) =>
+    sent(...ids).map(({ pendingMessage: _pendingMessage, ...row }) => row);
+
+  it("animates only rows that join the end of a live chat", () => {
+    const track = createFeedArrivals();
+    expect(track(received("b"), true)("b")).toBe(false);
+    const isArriving = track(received("a", "b", "c"), true);
+    expect(isArriving("a")).toBe(false);
+    expect(isArriving("c")).toBe(true);
+  });
+
+  it("leaves out what a sync brings, except the user's own message, which plays once", () => {
+    const track = createFeedArrivals();
+    track(received("a"), false);
+    expect(track(received("a", "missed"), true)("missed")).toBe(false);
+    track(received("a", "missed"), false);
+    expect(track([...received("a", "missed"), ...sent("own")], false)("own")).toBe(true);
+    const replaced = createFeedArrivals();
+    replaced([...received("a"), ...sent("own")], true);
+    expect(replaced(received("a", "own"), true)("own")).toBe(false);
+  });
 });
 
 describe("pending timeline messages", () => {

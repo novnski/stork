@@ -49,13 +49,17 @@ const EMPTY_THREAD_HISTORY_ATOM = Atom.make<EnvironmentThreadState["history"]>(
   EMPTY_ENVIRONMENT_THREAD_STATE.history,
 ).pipe(Atom.withLabel("mobile-thread-history:empty"));
 
+export function useThreadDetailStatus(
+  ref: ScopedThreadRef | null,
+): EnvironmentThreadState["status"] {
+  return useAtomValue(
+    ref === null ? EMPTY_THREAD_STATUS_ATOM : environmentThreadDetails.statusAtom(ref),
+  );
+}
+
 export function useSelectedThreadDetailStatus(): EnvironmentThreadState["status"] {
   const { selectedThreadDetailRef } = useThreadSelection();
-  return useAtomValue(
-    selectedThreadDetailRef === null
-      ? EMPTY_THREAD_STATUS_ATOM
-      : environmentThreadDetails.statusAtom(selectedThreadDetailRef),
-  );
+  return useThreadDetailStatus(selectedThreadDetailRef);
 }
 
 export function useSelectedThreadDetailError(): Option.Option<ThreadSyncError> {

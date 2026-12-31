@@ -370,6 +370,12 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "diff");
     onDiffPanelOpen?.();
   });
+  const onOpenTurnDiffStable = useStableCallback((runId: RunId) => {
+    if (!isServerThread || !activeThreadRef) return;
+    useDiffPanelStore.getState().selectTurn(activeThreadRef, runId);
+    useRightPanelStore.getState().open(activeThreadRef, "diff");
+    onDiffPanelOpen?.();
+  });
   // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- subscribes to the preview action bus to toggle the preview panel
   useEffect(
     () =>
@@ -408,6 +414,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
+    onOpenTurnDiffStable,
     onToggleDiffStable,
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,

@@ -78,6 +78,7 @@ import {
 } from "./TimelineWorkEntryRow.logic";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { useMcpServerIcon } from "./McpServerIconsContext";
+import { TypingDots } from "../TypingDots";
 
 export const WorkGroupSection = memo(function WorkGroupSection({
   anchorKey,
@@ -1024,7 +1025,6 @@ export function ChatPresenceTimelineRow({
     <AgentBubble groupedWithPrevious={row.groupedWithPrevious} className="p-0">
       <button
         type="button"
-        ref={observeVisibleAnimation}
         aria-label={showsLabel ? undefined : label}
         onClick={() => ctx.onOpenActivity?.(row.runId, "activity")}
         className="flex min-h-11 max-w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-[inherit] px-4 text-start text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
@@ -1043,23 +1043,6 @@ export function ChatPresenceTimelineRow({
         ) : null}
       </button>
     </AgentBubble>
-  );
-}
-
-function TypingDots({ still }: { still: boolean }) {
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1" aria-hidden>
-      {["", "[animation-delay:160ms]", "[animation-delay:320ms]"].map((delay) => (
-        <span
-          key={delay}
-          className={cn(
-            "size-1.75 rounded-full bg-muted-foreground",
-            !still && "chat-typing-dot",
-            delay,
-          )}
-        />
-      ))}
-    </span>
   );
 }
 

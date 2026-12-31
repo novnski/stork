@@ -59,11 +59,18 @@ import {
   type WorkRowCopyCoordinator,
   threadFeedRunIsUnsettled,
 } from "@novnski/client-runtime/work-log/thread-feed";
+import { chatHeaderStatus } from "@novnski/client-runtime/state/chat-header-status";
+import { ALBUM_TILE_COUNT } from "@novnski/client-runtime/work-log/image-album";
+import { followChatVisit } from "@novnski/client-runtime/work-log/new-messages";
+import { turnReceipts, turnReceiptsEqual } from "@novnski/client-runtime/work-log/turn-receipt";
 import { AuthOrchestrationOperateScope } from "@novnski/contracts/auth";
 import type { RunId } from "@novnski/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import type { ThreadGuestMessage } from "@novnski/contracts/guestShare";
-import { isProviderNativeSubagentThread } from "@novnski/contracts/orchestrationV2";
+import {
+  isProviderNativeSubagentThread,
+  orchestrationV2RunWorkStartedAt,
+} from "@novnski/contracts/orchestrationV2";
 import { imageMimeType } from "@novnski/shared/image";
 import { formatModelSlugName } from "@novnski/shared/model";
 import { voiceMessageDuration } from "@novnski/shared/speech";
@@ -76,12 +83,15 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Platform } from "nitro-ui-core";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
 import {
+  AnimationCurve,
   ListDataSource,
   List,
   type ListItem,
   type ListRenderers,
   Text,
+  useRootContext,
   View,
+  type ViewRef,
 } from "nitro-ui-renderer";
 
 import { type MessageResolver, m as mNow, useLocale, useMessages } from "../../i18n/messages.ts";
@@ -110,6 +120,7 @@ import {
   useEnvironmentScope,
 } from "../../state/server.ts";
 import { shellEnvironment } from "../../state/shell.ts";
+import { postponedRequestIdsAtom } from "../../state/threadRequests.ts";
 import { resumeThreadRun, stopThread, useThreadRunControls } from "../../state/threadRun.ts";
 import { type PendingThreadMessage, threadPendingMessageAtom } from "../../state/threadOutbox.ts";
 import {
@@ -121,8 +132,8 @@ import {
   threadEnvironment,
   threadStateAtom,
   unconfirmedEnvironmentAtom,
-  visitThread,
 } from "../../state/threads.ts";
+import { threadVisitTracker } from "../../state/threadVisits.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { vcsEnvironment } from "../../state/vcs.ts";
 import { notifyClipboardWriteStart, subscribeClipboardWriteStart } from "../../platform/native.ts";
@@ -151,18 +162,29 @@ import { prewarmMarkdown } from "../markdown/Markdown.tsx";
 import { PendingReviewComments } from "../review/PendingReviewComments.tsx";
 import { ThreadReviewScreen } from "../review/ThreadReviewScreen.tsx";
 import { settingsTargetsAtom } from "../settings/EnvironmentPicker.tsx";
+import { useNowMinuteMs } from "../usage/UsageLimits.tsx";
 import { ThreadTerminalScreen } from "../terminal/ThreadTerminalScreen.tsx";
 import { useThreadTerminalMenu } from "../terminal/useThreadTerminalMenu.ts";
 import { ChildThreadApprovals } from "./ChildThreadApprovals.tsx";
-import { Composer, insertComposerCitation, useComposerQuoteLocked } from "./Composer.tsx";
+import {
+  Composer,
+  composerTop,
+  insertComposerCitation,
+  useComposerQuoteLocked,
+} from "./Composer.tsx";
+import { PostponedRequest } from "./ComposerRequest.tsx";
 import { useThreadContentInsets, useTimelineEmbedWidth } from "./embedWidth.ts";
 import { GitOverviewScreen } from "./git/GitOverviewScreen.tsx";
 import { useThreadGitMenu } from "./git/useThreadGitMenu.ts";
 import { useThreadTitleMenu } from "./useThreadTitleMenu.ts";
 import { LinkedThreadScreen } from "./LinkedThreadScreen.tsx";
 import { threadLinkStep } from "./messageLinks.ts";
+import { arrivedRows } from "@novnski/client-runtime/work-log/new-messages";
+import { readingPosition } from "./chatRows.logic.ts";
+import { openVisit, readChat, useChatViewed } from "./newMessages.ts";
 import { ProviderSubagentBar } from "./ProviderSubagentBar.tsx";
 import { PendingApprovalCard } from "./RequestCards.tsx";
+import { useRequestHeld } from "./requestHold.ts";
 import {
   ThreadAgentsScreen,
   ThreadInlineWorkflowCards,
@@ -191,6 +213,7 @@ import {
   isRunFoldLoadFailed,
 } from "./runFoldExpansion.ts";
 import { threadStreamHaptics } from "./threadStreamHaptics.ts";
+import { announceArrivals } from "./timelineArrivals.ts";
 import {
   messageFoldRowId,
   isAutomationMessage,
@@ -279,6 +302,8 @@ const sameEntryRow = (
   left.data.showAssistantMeta === right.data.showAssistantMeta &&
   left.data.continuesMcp === right.data.continuesMcp &&
   left.data.groupStart === right.data.groupStart &&
+  left.data.startsNewMessages === right.data.startsNewMessages &&
+  turnReceiptsEqual(left.data.receipt, right.data.receipt) &&
   left.data.compactionActive === right.data.compactionActive &&
   left.data.foldLoadFailed === right.data.foldLoadFailed &&
   left.data.worktreeSetupFold?.snapshot === right.data.worktreeSetupFold?.snapshot &&
@@ -351,6 +376,12 @@ const sameIds = (left: ReadonlyArray<string>, right: ReadonlyArray<string>) =>
   left === right ||
   (left.length === right.length && left.every((id, index) => id === right[index]));
 
+// A chat without a composer ends above its bar instead.
+const FOOTER_RESERVE = 120;
+const READ_AFTER_LAYOUT_MS = 400;
+const READ_WHILE_SCROLLING_MS = 120;
+const DIM_AFTER_SCROLL_MS = 800;
+
 const NO_EXPANDED_ROWS: ReadonlyArray<string> = [];
 const NO_APPROVALS: ReadonlyArray<never> = [];
 
@@ -398,6 +429,9 @@ function expandedIdsForEntry(
     const rowId = messageFoldRowId(entry.message.id);
     return expandedRows.has(rowId) ? [rowId] : NO_EXPANDED_ROWS;
   }
+  if (entry.type === "viewed-images") {
+    return expandedRows.has(entry.id) ? [entry.id] : NO_EXPANDED_ROWS;
+  }
   if (entry.type !== "activity-group") return NO_EXPANDED_ROWS;
   let matchingIds: Array<string> | undefined;
   if (expandedRows.has(entry.id)) matchingIds = [entry.id];
@@ -431,10 +465,10 @@ export type ThreadInspectorPreviewProps = DetailRoutes["Thread"] & {
 
 /**
  * apps/mobile's thread sync status: cached messages are checking in while the environment is
- * connected, shown once that has lasted `SYNCING_SHOW_DELAY_MS`. A thread that reads live can
- * still be behind while its socket has not answered since the app came back.
+ * connected, and `syncing` once that has lasted `SYNCING_SHOW_DELAY_MS`. A thread that reads live
+ * can still be behind while its socket has not answered since the app came back.
  */
-function useSyncingMessages(threadRef: ScopedThreadRef, hasDetail: boolean) {
+function useThreadSync(threadRef: ScopedThreadRef, hasDetail: boolean) {
   const { environmentId, threadId } = threadRef;
   // A stream error keeps `cached` but shows as an error, so it never reads as syncing.
   const status = useAtomValue(threadStateAtom(environmentId, threadId), (result) => {
@@ -455,7 +489,10 @@ function useSyncingMessages(threadRef: ScopedThreadRef, hasDetail: boolean) {
     const timer = setTimeout(() => setShown(true), SYNCING_SHOW_DELAY_MS);
     return () => clearTimeout(timer);
   }, [checkingIn]);
-  return checkingIn && shown;
+  return {
+    syncing: checkingIn && shown,
+    caughtUp: hasDetail && connected && status === "live" && !unconfirmed,
+  };
 }
 
 export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspectorPreviewProps }) {
@@ -482,14 +519,32 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   useAtomMount(threadStreamHaptics(threadRef));
 
   const thread = useAtomValue(environmentThreadDetails.threadOutlineAtom(threadRef));
-  const syncingMessages = useSyncingMessages(threadRef, thread !== null);
+  const { syncing: syncingMessages, caughtUp } = useThreadSync(threadRef, thread !== null);
   const shell = useAtomValue(environmentThreadShells.quietThreadShellAtom(threadRef));
   const titleMenu = useThreadTitleMenu(environmentId, inspectorPreview ? null : shell);
   const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(threadRef));
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  const approval = requests?.approvals[0] ?? null;
-  const userInput = requests?.userInputs[0] ?? null;
+  const chatMode = useAtomValue(preferencesAtom, (p) => p.toolCallVisibility === "chat");
+  const postponedIds = useAtomValue(postponedRequestIdsAtom);
+  const { question, approvals, postponed } = useMemo(() => {
+    const questions = requests?.userInputs ?? [];
+    const pending = requests?.approvals ?? NO_APPROVALS;
+    const isPostponed = ({ requestId }: { readonly requestId: string }) =>
+      postponedIds.has(requestId);
+    return {
+      question: questions.find((request) => !isPostponed(request)) ?? null,
+      approvals: pending.some(isPostponed)
+        ? pending.filter((request) => !isPostponed(request))
+        : pending,
+      postponed: questions.find(isPostponed) ?? pending.find(isPostponed) ?? null,
+    };
+  }, [postponedIds, requests]);
+  const held = useRequestHeld(threadRef, question?.requestId ?? approvals[0]?.requestId ?? null);
+  const userInput = held ? null : question;
+  // The question holds the composer's text, so it goes first.
+  const openApprovals = held || question !== null ? NO_APPROVALS : approvals;
+  const approval = openApprovals[0] ?? null;
   const runControls = useThreadRunControls(threadRef);
   const guestShare = useThreadGuestShare(threadRef);
 
@@ -543,11 +598,8 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const projectTitle =
     useAtomValue(environmentProjects.projectsAtom, selectProjectTitle) ?? params.subtitle;
 
-  useEffect(() => {
-    void visitThread(threadRef);
-  }, [threadRef]);
-
   const focused = useIsFocused();
+  useAtomMount(threadVisitTracker(focused ? threadRef : null));
   const shellRun = shell?.latestRun ?? null;
   useEffect(() => {
     if (focused && inspectorPreview === undefined) reviewPrompt.threadShown(shellRun);
@@ -1228,14 +1280,14 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       : null;
 
   const title = shell?.title ?? params.title;
-  // A running git action shows here, like apps/mobile's progress toast.
+  const nowMinuteMs = useNowMinuteMs();
+  // A running git action shows here, like apps/mobile's progress toast. The line is never empty,
+  // so the bar keeps its height.
   const subtitle =
     gitMenu.busy ??
-    (syncingMessages
-      ? m(msg("Syncing messages…"))
-      : environmentLabel !== undefined
-        ? `${projectTitle} · ${environmentLabel}`
-        : projectTitle);
+    ((syncingMessages && m(msg("Syncing messages…"))) ||
+      (chatMode && shell !== null && chatHeaderStatus(shell, m, nowMinuteMs).label) ||
+      (environmentLabel !== undefined ? `${projectTitle} · ${environmentLabel}` : projectTitle));
   const header =
     titleMenu && Platform.OS === "ios" && !posture.startsWith("duo")
       ? iosThreadMenuTitle(
@@ -1264,20 +1316,20 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   });
   const stableStop = useCallback(() => runHandlersRef.current.stop(), []);
   const stableResume = useCallback(() => runHandlersRef.current.resume(), []);
-  const composerApprovals =
-    userInput === null ? (requests?.approvals ?? NO_APPROVALS) : NO_APPROVALS;
   const composerRun = useMemo(
     () => ({
       controls: runControls,
-      userInput: approval === null ? userInput : null,
-      approvals: composerApprovals,
+      userInput,
+      approvals: openApprovals,
+      asksApprovals: chatMode,
       promptSuggestion: approval === null && userInput === null ? promptSuggestion : null,
       onStop: stableStop,
       onResume: stableResume,
     }),
     [
       approval,
-      composerApprovals,
+      chatMode,
+      openApprovals,
       promptSuggestion,
       runControls,
       stableResume,
@@ -1325,7 +1377,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
           onOpenAgents={canUseInspectorColumn ? toggleAgentsInspector : undefined}
         />
         <PendingReviewComments threadRef={threadRef} onOpenReview={openThreadReview} />
-        {approval ? (
+        {approval && !chatMode ? (
           <PendingApprovalCard
             key={approval.requestId}
             threadRef={threadRef}
@@ -1333,6 +1385,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
             canOperate={canOperate}
           />
         ) : null}
+        {postponed ? <PostponedRequest key={postponed.requestId} request={postponed} /> : null}
       </>
     ),
     [
@@ -1341,12 +1394,14 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       backgroundTasks.length,
       canOperate,
       canUseInspectorColumn,
+      chatMode,
       environmentId,
       guestShare,
       hasSubagents,
       hideAccessory,
       missingWorkspace,
       openThreadReview,
+      postponed,
       runControls.queuedCount,
       shell,
       sideChatsShown,
@@ -1429,6 +1484,8 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
           shellPreparing={shell?.runtime?.status === "preparing"}
           hasWorktree={shell?.worktreePath != null}
           syncingMessages={syncingMessages}
+          caughtUp={caughtUp}
+          requestOpen={chatMode && hasComposer && (userInput !== null || approval !== null)}
           latestRun={latestRun}
           runlessWorkStartedAt={runlessWorkStartedAt}
           activeWorkStartedAt={activeWorkStartedAt}
@@ -1525,6 +1582,10 @@ interface ThreadTimelinePaneProps {
   readonly shellPreparing: boolean;
   readonly hasWorktree: boolean;
   readonly syncingMessages: boolean;
+  /** The rows are the server's current ones. */
+  readonly caughtUp: boolean;
+  /** The composer asks something, so the chat steps back. */
+  readonly requestOpen: boolean;
   readonly latestRun: ThreadFeedLatestRun | null;
   readonly runlessWorkStartedAt: string | null;
   readonly activeWorkStartedAt: string | null;
@@ -1550,6 +1611,8 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     shellPreparing,
     hasWorktree,
     syncingMessages,
+    caughtUp,
+    requestOpen,
     latestRun,
     runlessWorkStartedAt,
     activeWorkStartedAt,
@@ -1622,9 +1685,22 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
   const { expandedRuns, failedAnchorsByRun } = foldExpansionState;
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(new Set());
   const [expandedRows, setExpandedRows] = useState<ReadonlySet<string>>(new Set());
-  // Latched from the first rows: the user message the thread opens at, or null for its end.
-  const [openAnchorKey, setOpenAnchorKey] = useState<string | null | undefined>(() =>
-    openAtLastUserMessage ? undefined : null,
+  const chatMode = toolCallVisibility === "chat";
+  const viewed = useChatViewed(caughtUp);
+  const [openedVisit] = useState(() => openVisit(threadRef, viewed));
+  const visitRef = useRef(openedVisit);
+  // Latched from the first rows: the row the thread opens at, or null for its end.
+  const [openAnchor, setOpenAnchor] = useState<ListAnchor | null | undefined>(() =>
+    openAtLastUserMessage || (chatMode && openedVisit.span !== null) ? undefined : null,
+  );
+  const [rowViews] = useState(() => new Map<string, ViewRef>());
+  const presentedRef = useRef<ReadonlyArray<ThreadFeedEntry>>([]);
+  const arrivalBaselineRef = useRef<{
+    readonly caughtUp: boolean;
+    readonly rows: ReadonlyArray<ListItem<Rows>>;
+  }>({ caughtUp: false, rows: [] });
+  const checkpointSummaries = useAtomValue(
+    environmentThreadDetails.checkpointSummariesAtom(threadRef),
   );
   const revealItemAtom = threadRevealAtom(scopedThreadKey(threadRef));
   const revealItemId = useAtomValue(revealItemAtom);
@@ -1731,6 +1807,31 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     readonly entries: ReadonlyMap<string, string>;
   } | null>(null);
 
+  const rootController = useRootContext();
+  const threadKey = scopedThreadKey(threadRef);
+  const [hasUnread, setHasUnread] = useState(false);
+  const measureReading = useCallback(
+    () =>
+      readingPosition(
+        presentedRef.current.map((entry) => entry.id),
+        (rowId) => rowViews.get(rowId)?.getFrameInWindow() ?? null,
+        composerTop(threadRef) ?? rootController.view.getFrame().height - FOOTER_RESERVE,
+      ),
+    [rootController, rowViews, threadRef],
+  );
+  const readRef = useRef(() => {});
+  useLayoutEffect(() => {
+    readRef.current = () => {
+      if (!chatMode || !viewed || presentedRef.current.length === 0) return;
+      const position = measureReading();
+      setHasUnread(readChat(threadKey, presentedRef.current, position));
+      // Everything new fits on the screen, so the chat rests at its end and follows it.
+      if (!openAtLastUserMessage && position.below <= 0) {
+        setOpenAnchor((current) => current && null);
+      }
+    };
+  });
+
   // The native List owns its rows outside React; the feed builder reuses its unchanged prefix.
   useEffect(() => {
     const feed = buildThreadFeed(items, {
@@ -1760,7 +1861,29 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
       locale,
     );
     foldExpansion.syncPresentedFolds(presented);
+    // An anchor that comes late must not move a user who scrolled up meanwhile. Rows that are not
+    // laid out yet leave the position at 0.
+    const shown = openAnchor === undefined && rows.itemCount > 0 ? measureReading() : null;
+    const scrolledAway = shown !== null && shown.end > 0 && shown.below > 0;
+    presentedRef.current = presented;
+    const followed = chatMode ? followChatVisit(visitRef.current, viewed, presented) : null;
+    if (followed) visitRef.current = followed.visit;
+    const newMessagesRow = followed === null ? undefined : presented[followed.startIndex];
     const unsettledRunId = threadFeedRunIsUnsettled(latestRun) ? latestRun.runId : null;
+    const receipts = chatMode
+      ? turnReceipts({
+          messages: presented.flatMap((entry) => (entry.type === "message" ? [entry.message] : [])),
+          summaries: checkpointSummaries,
+          unsettledRunId,
+          durationOf: (runId) => {
+            const run = projection?.runs.find((candidate) => candidate.id === runId);
+            return run?.completedAt
+              ? DateTime.toEpochMillis(run.completedAt) -
+                  DateTime.toEpochMillis(orchestrationV2RunWorkStartedAt(run))
+              : null;
+          },
+        })
+      : null;
     const failedRunIds = failedFeedRunIds(feed, latestRun, feedCache);
     const terminalAnswers = terminalAnswerIds(feed);
     const showSetupFoldChip =
@@ -1789,7 +1912,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
       const showAssistantMeta =
         message !== null &&
         message.role === "assistant" &&
-        (toolCallVisibility === "chat"
+        (chatMode
           ? hasChatMessageActions(message)
           : terminalAnswers.has(message.id) &&
             !feedReplyIsInProgress(message, { unsettledRunId, runlessWorkActive }) &&
@@ -1808,8 +1931,9 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
           expandedRowIds: expandedIdsForEntry(entry, expandedRows),
           showAssistantMeta,
           continuesMcp,
-          groupStart:
-            toolCallVisibility === "chat" ? conversationGroupStart(presented, index) : null,
+          groupStart: chatMode ? conversationGroupStart(presented, index) : null,
+          startsNewMessages: entry === newMessagesRow,
+          receipt: message === null ? undefined : receipts?.get(message.id),
           compactionActive,
           foldLoadFailed: isRunFoldLoadFailed(entry, failedAnchorsByRun),
           dimmed: syncingMessages,
@@ -1878,20 +2002,25 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
 
     const lastUserMessage = listed.findLast((item) => item.type === "user-message");
     // Setup and pending rows can arrive before the feed; only its own rows decide the anchor.
-    if (openAnchorKey === undefined && presented.length > 0) {
-      const anchor = openAtLastUserMessage ? lastUserMessage : undefined;
-      // oxlint-disable-next-line react/set-state-in-effect -- The feed is built here for the native List; its first rows decide the opening anchor once.
-      setOpenAnchorKey(anchor?.key ?? null);
-      // The anchor reaches the list before its first rows, so it never paints the end first.
-      if (anchor) return;
-    } else if (
-      typeof openAnchorKey === "string" &&
-      lastUserMessage !== undefined &&
-      lastUserMessage.key !== openAnchorKey
-    ) {
+    if (openAnchor === undefined && presented.length > 0) {
+      const opensAt = openAtLastUserMessage
+        ? lastUserMessage
+        : newMessagesRow && { type: entryCellType(newMessagesRow), key: newMessagesRow.id };
+      // What is new can reach this client after the rows it kept, so an anchor can come late.
+      if (scrolledAway || opensAt || openAtLastUserMessage || caughtUp) {
+        const anchor = scrolledAway || !opensAt ? null : { type: opensAt.type, key: opensAt.key };
+        setOpenAnchor(anchor);
+        // The anchor reaches the list before its first rows, so it never paints the end first.
+        if (anchor) return;
+      }
+    } else if (openAnchor && openAtLastUserMessage) {
       // A message sent after opening takes the anchor, so its turn comes into view.
-      setOpenAnchorKey(lastUserMessage.key);
-      setRevealAnchor(null);
+      if (lastUserMessage !== undefined && lastUserMessage.key !== openAnchor.key) {
+        setOpenAnchor({ type: lastUserMessage.type, key: lastUserMessage.key });
+        setRevealAnchor(null);
+      }
+    } else if (openAnchor && newMessagesRow === undefined) {
+      setOpenAnchor(null);
     }
     if (revealItemId !== null) {
       const revealed = listed.find(
@@ -1905,16 +2034,42 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
       const fold = presented.find(
         (entry) => entry.type === "run-fold" && entry.runId === foldedRunId && !entry.expanded,
       );
-      if (revealed) setRevealAnchor({ type: revealed.type, key: revealed.key, alignment: 0.3 });
+      if (revealed) {
+        setRevealAnchor({ type: revealed.type, key: revealed.key, alignment: 0.3 });
+        const { entry } = revealed.data as TimelineRow;
+        // An image past the album's tiles is on screen only in the open album.
+        if (
+          entry.type === "viewed-images" &&
+          entry.images.findIndex(({ itemId }) => itemId === revealItemId) >= ALBUM_TILE_COUNT
+        ) {
+          setExpandedRows((current) => new Set(current).add(entry.id));
+        }
+      }
       if (fold?.type === "run-fold") {
         void foldExpansion.toggle(fold.runId, fold.deferredWorkItemIds);
       } else {
         appAtomRegistry.set(revealItemAtom, null);
       }
     }
+    const baseline = arrivalBaselineRef.current;
+    arrivalBaselineRef.current = { caughtUp, rows: listed };
+    if (chatMode && caughtUp && baseline.caughtUp) {
+      announceArrivals(
+        arrivedRows(baseline.rows, listed, (listedRow) => listedRow.key).map(({ key }) => key),
+      );
+    }
+    // The list lays its rows out after this effect, and measures some of them later.
+    const readFrame = requestAnimationFrame(() => readRef.current());
+    const readTimer = setTimeout(() => readRef.current(), READ_AFTER_LAYOUT_MS);
     // Retaining row versions alone still queues a UIKit snapshot.
     let cancelled = false;
     let prewarmTimer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      cancelled = true;
+      cancelAnimationFrame(readFrame);
+      clearTimeout(readTimer);
+      if (prewarmTimer !== undefined) clearTimeout(prewarmTimer);
+    };
     const schedulePrewarm = () => {
       if (embedWidth <= 0) return;
       // Defer markdown prewarm past the push animation so JS link scans don't compete with open.
@@ -2002,23 +2157,21 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         void waitForScrollIdle().then(() => {
           if (!cancelled) {
             rows.replaceData(listed);
+            requestAnimationFrame(() => readRef.current());
             schedulePrewarm();
           }
         });
-        return () => {
-          cancelled = true;
-          if (prewarmTimer !== undefined) clearTimeout(prewarmTimer);
-        };
+        return stop;
       }
       rows.replaceData(listed);
     }
     schedulePrewarm();
-    return () => {
-      cancelled = true;
-      if (prewarmTimer !== undefined) clearTimeout(prewarmTimer);
-    };
+    return stop;
   }, [
     activeWorkStartedAt,
+    caughtUp,
+    chatMode,
+    checkpointSummaries,
     embedWidth,
     environmentId,
     expandedGroups,
@@ -2034,13 +2187,14 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     historyError,
     historyLoading,
     items,
-    openAnchorKey,
+    openAnchor,
     openAtLastUserMessage,
     revealItemAtom,
     revealItemId,
     latestRun,
     locale,
     m,
+    measureReading,
     mergeBackPending,
     pendingEntry,
     pendingGuestMessages,
@@ -2053,10 +2207,37 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     theme,
     threadId,
     toolCallVisibility,
+    viewed,
     windowsDrivePaths,
     windowsHost,
     worktreeSetupProps,
   ]);
+
+  const [scrolling, setScrolling] = useState(false);
+  const scrollWatchRef = useRef<{ read: boolean; scrolling: boolean }>({
+    read: false,
+    scrolling: false,
+  });
+  const onScroll = useCallback(() => {
+    const watch = scrollWatchRef.current;
+    if (!watch.read) {
+      watch.read = true;
+      setTimeout(() => {
+        watch.read = false;
+        readRef.current();
+      }, READ_WHILE_SCROLLING_MS);
+    }
+    if (watch.scrolling || !isListScrolling()) return;
+    watch.scrolling = true;
+    setScrolling(true);
+    void waitForScrollIdle().then(() => {
+      setTimeout(() => {
+        watch.scrolling = false;
+        setScrolling(false);
+      }, DIM_AFTER_SCROLL_MS);
+    });
+  }, []);
+  const watchesScroll = chatMode && (hasUnread || requestOpen);
 
   const workRowCopyRef = useRef<WorkRowCopyCoordinator | null>(null);
   useEffect(() => () => workRowCopyRef.current?.cancel(), []);
@@ -2113,14 +2294,28 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
           environmentId,
           input: { threadId },
         }),
+      openTurnChanges: (turnCount) =>
+        navigation.push("ThreadReview", { environmentId, threadId, turnCount }),
+      rowViews,
     }),
-    [canQuote, cwd, environmentId, foldExpansion, openActivity, openAgents, threadId, threadRef],
+    [
+      canQuote,
+      cwd,
+      environmentId,
+      foldExpansion,
+      navigation,
+      openActivity,
+      openAgents,
+      rowViews,
+      threadId,
+      threadRef,
+    ],
   );
 
   const anchorItem = useMemo<ListAnchor | null>(() => {
     if (revealAnchor === "released") return null;
-    return revealAnchor ?? (openAnchorKey ? { type: "user-message", key: openAnchorKey } : null);
-  }, [openAnchorKey, revealAnchor]);
+    return revealAnchor ?? openAnchor ?? null;
+  }, [openAnchor, revealAnchor]);
   const timeline = useMemo(
     () => (
       <List
@@ -2128,6 +2323,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         renderers={renderers}
         estimatedItemSize={140}
         {...(anchorItem ? { anchorItem } : {})}
+        {...(watchesScroll ? { onScroll } : {})}
         // UIKit insets top/bottom safe area; KeyboardInset covers the composer up to its top edge.
         contentPadding={{
           left: contentSidesLeft,
@@ -2138,7 +2334,7 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
         layout={{ flex: 1 }}
       />
     ),
-    [rows, anchorItem, contentSidesLeft, contentSidesRight],
+    [rows, anchorItem, watchesScroll, onScroll, contentSidesLeft, contentSidesRight],
   );
 
   const showEmptyPlaceholder =
@@ -2158,9 +2354,34 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
       {showEmptyPlaceholder ? (
         <EmptyThreadPlaceholder left={contentSidesLeft} right={contentSidesRight} />
       ) : null}
+      <ChatDim active={requestOpen && !scrolling} />
     </TimelineContext.Provider>
   );
 });
+
+/** Lets the chat step back behind a question; touches go through it. */
+function ChatDim(props: { readonly active: boolean }) {
+  const theme = useTheme();
+  const ref = useRef<ViewRef | null>(null);
+  const { active } = props;
+  useLayoutEffect(() => {
+    const view = ref.current;
+    if (view === null) return;
+    const animator = view.animate(0.25, AnimationCurve.EaseOut, () => {
+      view.opacity = active ? 0.5 : 0;
+    });
+    animator.startAnimation();
+    return () => animator.stopAnimation(true);
+  }, [active]);
+  return (
+    <View
+      ref={ref}
+      isUserInteractionEnabled={false}
+      layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+      style={{ background: theme.screen, opacity: 0 }}
+    />
+  );
+}
 
 /** Mounted only when the thread is empty, so reading top safe area never runs during timeline scroll. */
 function EmptyThreadPlaceholder(props: { readonly left: number; readonly right: number }) {

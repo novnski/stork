@@ -24,6 +24,9 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
 import { ThreadFindTimelineContext } from "./ThreadFindProvider";
 import { MarkdownFindContext } from "./markdownFindContext";
 import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
+import { opensWithNewMessages, readThroughRow, useNewMessages } from "./newMessages";
+import { announceArrivals, playPendingArrival } from "./timelineArrivals";
+import { arrivedRows } from "@novnski/client-runtime/work-log/new-messages";
 import { WorkLogBlock, WorkLogNotice, WorkLogRow } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import type { AssistantCitation } from "@novnski/contracts/assistantCitations";
@@ -162,7 +165,7 @@ import {
   LiveWorkEntryTimelineRow,
   WorkGroupToggleTimelineRow,
 } from "./TimelineWorkGroupRows";
-import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
+import { ViewedImagesTimelineRow } from "./ViewedImagesTimelineRow";
 import { ThoughtsTimelineRow } from "./TimelineThoughtsRow";
 import {
   finishTimelineReveal,
@@ -288,6 +291,8 @@ export interface MessagesTimelineHistoryControls {
 interface MessagesTimelineProps {
   pendingApprovals?: ReadonlyArray<PendingApproval>;
   heldApprovalRequestIds?: ReadonlySet<string> | undefined;
+  /** The composer asks them, so the timeline leaves them out. */
+  approvalsInComposer?: boolean | undefined;
   respondingRequestIds?: TimelineRowSharedState["respondingRequestIds"];
   canOperateThread?: boolean;
   onRespondToApproval?: TimelineRowSharedState["onRespondToApproval"];
@@ -338,6 +343,7 @@ interface MessagesTimelineProps {
   /** Off where another region already speaks the thread's status, like a subagent's bar. */
   announceTurnStatus?: boolean;
   onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
+  onOpenTurnDiff?: ((runId: RunId) => void) | undefined;
   onOpenActivity?: ((runId?: RunId | null, tab?: "activity" | "library") => void) | undefined;
   subagentRequests?: TimelineRowSharedState["subagentRequests"];
   onOpenThread: (
@@ -439,6 +445,7 @@ export function MessagesTimeline(props: MessagesTimelineProps) {
 const ConversationTimeline = memo(function ConversationTimeline({
   pendingApprovals = EMPTY_PENDING_APPROVALS,
   heldApprovalRequestIds,
+  approvalsInComposer = false,
   respondingRequestIds = EMPTY_RESPONDING_REQUEST_IDS,
   canOperateThread = false,
   onRespondToApproval,
@@ -484,6 +491,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   displayThreadKey,
   announceTurnStatus = true,
   onOpenToolDiff,
+  onOpenTurnDiff,
   onOpenActivity,
   onOpenThread,
   subagentRequests,
@@ -563,7 +571,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // A list that opens on a thread with find open takes the opening step below,
   // so the restore runs and releases follow once for find.
   const [positionedThreadKey, setPositionedThreadKey] = useState<string | null>(() =>
-    listState.rememberedPosition?.atEnd === false || openAtLastUserMessage || findOpen
+    listState.rememberedPosition?.atEnd === false ||
+    openAtLastUserMessage ||
+    findOpen ||
+    opensWithNewMessages(routeThreadKey)
       ? null
       : listIdentityKey,
   );
@@ -809,7 +820,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       : paintedExpandedAttemptIds;
 
   const isVisiblePendingApproval = (approval: PendingApproval) =>
-    !heldApprovalRequestIds?.has(approval.requestId);
+    !approvalsInComposer && !heldApprovalRequestIds?.has(approval.requestId);
   const pendingApprovalRequestIds = new Set(
     pendingApprovals.filter(isVisiblePendingApproval).map((approval) => approval.requestId),
   );
@@ -840,12 +851,27 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // Typing stays the last thing in the chat, so it moves below a footer that holds queued messages.
   const footerPresence = footer !== null && lastRow?.kind === "chat-presence" ? lastRow : null;
   const rows = footerPresence === null ? stableRows : stableRows.slice(0, -1);
+  const newMessages = useNewMessages(routeThreadKey, rows, syncing);
+  const newMessagesRowId = toolCallVisibility === "chat" ? newMessages.firstRowId : null;
   // A long turn can page its user message out; that thread opens at the end like any other.
-  const anchorLastUserMessage =
-    openAtLastUserMessage &&
-    rememberedPosition?.atEnd !== false &&
-    lastUserMessageRowIndex(rows) >= 0;
-  const opensAwayFromEnd = rememberedPosition?.atEnd === false || anchorLastUserMessage;
+  const openingRowId =
+    rememberedPosition?.atEnd === false
+      ? null
+      : openAtLastUserMessage
+        ? (rows[lastUserMessageRowIndex(rows)]?.id ?? null)
+        : newMessagesRowId;
+  // A chat can open on cached rows; it moves to what is new once that arrives, if the user stayed.
+  const awaitsNews =
+    syncing && toolCallVisibility === "chat" && newMessages.opensWithNews && openingRowId === null;
+  const [newsAwaitedBy, setNewsAwaitedBy] = useState<string | null>(null);
+  if (awaitsNews && newsAwaitedBy !== listIdentityKey) setNewsAwaitedBy(listIdentityKey);
+  if (!awaitsNews && newsAwaitedBy !== null) {
+    setNewsAwaitedBy(null);
+    if (newsAwaitedBy === listIdentityKey && openingRowId !== null && liveFollowEnabled) {
+      setPositionedThreadKey(null);
+    }
+  }
+  const opensAwayFromEnd = rememberedPosition?.atEnd === false || openingRowId !== null;
   // A shrinking bottom inset is a layout settle: it can reveal an earlier row whose measured
   // height the animated follow only chases, so the end follows instantly until new rows land.
   const [insetShrink, setInsetShrink] = useState({
@@ -925,7 +951,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const minimapItems = deriveTimelineMinimapItems(rows);
   const minimapRowIndices = minimapItems.map((item) => item.rowIndex);
   const restoreRowIndex = restoringThreadPosition
-    ? (resolveTimelineOpeningTarget(rows, rememberedPosition, anchorLastUserMessage)?.index ?? -1)
+    ? (resolveTimelineOpeningTarget(rows, rememberedPosition, openingRowId)?.index ?? -1)
     : -1;
   const restoringAlwaysRender =
     restoringThreadPosition && restoreRowIndex >= 0 ? { indices: [restoreRowIndex] } : undefined;
@@ -982,7 +1008,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
       listIdentityKey,
       listOpenedOn,
       rememberedPosition,
-      anchorLastUserMessage,
+      openingRowId,
+      openingRowYieldsToEnd: !openAtLastUserMessage,
       citationPending: citationRequest !== null,
       releaseForFind: findOpenAtOpening,
       onLeftEnd: reportLeftEnd,
@@ -991,13 +1018,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
       onPositioned: setPositionedThreadKey,
     });
   }, [
-    anchorLastUserMessage,
     attachedViewport,
     citationRequest,
     findOpenAtOpening,
     listIdentityKey,
     listOpenedOn,
     listRef,
+    openAtLastUserMessage,
+    openingRowId,
     rememberedPosition,
     reportLeftEnd,
     restoreReady,
@@ -1049,6 +1077,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const onAppFullscreenChange = (rowId: string, fullscreen: boolean) => {
     setFullscreenAppRowId((current) => (fullscreen ? rowId : current === rowId ? null : current));
   };
+  const arrivalBaselineRef = useRef<{
+    readonly key: string | null;
+    readonly rows: ReadonlyArray<MessagesTimelineRow>;
+  } | null>(null);
+  // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- plays the entrance of rows that joined an open chat on their DOM nodes; a chat just opened or still syncing shows its rows in place
+  useLayoutEffect(() => {
+    const previous = arrivalBaselineRef.current;
+    arrivalBaselineRef.current = { key: listIdentityKey, rows: stableRows };
+    if (toolCallVisibility !== "chat" || syncing || previous?.key !== listIdentityKey) return;
+    announceArrivals(
+      timelineViewportElement,
+      arrivedRows(previous.rows, stableRows, (row) => row.id).map((row) => row.id),
+    );
+  }, [listIdentityKey, stableRows, syncing, timelineViewportElement, toolCallVisibility]);
   const selectedRowIds = useSelectedTimelineRowIds(timelineViewportElement);
   const alwaysRenderIndices = [
     ...(restoringAlwaysRender?.indices ?? []),
@@ -1208,10 +1250,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
     readonly threadKey: string;
     readonly position: Parameters<typeof rememberTimelinePosition>[1];
   } | null>(null);
+  // The composer floats over the end of the list, so a row under it has not been read.
+  const lastReadableRow = (state: ReturnType<LegendListRef["getState"]>) => {
+    const bottom = state.scroll + state.scrollLength - contentInsetEndAdjustment;
+    let end = Math.min(state.end, rows.length - 1);
+    while (end >= 0 && !((state.positionAtIndex(end) ?? Infinity) < bottom)) end -= 1;
+    return end + 1;
+  };
   const rememberPosition = (followingEnd: boolean) => {
     const state = listRef.current?.getState?.();
     if (restoringThreadPosition || state?.data !== rows) return;
     const isAtEnd = resolveTimelineIsAtEnd(state);
+    if (newMessages.viewed) {
+      readThroughRow(routeThreadKey, rows, isAtEnd ? rows.length : lastReadableRow(state));
+    }
     const position = state.data.length ? resolveWorkGroupScrollAnchor(state) : undefined;
     if (position && isAtEnd !== undefined) {
       const index = state.indexByKey(position.rowId);
@@ -1596,6 +1648,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onFileDownload,
     openPullRequest,
     onOpenToolDiff,
+    onOpenTurnDiff,
     onOpenThread,
     subagentRequests,
     renderHtmlRender,
@@ -1901,6 +1954,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               format={timestampFormat}
             />
           ) : null}
+          {item.id === newMessagesRowId ? <NewMessagesLine /> : null}
           <AudioPreviewUnmountContext value={onAudioUnmount}>
             <TimelineRowContent row={item} />
           </AudioPreviewUnmountContext>
@@ -1911,6 +1965,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const listExtraData = {
     identity: listIdentityKey,
     rowCount: rows.length,
+    newMessagesRowId,
     sharedState,
     gapRowsKey,
     gapLoading: gapSeamsByRow.size > 0 && historyLoading,
@@ -2045,6 +2100,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
               // LegendList defaults this to true and writes inline overflowX: "auto", overriding overflow-x-hidden.
               showsHorizontalScrollIndicator={false}
               className={cn(
+                // The composer asks something: the chat steps back until the pointer returns to it.
+                "transition-opacity duration-300 in-data-[request-open]:opacity-50 in-data-[request-open]:focus-within:opacity-100 in-data-[request-open]:hover:opacity-100",
                 "messages-timeline-scroll scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain [overflow-anchor:none]",
                 // Rows pass behind the composer, which floats above the window's edge; without the
                 // fade their last lines show again in the strip below it.
@@ -2052,7 +2109,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 !topFadeEnabled && "[--workspace-titlebar-scroll-fade-height:0px]",
                 // Scrolling to an unmeasured row lands a frame late; don't paint the rows it passes.
                 restoringThreadPosition &&
-                  anchorLastUserMessage &&
+                  openingRowId !== null &&
                   restoreRowIndex >= 0 &&
                   alignedThreadKey !== listIdentityKey &&
                   "invisible",
@@ -2250,6 +2307,18 @@ function ConversationTimestamp({ at, format }: { at: string | null; format: Time
   ) : null;
 }
 
+function NewMessagesLine() {
+  return (
+    <div
+      role="separator"
+      data-new-messages-line=""
+      className="flex items-center gap-3 py-3 text-xs font-medium text-primary before:h-px before:flex-1 before:bg-primary/25 after:h-px after:flex-1 after:bg-primary/25"
+    >
+      <T>New messages</T>
+    </div>
+  );
+}
+
 const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: TimelineRow }) {
   const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
   const isWorkLogEvent =
@@ -2298,6 +2367,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
           ? "group/assistant"
           : null,
       )}
+      ref={playPendingArrival}
       data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
       data-message-id={

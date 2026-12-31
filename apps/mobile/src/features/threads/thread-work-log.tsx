@@ -505,6 +505,8 @@ export type ViewedImageRenderer = (
   storedSize: AssetImageDimensions | undefined,
   /** Defaults to the feed's content width, which an expanded row spans. */
   availableWidth?: number,
+  /** Fills this frame from the image's top instead of keeping its shape. */
+  tile?: { readonly width: number; readonly height: number },
 ) => ReactNode;
 
 export type RenderReasoning = (

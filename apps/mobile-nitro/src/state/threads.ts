@@ -10,6 +10,7 @@ import {
   type EnvironmentProject,
 } from "@novnski/client-runtime/state/shell";
 import { createChildThreadApprovalsAtom } from "@novnski/client-runtime/state/thread-requests";
+import { createWaitingChatsAtom } from "@novnski/client-runtime/state/waiting-chats";
 import {
   createEnvironmentThreadDetailAtoms,
   createEnvironmentThreadShellAtoms,
@@ -254,6 +255,12 @@ export const childThreadApprovalsAtom = createChildThreadApprovalsAtom({
   pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
 });
 
+export const { waitingChatsAtom, waitingTextAtom } = createWaitingChatsAtom({
+  visibleThreadShellsAtom: environmentThreadShells.visibleThreadShellsAtom,
+  delegatedUnderParentAtom: environmentThreadShells.delegatedUnderParentAtom,
+  pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
+});
+
 const NO_PROJECT = Atom.make<EnvironmentProject | null>(null);
 
 /** A project's atom, or a null one while its id is unknown (an empty id fails validation). */
@@ -459,22 +466,6 @@ export function sendMessage(
     }
     return result;
   });
-}
-
-/** Marks the thread seen so its row stops showing an unseen completion. */
-export function visitThread(input: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-}) {
-  return runAtomCommand(
-    appAtomRegistry,
-    threadEnvironment.visit,
-    {
-      environmentId: input.environmentId,
-      input: { threadId: input.threadId, visitedAt: new Date().toISOString(), opened: true },
-    },
-    { reportFailure: false },
-  );
 }
 
 /**

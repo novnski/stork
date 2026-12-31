@@ -200,6 +200,9 @@ vi.mock("../state/session", () => ({
 }));
 vi.mock("../state/atom-registry", () => ({ appAtomRegistry: {} }));
 vi.mock("../state/threads", () => ({ environmentThreadShells: {}, threadEnvironment: {} }));
+vi.mock("../features/threads/newMessages", () => ({
+  useNewMessages: () => ({ viewed: false, opensWithNews: false, firstRowId: null }),
+}));
 vi.mock("../features/threads/useThreadChipIcons", () => ({ useThreadChipIcons: () => new Map() }));
 vi.mock("../state/entities", () => ({
   useLiveThreadLinkLabels: (text: string) => text,
@@ -262,9 +265,11 @@ vi.mock("react-native-reanimated", () => {
   const transition = { delay: () => transition, duration: () => transition };
   return {
     default: { View: ({ children }: { children?: ReactNode }) => children },
+    Easing: { bezier: () => undefined },
     FadeIn: transition,
     FadeInDown: transition,
     FadeInUp: transition,
+    withTiming: (value: number) => value,
   };
 });
 vi.mock("react-native-safe-area-context", () => ({

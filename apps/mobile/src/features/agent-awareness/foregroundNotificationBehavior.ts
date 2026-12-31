@@ -18,10 +18,11 @@ const SUPPRESS: NotificationBehavior = {
 
 export function foregroundNotificationBehavior(
   notification: Notification,
-  deepLinkOnScreen: string | null,
+  /** Threads the user already sees, or is asked about in the app. */
+  deepLinksShown: ReadonlyArray<string | null>,
 ): NotificationBehavior {
   const target = extractAgentNotificationDeepLink({ notification });
-  if (target !== null && target === deepLinkOnScreen) {
+  if (target !== null && deepLinksShown.includes(target)) {
     return SUPPRESS;
   }
   return SHOW;

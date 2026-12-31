@@ -290,8 +290,12 @@ export function startThreadNotifications(
         to: "/$environmentId/$threadId",
         params: resolveThreadOpenRoute(threadRef, thread, false),
       });
+    // WaitingChatCards asks these in the app, with the answers on the card.
+    const askedByCard =
+      (status === "input" || status === "approval") && thread.source.pendingRuntimeRequest !== null;
     if (
       inAppNotificationsEnabled &&
+      !askedByCard &&
       document.visibilityState === "visible" &&
       document.hasFocus() &&
       // The main window has only a placeholder for a popped-out thread.

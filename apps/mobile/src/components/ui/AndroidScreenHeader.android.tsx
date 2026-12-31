@@ -4,6 +4,7 @@ import { useGT } from "gt-react-native";
 import { use, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
+import { SUBTITLE_TONE_COLORS, type AppBarSubtitleTone } from "./appBarSubtitle";
 import type { AppSymbolName } from "./AppSymbol";
 import { NativeAppBar } from "./NativeAppBar.android";
 import { IconButton } from "./IconButton";
@@ -42,7 +43,7 @@ export function AndroidScreenHeader(props: {
   readonly title: string;
   readonly titleContent?: ReactNode;
   readonly subtitle?: string | null;
-  readonly subtitleAccent?: boolean;
+  readonly subtitleTone?: AppBarSubtitleTone | undefined;
   readonly actions?: ReadonlyArray<AndroidHeaderAction>;
   readonly leading?: ReactNode;
   readonly trailing?: ReactNode;
@@ -121,11 +122,7 @@ export function AndroidScreenHeader(props: {
               </NativeText>
               {props.subtitle ? (
                 <NativeText
-                  color={
-                    props.subtitleAccent
-                      ? colors["--color-primary-text"]
-                      : colors["--color-foreground-muted"]
-                  }
+                  color={colors[SUBTITLE_TONE_COLORS[props.subtitleTone ?? "muted"]]}
                   maxLines={1}
                   overflow="ellipsis"
                   style={subtitleTypography}

@@ -7,7 +7,6 @@ import {
   getQuestionTextPreview,
   userInputRequestQuestions,
 } from "@novnski/client-runtime/work-log/user-input";
-import type { AssetResource } from "@novnski/contracts/assets";
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
 import {
   ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE,
@@ -35,7 +34,7 @@ import {
 } from "@novnski/client-runtime/work-log/item-detail";
 import { claudeSkillInvocation, commandNotificationLabel } from "@novnski/shared/toolActivity";
 import { MessageCopyButton } from "./MessageCopyButton";
-import { msg, T, useGT, useMessages, Var, select, part, plural } from "gt-react";
+import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
 import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   workEntryDisplayIndicatesToolFailure,
@@ -61,7 +60,7 @@ import {
 import type { SideThreadOpenIntent } from "@novnski/client-runtime/side-thread";
 import { Button, InlineButton } from "../ui/button";
 import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-import { useAssetUrls, useRefusedAssetCount } from "../../assets/assetUrls";
+import { useAssetUrls } from "../../assets/assetUrls";
 import { observeResize } from "../../lib/observeResize";
 import { useThreadTitle } from "../../state/threadTitles";
 import { useAtomValue } from "@effect/atom-react";
@@ -77,12 +76,10 @@ import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { FetchedToolOutput, TurnItemDetailStatus, V2ItemInspector } from "./V2ItemInspector";
 import { ThreadNameLink } from "./ThreadNameLink";
 import { SubagentNotificationLink } from "./V2LifecycleRow";
-import { REVEALED_IMAGE_ID } from "./timelineRevealStore";
 import {
   TimelineRowCtx,
   TimelineRowActivityCtx,
   WorkGroupViewCtx,
-  type TimelineRow,
   type TimelineWorkEntry,
 } from "./timelineRowContext";
 import {
@@ -382,120 +379,6 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
     />
   );
 });
-
-const ALBUM_COLLAPSED_IMAGES = 6;
-const REVEALED_IMAGE_PROPS = { id: REVEALED_IMAGE_ID };
-
-/** One image stands on its own like a sent picture; several share a row at a common height. */
-function albumImageHeightRem(count: number) {
-  return count === 1 ? 18 : count === 2 ? 11 : 8;
-}
-
-export function ViewedImagesTimelineRow({
-  row,
-}: {
-  row: Extract<TimelineRow, { kind: "viewed-images" }>;
-}) {
-  const { threadRef, workspaceRoot, onImageExpand, chatMode, revealedItemId, workGroupViewState } =
-    use(TimelineRowCtx);
-  const gt = useGT();
-  const syncLayout = useSyncLayout();
-  const { expandedEntries } = workGroupViewState;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(row.id));
-  if (!threadRef) return null;
-  const holdsRevealed = row.images.some((image) => image.itemId === revealedItemId);
-  const shown =
-    !chatMode || expanded || holdsRevealed || row.images.length <= ALBUM_COLLAPSED_IMAGES
-      ? row.images
-      : row.images.slice(0, ALBUM_COLLAPSED_IMAGES);
-  const more = row.images.length - shown.length;
-  const maxHeightRem = chatMode ? albumImageHeightRem(row.images.length) : 10;
-  const [only] = row.images;
-  const resolved = shown.flatMap((image) => {
-    const asset = resolveViewedImageAsset(image.path, {
-      threadId: threadRef.threadId,
-      workspaceRoot,
-    });
-    return asset ? [{ ...image, asset }] : [];
-  });
-  return (
-    <div className={cn(chatMode && "max-w-[min(100%,35rem)]")}>
-      <div className="flex flex-wrap items-start gap-2 px-0.5" data-image-gallery>
-        {resolved.map(({ path, pending, dimensions, itemId, asset }) => {
-          const revealed = itemId !== undefined && itemId === revealedItemId;
-          return (
-            <ChatMarkdownAssetImage
-              key={path}
-              environmentId={threadRef.environmentId}
-              resource={asset.resource}
-              pending={pending}
-              alt={asset.alt}
-              srcFragment={asset.srcFragment}
-              knownSize={dimensions}
-              workspaceRoot={workspaceRoot}
-              maxHeightRem={maxHeightRem}
-              unavailableAs={chatMode ? "nothing" : "frame"}
-              className={cn(
-                chatMode && "rounded-xl",
-                revealed && "outline-2 -outline-offset-2 outline-ring",
-              )}
-              imageProps={revealed ? REVEALED_IMAGE_PROPS : undefined}
-              onImageExpand={onImageExpand}
-            />
-          );
-        })}
-      </div>
-      {chatMode && only ? (
-        <div className="mt-1 flex min-h-6 items-center gap-2 px-1.5 text-xs text-muted-foreground">
-          <span className="min-w-0 truncate" dir="auto">
-            {row.images.length === 1
-              ? gt`Viewed ${{ name: only.path.split(/[\\/]/).at(-1) ?? only.path }}`
-              : gt`${plural(
-                  { count: row.images.length },
-                  {
-                    one: part`Viewed ${{ count: row.images.length }} image`,
-                    other: part`Viewed ${{ count: row.images.length }} images`,
-                  },
-                )}`}
-            <MissingImageCount
-              environmentId={threadRef.environmentId}
-              resources={resolved.map(({ asset }) => asset.resource)}
-            />
-          </span>
-          {more > 0 ? (
-            <InlineButton
-              onClick={() => {
-                expandedEntries.add(row.id);
-                setExpanded(true);
-                syncLayout();
-              }}
-            >
-              {gt`Show ${{ count: more }} more`}
-            </InlineButton>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** Says how many of an album's files are gone, which leaves no empty frames between the others. */
-function MissingImageCount(props: {
-  readonly environmentId: EnvironmentId;
-  readonly resources: ReadonlyArray<AssetResource>;
-}) {
-  const gt = useGT();
-  const count = useRefusedAssetCount(props.environmentId, props.resources);
-  if (count === 0) return null;
-  return (
-    <>
-      {" · "}
-      {props.resources.length === 1
-        ? gt`no longer available`
-        : gt`${{ count }} no longer available`}
-    </>
-  );
-}
 
 function WorkEntryLogRow(props: WorkEntryRowProps) {
   const { workEntry, workspaceRoot, displayLabel, groupAnchorKey } = props;

@@ -76,11 +76,24 @@ export function displaySize(width: number, source: ImageDimensions | undefined) 
   return { width: Math.round(source.width * scale), height: Math.round(source.height * scale) };
 }
 
+/** Fills `tile` with the image from its top edge, or with all of it while its size is unknown. */
+function coverFrame(tile: ImageDimensions, source: ImageDimensions | undefined) {
+  const known = source !== undefined && source.width > 0 && source.height > 0 ? source : tile;
+  const scale = Math.max(tile.width / known.width, tile.height / known.height);
+  const width = known.width * scale;
+  const left = (tile.width - width) / 2;
+  return { position: "absolute" as const, top: 0, left, width, height: known.height * scale };
+}
+
+type ViewedImageAsset = NonNullable<ReturnType<typeof resolveViewedImageAsset>>;
+
 export function ViewedImage(props: {
   readonly environmentId: EnvironmentId;
-  readonly asset: NonNullable<ReturnType<typeof resolveViewedImageAsset>>;
+  readonly asset: ViewedImageAsset;
   readonly width: number;
   readonly storedSize?: ImageDimensions | undefined;
+  /** Crops the image to this size instead of keeping its shape within `width`. */
+  readonly tile?: ImageDimensions;
 }) {
   const theme = useTheme();
   const m = useMessages();
@@ -91,13 +104,16 @@ export function ViewedImage(props: {
   if (state._tag === "Success" && state.imageDimensions !== undefined) {
     rememberImageDimensions(cacheKey, state.imageDimensions);
   }
-  const size = displaySize(
-    props.width,
+  const source =
     (state._tag === "Success" ? state.imageDimensions : undefined) ??
-      cachedImageDimensions(cacheKey) ??
-      props.storedSize,
-  );
-  const frame = { layout: size, style: { background: theme.codeBackground, cornerRadius: 10 } };
+    cachedImageDimensions(cacheKey) ??
+    props.storedSize;
+  const { tile } = props;
+  const size = tile ?? displaySize(props.width, source);
+  const frame = {
+    layout: size,
+    style: { background: theme.codeBackground, cornerRadius: tile ? 0 : 10 },
+  };
   if (state._tag !== "Success") {
     return (
       <View {...frame} layout={{ ...size, alignItems: "center", justifyContent: "center" }}>
@@ -111,16 +127,66 @@ export function ViewedImage(props: {
       </View>
     );
   }
-  return (
-    <Image
-      image={
-        bitmap ?? svgImageLoaderFor(state.url + props.asset.srcFragment, SVG_THUMBNAIL_PIXEL_SIZE)
-      }
-      resizeMode="contain"
-      layout={size}
-      style={frame.style}
-    />
+  const image =
+    bitmap ?? svgImageLoaderFor(state.url + props.asset.srcFragment, SVG_THUMBNAIL_PIXEL_SIZE);
+  return tile ? (
+    <View layout={{ ...tile, overflow: "hidden" }} style={frame.style}>
+      <Image image={image} resizeMode="cover" layout={coverFrame(tile, source)} />
+    </View>
+  ) : (
+    <Image image={image} resizeMode="contain" layout={size} style={frame.style} />
   );
+}
+
+/** Where the images a tool read live, and how to open one with the others beside it. */
+export function useViewedImages<Entry extends ViewedImageEntry>(
+  threadRef: ScopedThreadRef,
+  images: ReadonlyArray<Entry>,
+) {
+  const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
+  const { environmentId, threadId } = threadRef;
+  const thread = useAtomValue(environmentThreadDetails.threadAtom(threadRef));
+  const worktreePath = useAtomValue(environmentThreadDetails.worktreePathAtom(threadRef));
+  const project = useAtomValue(
+    projectAtomOrNone(environmentId, thread?.projection.thread.projectId),
+  );
+  const workspaceRoot = worktreePath ?? project?.workspaceRoot ?? null;
+  const resolved = images.map((entry) => ({
+    ...entry,
+    asset: entry.pending ? null : resolveViewedImageAsset(entry.path, { threadId, workspaceRoot }),
+  }));
+  const open = (
+    path: string,
+    asset: ViewedImageAsset,
+    beside: ReadonlyArray<{ readonly path: string; readonly asset: ViewedImageAsset | null }>,
+  ) => {
+    if (/\.svg$/i.test(path)) {
+      navigation.push("ThreadFile", { environmentId, threadId, path });
+      return;
+    }
+    const pictures = beside.flatMap((entry) =>
+      entry.asset !== null && !/\.svg$/i.test(entry.path) ? [entry] : [],
+    );
+    const initialIndex = pictures.findIndex((entry) => entry.path === path);
+    if (pictures.length > 1 && initialIndex >= 0) {
+      openImagePreview(navigation, {
+        environmentId,
+        title: fileBasename(path),
+        items: pictures.map((entry): ImageGalleryItem => ({
+          title: fileBasename(entry.path),
+          resource: entry.asset!.resource,
+        })),
+        initialIndex,
+      });
+    } else {
+      openImagePreview(navigation, {
+        environmentId,
+        title: fileBasename(path),
+        resource: asset.resource,
+      });
+    }
+  };
+  return { resolved, open };
 }
 
 /** apps/mobile's viewed-images row: images a tool read, two to a row. */
@@ -131,24 +197,9 @@ export function ViewedImages<Entry extends ViewedImageEntry>(props: {
   readonly renderCaption?: (image: Entry) => ReactNode;
 }) {
   const theme = useTheme();
-  const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
-  const { environmentId, threadId } = props.threadRef;
-  const thread = useAtomValue(environmentThreadDetails.threadAtom(props.threadRef));
-  const worktreePath = useAtomValue(environmentThreadDetails.worktreePathAtom(props.threadRef));
-  const project = useAtomValue(
-    projectAtomOrNone(environmentId, thread?.projection.thread.projectId),
-  );
-  const workspaceRoot = worktreePath ?? project?.workspaceRoot ?? null;
+  const { environmentId } = props.threadRef;
   const width = Math.floor((useTimelineEmbedWidth() - GAP) / 2);
-  const resolved = props.images.map((entry) => ({
-    ...entry,
-    asset: entry.pending ? null : resolveViewedImageAsset(entry.path, { threadId, workspaceRoot }),
-  }));
-  const galleryItems: ReadonlyArray<ImageGalleryItem> = resolved.flatMap((entry) =>
-    entry.asset !== null && !/\.svg$/i.test(entry.path)
-      ? [{ title: fileBasename(entry.path), resource: entry.asset.resource }]
-      : [],
-  );
+  const { resolved, open } = useViewedImages(props.threadRef, props.images);
   return (
     <View
       layout={{
@@ -162,39 +213,10 @@ export function ViewedImages<Entry extends ViewedImageEntry>(props: {
     >
       {resolved.map((image) => {
         const { path, pending, asset, dimensions } = image;
-        const galleryIndex =
-          asset === null
-            ? -1
-            : galleryItems.findIndex(
-                (item) =>
-                  "resource" in item &&
-                  item.resource._tag === asset.resource._tag &&
-                  "path" in item.resource &&
-                  item.resource.path === asset.resource.path,
-              );
         return (
           <View key={path} layout={{ width }}>
             {asset !== null ? (
-              <Pressable
-                onPress={() => {
-                  if (/\.svg$/i.test(path)) {
-                    navigation.push("ThreadFile", { environmentId, threadId, path });
-                  } else if (galleryItems.length > 1 && galleryIndex >= 0) {
-                    openImagePreview(navigation, {
-                      environmentId,
-                      title: fileBasename(path),
-                      items: galleryItems,
-                      initialIndex: galleryIndex,
-                    });
-                  } else {
-                    openImagePreview(navigation, {
-                      environmentId,
-                      title: fileBasename(path),
-                      resource: asset.resource,
-                    });
-                  }
-                }}
-              >
+              <Pressable onPress={() => open(path, asset, resolved)}>
                 <ViewedImage
                   environmentId={environmentId}
                   asset={asset}

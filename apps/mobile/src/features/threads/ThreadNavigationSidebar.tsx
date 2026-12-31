@@ -152,6 +152,8 @@ interface ThreadNavigationSidebarProps {
   readonly searchQuery: string;
 }
 
+const ESTIMATED_ROW_HEIGHT = 84;
+
 export function ThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
   return (
     <ThreadPrDemandProvider visible={props.visible}>
@@ -459,7 +461,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const shelfAnchor = useThreadListShelfAnchor({
     listRef,
     listMounted: Platform.OS === "ios" || listItems.length > 0,
-    estimatedItemSize: 64,
+    estimatedItemSize: ESTIMATED_ROW_HEIGHT,
     nativeTopInset: Platform.OS === "ios" ? barInset : 0,
     paddingBottom: Platform.OS === "ios" ? iosListPaddingBottom : androidListPaddingBottom,
     hasShelves: listItems !== baseListItems,
@@ -910,7 +912,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
                 data={listItems}
                 drawDistance={500}
-                estimatedItemSize={64}
+                estimatedItemSize={ESTIMATED_ROW_HEIGHT}
                 maintainVisibleContentPosition={maintainVisibleContentPosition}
                 extraData={listExtraData}
                 getItemType={(item) =>
@@ -982,7 +984,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
                 data={listItems}
                 drawDistance={500}
-                estimatedItemSize={64}
+                estimatedItemSize={ESTIMATED_ROW_HEIGHT}
                 maintainVisibleContentPosition={maintainVisibleContentPosition}
                 extraData={listExtraData}
                 getItemType={(item) =>

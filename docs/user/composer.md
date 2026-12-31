@@ -51,6 +51,15 @@ Shortcuts while a turn is running:
 
 Slash commands (such as `/compact` or `/context`) wait for the current turn to finish rather than steering into it. [Goal](#goals) commands are the exception.
 
+## Answer questions and approvals
+
+When an agent asks something, the composer turns into the question. Select an option, press its number on web and desktop, or type your own answer. Approvals appear the same way, with **Decline** and **Approve once**.
+
+- **Later** puts the question off so you can write a message. A reminder stays above the composer until you answer.
+- If another chat asks while you are reading this one, a card shows its question. Answer from the card, or close it and answer from the chat list later.
+
+You can also [attach files to an answer](./question-attachments.md).
+
 ## Queue messages offline on mobile
 
 Mobile keeps local copies of draft attachments so you can preview them and queue messages offline. Uploads resume on reconnect, and drafts/queued messages survive app restarts and Acvila Connect sign-out (restored when signing back into the same account).

@@ -1,10 +1,12 @@
 import {
+  chatRowMark,
   sidebarStatusKey,
   sidebarStatusStyle,
   showStatusOnIcon,
   showsStatusText,
   STATUS_LABELS,
 } from "@novnski/client-runtime/sidebar-status";
+import { CHAT_ROW_PROVIDER_ICON_SIZE, ChatRowLines } from "./ChatRowLines";
 import { ThreadStatusBadge } from "./ThreadStatusBadge";
 import {
   threadGroupRowLayout,
@@ -13,7 +15,7 @@ import {
 import { formatModelSlugName } from "@novnski/shared/model";
 import { resolveThreadPreviewText } from "@novnski/client-runtime/work-log/thread-activity";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { mobilePreferencesAtom } from "../../state/preferences";
+import { mobilePreferencesAtom, showsChatView } from "../../state/preferences";
 import { useAtomValue } from "@effect/atom-react";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
@@ -200,6 +202,7 @@ import {
 /** A row whose environment is checking in, so its content can be out of date. */
 const SYNC_DIMMED_STYLE = { opacity: 0.76 } as const;
 const FADED_CARD_STYLE = { opacity: 0.55 } as const;
+const PULL_REQUEST_TOKEN: SidebarRowToken = { id: "pullRequest", form: null, key: "pullRequest" };
 // DM Sans has no tabular figures, so a ticking timer in it reflows the row every second.
 const TABULAR_DURATION_STYLE = {
   fontFamily: Platform.OS === "ios" ? "System" : "sans-serif",
@@ -1551,6 +1554,16 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     AsyncResult.isSuccess(p) ? p.value.sidebarStatusStyles : undefined,
   );
   const appearance = sidebarStatusStyle(statusKey, styles ? { sidebarStatusStyles: styles } : {});
+  const iconPlacement = useAtomValue(mobilePreferencesAtom, (p) =>
+    AsyncResult.isSuccess(p) ? p.value.sidebarStatusPlacement : undefined,
+  );
+  const chatView = useAtomValue(mobilePreferencesAtom, showsChatView);
+  const defaultRowLayout = isDefaultSidebarRowLayout(rowLayout, MOBILE_DEFAULT_STORED_LAYOUT);
+  const chatRow = chatView && defaultRowLayout && variant === "card" && !grouped;
+  const mark = chatRowMark(statusKey, {
+    ...(styles ? { sidebarStatusStyles: styles } : {}),
+    ...(iconPlacement ? { sidebarStatusPlacement: iconPlacement } : {}),
+  });
   const timeLabel =
     pendingSync && showsStatusText(appearance.display) ? pendingLabel : props.timeLabel;
   const { snoozeWakeLabelText } = props;
@@ -1576,7 +1589,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       variant,
       woke: !pendingSync && showsWoke,
       statusLabel:
-        statusKey && !showsWoke && !pendingSync ? m(STATUS_LABELS[statusKey]) : undefined,
+        chatRow && mark === "unread"
+          ? gt`Unread`
+          : statusKey && !showsWoke && !pendingSync
+            ? m(STATUS_LABELS[statusKey])
+            : undefined,
       timeLabel: pendingSync ? pendingLabel : timeLabel,
       snoozeWakeLabel: snoozedRow && !pendingSync ? snoozeWakeLabelText : undefined,
       providerNameLabel,
@@ -2264,13 +2281,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     : muteTitle
       ? rowAppearance.mutedForegroundClassName
       : rowAppearance.foregroundClassName;
-  const showPreviews = useAtomValue(
-    mobilePreferencesAtom,
-    (p) => AsyncResult.isSuccess(p) && (p.value.toolCallVisibility ?? "chat") === "chat",
-  );
-  const iconPlacement = useAtomValue(mobilePreferencesAtom, (p) =>
-    AsyncResult.isSuccess(p) ? p.value.sidebarStatusPlacement : undefined,
-  );
   const onIcon =
     showStatusOnIcon(iconPlacement, appearance.display) &&
     statusKey &&
@@ -2287,8 +2297,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       </View>
     ) : null;
   const previewText =
-    showPreviews && isDefaultSidebarRowLayout(rowLayout, MOBILE_DEFAULT_STORED_LAYOUT)
-      ? resolveThreadPreviewText(thread, m, showsStatusText(appearance.display))
+    chatView && defaultRowLayout
+      ? resolveThreadPreviewText(
+          thread,
+          m,
+          showsStatusText(appearance.display) && !(chatRow && mark === "typing"),
+        )
       : null;
   const rowItemContent: ThreadRowItemContent = {
     environmentId: thread.environmentId,
@@ -2313,10 +2327,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       !props.preview && !selectionMode && prBadgeLabel
         ? { label: prBadgeLabel, onPress: handleOpenPullRequests }
         : null,
-    environmentLabel:
-      previewText && props.project
-        ? `${props.project.title} · ${previewText}`
-        : previewText || props.environmentLabel,
+    environmentLabel: previewText || props.environmentLabel,
     environmentMachine: previewText ? undefined : props.environmentMachine,
     agents: providerInstance
       ? {
@@ -2378,7 +2389,33 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     ) : (
       badge
     );
+  const topTrailing = hasTopTrailing ? (
+    <>
+      {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
+      {pinnedRow ? (
+        <SymbolView
+          name="pin"
+          size={11}
+          tintColorClassName={
+            selected
+              ? selectedThreadRowColors.mutedIconTintClassName
+              : rowAppearance.mutedIconTintClassName
+          }
+          type="monochrome"
+        />
+      ) : null}
+      {hostPressure ? (
+        <ThreadHostPressureIcon
+          note={hostPressure}
+          tintColorClassName={
+            selected ? selectedThreadRowColors.iconTintClassName : "accent-warning-foreground"
+          }
+        />
+      ) : null}
+    </>
+  ) : undefined;
   const replacesProjectIcon =
+    !chatRow &&
     selectionMode &&
     !grouped &&
     Boolean(props.project) &&
@@ -2422,7 +2459,80 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     </View>
   ) : null;
 
-  const cardContent = (
+  const searchExcerpt = props.searchMatch ? (
+    <ThreadSearchMatchExcerpt
+      sidebar={sidebarPane}
+      match={props.searchMatch}
+      query={props.searchQuery ?? ""}
+      selected={selected}
+    />
+  ) : null;
+  const errorTextClassName = selected
+    ? selectedThreadRowColors.mutedForegroundClassName
+    : status === "limited"
+      ? "text-warning-foreground"
+      : "text-danger-foreground";
+  const cardContent = chatRow ? (
+    <ChatRowLines
+      threadRef={{ environmentId: thread.environmentId, threadId: thread.id }}
+      avatar={
+        selectionMode ? (
+          selectionCheckbox
+        ) : providerInstance ? (
+          <View>
+            <ProviderInstanceIcon
+              iconUrl={providerIconUrl}
+              provider={providerInstance.driverKind}
+              size={CHAT_ROW_PROVIDER_ICON_SIZE}
+              displayName={providerInstance.displayName}
+              accentColor={providerInstance.accentColor}
+              showBadge={providerInstance.showBadge}
+              surfaceColor={rowAppearance.providerIconSurfaceColor}
+            />
+            {onIcon}
+          </View>
+        ) : (
+          <SymbolView
+            name="robot"
+            size={20}
+            tintColorClassName={rowAppearance.mutedIconTintClassName}
+          />
+        )
+      }
+      title={thread.title}
+      titleClassName={rowItemContent.titleClassName}
+      timeLabel={props.timeLabel}
+      timeClassName={rowItemContent.tone.time}
+      topTrailing={
+        <>
+          {topTrailing}
+          {threadRowItemNode(PULL_REQUEST_TOKEN, rowItemContent, m)}
+        </>
+      }
+      mark={mark}
+      text={
+        showsError
+          ? (thread.runtime?.lastError ?? null)
+          : (previewText ??
+            [providerInstance?.displayName, thread.branch].filter(Boolean).join(" · "))
+      }
+      textClassName={
+        showsError
+          ? errorTextClassName
+          : selected
+            ? selectedThreadRowColors.mutedForegroundClassName
+            : rowAppearance.mutedForegroundClassName
+      }
+      strongTextClassName={
+        selected ? selectedThreadRowColors.foregroundClassName : rowAppearance.foregroundClassName
+      }
+      badge={onIcon ? null : statusNode}
+      selected={selected}
+      titleLineHeight={metrics.titleLineHeight}
+      previewLineHeight={metrics.previewLineHeight}
+      searchExcerpt={searchExcerpt}
+    />
+  ) : (
     <ThreadRowLines
       content={rowItemContent}
       layout={
@@ -2433,58 +2543,21 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         showsError
           ? {
               text: thread.runtime?.lastError ?? "",
-              className: selected
-                ? selectedThreadRowColors.mutedForegroundClassName
-                : status === "limited"
-                  ? "text-warning-foreground"
-                  : "text-danger-foreground",
+              className: errorTextClassName,
             }
           : null
       }
-      topTrailing={
-        hasTopTrailing ? (
-          <>
-            {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
-            {pinnedRow ? (
-              <SymbolView
-                name="pin"
-                size={11}
-                tintColorClassName={
-                  selected
-                    ? selectedThreadRowColors.mutedIconTintClassName
-                    : rowAppearance.mutedIconTintClassName
-                }
-                type="monochrome"
-              />
-            ) : null}
-            {hostPressure ? (
-              <ThreadHostPressureIcon
-                note={hostPressure}
-                tintColorClassName={
-                  selected ? selectedThreadRowColors.iconTintClassName : "accent-warning-foreground"
-                }
-              />
-            ) : null}
-          </>
-        ) : undefined
-      }
+      topTrailing={topTrailing}
       status={onIcon ? undefined : statusNode}
-      belowTitle={
-        props.searchMatch ? (
-          <ThreadSearchMatchExcerpt
-            sidebar={sidebarPane}
-            match={props.searchMatch}
-            query={props.searchQuery ?? ""}
-            selected={selected}
-          />
-        ) : null
-      }
+      belowTitle={searchExcerpt}
     />
   );
 
-  // Keep one View around ThreadRowLines so sync/busy opacity changes do not remount its subtree mid-tap.
+  // Keep one View around the lines so sync/busy opacity changes do not remount their subtree mid-tap.
   const dimmedCardContent = (
-    <View style={fadeCard ? FADED_CARD_STYLE : syncDimmed ? SYNC_DIMMED_STYLE : undefined}>
+    <View
+      style={fadeCard && !chatRow ? FADED_CARD_STYLE : syncDimmed ? SYNC_DIMMED_STYLE : undefined}
+    >
       {cardContent}
     </View>
   );
@@ -2503,7 +2576,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   );
 
   const selectableCardContent =
-    selectionMode && !replacesProjectIcon ? (
+    selectionMode && !replacesProjectIcon && !chatRow ? (
       <View className="flex-row items-start gap-3">
         {selectionCheckbox}
         <View className="min-w-0 flex-1">{fadedCardContent}</View>
@@ -2600,6 +2673,13 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         {...rowPress(close)}
         style={cardStyle}
       >
+        {chatRow && mark === "question" && !selected && !multiSelected ? (
+          <View
+            pointerEvents="none"
+            className="absolute inset-0 bg-primary/12"
+            style={{ borderRadius: rowAppearance.cardStyle?.borderRadius }}
+          />
+        ) : null}
         {props.outline?.color ? (
           <ThreadGroupTint color={props.outline.color} end={props.groupEnd === true} />
         ) : null}
@@ -2874,6 +2954,7 @@ export function useThreadRowMetrics() {
   const { fontScale } = useWindowDimensions();
   const titleTypography = useScaledTextRole("body");
   const metadataTypography = useScaledTextRole("label");
+  const previewTypography = useScaledTextRole("footnote");
   // Android's nonlinear system text scaling can differ from the fontScale estimate.
   const [androidTitleLineHeight, setTitleLineHeight] = useState(
     titleTypography.lineHeight * fontScale,
@@ -2883,6 +2964,7 @@ export function useThreadRowMetrics() {
   return {
     titleLineHeight,
     metadataLineHeight: metadataTypography.lineHeight * fontScale,
+    previewLineHeight: previewTypography.lineHeight * fontScale,
     projectIconSize: titleTypography.fontSize * 1.25 * fontScale,
     machineIconSize: metadataTypography.fontSize * fontScale,
     onTitleTextLayout:

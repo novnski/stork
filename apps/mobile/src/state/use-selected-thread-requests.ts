@@ -57,6 +57,7 @@ import { appAtomRegistry } from "./atom-registry";
 import { useSelectedThreadPendingRequests } from "./use-thread-detail";
 import { useThreadSelection } from "./use-thread-selection";
 import { useAtomCommand } from "./use-atom-command";
+import { postponedRequestIdsAtom } from "./postponed-requests";
 import { readEnvironmentScope } from "./session";
 
 const EMPTY_PENDING_REQUESTS: PendingThreadRequests = { approvals: [], userInputs: [] };
@@ -232,10 +233,17 @@ export function useSelectedThreadRequests() {
   const [respondingApprovalId, setRespondingApprovalId] = useState<RuntimeRequestId | null>(null);
   const [respondingUserInputId, setRespondingUserInputId] = useState<RuntimeRequestId | null>(null);
 
-  const activePendingApprovals = pendingRequests?.approvals ?? EMPTY_PENDING_REQUESTS.approvals;
+  const { approvals, userInputs } = pendingRequests ?? EMPTY_PENDING_REQUESTS;
+  // Put off with "Later": the composer writes messages again, as if nothing were asked.
+  const postponedIds = useAtomValue(postponedRequestIdsAtom);
+  const isOpen = (request: { readonly requestId: RuntimeRequestId }) =>
+    !postponedIds.has(request.requestId);
+  const activePendingApprovals = approvals.filter(isOpen);
   const activePendingApproval = activePendingApprovals[0] ?? null;
-  const activePendingUserInputs = pendingRequests?.userInputs ?? EMPTY_PENDING_REQUESTS.userInputs;
+  const activePendingUserInputs = userInputs.filter(isOpen);
   const activePendingUserInput = activePendingUserInputs[0] ?? null;
+  const postponedRequest =
+    [...userInputs, ...approvals].find((request) => !isOpen(request)) ?? null;
   const questionServerConfig = useEnvironmentServerConfig(
     activePendingUserInput ? (selectedThreadShell?.environmentId ?? null) : null,
   );
@@ -308,9 +316,9 @@ export function useSelectedThreadRequests() {
     requestId: RuntimeRequestId,
     question: ThreadUserInputQuestion,
     value: string,
-  ) => {
+  ): boolean => {
     if (!selectedThreadShell) {
-      return;
+      return false;
     }
 
     const requestKey = userInputDraftKey(
@@ -330,7 +338,7 @@ export function useSelectedThreadRequests() {
       );
       if ((appAtomRegistry.get(questionAttachmentPreparationAtom)[key] ?? 0) > 0) {
         Dialog.alert(m(msg("Attachments are not ready")));
-        return;
+        return false;
       }
       if (
         !moveQuestionAttachmentsToThread(
@@ -339,7 +347,7 @@ export function useSelectedThreadRequests() {
         )
       ) {
         Dialog.alert(m(msg("Too many attachments")));
-        return;
+        return false;
       }
     }
     // The typed text is the user's own words: keep it in the thread's draft, not nowhere.
@@ -351,6 +359,7 @@ export function useSelectedThreadRequests() {
         appendUnsentAnswers(getComposerDraftSnapshot(threadKey).text, [displaced]),
       );
     }
+    return true;
   };
 
   const onChangeUserInputCustomAnswer = (
@@ -515,6 +524,10 @@ export function useSelectedThreadRequests() {
   };
 
   return {
+    /** What waits for the user, open or put off. */
+    waitingApprovalId: approvals[0]?.requestId ?? null,
+    waitingUserInputId: userInputs[0]?.requestId ?? null,
+    postponedRequest,
     activePendingApproval,
     activePendingApprovals,
     activePendingUserInput,

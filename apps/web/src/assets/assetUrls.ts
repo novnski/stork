@@ -108,19 +108,24 @@ export function useAssetUrlRefresh(
   };
 }
 
-/** How many of `resources` the host will not serve, such as files deleted since. */
-export function useRefusedAssetCount(
+/** Which of `resources` the host will not serve, such as files deleted since. */
+export function useRefusedAssets(
   environmentId: EnvironmentId,
   resources: ReadonlyArray<AssetResource>,
-): number {
+): ReadonlySet<number> {
   const connected = usePreparedConnection(environmentId)._tag === "Some";
+  // A string keeps the selection equal while the answer is.
   const refused = useAtomValue(
     assetEnvironment.createUrls({ environmentId, resources }),
     (results) =>
-      results.filter((result) => AsyncResult.isFailure(result) && !result.waiting).length,
+      results
+        .flatMap((result, index) =>
+          AsyncResult.isFailure(result) && !result.waiting ? [index] : [],
+        )
+        .join(","),
   );
   // Without a connection every request fails, which says nothing about the files.
-  return connected ? refused : 0;
+  return new Set(connected && refused !== "" ? refused.split(",").map(Number) : []);
 }
 
 export function useAssetUrls(

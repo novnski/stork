@@ -108,6 +108,7 @@ import { splitTransferredFiles } from "./workspaceFileDrop";
 import { createModelSelection, normalizeModelSlug } from "@novnski/shared/model";
 import { USAGE_LIMITS_COMMAND } from "@novnski/shared/usageLimits";
 import {
+  type ComponentProps,
   lazy,
   memo,
   Suspense,
@@ -292,7 +293,10 @@ import {
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { FileLinkOpenerContext } from "../files/fileLinkOpener";
 import { openFileLinkFromChat } from "../files/FilePreviewDialog";
+import { ComposerApprovalPanel } from "./ComposerApprovalPanel";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
+import { ComposerRequestRing } from "./ComposerRequest";
+import { usePostponedRequestIds } from "./postponedRequests";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
 import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
@@ -564,6 +568,9 @@ export interface ChatComposerProps {
 
   activePendingApproval: PendingApproval | null;
   pendingApprovals: PendingApproval[];
+  /** The composer asks approvals itself, and the timeline leaves them out. */
+  approvalsInComposer: boolean;
+  onRespondToApproval: ComponentProps<typeof ComposerApprovalPanel>["onRespond"];
   onHeldRequestIdsChange: (requestIds: ReadonlySet<string>) => void;
   pendingUserInputs: PendingUserInput[];
   activePendingIsResponding: boolean;
@@ -778,6 +785,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     environmentUnavailable,
     activePendingApproval: incomingPendingApproval,
     pendingApprovals,
+    approvalsInComposer,
+    onRespondToApproval,
     onHeldRequestIdsChange,
     pendingUserInputs: incomingPendingUserInputs,
     activePendingIsResponding: incomingPendingIsResponding,
@@ -853,7 +862,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const composerDraftTargetKey = composerTargetKey(composerDraftTarget);
   const {
-    heldRequestIds,
+    heldRequestIds: typingHeldRequestIds,
     onDraftChange: onTypingGuardDraftChange,
     onFocus: onTypingGuardFocus,
     onBlur: onTypingGuardBlur,
@@ -862,6 +871,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     ...pendingApprovals.map((request) => request.requestId),
     ...incomingPendingUserInputs.map((request) => request.requestId),
   ]);
+  const postponedRequestIds = usePostponedRequestIds();
+  // Put off with "Later": the composer writes messages again, as while the typing guard holds.
+  const heldRequestIds =
+    postponedRequestIds.size === 0
+      ? typingHeldRequestIds
+      : new Set([...typingHeldRequestIds, ...postponedRequestIds]);
   // A layout effect so the timeline never paints a held approval as answerable.
   // oxlint-disable-next-line acvila/no-unreasoned-state-sync -- publishes held requests to the timeline without lifting per-keystroke typing state
   useLayoutEffect(() => {
@@ -1636,7 +1651,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const activePendingUserInput = pendingUserInputs[0] ?? null;
   const isChoiceOnlyPendingQuestion =
     activePendingProgress?.activeQuestion?.allowCustomAnswer === false;
-  const showComposerTopDrawer = pendingUserInputs.length > 0;
+  // A thread asks one thing at a time here; the question holds the composer's text, so it goes first.
+  const composerRequest =
+    pendingUserInputs.length > 0
+      ? "question"
+      : isComposerApprovalState && approvalsInComposer
+        ? "approval"
+        : null;
   const showCollapsedMobilePromptRow = isComposerCollapsedMobile;
   const showComposerAttachAction =
     fileStagingLimit !== null &&
@@ -3430,7 +3451,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           }
         : null,
   });
-  const hasBlockingComposerTopDrawer = pendingUserInputs.length > 0;
   const composerControlsCollapsed = isComposerCollapsedMobile;
   // The collapsed mobile web composer keeps a second controls row inside the card.
   const showInlineRestingControls = isComposerCollapsedMobile;
@@ -3541,9 +3561,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     isBalancedComposer &&
     holdsNoAttachedContext &&
     !isMobileViewport &&
-    !isComposerApprovalState &&
+    (!isComposerApprovalState || composerRequest === "approval") &&
     !replyTo &&
-    !hasBlockingComposerTopDrawer &&
     !providerInputSubmissionError &&
     !composerSubmissionError &&
     !keys.length &&
@@ -3631,14 +3650,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 }),
           },
         ];
-  const shelfItems = hasBlockingComposerTopDrawer
-    ? bannerItems.filter(
-        (item) =>
-          item.id === HELD_COMPOSER_SEND_BANNER_ID ||
-          (item.group === "environment" &&
-            (item.variant === "error" || item.variant === "warning")),
-      )
-    : bannerItems;
+  const shelfItems =
+    composerRequest !== null
+      ? bannerItems.filter(
+          (item) =>
+            item.id === HELD_COMPOSER_SEND_BANNER_ID ||
+            (item.group === "environment" &&
+              (item.variant === "error" || item.variant === "warning")),
+        )
+      : bannerItems;
 
   const acceptsComposerText =
     !activePendingIsResponding &&
@@ -5119,32 +5139,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
           <ReadAloudBar />
-          {showComposerTopDrawer ? (
-            <ComposerBanner.Attachment>
-              <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
-                {pendingUserInputs.length > 0 ? (
-                  <FileLinkOpenerContext value={openFileLinkFromChat}>
-                    <ComposerPendingUserInputPanel
-                      pendingUserInputs={pendingUserInputs}
-                      cwd={gitCwd ?? undefined}
-                      threadRef={routeThreadRef}
-                      disabled={!canOperateThread}
-                      respondingRequestIds={
-                        activePendingIsResponding && activePendingUserInput
-                          ? [...respondingRequestIds, activePendingUserInput.requestId]
-                          : respondingRequestIds
-                      }
-                      answers={activePendingDraftAnswers}
-                      questionIndex={activePendingQuestionIndex}
-                      onToggleOption={onSelectActivePendingUserInputOption}
-                      onAdvance={onAdvanceActivePendingUserInput}
-                      onDismiss={onDismissActivePendingUserInput}
-                    />
-                  </FileLinkOpenerContext>
-                ) : null}
-              </ComposerBanner.Root>
-            </ComposerBanner.Attachment>
-          ) : null}
         </ComposerBanner.Column>
         <ComposerStashBadge
           count={stashQueue.length}
@@ -5166,6 +5160,41 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           ref={composerMainSurfaceRef}
           data-inline-resting-controls="true"
         >
+          {composerRequest === null ? null : <ComposerRequestRing />}
+          {composerRequest === "question" ? (
+            <FileLinkOpenerContext value={openFileLinkFromChat}>
+              <ComposerPendingUserInputPanel
+                pendingUserInputs={pendingUserInputs}
+                cwd={gitCwd ?? undefined}
+                threadRef={routeThreadRef}
+                disabled={!canOperateThread}
+                respondingRequestIds={
+                  activePendingIsResponding && activePendingUserInput
+                    ? [...respondingRequestIds, activePendingUserInput.requestId]
+                    : respondingRequestIds
+                }
+                answers={activePendingDraftAnswers}
+                questionIndex={activePendingQuestionIndex}
+                onToggleOption={onSelectActivePendingUserInputOption}
+                onAdvance={onAdvanceActivePendingUserInput}
+                onDismiss={onDismissActivePendingUserInput}
+              />
+            </FileLinkOpenerContext>
+          ) : composerRequest === "approval" && activePendingApproval ? (
+            <ComposerApprovalPanel
+              key={activePendingApproval.requestId}
+              approval={activePendingApproval}
+              waitingCount={
+                pendingApprovals.filter(({ requestId }) => !heldRequestIds.has(requestId)).length -
+                1
+              }
+              environmentId={environmentId}
+              checkout={gitCwd ?? undefined}
+              disabled={!canOperateThread}
+              isResponding={respondingRequestIds.includes(activePendingApproval.requestId)}
+              onRespond={onRespondToApproval}
+            />
+          ) : null}
           <div
             ref={composerSurfaceRef}
             data-chat-composer-surface="true"
@@ -5178,6 +5207,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               composerProviderState.composerSurfaceClassName,
               compactChat && "flex items-end gap-2 px-2 py-1.5",
               stackedChatPrompt && "flex-wrap",
+              composerRequest !== null && "mx-3 mb-3 rounded-2xl border border-border",
             )}
           >
             {showCollapsedMobilePromptRow ? (
@@ -5416,7 +5446,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? gt`Choose an option above`
                             : activePendingProgress.activeQuestion?.options.length === 0
                               ? gt`Type your answer`
-                              : gt`Type your own answer, or leave this blank to use the selected option`
+                              : gt`Or type your own answer…`
                           : projectSelectionRequired
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable
@@ -5584,7 +5614,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         : "justify-end",
                     )}
                   >
-                    {composerControls}
+                    {composerRequest === null ? composerControls : null}
                   </div>
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.

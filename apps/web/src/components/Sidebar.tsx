@@ -4179,9 +4179,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           thread={thread}
                           variant={rowVariant}
-                          showChatProject={
-                            !!filters && !folderRow && isCard && scopedProjectGroups.length !== 1
-                          }
                           isFinishing={!!filters && !isThreadWorking(thread) && isWorking(thread)}
                           duplicateTitle={duplicateTitles.has(thread)}
                           lastInGroup={

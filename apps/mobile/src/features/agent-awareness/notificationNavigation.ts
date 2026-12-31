@@ -1,13 +1,24 @@
+import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import * as Notifications from "expo-notifications";
 
 import { whenRootNavigationReady } from "../../lib/rootNavigation";
 import { consumeAndroidLaunchIntent } from "../../native/androidLaunchIntent";
 import { setAndroidThreadOnScreen } from "./androidNotifications";
 import { foregroundNotificationBehavior } from "./foregroundNotificationBehavior";
-import { routeAgentNotificationResponseOnce, threadDeepLinkOnScreen } from "./notificationPayload";
+import {
+  encodeThreadDeepLink,
+  routeAgentNotificationResponseOnce,
+  threadDeepLinkOnScreen,
+} from "./notificationPayload";
 import { consumeLastAgentNotificationResponse } from "./notificationResponseConsumer";
 
 let deepLinkOnScreen: string | null = null;
+let deepLinksAsked: ReadonlyArray<string | null> = [];
+
+/** The threads whose question a card in the app already asks, so no banner repeats it. */
+export function setAgentNotificationThreadsAsked(threads: ReadonlyArray<ScopedThreadRef>): void {
+  deepLinksAsked = threads.map(encodeThreadDeepLink);
+}
 
 /** Called with the workspace pathname on every root navigation state change. */
 export function setAgentNotificationPathname(pathname: string): void {
@@ -25,7 +36,9 @@ export function installAgentNotificationNavigation(navigate: (href: string) => v
   const handledResponseIds = new Set<string>();
   Notifications.setNotificationHandler({
     handleNotification: (notification) =>
-      Promise.resolve(foregroundNotificationBehavior(notification, deepLinkOnScreen)),
+      Promise.resolve(
+        foregroundNotificationBehavior(notification, [deepLinkOnScreen, ...deepLinksAsked]),
+      ),
   });
 
   const handleResponse = (response: Notifications.NotificationResponse): void => {

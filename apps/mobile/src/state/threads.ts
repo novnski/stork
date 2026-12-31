@@ -1,4 +1,5 @@
 import { createChildThreadApprovalsAtom } from "@novnski/client-runtime/state/thread-requests";
+import { createWaitingChatsAtom } from "@novnski/client-runtime/state/waiting-chats";
 import { useAtomMount } from "@effect/atom-react";
 import {
   createEnvironmentThreadDetailAtoms,
@@ -10,7 +11,9 @@ import {
   createThreadFamilyAtoms,
 } from "@novnski/client-runtime/state/threads";
 import { createSteadyShellAtoms } from "@novnski/client-runtime/state/shell";
+import { threadKey } from "@novnski/client-runtime/state/entities";
 import type { EnvironmentId, ThreadId } from "@novnski/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@novnski/contracts/environment";
 import * as Atom from "effect/reactivity/Atom";
 
 import { environmentCatalog } from "../connection/catalog";
@@ -76,6 +79,30 @@ function mountedFlag(label: string) {
 const threadListOnScreen = mountedFlag("mobile-thread-list-on-screen");
 const liveThreadRowView = mountedFlag("mobile-live-thread-row-view");
 const noViewAtom = Atom.make(null).pipe(Atom.keepAlive, Atom.withLabel("mobile-no-view"));
+/** The chats on screen now, by `threadKey`. */
+export const onScreenThreadKeysAtom = Atom.make<ReadonlySet<string>>(new Set<string>()).pipe(
+  Atom.keepAlive,
+  Atom.withLabel("mobile-on-screen-threads"),
+);
+const threadOnScreenMountAtom = Atom.family((key: string) =>
+  Atom.make((get) => {
+    const { registry } = get;
+    const mark = (shown: boolean) =>
+      registry.update(onScreenThreadKeysAtom, (keys) => {
+        const next = new Set(keys);
+        if (shown) next.add(key);
+        else next.delete(key);
+        return next;
+      });
+    mark(true);
+    get.addFinalizer(() => mark(false));
+    return null;
+  }).pipe(Atom.withLabel(`mobile-thread-on-screen:${key}`)),
+);
+
+export function useThreadOnScreen(ref: ScopedThreadRef | null) {
+  useAtomMount(ref === null ? noViewAtom : threadOnScreenMountAtom(threadKey(ref)));
+}
 const steadyShells = createSteadyShellAtoms({
   catalogValueAtom: environmentCatalog.catalogValueAtom,
   snapshotAtom: threadEnvironment.snapshotAtom,
@@ -133,6 +160,11 @@ export const steadyNavigationThreadShellsAtom = steadyNavigationShells.navigatio
 export const searchThreadShellsAtom = environmentThreadShells.liveNavigationThreadShellsAtom;
 export const childThreadApprovalsAtom = createChildThreadApprovalsAtom({
   childThreadInputsAtom: environmentThreadShells.childThreadInputsAtom,
+  pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
+});
+export const { waitingChatsAtom, waitingTextAtom } = createWaitingChatsAtom({
+  visibleThreadShellsAtom: environmentThreadShells.visibleThreadShellsAtom,
+  delegatedUnderParentAtom: environmentThreadShells.delegatedUnderParentAtom,
   pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
 });
 

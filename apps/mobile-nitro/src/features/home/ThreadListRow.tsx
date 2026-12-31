@@ -1,4 +1,6 @@
 import {
+  type ChatRowMark,
+  chatRowMark,
   sidebarStatusKey,
   sidebarStatusStyle,
   showStatusOnIcon,
@@ -12,6 +14,8 @@ import { statusColor, ThreadStatusBadge } from "./ThreadStatusBadge.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { resolveThreadPreviewText } from "@novnski/client-runtime/work-log/thread-activity";
+import { CHAT_TYPING_LABEL } from "@novnski/client-runtime/state/chat-header-status";
+import { threadKey } from "@novnski/client-runtime/state/entities";
 import { ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
 import { formatModelSlugName } from "@novnski/shared/model";
 import { toServerClock } from "@novnski/client-runtime/clock";
@@ -73,6 +77,7 @@ import type { EnvironmentId } from "@novnski/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@novnski/contracts/environment";
 import type { ThreadGroup } from "@novnski/contracts/orchestrationV2";
 import type { SnoozePresetSetting } from "@novnski/contracts/settings";
+import { flattenThemeColor } from "@novnski/shared/mobileTheme";
 import { findSearchTokenRanges, splitSearchText } from "@novnski/shared/paletteSearch";
 import { msg } from "gt-i18n";
 import { sameProjects } from "@novnski/client-runtime/state/project-grouping";
@@ -93,14 +98,20 @@ import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { environmentServerConfigsAtom, useNowAfter } from "../../state/threadList.ts";
-import { environmentThreadShells, threadEnvironment, warmThread } from "../../state/threads.ts";
+import {
+  environmentThreadShells,
+  threadEnvironment,
+  waitingTextAtom,
+  warmThread,
+} from "../../state/threads.ts";
 import { type MenuEntry, ContextMenu } from "../../ui/ContextMenu.tsx";
 import { Icon, preloadIcons } from "../../ui/Icon.tsx";
 import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { type SwipeActionSpec, SwipeActions } from "../../ui/SwipeActions.tsx";
 import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
-import { type Theme, useTheme } from "../../ui/theme.ts";
+import { colorWithAlpha, type Theme, useTheme } from "../../ui/theme.ts";
+import { TypingDots } from "../../ui/TypingDots.tsx";
 import { alert, chooseOption, copyText } from "../../ui/uikit.ts";
 import { ProviderIcon, ProviderInstanceIcon } from "../modelPicker/ProviderIcon.tsx";
 import {
@@ -237,6 +248,7 @@ const TOP_ROW_LAYOUT = {
 };
 const PROJECT_ICON_WRAP_LAYOUT = { height: TITLE_LINE_HEIGHT, justifyContent: "center" as const };
 const FLEX_ONE_LAYOUT = { flex: 1 } as const;
+const FLEX_ONE_MIN_ZERO_LAYOUT = { flex: 1, minWidth: 0 } as const;
 const CARD_TITLE_LAYOUT = { ...FLEX_ONE_LAYOUT, ...TITLE_TEXT_LAYOUT };
 const STATUS_CLUSTER_LAYOUT = {
   flexDirection: "row" as const,
@@ -270,6 +282,15 @@ const PR_PRESSABLE_LAYOUT = {
   marginLeft: -2,
   padding: 10,
 };
+const CHAT_PR_LAYOUT = {
+  flexDirection: "row" as const,
+  alignItems: "center" as const,
+  gap: 4,
+  marginTop: -8,
+  marginBottom: -8,
+  paddingTop: 8,
+  paddingBottom: 8,
+};
 const SUB_ROW_INSET_LAYOUT = {
   marginTop: 4,
   flexDirection: "row" as const,
@@ -289,6 +310,8 @@ const SEARCH_FLUSH_LAYOUT = { marginTop: 4, paddingLeft: 0 } as const;
 const HISTORY_ICON_LAYOUT = { marginRight: -4 } as const;
 const PROVIDER_NAME_LAYOUT = { marginLeft: 6, maxWidth: 140 } as const;
 const DIVIDER_LAYOUT = { height: 1, marginLeft: 20 } as const;
+/** Starts where a chat's title does. */
+const CHAT_DIVIDER_LAYOUT = { height: 1, marginLeft: 72 } as const;
 const SELECTION_WRAP_LAYOUT = {
   flexDirection: "row" as const,
   alignItems: "flex-start" as const,
@@ -312,6 +335,51 @@ const SELECTION_ICON_CHECKBOX_LAYOUT = {
   alignItems: "center" as const,
   justifyContent: "center" as const,
 };
+const CHAT_AVATAR_SIZE = 40;
+const CHAT_PREVIEW_LINE_HEIGHT = 18;
+const CHAT_CARD_LAYOUT = {
+  flexDirection: "row" as const,
+  alignItems: "center" as const,
+  gap: 12,
+};
+const CHAT_AVATAR_LAYOUT = {
+  width: CHAT_AVATAR_SIZE,
+  height: CHAT_AVATAR_SIZE,
+  alignItems: "center" as const,
+  justifyContent: "center" as const,
+};
+const CHAT_TITLE_ROW_LAYOUT = {
+  flexDirection: "row" as const,
+  alignItems: "center" as const,
+  gap: 8,
+  height: TITLE_LINE_HEIGHT,
+};
+// Two lines whatever they hold, so a status that comes or goes never moves the list.
+const CHAT_PREVIEW_LAYOUT = {
+  flexDirection: "row" as const,
+  alignItems: "flex-end" as const,
+  gap: 8,
+  height: CHAT_PREVIEW_LINE_HEIGHT * 2,
+};
+const CHAT_PREVIEW_TEXT_LAYOUT = {
+  flex: 1,
+  minWidth: 0,
+  height: CHAT_PREVIEW_LINE_HEIGHT * 2,
+  overflow: "hidden" as const,
+};
+const CHAT_TYPING_LAYOUT = {
+  flexDirection: "row" as const,
+  alignItems: "center" as const,
+  gap: 6,
+  height: CHAT_PREVIEW_LINE_HEIGHT,
+};
+const CHAT_QUESTION_LAYOUT = {
+  width: 20,
+  height: 20,
+  alignItems: "center" as const,
+  justifyContent: "center" as const,
+};
+const CHAT_UNREAD_LAYOUT = { width: 10, height: 10, marginBottom: 4 } as const;
 const OPACITY_FULL_STYLE = { opacity: 1 } as const;
 const OPACITY_DIM_STYLE = { opacity: 0.55 } as const;
 /** A row whose environment is checking in. */
@@ -336,6 +404,8 @@ export interface ThreadRowTone {
 }
 
 function buildThemeRowStyles(theme: Theme) {
+  const tinted = (surface: string) =>
+    flattenThemeColor(colorWithAlpha(theme.primary, 0.12), surface);
   const screenTone: ThreadRowTone = {
     foreground: theme.foreground,
     secondary: theme.secondary,
@@ -367,6 +437,9 @@ function buildThemeRowStyles(theme: Theme) {
     // A fill with a corner radius and no clipping, so a row costs no offscreen pass.
     sidebarBg: { background: theme.drawer, cornerRadius: SIDEBAR_ROW_RADIUS },
     sidebarSelectedBg: { background: theme.threadSelected, cornerRadius: SIDEBAR_ROW_RADIUS },
+    // A chat that needs an answer. Opaque, since a swipe shows what lies under the row.
+    screenAskedBg: { background: tinted(theme.screen) },
+    sidebarAskedBg: { background: tinted(theme.drawer), cornerRadius: SIDEBAR_ROW_RADIUS },
     // The swipe view clips only while a swipe is open; this rounds that clip.
     sidebarSwipe: { cornerRadius: SIDEBAR_ROW_RADIUS },
     screenTone,
@@ -699,7 +772,6 @@ function StatusDot({ color }: { color: string }) {
 }
 interface ThreadCardProps {
   readonly iconStatus?: string | null;
-  readonly previewText?: string | null;
   readonly card: ReturnType<typeof threadCardStatus>;
   readonly thread: EnvironmentThreadShell;
   readonly pinned: boolean;
@@ -1060,10 +1132,6 @@ function defaultThreadCard(
           >
             {error.text}
           </Text>
-        ) : props.previewText ? (
-          <Text fontSize={13} color={tone.tertiary} numberOfLines={1} layout={FLEX_ONE_LAYOUT}>
-            {project ? `${project.title} · ${props.previewText}` : props.previewText}
-          </Text>
         ) : context.environmentLabel !== null ? (
           <View layout={ENV_ROW_LAYOUT}>
             {context.machine === undefined ? null : (
@@ -1150,6 +1218,173 @@ function defaultThreadCard(
         )}
       </View>
     </>
+  );
+}
+
+/** The question or approval a chat waits on, in words; its preview until those are here. */
+function AskedText(props: { readonly thread: EnvironmentThreadShell; readonly color: string }) {
+  const { thread } = props;
+  const m = useMessages();
+  const asked = useAtomValue(
+    waitingTextAtom(threadKey({ environmentId: thread.environmentId, threadId: thread.id })),
+  );
+  return (
+    <Text fontSize={14} lineHeight={CHAT_PREVIEW_LINE_HEIGHT} color={props.color} numberOfLines={2}>
+      {asked ?? resolveThreadPreviewText(thread, m) ?? ""}
+    </Text>
+  );
+}
+
+/**
+ * A chat as a messenger lists it: the agent's icon, the title with the time at its end, and two
+ * lines of what it says, asks or does.
+ */
+function chatThreadCard(
+  props: ThreadCardProps & { readonly live: ThreadCardLive; readonly mark: ChatRowMark | null },
+  theme: Theme,
+  m: MessageResolver,
+) {
+  const { thread, context, live, card, mark } = props;
+  const tone = props.tone ?? themeRowStyles(theme).screenTone;
+  const accent = tone.status ?? theme.primaryText;
+  const titleParts = searchTitleParts(thread.title, context.titleQuery);
+  const titleColor = card.muteTitle ? tone.muted : tone.foreground;
+  const titleStyle = thread.titleRegeneration == null ? OPACITY_FULL_STYLE : OPACITY_DIM_STYLE;
+  const pr = threadPrBadge(thread);
+  const provider = threadCardProvider(thread, context);
+  const error = threadCardError(thread, card.status, theme, tone);
+  const text =
+    error?.text ??
+    resolveThreadPreviewText(
+      thread,
+      m,
+      showsStatusText(card.appearance.display) && mark !== "typing",
+    ) ??
+    [provider?.instance.displayName, thread.branch].filter(Boolean).join(" · ");
+  const preview = (numberOfLines: number) => (
+    <Text
+      fontSize={14}
+      lineHeight={CHAT_PREVIEW_LINE_HEIGHT}
+      color={error?.color ?? tone.tertiary}
+      numberOfLines={numberOfLines}
+    >
+      {text}
+    </Text>
+  );
+  return (
+    <View layout={CHAT_CARD_LAYOUT}>
+      <View layout={CHAT_AVATAR_LAYOUT}>
+        {props.projectIconReplacement ??
+          (provider === null ? (
+            <Icon name="robot" size={24} color={tone.muted} />
+          ) : (
+            <View>
+              <ProviderInstanceIcon
+                driver={provider.instance.driverKind}
+                size={28}
+                iconUrl={provider.iconUrl}
+                displayName={provider.instance.displayName}
+                accentColor={provider.instance.accentColor}
+                showBadge={provider.instance.showBadge}
+              />
+              {props.iconStatus ? <StatusDot color={props.iconStatus} /> : null}
+            </View>
+          ))}
+      </View>
+      <View layout={FLEX_ONE_MIN_ZERO_LAYOUT}>
+        <View layout={CHAT_TITLE_ROW_LAYOUT}>
+          <View layout={FLEX_ONE_MIN_ZERO_LAYOUT}>
+            {titleParts === null ? (
+              <Text
+                fontSize={16}
+                lineHeight={TITLE_LINE_HEIGHT}
+                fontWeight={card.muteTitle ? "regular" : "medium"}
+                color={titleColor}
+                numberOfLines={1}
+                {...(TITLE_TEXT_LAYOUT === undefined ? {} : { layout: TITLE_TEXT_LAYOUT })}
+                style={titleStyle}
+              >
+                {thread.title}
+              </Text>
+            ) : (
+              <HighlightedTitle parts={titleParts} color={titleColor} style={titleStyle} />
+            )}
+          </View>
+          {props.hasQueuedMessages ? (
+            <Icon name="tray.and.arrow.up" size={12} color={tone.muted} />
+          ) : null}
+          {props.pinned ? <Icon name="pin" size={11} color={tone.muted} /> : null}
+          {live.hostPressure === null ? null : (
+            <ThreadHostPressureIcon
+              note={live.hostPressure}
+              {...(tone.status === null ? {} : { color: tone.status })}
+            />
+          )}
+          {pr === null ? null : (
+            <Pressable onPress={() => live.onOpenPullRequest(pr)} layout={CHAT_PR_LAYOUT}>
+              <Icon name={pr.icon} size={12} color={prColor(theme, pr)} />
+              <Text fontSize={13} color={prColor(theme, pr)}>
+                {pr.label}
+              </Text>
+            </Pressable>
+          )}
+          <Text fontSize={13} color={tone.status ?? tone.time} numberOfLines={1}>
+            {props.timeLabel}
+          </Text>
+        </View>
+        <View layout={CHAT_PREVIEW_LAYOUT}>
+          <View layout={CHAT_PREVIEW_TEXT_LAYOUT}>
+            {context.searchMatch !== undefined ? (
+              <SearchMatchExcerpt
+                match={context.searchMatch}
+                query={context.searchQuery}
+                fontSize={14}
+                tone={tone}
+              />
+            ) : mark === "typing" ? (
+              <>
+                <View layout={CHAT_TYPING_LAYOUT}>
+                  <TypingDots small color={colorWithAlpha(accent, 0.45)} highlight={accent} />
+                  <Text fontSize={14} color={accent} numberOfLines={1}>
+                    {m(CHAT_TYPING_LABEL)}
+                  </Text>
+                </View>
+                {preview(1)}
+              </>
+            ) : mark === "question" ? (
+              <AskedText thread={thread} color={tone.foreground} />
+            ) : (
+              preview(2)
+            )}
+          </View>
+          {mark === "question" ? (
+            <View
+              layout={CHAT_QUESTION_LAYOUT}
+              style={{ background: theme.primary, cornerRadius: 10 }}
+            >
+              <Text fontSize={13} fontWeight="semibold" color={theme.primaryForeground}>
+                ?
+              </Text>
+            </View>
+          ) : mark === "unread" ? (
+            <View
+              layout={CHAT_UNREAD_LAYOUT}
+              style={{ background: theme.primary, cornerRadius: 5 }}
+            />
+          ) : mark === "badge" && !props.iconStatus && card.appearance.display !== "hidden" ? (
+            renderStatusControl({
+              card,
+              environmentId: thread.environmentId,
+              timeLabel: props.timeLabel,
+              tone,
+              theme,
+              m,
+              onAcknowledgeWoke: live.onAcknowledgeWoke,
+            })
+          ) : null}
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -1615,6 +1850,10 @@ function ThreadListRowView(props: ThreadRowData) {
     inFolder && !context.rowLayout.hidden.some((token) => token.id === "agents")
       ? threadCardProvider(thread, context)
       : null;
+  const isChatCard = showPreviews && variant === "card" && !usesCustomLayout && !outline;
+  const rowMark = isChatCard
+    ? chatRowMark(card.key, { sidebarStatusStyles: styles, sidebarStatusPlacement: placement })
+    : null;
   const iconStatus =
     showStatusOnIcon(placement, card.appearance.display) &&
     !usesCustomLayout &&
@@ -1631,13 +1870,14 @@ function ThreadListRowView(props: ThreadRowData) {
   const replacesProjectIcon =
     selectionMode &&
     !grouped &&
-    project !== null &&
-    (variant === "card"
-      ? !usesCustomLayout ||
-        (["top", "middle", "bottom"] as const).some((line) =>
-          context.rowLayout[line].some((token) => token.id === "projectIcon"),
-        )
-      : !inFolder);
+    (isChatCard ||
+      (project !== null &&
+        (variant === "card"
+          ? !usesCustomLayout ||
+            (["top", "middle", "bottom"] as const).some((line) =>
+              context.rowLayout[line].some((token) => token.id === "projectIcon"),
+            )
+          : !inFolder)));
   const selectionCheckbox = renderSelectionCheckbox(replacesProjectIcon);
   const cardLayout = grouped
     ? sidebarPane
@@ -1674,14 +1914,11 @@ function ThreadListRowView(props: ThreadRowData) {
           ) : null}
         </View>
       ) : (
-        (usesCustomLayout ? threadCardLines : defaultThreadCard)(
+        (isChatCard ? chatThreadCard : usesCustomLayout ? threadCardLines : defaultThreadCard)(
           {
             thread,
             iconStatus,
-            previewText:
-              showPreviews && !usesCustomLayout
-                ? resolveThreadPreviewText(thread, m, showsStatusText(card.appearance.display))
-                : null,
+            mark: rowMark,
             card,
             pinned: item.item.pinned,
             hasQueuedMessages: item.hasQueuedMessages,
@@ -1843,13 +2080,18 @@ function ThreadListRowView(props: ThreadRowData) {
       body
     );
 
+  const asked = rowMark === "question";
   const background = sidebarPane
     ? rowSelected
       ? rowStyles.sidebarSelectedBg
-      : rowStyles.sidebarBg
+      : asked
+        ? rowStyles.sidebarAskedBg
+        : rowStyles.sidebarBg
     : rowSelected
       ? rowStyles.selectedBg
-      : rowStyles.screenBg;
+      : asked
+        ? rowStyles.screenAskedBg
+        : rowStyles.screenBg;
   const rowContent = (
     <>
       {outline?.color ? (
@@ -1871,7 +2113,10 @@ function ThreadListRowView(props: ThreadRowData) {
       {((variant === "card" && !grouped) || item.item.groupEnd === true) &&
       item.showTrailingDivider &&
       !sidebarPane ? (
-        <View layout={DIVIDER_LAYOUT} style={rowStyles.dividerBg} />
+        <View
+          layout={isChatCard ? CHAT_DIVIDER_LAYOUT : DIVIDER_LAYOUT}
+          style={rowStyles.dividerBg}
+        />
       ) : null}
       {props.jumpHint ? <ThreadJumpHintBadge label={props.jumpHint} /> : null}
     </>
@@ -1914,7 +2159,13 @@ function ThreadListRowView(props: ThreadRowData) {
       compact={variant !== "card"}
       resetKey={`${thread.environmentId}:${thread.id}:${variant}:${snoozedRow}:${thread.settledAt}:${thread.unsettledAt}:${thread.snoozedUntil}:${thread.pinnedAt}:${canSwipe}:${customButtons?.primary}:${customButtons?.secondary}`}
       background={
-        sidebarPane ? theme.drawer : context.selected ? theme.splitSelection : theme.screen
+        sidebarPane
+          ? theme.drawer
+          : context.selected
+            ? theme.splitSelection
+            : asked
+              ? rowStyles.screenAskedBg.background
+              : theme.screen
       }
       {...(sidebarPane ? { layout: SIDEBAR_ROW_LAYOUT, style: rowStyles.sidebarSwipe } : {})}
       onAction={(id) => {

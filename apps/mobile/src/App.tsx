@@ -24,6 +24,7 @@ import * as Function from "effect/Function";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { ProjectChipIconRasterizer } from "./native/ProjectChipIconImages";
 import { ThreadArrangementHost } from "./features/threads/ThreadArrangementSheet";
+import { WaitingChatCards } from "./features/threads/WaitingChatCards";
 import * as Dialog from "./components/ui/Dialog";
 import { scopedThreadKey } from "@novnski/client-runtime/environment";
 import { subscribeMovedThreadDrafts } from "@novnski/client-runtime/state/peerLinks";
@@ -392,6 +393,7 @@ function AppContent() {
                   theme={navigationTheme}
                   onStateChange={handleNavigationStateChange}
                 />
+                <WaitingChatCards />
                 <Dialog.Host />
                 <ThreadArrangementHost />
                 <ProjectChipIconRasterizer />

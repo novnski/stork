@@ -1,4 +1,5 @@
 import { createChildThreadApprovalsAtom } from "@novnski/client-runtime/state/thread-requests";
+import { createWaitingChatsAtom } from "@novnski/client-runtime/state/waiting-chats";
 import { useAtomValue } from "@effect/atom-react";
 import {
   type EnvironmentCatalogState,
@@ -97,6 +98,12 @@ export const environmentThreadShells = createEnvironmentThreadShellAtoms({
 });
 export const childThreadApprovalsAtom = createChildThreadApprovalsAtom({
   childThreadInputsAtom: environmentThreadShells.childThreadInputsAtom,
+  pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
+});
+
+export const { waitingChatsAtom, waitingTextAtom } = createWaitingChatsAtom({
+  visibleThreadShellsAtom: environmentThreadShells.visibleThreadShellsAtom,
+  delegatedUnderParentAtom: environmentThreadShells.delegatedUnderParentAtom,
   pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
 });
 

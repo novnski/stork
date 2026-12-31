@@ -8,6 +8,7 @@ import { msg, useGT, useMessages, plural, part as gtPart } from "gt-react";
 import { resolveThreadOrigin } from "@novnski/client-runtime/thread-origin";
 import { useThreadTitle } from "../state/threadTitles";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
+import { PostponedRequests } from "./chat/ComposerRequest";
 import {
   draftRuntimeModeLimitsInstance,
   draftSupportedRuntimeModes,
@@ -1730,6 +1731,9 @@ export default function ChatView(props: ChatViewProps) {
   const onHeldRequestIdsChange = useStableCallback((requestIds: ReadonlySet<string>) => {
     setHeldApprovalRequestIds((current) => (shallow(current, requestIds) ? current : requestIds));
   });
+  const isRequestOpen = (request: { readonly requestId: string } | null) =>
+    request !== null && !heldApprovalRequestIds.has(request.requestId);
+  const requestOpen = isRequestOpen(activePendingUserInput) || isRequestOpen(activePendingApproval);
   // Answering an approval or question on any client resumes quota spending, so include it in the key.
   const usageLimitsKey =
     activeProviderInstanceId === null || (isServerThread && activeThread === undefined)
@@ -2919,6 +2923,7 @@ export default function ChatView(props: ChatViewProps) {
     keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
+    onOpenTurnDiffStable,
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
@@ -4480,6 +4485,7 @@ export default function ChatView(props: ChatViewProps) {
                 if (!event.isPrimary || event.button !== 0) return;
                 lockSelectionDuringTimelineDrag(composerOverlayElement, view);
               }}
+              data-request-open={requestOpen || undefined}
               className="relative flex min-h-0 flex-1 flex-col bg-background"
             >
               <ThreadWorkspaceMutationIdProvider workspace={threadWorkspace}>
@@ -4487,6 +4493,7 @@ export default function ChatView(props: ChatViewProps) {
                   turnNavigationRef={turnNavigationRef}
                   pendingApprovals={pendingApprovals}
                   heldApprovalRequestIds={heldApprovalRequestIds}
+                  approvalsInComposer={workInActivity}
                   respondingRequestIds={respondingRequestIds}
                   onRespondToApproval={onRespondToApprovalStable}
                   canOperateThread={canOperateThread}
@@ -4565,6 +4572,7 @@ export default function ChatView(props: ChatViewProps) {
                   displayThreadKey={displayedTimelineKey}
                   announceTurnStatus={!isProviderSubagent}
                   onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
+                  onOpenTurnDiff={parentPanel ? undefined : onOpenTurnDiffStable}
                   onOpenActivity={
                     parentPanel?.openActivity ??
                     (isServerThread ? addActivitySurfaceStable : undefined)
@@ -4609,6 +4617,7 @@ export default function ChatView(props: ChatViewProps) {
               {showScrollToBottom && !isThreadFindActive && (
                 <ScrollToEndButton
                   bottom={scrollToEndClearance + 4}
+                  threadKey={displayedTimelineKey}
                   summary={scrollToEndSummary}
                   onScrollToEnd={() => scrollToEnd(true)}
                   onDismiss={dismissScrollToBottom}
@@ -4673,6 +4682,7 @@ export default function ChatView(props: ChatViewProps) {
                       threadRef={activeThreadRef}
                       onOpenThread={onOpenRelatedThreadStable}
                     />
+                    <PostponedRequests questions={pendingUserInputs} approvals={pendingApprovals} />
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                         <ComposerSurface.Host
@@ -4798,6 +4808,8 @@ export default function ChatView(props: ChatViewProps) {
                                 environmentUnavailable={activeEnvironmentUnavailableState}
                                 activePendingApproval={activePendingApproval}
                                 pendingApprovals={pendingApprovals}
+                                approvalsInComposer={workInActivity}
+                                onRespondToApproval={onRespondToApprovalStable}
                                 onHeldRequestIdsChange={onHeldRequestIdsChange}
                                 pendingUserInputs={pendingUserInputs}
                                 activePendingIsResponding={activePendingIsResponding}

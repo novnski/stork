@@ -53,6 +53,9 @@ import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { useConnectionsReady, workspaceConnections } from "../../state/workspace";
 import { useEnvironmentShellReadiness, useShellRemovedThread } from "../../state/shell";
 import { restoredNewTaskDraftKey } from "../../state/new-task-draft-key";
+import { mobilePreferencesAtom, showsChatView } from "../../state/preferences";
+import { useNowMinuteMs } from "../../lib/clock";
+import { chatHeaderStatus } from "@novnski/client-runtime/state/chat-header-status";
 import { clearPendingThreadCreationOutcome } from "../../state/pending-thread-creation";
 import { recoverFailedThreadDraft } from "../../state/recover-failed-thread-draft";
 import { useEnvironmentQuery } from "../../state/query";
@@ -702,8 +705,15 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
   );
 }
 
+const CHAT_STATUS_TONES = {
+  live: "accent",
+  attention: "warning",
+  problem: "danger",
+  quiet: "muted",
+} as const;
+
 function ThreadRouteHeader(
-  props: Omit<ComponentProps<typeof ThreadHeader>, "subtitle"> & {
+  props: Omit<ComponentProps<typeof ThreadHeader>, "subtitle" | "context"> & {
     readonly project: EnvironmentProject | null;
     readonly statusLabel: string | null;
     readonly statusAccent: boolean;
@@ -720,13 +730,25 @@ function ThreadRouteHeader(
     ? (scratchProjectDefaultLabel(project, m) ??
       resolveProjectDisplayTitle(project, projects, projectGroupingSettings))
     : null;
-  const subtitle =
-    statusLabel ?? [projectTitle, environmentLabel, originLabel].filter(Boolean).join(" · ");
+  const context = [projectTitle, environmentLabel, originLabel].filter(Boolean).join(" · ");
+  const chatView = useAtomValue(mobilePreferencesAtom, showsChatView);
+  const nowMs = useNowMinuteMs();
+  const chatStatus =
+    chatView && headerProps.thread ? chatHeaderStatus(headerProps.thread, m, nowMs) : null;
+  // The bar grows with its second line, so a chat with nothing to report shows where it is.
+  const chatLabel = chatStatus?.label || context;
+  const [subtitle, subtitleTone] =
+    statusLabel !== null
+      ? ([statusLabel, statusAccent ? "accent" : chatView ? "muted" : undefined] as const)
+      : chatStatus
+        ? ([chatLabel, CHAT_STATUS_TONES[chatStatus.tone]] as const)
+        : ([context, chatView ? "muted" : undefined] as const);
   return (
     <ThreadHeader
       {...headerProps}
+      context={context}
       subtitle={subtitle}
-      subtitleAccent={statusLabel !== null && statusAccent}
+      subtitleTone={subtitleTone}
     />
   );
 }
@@ -788,8 +810,8 @@ function ThreadRouteContent(
       props.inspectorPresentation !== undefined && "onMaximize" in props.inspectorPresentation
         ? (selectedThread?.title ?? null)
         : null,
-    approvalRequestId: requests.activePendingApproval?.requestId ?? null,
-    userInputRequestId: requests.activePendingUserInput?.requestId ?? null,
+    approvalRequestId: requests.waitingApprovalId,
+    userInputRequestId: requests.waitingUserInputId,
     shellRequestId: selectedThread?.source.pendingRuntimeRequest?.id ?? null,
     shellPendingUserInput: selectedThread?.hasPendingUserInput === true,
     working: composer.activeWorkStartedAt !== null || composer.isCompacting,
@@ -1715,6 +1737,7 @@ function ThreadRouteContent(
               }
             : null
         }
+        postponedRequest={requests.postponedRequest}
         activePendingApproval={requests.activePendingApproval}
         activePendingApprovals={requests.activePendingApprovals}
         respondingApprovalId={requests.respondingApprovalId}

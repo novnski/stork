@@ -48,6 +48,7 @@ import {
   type SidebarStatus,
 } from "@novnski/client-runtime/sidebar-status";
 import { SidebarStatusBadge, useSidebarStatusStyle } from "./SidebarStatusBadge";
+import { ChatRowAvatar, ChatRowPreview, useChatRowMark } from "./ChatRowParts";
 import { useClientSettings } from "../../hooks/useSettings";
 import {
   AlarmClockIcon,
@@ -768,7 +769,6 @@ type SidebarThreadRowProps = {
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
-  showChatProject?: boolean;
   variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
@@ -1010,6 +1010,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   );
   const { display: statusDisplay } = useSidebarStatusStyle(topStatus);
   const statusPlacement = useClientSettings((s) => s.sidebarStatusPlacement);
+  const rowMark = useChatRowMark(topStatus);
   const toolCallVisibility = useClientSettings((settings) => settings.toolCallVisibility);
   const shouldRecede = shouldRecedeThreadListRow({
     status,
@@ -1825,7 +1826,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     const controlsTakeRoom = outline && "group-any-hover/sidebar-row:static";
     const comfortableChatRow = !outline && chatLayout;
     const threadPreviewText = comfortableChatRow
-      ? resolveThreadPreviewText(thread, messages, showsStatusText(statusDisplay))
+      ? resolveThreadPreviewText(
+          thread,
+          messages,
+          showsStatusText(statusDisplay) && rowMark !== "typing",
+        )
       : null;
     const harnessStack = resolveThreadProviderStack(thread);
     const activeHarnessEntry =
@@ -1849,6 +1854,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         className={cn(
           "list-none @container/thread-row",
           !outline && skipOffscreenClassName,
+          comfortableChatRow && "[contain-intrinsic-size:auto_--spacing(18.5)]",
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
@@ -1906,7 +1912,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 outline
                   ? "flex flex-col justify-center px-2.5 py-1.5 ps-3"
                   : comfortableChatRow
-                    ? "flex items-center gap-2.5 rounded-xl px-2.5 py-1.5"
+                    ? cn(
+                        "flex items-center gap-2.5 rounded-xl px-2.5 py-1.5",
+                        rowMark === "question" &&
+                          !props.isActive &&
+                          !isSelected &&
+                          "bg-primary/12 hover:bg-primary/18",
+                      )
                     : multiline
                       ? "flex flex-col justify-center px-2 py-1 ps-8"
                       : cn(
@@ -1926,7 +1938,19 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           }
         >
           {comfortableChatRow ? (
-            <span aria-hidden className="relative flex size-8 shrink-0 items-center justify-center">
+            <ChatRowAvatar
+              status={
+                statusOnIcon && topStatus ? (
+                  <ThreadTopStatusLabel
+                    topStatus={topStatus}
+                    status={status}
+                    thread={thread}
+                    compact
+                    showDuration={false}
+                  />
+                ) : null
+              }
+            >
               {activeHarnessEntry && shows("agents") ? (
                 <ProviderInstanceIcon
                   driverKind={activeHarnessEntry.driverKind}
@@ -1946,21 +1970,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ) : (
                 <BotIcon className="size-4 text-muted-foreground" />
               )}
-              {statusOnIcon && topStatus ? (
-                <span
-                  data-sidebar-status-on-icon
-                  className="absolute -right-1 -bottom-1 flex rounded-full bg-sidebar ring-1 ring-sidebar"
-                >
-                  <ThreadTopStatusLabel
-                    topStatus={topStatus}
-                    status={status}
-                    thread={thread}
-                    compact
-                    showDuration={false}
-                  />
-                </span>
-              ) : null}
-            </span>
+            </ChatRowAvatar>
           ) : null}
           {/* `contents` keeps one-line rows a single flex row. */}
           <div
@@ -2074,7 +2084,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         <AlarmClockIcon aria-hidden className="size-3" />
                         <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                       </span>
-                    ) : (pendingSync || comfortableChatRow || inFolder || isWokeStatus) &&
+                    ) : !comfortableChatRow &&
+                      (pendingSync || inFolder || isWokeStatus) &&
                       topStatus &&
                       !statusOnIcon ? (
                       // Folder rows have no status line, so the status takes the time slot.
@@ -2083,7 +2094,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         topStatus={topStatus}
                         status={status}
                         thread={thread}
-                        compact={outline || comfortableChatRow}
+                        compact={outline}
                         showDuration={false}
                         fallbackTime={
                           outline || !shows("time") ? null : (
@@ -2199,46 +2210,32 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {props.sweepAction !== null ? dragDestination : null}
             </div>
             {comfortableChatRow ? (
-              <div className="flex min-h-4 min-w-0 items-center gap-1.5 text-chrome leading-snug text-sidebar-muted-foreground">
-                {props.showChatProject && props.projectDisplayName && shows("projectName") ? (
-                  <>
-                    <bdi className="max-w-[45%] shrink-0 truncate">{props.projectDisplayName}</bdi>
-                    {threadPreviewText ||
-                    (activeHarnessEntry && shows("agents")) ||
-                    (shows("branch") && checkoutThread.branch) ? (
-                      <span aria-hidden className="shrink-0 opacity-60">
-                        ·
-                      </span>
-                    ) : null}
-                  </>
-                ) : null}
-                {threadPreviewText ? (
-                  <span dir={textDirection(threadPreviewText)} className="min-w-0 flex-1 truncate">
-                    {threadPreviewText}
+              <ChatRowPreview
+                threadRef={threadRef}
+                mark={rowMark}
+                text={threadPreviewText}
+                badge={
+                  topStatus && !statusOnIcon ? (
+                    <ThreadTopStatusLabel
+                      topStatus={topStatus}
+                      status={status}
+                      thread={thread}
+                      compact
+                      showDuration={false}
+                    />
+                  ) : null
+                }
+                fallback={
+                  <span className="line-clamp-2">
+                    {[
+                      activeHarnessEntry && shows("agents") ? activeHarnessEntry.displayName : null,
+                      shows("branch") ? checkoutThread.branch : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
-                ) : (
-                  <>
-                    {activeHarnessEntry && shows("agents") ? (
-                      <span className="truncate">{activeHarnessEntry.displayName}</span>
-                    ) : null}
-                    {activeHarnessEntry &&
-                    shows("agents") &&
-                    shows("branch") &&
-                    checkoutThread.branch ? (
-                      <span aria-hidden className="shrink-0 opacity-50">
-                        ·
-                      </span>
-                    ) : null}
-                    {shows("branch") && checkoutThread.branch ? (
-                      <span className="min-w-0 truncate font-mono text-2xs">
-                        {checkoutThread.branch}
-                      </span>
-                    ) : props.projectDisplayName && !inFolder && shows("projectName") ? (
-                      <span className="min-w-0 truncate">{props.projectDisplayName}</span>
-                    ) : null}
-                  </>
-                )}
-              </div>
+                }
+              />
             ) : null}
           </div>
           {!comfortableChatRow && multiline ? metaLine : null}

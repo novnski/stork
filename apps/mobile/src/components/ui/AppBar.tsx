@@ -26,6 +26,7 @@ import {
 } from "../../features/layout/native-mail-search-toolbar";
 import { useAppearancePreferences } from "../../features/settings/appearance/AppearancePreferencesProvider";
 import type { AppBarMenu, AppBarMenuItem, AppBarProps } from "./AppBar.types";
+import { SUBTITLE_TONE_COLORS } from "./appBarSubtitle";
 import type { AppSymbolName } from "./AppSymbol";
 import { useNativeMailSearchToolbar } from "../../native/use-native-mail-search-toolbar";
 import { useControlTheme } from "./useControlTheme";
@@ -201,9 +202,9 @@ export function AppBar(props: AppBarProps) {
             ? titleMenu(props.titleMenu.items, headerId)
             : undefined,
           unstable_headerSubtitle: subtitle || undefined,
-          // Always set, so a header that drops the accent goes back to the system style.
-          headerSubtitleStyle: props.subtitleAccent
-            ? { color: colors["--color-primary-text"], fontSize: 13 }
+          // Always set, so a header that drops the tone goes back to the system style.
+          headerSubtitleStyle: props.subtitleTone
+            ? { color: colors[SUBTITLE_TONE_COLORS[props.subtitleTone]], fontSize: 13 }
             : undefined,
           ...(props.matchSearchSurface
             ? { contentStyle: { backgroundColor: themeVariables["--color-sheet-solid"] } }

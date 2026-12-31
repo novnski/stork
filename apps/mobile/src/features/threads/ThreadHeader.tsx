@@ -28,7 +28,12 @@ import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
 
 import { AppBar } from "../../components/ui/AppBar";
-import type { AppBarAction, AppBarMenu, AppBarMenuItem } from "../../components/ui/AppBar.types";
+import type {
+  AppBarAction,
+  AppBarMenu,
+  AppBarMenuItem,
+  AppBarProps,
+} from "../../components/ui/AppBar.types";
 import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
@@ -45,7 +50,9 @@ export function ThreadHeader(props: {
   readonly thread?: EnvironmentThreadShell;
   readonly title: string;
   readonly subtitle: string;
-  readonly subtitleAccent?: boolean;
+  readonly subtitleTone?: AppBarProps["subtitleTone"];
+  /** The project and machine the thread is on, for its details; else only the machine is named. */
+  readonly context?: string;
   readonly gitControls: ThreadGitControlsProps;
   readonly activityMenu?: AppBarMenu | null;
   readonly onReturnToThread?: () => void;
@@ -75,17 +82,17 @@ export function ThreadHeader(props: {
   const snoozeKey = thread && menu?.snooze ? `${environmentId}:${thread.id}` : null;
   if (customFor !== null && customFor !== snoozeKey) setCustomFor(null);
   const details = gt`Thread details`;
-  const machine = serverConfig?.environment.label ?? props.subtitle;
+  const context = props.context || serverConfig?.environment.label;
   const titleMenu: AppBarMenuItem[] = [
     {
       id: "thread-info",
       title: details,
-      subtitle: machine,
+      subtitle: context,
       icon: "info.circle",
       onPress: () =>
         Dialog.alert(
           details,
-          [props.thread?.title || props.title, machine].filter(Boolean).join("\n\n"),
+          [props.thread?.title || props.title, context].filter(Boolean).join("\n\n"),
         ),
     },
   ];
@@ -183,7 +190,7 @@ export function ThreadHeader(props: {
       title={props.title}
       titleMenu={{ items: titleMenu, paneWidth: panes.contentPaneWidth }}
       subtitle={props.subtitle}
-      subtitleAccent={props.subtitleAccent}
+      subtitleTone={props.subtitleTone}
       onBackToList={goBack}
       backInSplitView={
         props.onReturnToThread

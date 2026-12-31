@@ -55,7 +55,7 @@ import {
   type PendingApproval,
   deriveTimelineEntriesFromVisibleTurnItems,
 } from "../../session-logic";
-import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
+import { ViewedImagesTimelineRow } from "./ViewedImagesTimelineRow";
 import { thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { wordsHast } from "~/markdown/wordsHast";
 import { TimelineRowCtx } from "./timelineRowContext";
@@ -1680,6 +1680,7 @@ describe("MessagesTimeline citations", () => {
         {follow.showScrollToBottom ? (
           <ScrollToEndButton
             summary={null}
+            threadKey={routeThreadKey}
             bottom={4}
             onScrollToEnd={() => follow.scrollToEnd(true)}
           />

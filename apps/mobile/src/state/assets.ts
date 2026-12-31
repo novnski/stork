@@ -81,12 +81,7 @@ export function useImageAssetUrlState(
   return state._tag === "Success" ? state : (next?.state ?? state);
 }
 
-function useDerivedAssetUrlState(
-  environmentId: EnvironmentId | null,
-  resource: AssetResource | null,
-  revision: string | null | undefined,
-  requiresConnection: boolean,
-): AssetUrlState {
+function useFileReadAccess(environmentId: EnvironmentId | null) {
   const fileAccessSession = useEnvironmentQuery(
     environmentId === null ? null : environmentSession.sessionStateAtom(environmentId),
   );
@@ -101,9 +96,18 @@ function useDerivedAssetUrlState(
     },
     messages,
   );
+  return { fileAccess, connectionPhase: fileEnvironment.connection?.phase ?? "available" };
+}
+
+function useDerivedAssetUrlState(
+  environmentId: EnvironmentId | null,
+  resource: AssetResource | null,
+  revision: string | null | undefined,
+  requiresConnection: boolean,
+): AssetUrlState {
+  const { fileAccess, connectionPhase } = useFileReadAccess(environmentId);
   const blocked = blockedAssetUrlState(resource, fileAccess);
   const preparedConnection = usePreparedConnection(environmentId);
-  const connectionPhase = fileEnvironment.connection?.phase ?? "available";
   const result = useAtomValue(
     blocked !== null || environmentId === null || resource === null
       ? EMPTY_ASSET_URL_ATOM
@@ -122,6 +126,48 @@ function useDerivedAssetUrlState(
     requiresConnection,
     shared: shared._tag === "Failure" && result.waiting ? { _tag: "Loading" } : shared,
   });
+}
+
+interface RefusedAssetsKey {
+  readonly environmentId: EnvironmentId;
+  readonly resources: ReadonlyArray<AssetResource>;
+  readonly revision: string | null | undefined;
+}
+
+// The same URL atoms the images themselves read, so asking costs no request of its own.
+const refusedAssetsAtom = Atom.family(({ environmentId, resources, revision }: RefusedAssetsKey) =>
+  Atom.make((get) =>
+    resources
+      .flatMap((resource, index) => {
+        const target = { environmentId, input: { resource } };
+        const result = get(
+          revision === undefined || resource._tag !== "media-file"
+            ? assetEnvironment.createUrl(target)
+            : revisionedAssetUrl({ ...target, revision }),
+        );
+        return AsyncResult.isFailure(result) && !result.waiting ? [index] : [];
+      })
+      .join(","),
+  ).pipe(Atom.withLabel("mobile:refused-assets")),
+);
+const NOTHING_REFUSED_ATOM = Atom.make("").pipe(Atom.withLabel("mobile:refused-assets:none"));
+
+/** Which of `resources` the host will not serve, such as files deleted since. */
+export function useRefusedAssets(
+  environmentId: EnvironmentId,
+  resources: ReadonlyArray<AssetResource>,
+  /** What `useImageAssetUrlState` gets for the host files among them. */
+  revision?: string | null,
+): ReadonlySet<number> {
+  const connected = usePreparedConnection(environmentId)._tag === "Some";
+  const { fileAccess } = useFileReadAccess(environmentId);
+  // Without a connection or file access every request fails, which says nothing about the files.
+  const refused = useAtomValue(
+    connected && fileAccess.canReadFiles
+      ? refusedAssetsAtom({ environmentId, resources, revision })
+      : NOTHING_REFUSED_ATOM,
+  );
+  return new Set(refused === "" ? [] : refused.split(",").map(Number));
 }
 
 export function useAssetUrl(

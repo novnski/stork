@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { withUniwind } from "uniwind";
+import { useAtomValue } from "@effect/atom-react";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -24,6 +25,7 @@ import { ControlPill } from "../../components/ui/ControlPill";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import { BrowserPreviewButton } from "../browser/browser-preview-button";
 import { DevicePreviewButton } from "../devices/device-preview-button";
+import { newMessagesBelowAtom } from "./newMessages";
 import type { FloatingStatusAction, FloatingWorkingStatus } from "./floating-working-status";
 import { SubagentPillAvatar } from "./SubagentRow";
 import { ShimmeringWorkContent } from "./thread-work-log";
@@ -69,6 +71,8 @@ export function FloatingWorkingControl(props: {
   readonly extensionStatus?: { readonly label: string; readonly onPress: () => void } | null;
   readonly devicePreview: { readonly count: number; readonly onPress: () => void } | null;
   readonly browserPreview: { readonly count: number; readonly onPress: () => void } | null;
+  /** The open chat, whose unread agent messages the scroll button counts. */
+  readonly threadKey: string;
   readonly showScrollToEnd: boolean;
   readonly onScrollToEnd: () => void;
   readonly agents: SubagentPillSegment | null;
@@ -78,6 +82,17 @@ export function FloatingWorkingControl(props: {
   readonly lift?: SharedValue<number>;
 }) {
   const gt = useGT();
+  const newMessages = useAtomValue(newMessagesBelowAtom(props.threadKey));
+  const scrollToEndLabel =
+    newMessages === 0
+      ? gt`Scroll to end`
+      : gt`${plural(
+          { count: newMessages },
+          {
+            one: part`Scroll to end, ${{ count: newMessages }} new message`,
+            other: part`Scroll to end, ${{ count: newMessages }} new messages`,
+          },
+        )}`;
   const { width: windowWidth } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [overlayWidth, setOverlayWidth] = useState(windowWidth);
@@ -332,81 +347,108 @@ export function FloatingWorkingControl(props: {
       entering={useGlass || extensionOnly || reducedMotion ? undefined : CONTROL_ENTERING}
       exiting={useGlass || extensionOnly || reducedMotion ? undefined : CONTROL_EXITING}
     >
-      {hasCapsule && useGlass ? (
-        <UniwindGlassContainer
-          spacing={GLASS_MERGE_SPACING}
-          pointerEvents="box-none"
-          className="flex-row items-center gap-4"
-        >
-          {/* No overflow-hidden on interactive GlassView: clipsToBounds clips UIKit's interactive glass highlight inside the expanding rim. */}
-          <AnimatedGlassView
+      {/* Hugs the row, which the scroll button ends. The badge stays outside the glass, whose shape
+          would cut it. */}
+      <View pointerEvents="box-none">
+        {hasCapsule && useGlass ? (
+          <UniwindGlassContainer
+            spacing={GLASS_MERGE_SPACING}
+            pointerEvents="box-none"
+            className="flex-row items-center gap-4"
+          >
+            {/* No overflow-hidden on interactive GlassView: clipsToBounds clips UIKit's interactive glass highlight inside the expanding rim. */}
+            <AnimatedGlassView
+              colorScheme={props.colorScheme}
+              glassEffectStyle="regular"
+              isInteractive={capsuleInteractive}
+              pointerEvents={capsuleInteractive ? "box-none" : "none"}
+              className="h-11 items-center justify-center rounded-full"
+              style={capsuleStyle}
+            >
+              {capsuleContent}
+            </AnimatedGlassView>
+
+            <AnimatedGlassView
+              colorScheme={props.colorScheme}
+              glassEffectStyle={{
+                style: props.showScrollToEnd ? "regular" : "none",
+                animate: true,
+              }}
+              isInteractive
+              pointerEvents={props.showScrollToEnd ? "auto" : "none"}
+              accessibilityElementsHidden={!props.showScrollToEnd}
+              importantForAccessibility={props.showScrollToEnd ? "auto" : "no-hide-descendants"}
+              className="h-11 w-11 items-center justify-center rounded-full"
+              style={arrowTransformStyle}
+            >
+              <Animated.View style={arrowContentStyle}>
+                <ScrollToEndButton
+                  label={scrollToEndLabel}
+                  disabled={!props.showScrollToEnd}
+                  onPress={props.onScrollToEnd}
+                />
+              </Animated.View>
+            </AnimatedGlassView>
+          </UniwindGlassContainer>
+        ) : hasCapsule ? (
+          <View pointerEvents="box-none" className="flex-row items-center gap-4">
+            <Animated.View
+              pointerEvents={capsuleInteractive ? "box-none" : "none"}
+              className="h-11 items-center justify-center overflow-hidden rounded-full border border-border bg-glass-fallback shadow-md shadow-black/10"
+              style={capsuleStyle}
+            >
+              {capsuleContent}
+            </Animated.View>
+
+            <Animated.View
+              pointerEvents={props.showScrollToEnd ? "auto" : "none"}
+              accessibilityElementsHidden={!props.showScrollToEnd}
+              importantForAccessibility={props.showScrollToEnd ? "auto" : "no-hide-descendants"}
+              style={[arrowTransformStyle, arrowContentStyle]}
+            >
+              <ControlPill
+                accessibilityLabel={scrollToEndLabel}
+                className="h-11 w-11 android:h-11 android:w-11 border border-border bg-glass-fallback shadow-md shadow-black/10"
+                disabled={!props.showScrollToEnd}
+                icon={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
+                onPress={props.onScrollToEnd}
+              />
+            </Animated.View>
+          </View>
+        ) : NATIVE_LIQUID_GLASS_SUPPORTED ? (
+          <UniwindGlassView
             colorScheme={props.colorScheme}
             glassEffectStyle="regular"
-            isInteractive={capsuleInteractive}
-            pointerEvents={capsuleInteractive ? "box-none" : "none"}
-            className="h-11 items-center justify-center rounded-full"
-            style={capsuleStyle}
-          >
-            {capsuleContent}
-          </AnimatedGlassView>
-
-          <AnimatedGlassView
-            colorScheme={props.colorScheme}
-            glassEffectStyle={{ style: props.showScrollToEnd ? "regular" : "none", animate: true }}
             isInteractive
-            pointerEvents={props.showScrollToEnd ? "auto" : "none"}
-            accessibilityElementsHidden={!props.showScrollToEnd}
-            importantForAccessibility={props.showScrollToEnd ? "auto" : "no-hide-descendants"}
             className="h-11 w-11 items-center justify-center rounded-full"
-            style={arrowTransformStyle}
           >
-            <Animated.View style={arrowContentStyle}>
-              <ScrollToEndButton disabled={!props.showScrollToEnd} onPress={props.onScrollToEnd} />
-            </Animated.View>
-          </AnimatedGlassView>
-        </UniwindGlassContainer>
-      ) : hasCapsule ? (
-        <View pointerEvents="box-none" className="flex-row items-center gap-4">
+            <ScrollToEndButton label={scrollToEndLabel} onPress={props.onScrollToEnd} />
+          </UniwindGlassView>
+        ) : (
+          <ControlPill
+            accessibilityLabel={scrollToEndLabel}
+            className="h-11 w-11 android:h-11 android:w-11 border border-border bg-glass-fallback shadow-md shadow-black/10"
+            icon={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
+            onPress={props.onScrollToEnd}
+          />
+        )}
+        {props.showScrollToEnd && newMessages > 0 ? (
           <Animated.View
-            pointerEvents={capsuleInteractive ? "box-none" : "none"}
-            className="h-11 items-center justify-center overflow-hidden rounded-full border border-border bg-glass-fallback shadow-md shadow-black/10"
-            style={capsuleStyle}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="absolute -top-2 right-0 h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5"
+            style={hasCapsule ? [arrowTransformStyle, arrowContentStyle] : undefined}
           >
-            {capsuleContent}
+            <Text
+              className="font-acvila-semibold text-2xs tabular-nums text-primary-foreground"
+              allowFontScaling={false}
+            >
+              {newMessages > 99 ? "99+" : newMessages}
+            </Text>
           </Animated.View>
-
-          <Animated.View
-            pointerEvents={props.showScrollToEnd ? "auto" : "none"}
-            accessibilityElementsHidden={!props.showScrollToEnd}
-            importantForAccessibility={props.showScrollToEnd ? "auto" : "no-hide-descendants"}
-            style={[arrowTransformStyle, arrowContentStyle]}
-          >
-            <ControlPill
-              accessibilityLabel={gt`Scroll to end`}
-              className="h-11 w-11 android:h-11 android:w-11 border border-border bg-glass-fallback shadow-md shadow-black/10"
-              disabled={!props.showScrollToEnd}
-              icon={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
-              onPress={props.onScrollToEnd}
-            />
-          </Animated.View>
-        </View>
-      ) : NATIVE_LIQUID_GLASS_SUPPORTED ? (
-        <UniwindGlassView
-          colorScheme={props.colorScheme}
-          glassEffectStyle="regular"
-          isInteractive
-          className="h-11 w-11 items-center justify-center rounded-full"
-        >
-          <ScrollToEndButton onPress={props.onScrollToEnd} />
-        </UniwindGlassView>
-      ) : (
-        <ControlPill
-          accessibilityLabel={gt`Scroll to end`}
-          className="h-11 w-11 android:h-11 android:w-11 border border-border bg-glass-fallback shadow-md shadow-black/10"
-          icon={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
-          onPress={props.onScrollToEnd}
-        />
-      )}
+        ) : null}
+      </View>
     </Animated.View>
   );
 }
@@ -595,11 +637,14 @@ function StatusLabelRow(props: {
   );
 }
 
-function ScrollToEndButton(props: { readonly disabled?: boolean; readonly onPress: () => void }) {
-  const gt = useGT();
+function ScrollToEndButton(props: {
+  readonly label: string;
+  readonly disabled?: boolean;
+  readonly onPress: () => void;
+}) {
   return (
     <ControlPill
-      accessibilityLabel={gt`Scroll to end`}
+      accessibilityLabel={props.label}
       className="h-11 w-11 bg-transparent"
       disabled={props.disabled}
       icon={{ ios: "chevron.down", android: "keyboard_arrow_down" }}

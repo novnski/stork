@@ -24,6 +24,7 @@ import type { MediaActionsSource } from "../../lib/mediaActionsSource";
 import { useImageAssetUrlState } from "../../state/assets";
 import { WorkspaceMutationIdContext } from "./workspaceMutationIdContext";
 import { ZoomableImagePressable } from "./ZoomableImagePressable";
+import { cn } from "../../lib/cn";
 import { filePreviewSourceIdentifier } from "../../lib/filePreviewGallery";
 import {
   decodeDataUriComponent,
@@ -122,9 +123,14 @@ export function ThreadMarkdownImageView(props: {
   readonly alt: string | null;
   readonly knownSize?: { readonly width: number; readonly height: number } | undefined;
   readonly format?: "svg";
+  /** Fills this frame from the image's top, as one tile of an album. */
+  readonly tile?: ImageSize | undefined;
+  /** Shows `alt` below the image; on unless the caller names the image itself. */
+  readonly caption?: boolean;
   readonly actionsSource?: MediaActionsSource;
   readonly onPressPreview: (source: FilePreviewSource) => void;
 }) {
+  const { tile } = props;
   const gt = useGT();
   const withGallery = useFilePreviewGallery();
   const sourceIdentifier = useId();
@@ -162,7 +168,9 @@ export function ThreadMarkdownImageView(props: {
     AsyncResult.isFailure(svg);
   const placeholderWidth: ViewStyle["width"] =
     availableWidth > 0 ? Math.min(availableWidth, MARKDOWN_IMAGE_MAX_WIDTH) : "100%";
-  const frameStyle: ViewStyle = displaySize ?? { width: placeholderWidth, aspectRatio: 16 / 9 };
+  const frameStyle: ViewStyle = tile ??
+    displaySize ?? { width: placeholderWidth, aspectRatio: 16 / 9 };
+  const frameClassName = tile ? "bg-md-code-bg" : "rounded-[10px] bg-md-code-bg";
 
   return (
     <View
@@ -177,7 +185,7 @@ export function ThreadMarkdownImageView(props: {
             accessibilityHint={
               mediaActions.actions.length > 0 ? gt`Touch and hold for media actions` : undefined
             }
-            className="items-center justify-center rounded-[10px] bg-md-code-bg"
+            className={cn("items-center justify-center", frameClassName)}
             style={frameStyle}
           >
             {failed ? (
@@ -213,15 +221,16 @@ export function ThreadMarkdownImageView(props: {
                     }),
                   )
                 }
-                className="overflow-hidden rounded-[10px] bg-md-code-bg"
+                className={cn("overflow-hidden", frameClassName)}
                 style={{ alignSelf: "flex-start", ...frameStyle }}
               >
                 {props.format === "svg" ? (
-                  <ThreadMarkdownSvg ast={svgDocument?.ast ?? null} />
+                  <ThreadMarkdownSvg ast={svgDocument?.ast ?? null} covers={tile !== undefined} />
                 ) : (
                   <ThreadMarkdownImageRequest
                     uri={props.uri}
                     cacheKey={props.cacheKey}
+                    covers={tile !== undefined}
                     onLoad={(size) =>
                       // Only the first decode counts: later loads report the bitmap
                       // downsampled for the current frame (969 vs 970 wide), so keeping
@@ -240,7 +249,7 @@ export function ThreadMarkdownImageView(props: {
           </PresentationSource>
         </GalleryPresentationSource>
       )}
-      {props.alt ? (
+      {props.alt && props.caption !== false ? (
         <Text selectable className="text-xs text-foreground-muted">
           {props.alt}
         </Text>
@@ -267,6 +276,7 @@ function GalleryPresentationSource(props: {
 function ThreadMarkdownImageRequest(props: {
   readonly uri: string;
   readonly cacheKey: string | undefined;
+  readonly covers: boolean;
   readonly onLoad: (sourceSize: ImageSize) => void;
   readonly onError: () => void;
 }) {
@@ -276,7 +286,8 @@ function ThreadMarkdownImageRequest(props: {
     <>
       <Image
         source={{ uri: props.uri, cacheKey: props.cacheKey }}
-        contentFit="contain"
+        contentFit={props.covers ? "cover" : "contain"}
+        contentPosition={props.covers ? "top" : "center"}
         cachePolicy="memory-disk"
         accessible={false}
         onLoad={(event) => {
@@ -304,11 +315,19 @@ function ThreadMarkdownImageLoading() {
   );
 }
 
-function ThreadMarkdownSvg(props: { readonly ast: JsxAST | null }) {
+function ThreadMarkdownSvg(props: { readonly ast: JsxAST | null; readonly covers: boolean }) {
   return props.ast === null ? (
     <ThreadMarkdownImageLoading />
   ) : (
-    <SvgAst ast={props.ast} override={{ width: "100%", height: "100%", accessible: false }} />
+    <SvgAst
+      ast={props.ast}
+      override={{
+        width: "100%",
+        height: "100%",
+        accessible: false,
+        ...(props.covers ? { preserveAspectRatio: "xMidYMin slice" } : {}),
+      }}
+    />
   );
 }
 
@@ -321,6 +340,8 @@ export function ThreadMarkdownImage(props: {
   readonly alt: string | null;
   /** The size its message recorded, used until the asset URL brings the file's own. */
   readonly storedSize?: { readonly width: number; readonly height: number } | undefined;
+  readonly tile?: ImageSize | undefined;
+  readonly caption?: boolean;
   readonly srcFragment?: string;
   readonly actionsSource?: MediaActionsSource;
   readonly onPressPreview: (source: FilePreviewSource) => void;
@@ -376,6 +397,8 @@ export function ThreadMarkdownImage(props: {
           : undefined
       }
       alt={props.alt}
+      tile={props.tile}
+      caption={props.caption}
       actionsSource={props.actionsSource}
       onPressPreview={(source) => {
         const { uri: _uri, ...rest } = source as FilePreviewSource & { uri?: string };

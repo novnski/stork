@@ -99,6 +99,38 @@ export function sidebarStatusStyle(
   return { display, animation: busy ? (settings.sidebarWorkingAnimation ?? "none") : "none" };
 }
 
+/** How a chat row shows a status: its own mark, or the badge the user styled for it. */
+export type ChatRowMark = "typing" | "question" | "unread" | "badge";
+
+export function chatRowMark(
+  key: SidebarStatus | null,
+  settings: StatusPreferences,
+): ChatRowMark | null {
+  if (key === null) return null;
+  const { display, animation } = sidebarStatusStyle(key, settings);
+  const restyled =
+    settings.sidebarStatusStyles?.[key] !== undefined ||
+    settings.sidebarStatusPlacement === "icon" ||
+    display !== "icon-and-text" ||
+    animation !== "none";
+  if (restyled) return "badge";
+  switch (key) {
+    case "working":
+    case "goal":
+    case "preparing":
+      return "typing";
+    case "input":
+    case "approval":
+    case "request":
+    case "action":
+      return "question";
+    case "done":
+      return "unread";
+    default:
+      return "badge";
+  }
+}
+
 export function showStatusOnIcon(
   placement: SidebarStatusPlacement | undefined,
   display: SidebarStatusDisplay,

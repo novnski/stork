@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 import type { ColorValue, TextInputInstance } from "react-native";
 import type { AppSymbolName } from "./AppSymbol";
+import type { AppBarSubtitleTone } from "./appBarSubtitle";
 
 export interface AppBarAction {
   readonly accessibilityLabel: string;
@@ -88,8 +89,7 @@ export interface AppBarProps {
   /** Android: replaces the title text, such as the brand title. iOS ignores it. */
   readonly titleContent?: ReactNode;
   readonly subtitle?: string | null;
-  /** Draws the subtitle in the accent color. */
-  readonly subtitleAccent?: boolean;
+  readonly subtitleTone?: AppBarSubtitleTone | undefined;
   readonly actions?: ReadonlyArray<AppBarAction>;
   /**
    * Pull-to-refresh is the gesture on both platforms. Android also lists this in the overflow

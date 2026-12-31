@@ -26,6 +26,77 @@ const APPROVAL_PRESENTATION = {
   "mcp-elicitation": { label: msg("App access approval"), detailLabel: msg("App access request") },
 } satisfies Record<PendingApproval["requestKind"], { label: string; detailLabel: string | Msg }>;
 
+/** What an approval lets run, where, and why the agent asks. */
+export function ApprovalRequestDetails({
+  approval,
+  checkout,
+}: {
+  readonly approval: PendingApproval;
+  readonly checkout: string | undefined;
+}) {
+  const m = useMessages();
+  const presentation = APPROVAL_PRESENTATION[approval.requestKind];
+  const { pushHooks } = approval;
+  return (
+    <>
+      <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-background px-2.5 py-2">
+        {pushHooks ? (
+          <>
+            <span className="block min-w-0 text-foreground select-text! wrap-anywhere">
+              {m(PUSH_HOOKS_APPROVAL_QUESTION)}
+            </span>
+            <PushHooksApprovalDetails pushHooks={pushHooks} />
+          </>
+        ) : (
+          <ApprovalText
+            text={approval.detail || m(presentation.label)}
+            label={m(presentation.detailLabel)}
+            {...(approval.requestKind === "command"
+              ? {}
+              : { className: "font-sans text-muted-foreground" })}
+          />
+        )}
+      </div>
+      {checkout &&
+      !pushHooks &&
+      (approval.requestKind === "command" || approval.requestKind.startsWith("file-")) ? (
+        <p className="select-text text-muted-foreground wrap-anywhere">
+          <T>Checkout</T> · <bdi className="font-mono">{checkout}</bdi>
+        </p>
+      ) : null}
+      {approval.reason ? (
+        <p className="text-muted-foreground select-text wrap-anywhere">{approval.reason}</p>
+      ) : null}
+    </>
+  );
+}
+
+export const approvalLabel = (approval: PendingApproval) =>
+  approval.pushHooks
+    ? PUSH_HOOKS_APPROVAL_LABEL
+    : APPROVAL_PRESENTATION[approval.requestKind].label;
+
+/** Why Acvila asks although the thread runs with full access. */
+export function ApprovalOverrideReason({ approval }: { readonly approval: PendingApproval }) {
+  const m = useMessages();
+  if (!approval.fullAccessOverride) return null;
+  return (
+    <Popover>
+      <PopoverTrigger openOnHover render={<InlineButton tone="muted" />}>
+        {m(FULL_ACCESS_OVERRIDE_QUESTION)}
+      </PopoverTrigger>
+      <PopoverPopup
+        aria-label={m(FULL_ACCESS_OVERRIDE_QUESTION)}
+        tooltipStyle
+        side="top"
+        className="max-w-[min(22rem,calc(100vw-2rem))] whitespace-normal"
+      >
+        {fullAccessOverrideExplanation(approval.fullAccessOverride, m)}
+      </PopoverPopup>
+    </Popover>
+  );
+}
+
 /** A pending approval as one card: what is asked, the request itself, then the answers. */
 export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalRow({
   approval,
@@ -40,10 +111,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
     markdownCwd,
   } = use(TimelineRowCtx);
   const m = useMessages();
-  const presentation = APPROVAL_PRESENTATION[approval.requestKind];
-  // Acvila's own question reads as the app asking: a plain sentence, then what it names.
-  const { pushHooks } = approval;
-  const label = pushHooks ? PUSH_HOOKS_APPROVAL_LABEL : presentation.label;
+  const label = approvalLabel(approval);
   const canRespond = approval.responseCapability === "live";
   return (
     <div
@@ -66,50 +134,11 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
         </div>
         {approval.fullAccessOverride ? (
           <span className="ms-auto">
-            <Popover>
-              <PopoverTrigger openOnHover render={<InlineButton tone="muted" />}>
-                {m(FULL_ACCESS_OVERRIDE_QUESTION)}
-              </PopoverTrigger>
-              <PopoverPopup
-                aria-label={m(FULL_ACCESS_OVERRIDE_QUESTION)}
-                tooltipStyle
-                side="top"
-                className="max-w-[min(22rem,calc(100vw-2rem))] whitespace-normal"
-              >
-                {fullAccessOverrideExplanation(approval.fullAccessOverride, m)}
-              </PopoverPopup>
-            </Popover>
+            <ApprovalOverrideReason approval={approval} />
           </span>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-background px-2.5 py-2">
-        {pushHooks ? (
-          <>
-            <span className="block min-w-0 text-foreground select-text! wrap-anywhere">
-              {m(PUSH_HOOKS_APPROVAL_QUESTION)}
-            </span>
-            <PushHooksApprovalDetails pushHooks={pushHooks} />
-          </>
-        ) : (
-          <ApprovalText
-            text={approval.detail || m(presentation.label)}
-            label={m(presentation.detailLabel)}
-            {...(approval.requestKind === "command"
-              ? {}
-              : { className: "font-sans text-muted-foreground" })}
-          />
-        )}
-      </div>
-      {markdownCwd &&
-      !pushHooks &&
-      (approval.requestKind === "command" || approval.requestKind.startsWith("file-")) ? (
-        <p className="select-text text-muted-foreground wrap-anywhere">
-          <T>Checkout</T> · <bdi className="font-mono">{markdownCwd}</bdi>
-        </p>
-      ) : null}
-      {approval.reason ? (
-        <p className="text-muted-foreground select-text wrap-anywhere">{approval.reason}</p>
-      ) : null}
+      <ApprovalRequestDetails approval={approval} checkout={markdownCwd} />
       {canRespond ? (
         onRespondToApproval ? (
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">

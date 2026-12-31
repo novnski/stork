@@ -21,6 +21,8 @@ interface ComposerPendingApprovalActionsProps {
   isResponding: boolean;
   canRespond: boolean;
   disabled?: boolean;
+  /** Shares the row between the answers, for the composer. */
+  large?: boolean;
   options?: ReadonlyArray<ProviderApprovalOption> | undefined;
   onRespondToApproval: (
     requestId: RuntimeRequestId,
@@ -50,6 +52,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
   isResponding,
   canRespond,
   disabled = false,
+  large = false,
   options: providerOptions,
   onRespondToApproval,
 }: ComposerPendingApprovalActionsProps) {
@@ -92,8 +95,9 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
           <Button
             key={option.decision}
             {...buttonProps}
-            size="sm-multiline"
+            size={large ? "multiline" : "sm-multiline"}
             variant={option.decision === "accept" ? "default" : "outline"}
+            {...(large ? { className: "flex-1" } : {})}
           >
             {content}
           </Button>
@@ -109,7 +113,11 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
           <MenuTrigger
             disabled={disabled || isResponding || !canRespond}
             render={
-              <Button size="icon-sm" variant="outline" aria-label={gt`More approval options`} />
+              <Button
+                size={large ? "icon" : "icon-sm"}
+                variant="outline"
+                aria-label={gt`More approval options`}
+              />
             }
           >
             <EllipsisIcon />

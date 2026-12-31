@@ -36,6 +36,7 @@ import {
 } from "../../timestampFormat";
 import { readEnvironmentThreadsWithFamily, readThreadTurnItems } from "../../state/entities";
 import { useV2ItemSupport } from "../../state/v2ItemSupport";
+import { TurnReceipt } from "./TurnReceipt";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
 import {
   agentBubbleCornerClassName,
@@ -151,6 +152,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
               mediaSizes={row.message.mediaSizes}
             />
           </AssistantCitationSource>
+          {row.receipt ? <TurnReceipt receipt={row.receipt} /> : null}
         </div>
         {!row.showAssistantMeta &&
         !row.assistantMetaBelow &&

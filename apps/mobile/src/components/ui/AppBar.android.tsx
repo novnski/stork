@@ -19,6 +19,7 @@ import { Button } from "./Button";
 import { SearchField } from "./SearchField";
 import { findAppBarMenuItem, menuActionsFromAppBarItems } from "./menuActionItems";
 import type { AppBarMenuItem, AppBarProps, AppBarSearch } from "./AppBar.types";
+import { SUBTITLE_TONE_COLORS } from "./appBarSubtitle";
 import { useHasWorkspaceAppBar, WorkspaceAppBar } from "./WorkspaceAppBar.android";
 
 export const listSearchMode = "collapsible";
@@ -178,7 +179,7 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
         <AppText
           textRole="label"
           numberOfLines={1}
-          className={props.subtitleAccent ? "text-primary-text" : "text-foreground-muted"}
+          style={{ color: themeVariables[SUBTITLE_TONE_COLORS[props.subtitleTone ?? "muted"]] }}
         >
           {props.subtitle}
         </AppText>
@@ -228,7 +229,7 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
       title={props.title}
       titleContent={titleContent}
       subtitle={props.subtitle}
-      subtitleAccent={props.subtitleAccent}
+      subtitleTone={props.subtitleTone}
       onBack={props.onClose ? undefined : props.onBack}
       leading={
         (props.onClose ? (

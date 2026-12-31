@@ -82,6 +82,8 @@ Mobile cannot start a thread in a group, drag threads, or add several selected t
 
 In **All**, questions, approvals, unread replies and work in progress appear under **Priority**. Use the sliders beside the section heading on web and desktop or the **Priority** menu on mobile to choose what goes there. Other active chats stay in **Recent**. Pinned chats keep their place above the list.
 
+A chat with a new reply shows a dot, and a chat whose agent is working says **typing…**. A chat that waits for you is tinted and shows its question.
+
 Choose **Needs you** to focus on questions, approvals and unread replies across your selected projects. Reading a reply clears its count. A question or approval stays on the list until you respond. Snoozed and settled chats stay out of this view.
 
 The chat you have open keeps its place in the list while you read, answer or wait for it. It moves to where it now belongs once you open another chat.

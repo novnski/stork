@@ -509,7 +509,7 @@ function AutomationMessageRow({
 
   return (
     <div className="group flex flex-col items-end gap-1" data-user-message-attribution="automation">
-      {ctx.chatMode ? null : <UserMessageDeliveryMarker row={row} />}
+      <UserMessageDeliveryMarker row={row} />
       <div
         className={cn(
           "min-w-0 max-w-[80%] rounded-3xl bg-message text-message-foreground ring-1 ring-inset ring-black/6 dark:ring-white/10",
@@ -1203,7 +1203,7 @@ function UserTimelineRow({
           <GuestMessageName name={userMessage.guestName} />
         </div>
       ) : null}
-      <UserMessageDeliveryMarker row={row} />
+      {ctx.chatMode ? null : <UserMessageDeliveryMarker row={row} />}
       {mediaAboveText ? (
         <div className="flex max-w-[80%] justify-end">
           {/* The heading leads the media so screen readers reach it before the images. */}

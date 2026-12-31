@@ -153,6 +153,7 @@ export function ReadOnlyThreadTimeline(props: {
         {follow.showScrollToBottom ? (
           <ScrollToEndButton
             summary={null}
+            threadKey={threadKey}
             bottom={4}
             onScrollToEnd={scrollToEnd}
             onDismiss={follow.dismissScrollToBottom}
