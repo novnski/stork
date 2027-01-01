@@ -133,6 +133,7 @@ export default defineConfig({
       outExtensions: () => ({ js: ".cjs" }),
       entry: [
         "src/backend/DesktopBackendRecoveryWorker.ts",
+        "src/backend/PersonalAccessWorker.ts",
         "src/electron/WindowsForegroundFocusWorker.ts",
         "src/snapShot/GlobalShiftShortcutWorker.ts",
         "src/snapShot/RegionSnapShotWorker.ts",

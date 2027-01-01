@@ -374,6 +374,12 @@ describe("PersonalAccess", () => {
               if (command.args[0] === "--version") {
                 return makeHandle({ output: "1.4.0\n" });
               }
+              expect(command.options.extendEnv).not.toBe(true);
+              expect(command.options.env).toBeDefined();
+              expect(command.options.env?.CLOUDFLARE_API_TOKEN).toBeUndefined();
+              if (command.args[1] !== "create") {
+                expect(command.args.slice(-2)).toEqual(["--profile", "acvila"]);
+              }
               if (command.args[0] === "auth" && command.args[1] === "whoami") {
                 return makeHandle({
                   output: JSON.stringify(
@@ -383,7 +389,20 @@ describe("PersonalAccess", () => {
                   ),
                 });
               }
-              if (command.args[0] === "auth" && command.args[1] === "login") {
+              if (command.args[0] === "auth" && command.args[1] === "create") {
+                expect(command.args.slice(2)).toEqual([
+                  "acvila",
+                  "--browser",
+                  "--device",
+                  "--scopes",
+                  "user:read",
+                  "account:read",
+                  "zone:read",
+                  "dns_records:read",
+                  "dns_records:edit",
+                  "argotunnel.read",
+                  "argotunnel.write",
+                ]);
                 const loginOutput = Stream.concat(
                   Stream.make(
                     encoder.encode(

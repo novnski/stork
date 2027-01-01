@@ -76,6 +76,16 @@ const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/u;
 const ANSI_ESCAPE = /\x1B\[[0-9;]*[A-Za-z]/gu;
 const CLOUDFLARE_LOGIN_URL = /https:\/\/dash\.cloudflare\.com\/[^\s"'<>)]+/u;
 const DEVICE_CODE_PATTERN = /\b([A-Z0-9]{4}-[A-Z0-9]{4})\b/u;
+const CF_PROFILE = "acvila";
+const CF_SCOPES = [
+  "user:read",
+  "account:read",
+  "zone:read",
+  "dns_records:read",
+  "dns_records:edit",
+  "argotunnel.read",
+  "argotunnel.write",
+];
 const decodeSaved = Schema.decodeUnknownEffect(Schema.fromJsonString(Saved));
 const decodeZones = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Array(Zone)));
 const decodeWhoami = Schema.decodeUnknownEffect(Schema.fromJsonString(Whoami));
@@ -193,6 +203,15 @@ export const make = Effect.fn("PersonalAccess.make")(function* (options: {
   const file = path.join(directory, "tunnel.json");
   const tokenPath = path.join(directory, "connector.token");
   const socket = path.join(directory, "origin.sock");
+  // An inherited API token takes precedence over cf's explicit OAuth profile.
+  const host = yield* HostProcess.Environment;
+  const toolEnv = {
+    HOME: options.homeDirectory,
+    PATH: host.PATH,
+    TMPDIR: host.TMPDIR,
+    LANG: host.LANG,
+    USER: host.USER,
+  };
   const localCf = path.join(options.homeDirectory, ".local", "bin", "cf");
   const lock = yield* Semaphore.make(1);
   let worker: Fiber.Fiber<void> | undefined;
@@ -244,6 +263,7 @@ export const make = Effect.fn("PersonalAccess.make")(function* (options: {
       const child = yield* spawner.spawn(
         ChildProcess.make(executablePath, ["--version"], {
           cwd: options.homeDirectory,
+          env: toolEnv,
           forceKillAfter: "2 seconds",
           stdin: "ignore",
           stderr: "ignore",
@@ -308,12 +328,12 @@ export const make = Effect.fn("PersonalAccess.make")(function* (options: {
     function* (args: string[], account?: string) {
       const resolved = yield* resolveCf();
       const executable = resolved?.executablePath ?? ((yield* fs.exists(localCf)) ? localCf : "cf");
-      const command = ChildProcess.make(executable, args, {
+      const command = ChildProcess.make(executable, [...args, "--profile", CF_PROFILE], {
         cwd: options.homeDirectory,
         forceKillAfter: "2 seconds",
         stdin: "ignore",
         stderr: "ignore",
-        ...(account ? { env: { CLOUDFLARE_ACCOUNT_ID: account }, extendEnv: true } : {}),
+        env: { ...toolEnv, CLOUDFLARE_ACCOUNT_ID: account },
       });
       const child = yield* spawner.spawn(command);
       const output = yield* child.stdout.pipe(Stream.decodeText(), Stream.mkString);
@@ -544,16 +564,8 @@ export const make = Effect.fn("PersonalAccess.make")(function* (options: {
   });
 
   const supervise = Effect.fn("PersonalAccess.supervise")(
-    function* (binary: string, args: string[]) {
-      const child = yield* spawner.spawn(
-        ChildProcess.make(binary, args, {
-          stdin: "ignore",
-          stdout: "ignore",
-          stderr: "ignore",
-          detached: false,
-          forceKillAfter: "2 seconds",
-        }),
-      );
+    function* (command: ChildProcess.StandardCommand) {
+      const child = yield* spawner.spawn(command);
       yield* child.exitCode;
       return yield* new AccessError({ message: "A remote access process stopped." });
     },
@@ -595,13 +607,24 @@ export const make = Effect.fn("PersonalAccess.make")(function* (options: {
     });
     yield* fs.remove(socket, { force: true });
     yield* origin.listen(socket, hostname, port);
-    const connector = supervise(binary.executablePath, [
-      "tunnel",
-      "--no-autoupdate",
-      "run",
-      "--token-file",
-      tokenPath,
-    ]);
+    const childOptions = {
+      stdout: "ignore",
+      stderr: "ignore",
+      detached: false,
+      forceKillAfter: "4 seconds",
+    } as const;
+    const connector = supervise(
+      ChildProcess.make(
+        process.execPath,
+        [
+          path.join(__dirname, "backend", "PersonalAccessWorker.cjs"),
+          path.join(directory, "connector.lock"),
+          binary.executablePath,
+          tokenPath,
+        ],
+        { ...childOptions, stdin: "pipe", env: { ...toolEnv, ELECTRON_RUN_AS_NODE: "1" } },
+      ),
+    );
     let pruneAfterConnect = RelayClient.isPinnedManagedRelayClient(binary);
     // Probe via Cloudflare DoH first so a brand-new hostname is not negatively cached by local DNS.
     const probe = publicProbe(hostname, saved.environmentId).pipe(
@@ -686,7 +709,13 @@ export const make = Effect.fn("PersonalAccess.make")(function* (options: {
     return yield* Effect.raceFirst(
       check,
       Effect.raceFirst(
-        supervise("/usr/bin/caffeinate", ["-s", "-w", String(process.pid)]),
+        supervise(
+          ChildProcess.make("/usr/bin/caffeinate", ["-s", "-w", String(process.pid)], {
+            ...childOptions,
+            stdin: "ignore",
+            env: toolEnv,
+          }),
+        ),
         connector,
       ),
     );
@@ -884,9 +913,10 @@ export const make = Effect.fn("PersonalAccess.make")(function* (options: {
           const child = yield* spawner.spawn(
             ChildProcess.make(
               resolved.executablePath,
-              ["auth", "login", "--browser", "--device", "--force"],
+              ["auth", "create", CF_PROFILE, "--browser", "--device", "--scopes", ...CF_SCOPES],
               {
                 cwd: options.homeDirectory,
+                env: toolEnv,
                 stdin: "ignore",
                 forceKillAfter: "2 seconds",
               },

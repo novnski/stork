@@ -4,7 +4,9 @@ Drive Acvila from your phone, a web browser, or another desktop app while your a
 
 ## Pair a phone over the internet from a Mac
 
-Use this option to reach the Mac from cellular or another Wi-Fi network. The phone needs only Acvila. The Mac needs the [Cloudflare CLI](https://developers.cloudflare.com/cf/get-started/) (`cf`) signed in with permission to manage tunnels and DNS for an active domain. Acvila downloads and checks the tunnel connector when needed.
+Use this option to reach the Mac from cellular or another Wi-Fi network. The phone needs only Acvila. You can leave **Network access** off unless you also want direct LAN connections. The Mac needs the [Cloudflare CLI](https://developers.cloudflare.com/cf/get-started/) (`cf`) and an active domain. Acvila downloads and checks the tunnel connector when needed.
+
+Sign in from Acvila when prompted, even if you already use Cloudflare in Terminal. Acvila uses a separate `acvila` profile for account and zone lookup, DNS records and tunnel management. Your default profile stays unchanged. An existing tunnel can reconnect using its saved connector token without a new sign-in.
 
 1. In the Mac app, open **Settings → Connections → Sharing & access → Remote access**. Choose **Set up**, select a domain, then choose **Enable remote access**.
 2. In Acvila on your phone, add an environment and scan the displayed QR code. If this Mac is already saved, open its settings and choose **Add route** instead. A new DNS record can take a few minutes to work.
